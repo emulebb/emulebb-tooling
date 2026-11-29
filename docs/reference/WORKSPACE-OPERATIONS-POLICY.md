@@ -53,7 +53,7 @@ sync configure the shared hook and must not overwrite dirty managed work.
 
 ## Parent-Coordinated Workstreams
 
-- Independent worker checkouts live below
+- Managed batch and worker checkouts live below
   `EMULEBB_WORKSPACE_ROOT\workspaces\agents\<workstream>\<repo>`. Create only
   the Rust, build, tooling, or build-tests worktrees required by the assignment;
   canonical `repos` checkouts and generated workspace topology remain stable.
@@ -71,8 +71,7 @@ sync configure the shared hook and must not overwrite dirty managed work.
   set and record its exact revisions. Refuse a required check that cannot honor
   the selected source set rather than checking a different canonical checkout.
 - Preserve inherited environment variables, default output paths, and existing
-  no-selector command behavior. Worktrees enable concurrent editing and pull
-  request preparation; heavyweight validation still uses the single workspace
+  no-selector command behavior. Heavyweight validation uses the single workspace
   lock. The parent schedules shared build output, staged binaries, profiles,
   ports, packaging, public-network campaigns, and host VPN/routing operations.
 - Refuse conflicting or stale registrations and preserve dirty, unpublished,

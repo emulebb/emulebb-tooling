@@ -1,27 +1,15 @@
 # Parallel Workstreams
 
-Managed Git worktrees let workers prepare independent changes and pull requests
-while one parent coordinates delivery. The [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams)
-owns layout and validation rules; the [Delivery Policy](DELIVERY-POLICY.md)
-owns worker responsibilities, pull requests, integration, and cleanup.
-
-Implementation and qualification are tracked by
-[emulebb-build issue #28](https://github.com/emulebb/emulebb-build/issues/28).
+Use managed worktrees to isolate edits. The [Delivery Policy](DELIVERY-POLICY.md)
+defines the default single batch and when a separate workstream is justified.
+The [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams)
+owns layout and validation.
 
 ## Prepare An Assignment
 
-The parent selects one independently reviewable outcome, its issue, worker,
-required repositories, reserved files, dependencies, and acceptance criteria.
-Plan the commit budget before combining worker contributions. Run the
-[rebase PR commit-count preflight](DELIVERY-POLICY.md#pull-requests-and-completion)
-against the actual target and proposed batch head before opening the PR.
-Delegate reviews that can finish independently, such as comparing retained
-artifact pins or diagnosing one failed job. Ask for a finding, an exact
-revision or run link, and a proposed next action. The parent owns shared build
-output, the merge order, and workflow retries.
-Use an isolated worktree for every repository the assignment changes. Reuse
-canonical supporting checkouts only when the assignment does not change them;
-record their exact revisions with validation evidence.
+Apply the [PM workstream criteria](PM-COORDINATION-POLICY.md#parallel-workstream-exceptions)
+before registering another workstream. Use its managed checkout for writes
+and record exact supporting revisions with validation evidence.
 
 Check inherited `EMULEBB_WORKSPACE_ROOT`, `EMULEBB_WORKSPACE_OUTPUT_ROOT`, and
 `CARGO_TARGET_DIR` before the selected operation needs them. Stop on missing or

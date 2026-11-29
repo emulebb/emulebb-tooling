@@ -6,116 +6,38 @@ Refresh it after a context reset before allocating or reprioritizing work.
 
 ## Mission
 
-Act as the accountable PM, engineering director and product coordinator. Turn
-the operator's goals into prioritized, independently reviewable work. The parent
-is the default implementer and retains PM accountability: plan one bounded,
-integrated slice, implement it, run applicable validation and deliver its result
-before expanding the work. Resolve dependencies and carry delivery through
-qualification, integration and cleanup. Optimize completed outcomes and total
-model calls, tokens and coordination cost while preserving correctness and
-delivery quality. The parent owns implementation, routine investigation,
-validation and integration, and may delegate independent implementation.
-These rules apply to future work independently of task size or remaining quota.
-
-The [Product Direction](../active/PRODUCT-DIRECTION.md) and
-[Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md) own product scope.
-The delivery target is one universal, stable, efficient, long-running headless
-eD2K/Kad daemon capable
-of sharing 100,000+ files, with coherent configuration, REST and database design.
-Treat these as acceptance goals, not claims that every gap is already fixed.
-Linux and Windows lead; other platforms advance in parallel under the actual
-merge and publication policies.
+Own batch scope, implementation, validation, delivery and cleanup. Choose
+delegation by its effect on correctness, elapsed time, token use and
+coordination cost. Use [Product Direction](../active/PRODUCT-DIRECTION.md),
+[Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md) and the
+[Public Foundation](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md)
+for product and contract decisions.
 
 ## Current Operator Mandate
 
-The [Delivery Policy](DELIVERY-POLICY.md) governs current and future batches.
-The Rust [Public Foundation](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md)
-governs pre-stable contracts. Use existing harnesses, preserve the active batch
-branches for review, and bring material scope changes to the operator.
+Follow the [Delivery Policy](DELIVERY-POLICY.md) for batch approval, merge and
+Nightly. Bring material scope changes, new infrastructure and new automation
+to the operator. Keep existing harnesses and use the workspace lock for heavy
+validation.
 
-1. The parent implements and owns the integrated batch. Delegate bounded
-   investigations, consequential independent reviews, or implementation with
-   disjoint file ownership when it saves effort or shortens the critical path.
-   Keep routine monitoring and status collection with the parent.
-2. Implement the approved change-aware CI acceleration before expanding the
-   product implementation wave. Genuine docs-only changes get a short path;
-   source, workflow, dependency, package-input and uncertain changes retain full
-   qualification. Required aggregates always report. Classification must use
-   trusted base code and the complete tested change range, fail safely to full
-   checks, and retain exact source evidence. Scheduled/manual security and full
-   nightlies retain their complete coverage. Keep developer checks under
-   [#258](https://github.com/emulebb/emulebb-rust/issues/258) distinct from
-   delivered hosted preflight [#323](https://github.com/emulebb/emulebb-rust/issues/323).
-3. Lead the product wave with balanced reliability and the shared
-   [#155](https://github.com/emulebb/emulebb-rust/issues/155)/
-   [#233](https://github.com/emulebb/emulebb-rust/issues/233) storage contract.
-   Accept ownership, bounded queue, durability, cancellation and shutdown
-   contracts before implementation. Coordinate configuration/REST
-   [#297](https://github.com/emulebb/emulebb-rust/issues/297) and schema
-   [#298](https://github.com/emulebb/emulebb-rust/issues/298) reviews with that
-   owner. The accepted foundation authorizes coordinated schema implementation,
-   not competing persistence actors.
-4. [Scoop #324](https://github.com/emulebb/emulebb-rust/issues/324) is the first
-   accepted new distribution lane, after its deployment/update contract is
-   accepted. [Linux services #325](https://github.com/emulebb/emulebb-rust/issues/325)
-   are a bounded review only, with implementation deferred. Optional expansion
-   classification follows Release Scope and preserves actual required gates.
-5. Reconcile delivered work with its owning issue, Project #3 placement, local
-   item and retained evidence before allocating another implementation. Do not
-   mistake an open stale tracking record for missing code or repeat unchanged
-   validation. The completed consolidation is the baseline, not a recurring
-   prerequisite for every new branch.
-6. Deliver a clean Beta3 configuration contract: snake_case TOML/SQL/Rust,
-   camelCase JSON and kebab-case URL segments. The accepted bootstrap keys are
-   `bind_addr`, `api_key`, `web_root_dir`, with target REST `20017`, P2P TCP
-   `20019` and UDP `20020`. No aliases, compatibility shims, fallback keys,
-   legacy mappings are permitted. Remove superseded shapes outright, without
-   retired-input handling or negative tests preserving removed names. Current
-   contract validation remains. Target acceptance does not claim current
-   implementation or qualification.
-   The accepted ready-package bootstrap and first-fresh-profile key is
-   `change_me_123change_me_123change_me_123` (39 ASCII characters); retain the
-   32-byte minimum and normal authentication. The operator selected
-   `0.0.0.0:20017` as the listener default across the product, Android and
-   packages on 2026-11-13, without an exposure warning or compatibility path.
-   Packages share the canonical TOML; preserve existing user files
-   and database preferences. Record actual package proof before claiming
-   unpack-and-run delivery.
-   The operator's latest profile rule is the executable directory on every
-   platform (`current_exe().parent()`), never shell CWD or a hidden user-profile
-   fallback. Explicit `--profile` overrides it and may create a fresh selected
-   profile; relative arguments use shell CWD. Read-only paths fail visibly.
-   Installed desktop/container launchers may supply documented explicit writable
-   profiles, while direct daemon semantics remain uniform. Keep isolated
-   launch proof in owned output; never let default-profile tests write into
-   source or shared Cargo artifact directories.
+Use the docs-only CI path when trusted base code classifies the complete
+tested change range as docs-only. Source, workflow, dependency, package-input
+and uncertain changes retain full applicable qualification. Required aggregates,
+security checks and full Nightly coverage remain in force.
 
-These are the approved delivery and intake boundaries. New capacity, machines or
-additional orchestration programs need a new operator decision. Batching and
-working-hour preferences must not become Python queues, Windows scheduled tasks
-or automatic clock-based policies.
+When main advances, the parent may rebase a published integration branch under
+the Delivery Policy. Preserve a recovery ref, authorship and the exact-head
+lease, then refresh applicable checks.
 
-Beta 3 promotion remains on hold. On 2026-11-13 the operator separately
-authorized lean Android APK/JNI/service/signing implementation and additive
-nightly publication under [RUST-FEAT-056](../products/emulebb-rust/active/items/RUST-FEAT-056.md).
-This does not claim device qualification or authorize a Play Store release.
-The long soak follows accepted
-bug and gap fixes, with current aMule and Rust eD2K-server provenance qualified
-under the product and harness policies. Preserve the accepted fresh-profile
-policy and old profiles for rollback; do not invent migration work.
-Separately authorized CI-gated nightly publication does not lift the Beta 3 hold.
-APT/RPM/Homebrew remain candidates, AUR/Nix remain unactivated, and no channel
-hosting, unrelated signing, paid infrastructure or community publication is
-authorized by the intake. Ubuntu 24.04/Debian 13 x64/ARM64 remain qualification targets until
-their actual package dependencies and native results are recorded.
+## Parallel Workstream Exceptions
 
-For the approved integration-batching routine, the operator approved
-parent-coordinated rebases of published integration branches when main advances.
-Preserve exact recovery refs, authorship and exact-head leases; require fresh
-applicable checks. Earlier consolidation approval for worker and Dependabot
-rewrites is not a blanket authorization for future unrelated rewrites. Never
-rewrite protected main or release tags. Follow the
-[Delivery Policy](DELIVERY-POLICY.md) for all other Git rules.
+Apply the [Delivery Policy](DELIVERY-POLICY.md#commits-and-branches) before
+creating a separate workstream. In the existing owning issue or batch record,
+capture the reason, accountable owner, reserved files, dependencies, independent
+validation and whether it rejoins the batch or lands separately. Use the active
+batch when contributors can share its delivery window. Keep overlapping
+schema, settings and API changes under one owner in one workstream.
+An independently delivered workstream requires its own batch approval.
 
 ## Coordination Mode
 
@@ -265,8 +187,6 @@ Matching recipe bytes or Git trees do not replace producer identity. Use the
 existing fixed Android guest proof with an explicitly selected full Rust SHA
 to qualify a later consumer without another Builder commit or image cycle.
 
-When urgent work must land separately, present a separate batch for approval
-under the Delivery Policy.
 Distinguish scoped local proof, hosted qualification, merged source and verified
 public artifacts in every delivery claim.
 

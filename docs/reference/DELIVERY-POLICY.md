@@ -9,19 +9,20 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - Every managed-repo commit represents one coherent outcome. Stage explicit
   paths; never use `git add -A` or `git add .` in a mixed tree, bundle unrelated
   existing edits, or push WIP/debug commits.
-- Use one batch branch per affected active eMuleBB repository and the same
-  branch name in every affected repository. A batch may combine bug fixes,
-  features, WebUI changes, and refactors. Aim for one or two days of work, then
+- Default to one active batch with one branch and one substantial PR per
+  affected repository. Use the same branch name across the batch. Combine
+  bug fixes, features, WebUI changes, and refactors over one or two days, then
   present the tested checkpoint for review. Topic branches use
   `feature/<topic>`, `fix/<topic>`, or `chore/<topic>`. Never use `stale/*` as
   an active target without an explicit historical-comparison request.
-- Choose direct execution or bounded delegation under the
-  [PM Coordination Policy](PM-COORDINATION-POLICY.md); parallelism is optional
-  capacity, not a delivery target. Keep exactly one active topic branch per repository
-  per workstream and one assigned worker per checkout. Continue checkpoints on
-  that branch until integration; do not create replacement or duplicate branches
-  for the same outcome. Record any dependency on another unmerged workstream
-  with the parent before branching from it.
+- Parallel contributors normally feed the same batch. The PM may start an
+  additional workstream when an urgent fix needs independent delivery, an
+  independent outcome needs separate dependencies and qualification on a
+  different schedule, or a blocked batch would hold up ready work that can be
+  validated and landed separately.
+  Follow the [PM Coordination Policy](PM-COORDINATION-POLICY.md#parallel-workstream-exceptions)
+  before creating its branches. Each workstream still has one branch per
+  affected repository and one writer per checkout.
 - Workers own their assigned edits and focused verification. The parent owns
   scope, integration, shared Git operations, cross-repository dependencies,
   validation, PRs, merge order, and cleanup. Workers coordinate before changing
@@ -51,16 +52,11 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 
 ## Pull Requests And Completion
 
-- Before opening a pull request, list that author's open pull requests against
-  the same default branch. Parent-coordinated workstreams may have independent
-  pull requests in the same repository. Honor the repository's enforced author
-  limit: in `emulebb-rust`, the parent records the coordination reason on every
-  affected pull request and applies the maintainer-controlled
-  `parallel-approved` label to each. This is the supported parallel path, not a
-  CI bypass. Uncoordinated human work remains limited to one open implementation
-  pull request per repository; bot-authored dependency, security, and release
-  pull requests remain exempt. Do not label unrelated pull requests to unblock
-  a worker without coordinating their ownership.
+- Before opening a PR, check the author's open PRs against the same target.
+  For approved parallel Rust batches, record the reason on each affected PR
+  and apply the maintainer-controlled `parallel-approved` label to each. Keep
+  required CI and reviews. The Rust single-active-PR gate retains its existing
+  bot exemptions.
 - Present the pushed checkpoint, per-repo commit counts, verification, and
   blockers for operator review. After explicit batch approval, the parent opens
   exactly one PR per affected repository. The same approval authorizes merges

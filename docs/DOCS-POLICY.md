@@ -42,9 +42,10 @@ retained evidence. Project #2 and closed MFC issues are archive provenance.
 
 - Preserve stable IDs, final dispositions, essential release evidence, binding
   compatibility/security decisions, and unique source-lineage records.
-- Reconcile completed temporary plans, checklists, dated reviews, and audits
-  into their owning item, current policy, or one concise evidence summary, then
-  delete the redundant detail.
+- Delete superseded instructions, duplicate explanations, and obsolete
+  plans or examples from maintained Markdown. Git preserves earlier versions.
+  Keep current rules with their owner and retain only evidence needed for
+  active decisions or reproducibility.
 - Retain detailed closed records for the active Rust product under
   `docs/products/emulebb-rust/history/items/`; publish their index, not every
   individual record.
