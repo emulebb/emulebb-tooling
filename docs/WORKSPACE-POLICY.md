@@ -53,10 +53,9 @@ policy rather than choosing one silently.
   `emulebb-community-baseline` is the frozen, stock-derived reference.
   `repos\emulebb` stores their branches. Limit MFC edits to diagnostics and
   parity support. Product evolution and MFC releases are outside the active scope.
-- `repos\ed2k-server` is a transitional stock-upstream integration dependency,
-  not an eMuleBB product or parallel server-development lane. Do not change its
-  code unless stock upstream blocks a current approved workspace workflow; use
-  the blocker and upstream-exit rules in the Workspace Operations Policy.
+- `repos\ed2k-server` is the managed upstream-aligned server fork for eD2K
+  qualification. Follow the Workspace Operations Policy for upstream refresh,
+  build provenance, and the narrow exception for local server patches.
 - Broad workspace scans are allowed only for an explicitly workspace-wide
   request, unclear dependency topology, required orchestration, or genuinely
   cross-product behavior.

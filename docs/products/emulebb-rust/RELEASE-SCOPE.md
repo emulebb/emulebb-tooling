@@ -241,8 +241,8 @@ The Indexer phase cannot begin until all of the following are true:
 
 - every active mandatory core Client item is closed or explicitly removed from
   the product; newly accepted core Client work joins this gate;
-- current-head stock eMule/current-aMule/Rust parity evidence is reconciled with
-  the registries and current documentation;
+- current-head Rust parity evidence against MFC, stock eMule, and official
+  aMule is reconciled with the registries and current documentation;
 - there are no unresolved critical safety, data-integrity, privacy, or stock-
   wire findings;
 - `offerfiles-v1` continues to satisfy the complete RUST-CI-005 evidence contract;

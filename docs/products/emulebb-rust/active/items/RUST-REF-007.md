@@ -21,7 +21,7 @@ source: Operator upload performance review 2026-07-14
 ## Comparative Measurement Acceptance
 
 - [ ] Use a bounded, synthetic, matched upload workload on the same hardware,
-      storage, network and settings with exact Rust/current-stable aMule revisions.
+      storage, network and settings with exact Rust and current official aMule revisions.
 - [ ] Record useful payload throughput, CPU, allocation/RSS and control-plane
       latency while preserving queue, compression, credit and throttle semantics.
 - [ ] Route measured repairs here; no duplicate optimization program, blanket

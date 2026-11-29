@@ -23,8 +23,8 @@ source: Stock compatibility review and retained parity evidence audit
 - [ ] Reconcile README, downloads, release scope and machine-readable platform
       claims with exact-source evidence. Distinguish compile, native smoke,
       public-network, appliance and minimum-OS proof; archive format is no proof.
-- [ ] Use current stable aMule for explicitly scoped comparative evidence while
-      preserving the separately frozen parity authorities and stock wire rules.
+- [ ] Use current official aMule for explicitly scoped comparative evidence and
+      preserve the frozen stock eMule authority and stock wire rules.
       Do not claim overall security/performance superiority without measurement.
 - [ ] Keep mandatory core parity closure distinct from the optional expansion
       boundary in [Release Scope](../../RELEASE-SCOPE.md#client-gate).
@@ -32,13 +32,13 @@ source: Stock compatibility review and retained parity evidence audit
 ## Summary
 
 Include the current Beta 3 stock repairs and bidirectional peer browsing from
-[Release Scope](../../RELEASE-SCOPE.md#beta-increment-gate). Record the
-stock eMule and amule-org aMule revision, direction, packet and operator
-result for each interop witness.
+[Release Scope](../../RELEASE-SCOPE.md#beta-increment-gate). Record the MFC,
+stock eMule, and official aMule revisions, direction, packet, and operator
+result for each applicable interoperability witness.
 
 After the compatibility findings in this review are dispositioned, run one
-authoritative stock eMule/current-aMule/Rust campaign from a clean immutable
-Rust head and reconcile the durable documentation to that evidence. The
+authoritative campaign against MFC, stock eMule, and current official aMule
+from a clean immutable Rust head and reconcile the documentation. The
 existing broad parity campaign is tied to an older Rust revision, while later
 targeted witnesses do not collectively replace a same-head full campaign.
 

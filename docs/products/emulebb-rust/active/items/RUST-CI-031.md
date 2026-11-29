@@ -55,15 +55,13 @@ policy or verdict model.
 The policy fixes these roles:
 
 - **emulebb Rust:** product under test;
-- **emulebb MFC:** preferred observable runtime oracle, limited to diagnostics,
-  deterministic test control, and buildability needed for oracle use;
+- **emulebb MFC:** preferred observable runtime oracle from `emulebb-main`,
+  limited to diagnostics, deterministic test control, and oracle buildability;
 - **stock eMule source and accepted goldens:** wire and state-machine intent;
-- **frozen aMule 3.0.1 lane:** independent parity reference at an exact base and
-  diagnostics-only patch revision;
-- **aMule HEAD:** analysis and future interoperability only, never a current
-  parity authority or gate;
-- **ed2k-server:** upstream-clean deterministic dependency with no
-  emulebb-specific protocol behavior; and
+- **current official aMule:** independent interoperability witness at the
+  upstream default-branch commit selected for the run;
+- **ed2k-server:** upstream-aligned deterministic fork used in eD2K scenarios,
+  with its fork and upstream revisions recorded; and
 - **persisted public soak:** discovery and rare-state collection only, never a
   parity or release-certification authority.
 
@@ -131,16 +129,16 @@ focused outcome is:
 
 > Prove emulebb Rust parity for its explicitly supported eD2K and Kad behavior
 > through one authoritative deterministic harness, one cataloged protocol state
-> at a time, using causally joined Rust-versus-MFC evidence and independent
-> stock/aMule authority. Public soaks discover states; they never prove parity.
+> at a time, using causally joined Rust-versus-MFC evidence, stock wire
+> authority, and independent current aMule interoperability evidence. Public
+> soaks are for state discovery.
 
 On resume:
 
-1. Restore the catalog's pinned support checkouts and rerun
+1. Refresh current support inputs under the Harness And Live Policy, retain
+   the historical receipts, and rerun
    `python scripts\validate-protocol-catalog.py --format text`. At deferral the
-   catalog contains 35 proven IDs out of 108, but local validation reports only
-   an aMule HEAD analysis-checkout revision drift; do not update an authority
-   pin merely to match incidental local checkout state.
+   catalog recorded 35 proven IDs out of 108.
 2. Rerun only the cancelled macOS portability job from build-tests workflow run
    `41717413561`; every job that obtained a runner passed, while macOS was
    cancelled before executing a step.
@@ -372,11 +370,10 @@ or cleanup work does not advance protocol coverage by itself.
   main commits `99715671`, `2373b49b`, `cd9e4e27`, and `bab8fa13`; every exact
   post-merge workflow passed. Their shared branch was deleted locally and
   remotely before this slice was selected.
-- Build-orchestration PR #21 merged as protected-main-green `ef13ef8b`: aMule
-  3.0.1 at `02db0d7f` is now the frozen parity source, aMule HEAD is
-  analysis-only, the obsolete tracing worktree is retired, and deterministic
-  lanes resolve the current MFC oracle build. Its WIP branch was deleted before
-  this slice was selected.
+- Build-orchestration PR #21 merged as protected-main-green `ef13ef8b`. It
+  staged official aMule 3.0.1 at `02db0d7f` for the recorded parity slice,
+  retired the obsolete tracing worktree, and selected the MFC oracle build
+  for deterministic lanes.
 - `ed2k-server` remained untouched and upstream-clean throughout the completed
   slice against its CI-reviewed upstream pin `3742f9e4`. The latest fetched
   upstream now has one newer commit, `97f97ff`; updating that reviewed pin is a

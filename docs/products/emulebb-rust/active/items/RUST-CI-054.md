@@ -24,6 +24,7 @@ Bounded endgame takeover lets healthy peers finish stalled final blocks. Existin
 
 - Run the same deterministic slow-final-source fixture with and without takeover. Compare completion times and verify payload hashes and source attribution.
 - Verify failed-takeover requeue and bounded duplicate traffic. Record socket drain and any supported wire cancellation explicitly.
-- Retain a local frozen-aMule witness with exact source and fixture provenance.
+- Retain a local current official aMule witness with exact source, binary, and
+  fixture provenance.
 
 Predecessors [#27](https://github.com/emulebb/emulebb-rust/issues/27). [Foundation contract](../../design/PUBLIC-FOUNDATION.md)
