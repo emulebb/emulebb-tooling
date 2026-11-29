@@ -141,6 +141,10 @@ metadata-only outbound proof serving and the standard unavailable response.
 
 ## Minimum Request Authority Acceptance
 
+Rust commit [`6cb3c52a`](https://github.com/emulebb/emulebb-rust/commit/6cb3c52a)
+adds a regression proving that a recovery response stays with its requesting
+session. Include this branch evidence in closure review.
+
 - [ ] One bounded owner per transfer part and at most one live request per peer
       make the part-less failure response unambiguous.
 - [ ] Dispatch, completion, failure, deadline, disconnect, pause, cancellation,

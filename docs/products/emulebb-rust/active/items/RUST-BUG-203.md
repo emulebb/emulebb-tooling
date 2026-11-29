@@ -26,4 +26,7 @@ Resolve the configured server before checking it against the active TCP server. 
 
 ## Validation
 
-Retain deterministic package-level evidence under [RUST-CI-031](RUST-CI-031.md).
+Rust commit [`21305c95`](https://github.com/emulebb/emulebb-rust/commit/21305c95)
+adds loopback coverage for excluding the connected hostname server while
+still sending the search to another server. Retain deterministic package-level
+evidence under [RUST-CI-031](RUST-CI-031.md).
