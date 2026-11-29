@@ -261,6 +261,9 @@ For shared Harness Python helpers, declare direct consumer tests in the Harness
 the actual registered workstream. Builder runs those files in the fast check,
 and hosted CI retains the broader suite. Checkpoint and push provider changes
 before editing consumers when the shared hook requires a clean source set.
+When the API contract changes, check the hosted Harness workflow's Rust and
+OpenAPI pins as a pair and verify the exact pinned revisions with its existing
+contract check.
 
 Apply small improvements within the approved scope and refresh affected checks.
 Record larger follow-ups in the owning issue or specification with the observed
