@@ -1,9 +1,10 @@
 # Getting Started
 
-eMuleBB Rust is a headless IPv4 eD2K/Kad client with a browser console and REST
-API. Start with a [matching nightly package](GUIDE-DOWNLOADS-PLATFORMS.md), verify
-its checksum, and keep the complete extracted layout, including `webui`. No Rust
-toolchain is needed to use the native packages.
+Start with a matching Nightly package and verify its checksum. Keep the
+complete extracted layout, including `webui`, for native archives. Once the
+daemon is running, use its browser console or authenticated REST API to
+search eD2K and Kad, manage downloads, and share your libraries.
+[Downloads and platforms](GUIDE-DOWNLOADS-PLATFORMS.md)
 
 The typed settings commands in this guide require a build that includes
 [Public Foundation Round One](../design/PUBLIC-FOUNDATION.md). For an earlier
@@ -18,11 +19,12 @@ Controlled Windows x64 candidate-package capture from
 
 Use the [platform download and run guide](GUIDE-DOWNLOADS-PLATFORMS.md) to select
 and launch the matching Windows ZIP, Linux DEB/AppImage/musl archive, macOS app,
-Ubuntu/Alpine container, or Android alternative. Installed CLI paths require an
-explicit writable profile. The Android 12+ APK candidate requires an explicit Start and
-storage access; its shell supplies the generated API key and Open WebUI action.
-Experimental Termux users keep the complete native archive under private
-`$HOME` and use its `run-developer.sh` launcher.
+Ubuntu/Alpine container, signed Android 12+ APK, or native Android shell
+archive. Installed CLI paths require an explicit writable profile. On Android,
+grant storage access and tap **Start**. The app provides a generated API key
+and an **Open WebUI** action. If trying a native shell archive in Termux, keep
+the complete archive under private `$HOME` and use its `run-developer.sh`
+launcher. Current runtime evidence and limits are in the platform guide.
 
 Native nightly packages provide the ready bootstrap described below. Use the
 README shipped with your selected package for its exact qualified behavior.

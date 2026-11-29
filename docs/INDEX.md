@@ -3,15 +3,16 @@
 <section class="docs-hero">
   <div>
     <p class="docs-eyebrow">eMuleBB Rust</p>
-    <h2>Active eD2K/Kad beta, led by CI-gated nightlies.</h2>
+    <h2>The universal eMule daemon</h2>
     <p>
-      Choose the newest dated nightly prerelease from GitHub Releases.
-      Control the eD2K/Kad daemon from its browser console or REST API.
-      Beta 3 is the next development target, without a release date.
+      Search eD2K and Kad, manage downloads in your browser, and keep large
+      libraries shared and seeding over time. Automate through the authenticated
+      REST API. Choose a build for Windows, Linux, macOS, Android, or a Linux
+      container.
     </p>
     <p>
-      The Windows 0.7.x client remains available as a reference. Current MFC
-      work supports diagnostics and parity testing.
+      Active beta. Choose the newest dated Nightly from GitHub Releases.
+      Beta 3 is the next development target.
     </p>
   </div>
 </section>

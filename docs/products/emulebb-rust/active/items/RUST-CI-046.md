@@ -56,8 +56,8 @@ completed 31 jobs and published 81 assets. Bound reports cover native packages,
 musl and both OCI variants/CPUs. Independent metadata/hash verification did not
 execute the large packages locally. Later main revisions do not inherit that proof.
 
-Android assets are experimental native CLI developer bundles, not APKs or proven
-device runtime. Keep configured, built, published, smoke-tested and deep live
+That nightly's Android assets were native shell archives with compile/ELF
+evidence. Keep configured, built, published, smoke-tested and deep live
 evidence distinct. Do not invent minimum OS/RAM requirements, speed comparisons,
 current-head 100k-file results, VPN leak safety or long-soak reliability.
 

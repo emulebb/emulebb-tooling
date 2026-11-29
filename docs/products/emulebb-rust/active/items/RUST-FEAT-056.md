@@ -24,7 +24,7 @@ This is explicitly optional environment expansion with its existing phase;
 unfinished APK/device work does not independently hold the core Client gate.
 Every selected nightly Android compile/ELF check remains mandatory.
 
-- [ ] Keep experimental native daemon bundles distinct from the separately
+- [ ] Keep native Android shell archives distinct from the separately
       authorized APK/JNI/foreground-service/signing implementation.
 - [ ] Bind both ABI archives, manifests, tool inputs and ELF/compile proofs to
       the actual accepted nightly/source. Never relabel binaries or claim target
@@ -45,12 +45,12 @@ The Android product remains the same headless bounded monolith. Android owns a
 minimal application shell and foreground service; it does not introduce a
 second client implementation or a native recreation of the desktop UI.
 
-## Authorized Experimental Nightly Slice
+## Native Android Nightly Archives
 
-The operator selected experimental native daemon bundles for `arm64-v8a` and
-`x86_64` as the initial Android nightly deliverable. The operator subsequently
-authorized APK/JNI/service/signing implementation on 2026-11-13; publishing developer archives does not
-close this APK feature or add a supported Android-platform claim.
+The initial Android nightly deliverables were native shell archives for
+`arm64-v8a` and `x86_64`. The operator separately authorized the APK, JNI,
+service and signing implementation on 2026-11-13. Each deliverable has its
+own evidence requirements.
 
 Build fresh ELFs with the actual nightly version/channel and immutable source
 identity through the pinned non-root NDK recipe. Publish bounded developer
@@ -67,10 +67,9 @@ owners. Run complete applicable hooks and hosted qualification under the current
 local proof remains serialized through the shared lock. Preserve inherited
 workspace/output/Cargo state rather than restoring obsolete storage assumptions.
 
-Acceptance for this slice is new, source-bound published nightly assets for both
-Android ABIs with honest experimental status. Current compile-only CI reports
-and source code for a producer are not publication proof. The full APK and
-device acceptance criteria below remain open.
+This slice requires source-bound Nightly archives for both Android ABIs with
+explicit compile/ELF evidence. APK runtime and broader physical-device
+qualification have separate acceptance criteria below.
 
 ### Mobile WebUI Addition
 
@@ -265,7 +264,7 @@ its producer/evidence remain the PR #333 release recorded below.
   and records `runtimeExecution: not-run`. These local checks do not execute
   file delivery or resource sampling on Android, qualify a device, or verify a
   newly published archive. Later bounded phone evidence is recorded below.
-- Experimental native daemon archives for both ABIs were published by
+- Native Android shell archives for both ABIs were published by
   [nightly run 43242135692](https://github.com/emulebb/emulebb-rust/actions/runs/43242135692).
   Publication and compile/ELF proof do not establish Android runtime support.
 - The reported Samsung Galaxy S24+ Termux launch exposed a JVM-dependent TLS
@@ -406,7 +405,8 @@ its producer/evidence remain the PR #333 release recorded below.
   APIs 31, 32, 33, 34, 35, 36 and 37 separately, including Android 12L/API 32.
   This is the expanded delivery target; the older candidate proofs above do
   not establish execution on the newly selected APIs. Native CLI archives keep
-  their separate API 28 compile floor and experimental runtime status.
+  their separate API 28 compile floor. Their published evidence covers
+  cross-compilation and ELF checks.
 - A minimal Kotlin application owns one foreground service and invokes the Rust
   daemon through a narrow JNI library boundary.
 - The native shell follows the device's light/dark setting through qualified
@@ -552,7 +552,7 @@ Explicit IP, interface and VPN Guard choices remain strict and do not fall
 back. The public-network campaign result is recorded above; it produced no
 observed public peer requests or bytes and does not establish successful public
 serving or 24-hour endurance. Manual Start after reboot remains the accepted
-workflow. Both experimental native archives retain their API 28 compile target,
+workflow. Both native Android shell archives retain their API 28 compile target,
 which does not qualify Termux or Fire OS runtime.
 
 ## Distribution Boundary
@@ -573,12 +573,12 @@ which does not qualify Termux or Fire OS runtime.
 - Keep both native `arm64-v8a` and `x86_64` tar/zstd archives as public nightly
   assets alongside the universal APK, with manifests, SPDX and honest compile/ELF
   evidence. The [download guide](../../reference/GUIDE-DOWNLOADS-PLATFORMS.md#android-apk-or-native-shell)
-  owns APK and experimental Termux user instructions. No new packaging format or
+  owns APK and native shell user instructions, including Termux. No new packaging format or
   Termux testing framework is required by this distribution addition.
 - Add the universal signed APK to existing nightly qualification/publication
   without weakening existing gates. A dedicated long-lived APK signing key
   comes from GitHub secrets; missing signing input fails publication without
-  debug-key fallback. Initial APKs remain experimental pending device proof.
+  debug-key fallback. Broader physical-device claims require device proof.
 - No 32-bit Android ABI is required.
 
 ## Android 12-17 Permission Contract
@@ -660,8 +660,8 @@ prerequisite; use ordinary per-user storage and the encrypted keystore.
 
 ## Compile Foundation Evidence
 
-The 2026-11-09 compile foundation is now part of the merged and published
-experimental native-bundle baseline. Its original Build orchestration
+The 2026-11-09 compile foundation is part of the published native Android shell
+archive baseline. Its original Build orchestration
 [`bb0e542`](https://github.com/emulebb/emulebb-build/commit/bb0e542152da6d58a28ffd69a5b8b6451e7cbcf4)
 owns the reviewed inputs and both local/hosted entrypoints:
 `python -m emule_workspace validate-rust-android` locally and

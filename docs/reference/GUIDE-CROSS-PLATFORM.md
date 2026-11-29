@@ -3,8 +3,9 @@
 For the current Rust beta, use the native Windows/Linux/macOS
 [downloads and platforms guide](../products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS.md)
 and [first-launch journey](../products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md).
-It includes Linux musl, container and experimental Android distinctions and
-dated proof limits. You do not need a Windows VM for the native Rust packages.
+It covers portable Linux musl packages, Linux containers, the signed Android
+APK, native Android shell archives, and the evidence for each. You can run the
+native Rust packages directly.
 
 The remaining VM/Wine/remote-Windows options document the maintained MFC
 desktop client. For its normal Windows path, start with the

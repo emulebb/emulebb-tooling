@@ -12,7 +12,7 @@ owns holds, delivery order and optional expansion boundaries. Balanced
 reliability leads; Scoop is the first accepted new distribution lane; Linux
 services are review-only. The [PM policy](../../../reference/PM-COORDINATION-POLICY.md)
 owns the standing parallel-branch and integration-batch routine. The signed
-Android 12+ APK and both experimental native Android archives are already
+Android 12+ APK and both native Android shell archives are already
 published in [nightly `0.1.0-beta.2.nightly.20261115.g23e685b8`, from source
 `23e685b87bb76db21489c9b1cc725dd0da4241c1`](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261115.g23e685b8).
 The release and its source-bound Android evidence are recorded under the

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "organization": {
     "name": "eMuleBB",
-    "summary": "eMuleBB Rust is an eD2K/Kad client for Windows, Linux and macOS, operated through a browser console and authenticated REST API.",
+    "summary": "eMuleBB Rust is the universal eMule daemon for long-running downloads and seeding from large libraries. Control eD2K and Kad in your browser or through the authenticated REST API.",
     "development_posture": "eMuleBB Rust is the active product-development lane. The MFC client remains the stable Windows diagnostic baseline and may receive critical fixes and bounded, low-risk maintenance.",
     "website_url": "https://emulebb.github.io/",
     "docs_url": "https://emulebb.github.io/emulebb-tooling/",
@@ -17,7 +17,7 @@
       "published_version": "0.1.0-beta.2",
       "development_target": "Beta 3",
       "development_eta": "Beta 3 is the next development target.",
-      "testing_summary": "See the platform guide for package checks, network-validation scope and the limits of the published proof.",
+      "testing_summary": "See the platform guide for available builds, supported configurations, and the evidence for each package.",
       "nightly_url": "https://github.com/emulebb/emulebb-rust/releases",
       "release_url": "https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2",
       "docs_url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/",
@@ -29,7 +29,7 @@
       "key": "rust-nightly",
       "repository_key": "emulebb-rust",
       "label": "Active beta",
-      "description": "CI-gated nightly builds from main are the current public testing channel.",
+      "description": "Choose the newest dated Nightly for Windows, Linux, macOS, Android, or Linux containers.",
       "download_url": "https://github.com/emulebb/emulebb-rust/releases",
       "contributing_url": "https://github.com/emulebb/emulebb-rust/blob/main/CONTRIBUTING.md"
     },

@@ -8,11 +8,13 @@ the owning product sections.
 
 ## Current Focus
 
-`emulebb-rust` is the only active product-development lane: one universal,
-headless eD2K/Kad daemon with an integrated REST API and browser operations
-console. Native packages and containers distribute the same product and
-state-ownership contract. Qualification remains specific to the source,
-platform, architecture and deployment that actually passed.
+`emulebb-rust` is the only active product-development lane. It is the universal
+eMule daemon for eD2K and Kad, designed for long-running downloads and seeding
+from large libraries on hardware ranging from small ARM systems to desktops
+and servers. A browser console and authenticated REST API control the
+headless daemon. Nightlies provide packages for Windows, Linux, macOS and
+Android, as well as Linux container images. Qualification remains specific to
+the source, platform, architecture and deployment that passed.
 
 It is an active beta led by CI-gated nightly prereleases from `main`; users
 should choose the newest dated nightly from GitHub Releases. Beta 3 promotion
