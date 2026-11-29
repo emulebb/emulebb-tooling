@@ -59,7 +59,6 @@ Current-source inspection; no tests, builds or live campaigns run
 - 195
 - 196
 - Parent reserves shared contracts and file ownership before assignment.
-- Use one managed workstream per independently reviewable outcome; required local checks stay serialized.
 
 ## Validation
 

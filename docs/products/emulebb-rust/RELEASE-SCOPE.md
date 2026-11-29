@@ -48,14 +48,9 @@ every new branch.
 [Scoop (#324)](active/items/RUST-FEAT-147.md) is the first accepted new
 distribution lane. [Linux services (#325)](active/items/RUST-CI-049.md) are
 deferred to a bounded design review; there is no authorization to implement or
-enable a service. The [PM policy](../../reference/PM-COORDINATION-POLICY.md)
-owns the standing routine: reserve independent branch outcomes, integrate
-compatible authored commits into small batches, qualify the actual combined
-tip, merge in dependency order and retire finished delivery state. A selected
-publication checkpoint receives complete source-bound nightly/public-byte
-proof. Batching changes neither required checks nor the operator holds, and
-does not require publication after every contribution. Storage and Scoop
-implementation still require their accepted contracts and parent allocation.
+enable a service. The [Delivery Policy](../../reference/DELIVERY-POLICY.md)
+owns the batch, approval, and Nightly rules. Storage and Scoop implementation
+still require their accepted contracts and parent allocation.
 
 The hold prohibits Beta 3 candidate selection/certification and promotion;
 [#142](active/items/RUST-CI-009.md) remains held. Separately authorized

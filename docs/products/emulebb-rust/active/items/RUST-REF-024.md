@@ -50,7 +50,6 @@ Static source/spec review; no validation executed.
 
 - existing AICH integrity work
 - Parent reserves shared contracts and file ownership before assignment.
-- Use one managed workstream per independently reviewable outcome; required local checks stay serialized.
 
 ## Validation
 

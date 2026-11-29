@@ -47,7 +47,6 @@ structured criteria present; inline metatags and rating search absent
 ## Dependencies And Coordination
 
 - Parent reserves shared contracts and file ownership before assignment.
-- Use one managed workstream per independently reviewable outcome; required local checks stay serialized.
 
 ## Validation
 

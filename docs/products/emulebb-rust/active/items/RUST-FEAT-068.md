@@ -55,7 +55,6 @@ current repair is Windows1252/UTF8 heuristic
 
 - search:4.1
 - Parent reserves shared contracts and file ownership before assignment.
-- Use one managed workstream per independently reviewable outcome; required local checks stay serialized.
 
 ## Validation
 
