@@ -27,3 +27,8 @@ capabilities, network identity, protocol state machines, or interoperability.
   stock eMule, and scale evidence passes.
 - Protocol-adjacent changes require parity evidence through appropriate
   goldens, community baselines, tracing, live diffs, or packet captures.
+- Peer HELLO and HELLOANSWER use the eMule 0.72a numeric version in both wire
+  identity modes. The default adds an `emulebb-rust-<build-version>` mod tag.
+  Stock mode omits the mod tag. Both modes send the configured nickname
+  and use the same capabilities, user hash, secure identification and
+  credits.

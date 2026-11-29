@@ -89,6 +89,11 @@ interface. Open `http://127.0.0.1:20017` locally or use the host's address from
 another device. The daemon serves authenticated plain HTTP. `webui` normally sits beside the executable;
 optional `[rest].web_root_dir` resolves relative to the profile when not absolute.
 
+In **Settings → Network**, **Client identity** defaults to **eMuleBB Rust**.
+Select **Stock eMule 0.72a** to omit the mod tag from peer handshakes.
+Both modes default to `https://emulebb.github.io` as the nickname. Changes
+to either setting take effect after restart.
+
 ## Connect And Check Reachability
 
 Review **Network**, **Servers** and **Kad** in the console. Check your intended

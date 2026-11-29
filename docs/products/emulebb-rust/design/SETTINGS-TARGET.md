@@ -345,7 +345,8 @@ a blanket JavaScript-safe-integer limit.
 | `network.p2p.bindInterface` | `Option<String>` | `null` | nonempty UTF-8;256 bytes max; nullable | restart |
 | `network.p2p.tcpPort` | `u16` | `20019` | 1..65535 | restart |
 | `network.p2p.udpPort` | `u16` | `20020` | 1..65535 | restart |
-| `network.nickname` | `String` | `"eMule"` | nonempty UTF-8;128 bytes max | restart |
+| `network.nickname` | `String` | `"https://emulebb.github.io"` | Nonempty UTF-8, 128 bytes max. Wire nickname trimmed to 50 characters. | restart |
+| `network.wireIdentity` | `WireIdentity` | `"emulebbRust"` | `"emulebbRust"` or `"stockEmule072a"` | restart |
 | `network.connections.maxConnections` | `u32` | `500` | 1..2147483647 | live |
 | `network.connections.maxNewConnectionsPerFiveSeconds` | `u32` | `50` | 1..2147483647 | live |
 | `network.connections.maxHalfOpenConnections` | `u32` | `50` | 1..2147483647 | restart |

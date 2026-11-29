@@ -5713,8 +5713,8 @@ components:
       properties:
         fields:
           type: array
-          minItems: 60
-          maxItems: 60
+          minItems: 61
+          maxItems: 61
           items:
             $ref: '#/components/schemas/SettingSpec'
         schemas:
@@ -5869,6 +5869,13 @@ components:
             properties:
               kind:
                 const: ipv4Cidrs
+          - type: object
+            additionalProperties: false
+            required:
+            - kind
+            properties:
+              kind:
+                const: wireIdentity
     SettingSurfaceSpec:
       type: object
       additionalProperties: false
@@ -6487,11 +6494,29 @@ components:
               - sessionRotationSeconds
               - deadServerRetries
               type: object
+            wireIdentity:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  enum:
+                  - emulebbRust
+                  - stockEmule072a
+                  type: string
+              required:
+              - mode
+              - value
+              type: object
           required:
           - ed2kEnabled
           - kadEnabled
           - autoConnect
           - nickname
+          - wireIdentity
           - p2p
           - connections
           - servers
@@ -7078,6 +7103,7 @@ components:
           - network.kadEnabled
           - network.autoConnect
           - network.nickname
+          - network.wireIdentity
           - network.p2p.bindIp
           - network.p2p.bindInterface
           - network.p2p.tcpPort
@@ -7153,6 +7179,7 @@ components:
       - network.kadEnabled
       - network.autoConnect
       - network.nickname
+      - network.wireIdentity
       - network.p2p.bindIp
       - network.p2p.bindInterface
       - network.p2p.tcpPort
@@ -7227,6 +7254,7 @@ components:
                 - network.kadEnabled
                 - network.autoConnect
                 - network.nickname
+                - network.wireIdentity
                 - network.p2p.bindIp
                 - network.p2p.bindInterface
                 - network.p2p.tcpPort
@@ -7296,7 +7324,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 60
+          maxItems: 61
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -7306,6 +7334,7 @@ components:
             - network.kadEnabled
             - network.autoConnect
             - network.nickname
+            - network.wireIdentity
             - network.p2p.bindIp
             - network.p2p.bindInterface
             - network.p2p.tcpPort
@@ -7363,7 +7392,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 60
+          maxItems: 61
           type: array
           uniqueItems: true
       required:
@@ -7536,6 +7565,11 @@ components:
                 usePriorities:
                   type: boolean
               type: object
+            wireIdentity:
+              enum:
+              - emulebbRust
+              - stockEmule072a
+              type: string
           type: object
         security:
           additionalProperties: false
@@ -7727,6 +7761,7 @@ components:
             - network.kadEnabled
             - network.autoConnect
             - network.nickname
+            - network.wireIdentity
             - network.p2p.bindIp
             - network.p2p.bindInterface
             - network.p2p.tcpPort
@@ -7784,7 +7819,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 60
+          maxItems: 61
           type: array
           uniqueItems: true
         set:
@@ -7953,6 +7988,11 @@ components:
                     usePriorities:
                       type: boolean
                   type: object
+                wireIdentity:
+                  enum:
+                  - emulebbRust
+                  - stockEmule072a
+                  type: string
               type: object
             security:
               additionalProperties: false
@@ -8151,6 +8191,7 @@ components:
                     - network.kadEnabled
                     - network.autoConnect
                     - network.nickname
+                    - network.wireIdentity
                     - network.p2p.bindIp
                     - network.p2p.bindInterface
                     - network.p2p.tcpPort
@@ -8220,7 +8261,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 60
+              maxItems: 61
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -8230,6 +8271,7 @@ components:
                 - network.kadEnabled
                 - network.autoConnect
                 - network.nickname
+                - network.wireIdentity
                 - network.p2p.bindIp
                 - network.p2p.bindInterface
                 - network.p2p.tcpPort
@@ -8287,7 +8329,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 60
+              maxItems: 61
               type: array
               uniqueItems: true
           required:
@@ -8492,11 +8534,17 @@ components:
                   - sessionRotationSeconds
                   - deadServerRetries
                   type: object
+                wireIdentity:
+                  enum:
+                  - emulebbRust
+                  - stockEmule072a
+                  type: string
               required:
               - ed2kEnabled
               - kadEnabled
               - autoConnect
               - nickname
+              - wireIdentity
               - p2p
               - connections
               - servers
@@ -9291,11 +9339,29 @@ components:
                   - sessionRotationSeconds
                   - deadServerRetries
                   type: object
+                wireIdentity:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      enum:
+                      - emulebbRust
+                      - stockEmule072a
+                      type: string
+                  required:
+                  - mode
+                  - value
+                  type: object
               required:
               - ed2kEnabled
               - kadEnabled
               - autoConnect
               - nickname
+              - wireIdentity
               - p2p
               - connections
               - servers
@@ -10099,11 +10165,17 @@ components:
               - sessionRotationSeconds
               - deadServerRetries
               type: object
+            wireIdentity:
+              enum:
+              - emulebbRust
+              - stockEmule072a
+              type: string
           required:
           - ed2kEnabled
           - kadEnabled
           - autoConnect
           - nickname
+          - wireIdentity
           - p2p
           - connections
           - servers
