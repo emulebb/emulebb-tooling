@@ -56,14 +56,15 @@ declared set, not a proven complete set, until this campaign passes.
 
 ### Retained native witnesses
 
-Rust `6cb3c52a` with Build Tests `46887297` passed the following isolated
-suites. These runs predate the current batch tip. Retain the full combined
-campaign as a separate acceptance requirement.
+Run `20261129T082011Z-emulebb-main-release-15732` passed native file metadata
+and SX2 on Rust `bf4c24e9` with Build Tests `e2d920b4`. Both suites passed
+downloads from the stock-derived eMule baseline `c547b7cf` and stable aMule
+`02db0d7f`. The full combined campaign remains a separate acceptance requirement.
+
+Two related witnesses passed on Rust `6cb3c52a` with Build Tests `46887297`.
 
 | Suite | Result | Retained run |
 | --- | --- | --- |
-| Native eD2K file metadata | Stock eMule and stable aMule scenarios passed | `20261129T060448Z-emulebb-main-release-16176` |
-| Native SX2 matrix | Stock eMule and stable aMule scenarios passed | `20261129T060756Z-emulebb-main-release-16680` |
 | Legacy offers | 200 and 150 records per connection across reconnect | `20261129T060913Z-emulebb-main-release-7680` |
 | Buddy callback | Native Rust/MFC callback passed | `20261129T061410Z-emulebb-main-release-17180` |
 
