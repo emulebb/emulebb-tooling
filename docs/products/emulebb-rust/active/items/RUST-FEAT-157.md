@@ -26,7 +26,7 @@ the operator approves each submission.
 
 | Target | Candidate and qualification needed |
 | --- | --- |
-| Windows | Keep Scoop first. Validate the WinGet manifests and Chocolatey package against the complete x64 and ARM64 ZIPs. Exercise both native installers and persistent profiles on clean Windows under #342. |
+| Windows | Generate a Scoop manifest, WinGet manifests and Chocolatey package against the complete x64 and ARM64 ZIPs. Qualify Scoop first under #324 and verify clean startup under #342. Exercise install, upgrade, rollback and profile retention on both CPUs. |
 | DEB | Use the existing assets. Verify Debian 13 and Ubuntu 24.04 on x64 and ARM64. |
 | Fedora | Build Fedora 45 RPMs on x64 and ARM64. Retain generated runtime dependencies, verify DNF install and remove, then run the installed daemon smoke. |
 | Arch | Validate the x86_64 PKGBUILD and pacman lifecycle first. Qualify Arch Linux ARM separately. |
@@ -37,7 +37,9 @@ the operator approves each submission.
 | F-Droid | Use the production app ID and upstream signer. Keep catalog metadata disabled while independently reproducing the unsigned build and qualifying a same-signer profile upgrade under #226. |
 
 The Builder workflow **Rust distribution candidates** accepts an exact published
-release version. Its jobs upload build artifacts for inspection. The native
+release version. Its jobs upload build artifacts for inspection. The NAS job
+resolves that release's multi-architecture Alpine image to its registry digest.
+The native
 installed Linux harness also exercises REST, WebUI, transfers, restart and
 profile preservation after package removal in a disposable guest.
 
