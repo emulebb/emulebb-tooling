@@ -13258,6 +13258,7 @@ components:
       - category
       - sizeBytes
       - progress
+      - downloadRateBytesPerSecond
       - intent
       - state
       - waitingReason
@@ -13289,6 +13290,11 @@ components:
           - 'null'
           minimum: 0
           maximum: 1
+        downloadRateBytesPerSecond:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+          description: Current payload download rate in bytes per second. Zero when the job is inactive or no recent samples exist.
         intent:
           $ref: '#/components/schemas/DownloadIntent'
         state:
@@ -13344,6 +13350,7 @@ components:
       - category
       - sizeBytes
       - progress
+      - downloadRateBytesPerSecond
       - intent
       - state
       - waitingReason
@@ -13378,6 +13385,11 @@ components:
           - 'null'
           minimum: 0
           maximum: 1
+        downloadRateBytesPerSecond:
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+          description: Current payload download rate in bytes per second. Zero when the job is inactive or no recent samples exist.
         intent:
           $ref: '#/components/schemas/DownloadIntent'
         state:
