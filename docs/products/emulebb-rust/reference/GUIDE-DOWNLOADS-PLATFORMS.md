@@ -45,6 +45,10 @@ double-click the executable or run this in that directory:
 .\emulebb-rust.exe
 ```
 
+If an older Windows ZIP reports that `VCRUNTIME140.dll` is missing, install the
+current [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+for the ZIP's architecture and launch the executable again.
+
 The default profile and `emulebb-rust-settings.toml` are beside the executable.
 For a separate writable profile, run
 `.\emulebb-rust.exe --profile <profile-directory>`. Open the browser console as
