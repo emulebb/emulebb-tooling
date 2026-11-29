@@ -51,6 +51,32 @@ Python topology in `repos\emulebb-build\emule_workspace` is the source of truth.
 `python -m emule_workspace validate` fails generated-contract drift. Setup and
 sync configure the shared hook and must not overwrite dirty managed work.
 
+## Output Storage
+
+- Track logical file size under `EMULEBB_WORKSPACE_OUTPUT_ROOT` against a
+  250 GiB soft cap and measure volume free space against a 150 GiB floor.
+  Logical size counts file lengths and can differ from physical usage.
+- From the selected Builder checkout, run
+  `python -B -m emule_workspace cleanup --profile storage` for a preview. Pass
+  `--workstream <workstream-id>` for the registered batch. The parent adds
+  `--apply` at batch checkpoints and after merges. Builder holds the workspace
+  lock and reclaims eligible scratch only when either threshold is crossed.
+- Rust test scratch becomes eligible after 72 hours. Recognized disposable
+  payloads from verified successful timestamped harness runs become eligible
+  after 7 days. Keep the two newest completed runs per suite, `latest`
+  snapshots, manually named runs, and retained evidence. Place a `.retain`
+  marker inside a scratch or run tree to hold it. Managed Rust tests discard
+  per-run scratch on success and keep failed or interrupted runs for the
+  72-hour window. Test logs and result receipts stay in their report locations.
+- Automatic cleanup is limited to verified paths inside the output root.
+  Preserve active paths, profiles, signing material, releases, archives, and
+  build caches. Skip reparse points and unreadable or ambiguous paths.
+- Record estimated reclaimable bytes, skipped entries, and measured free
+  space before and after cleanup. If the output is still over budget or
+  the drive is still below the floor, report the largest remaining folders
+  and what they would cost to rebuild. Broader cleanup remains an explicit
+  operator action. Automatic retention runs as part of delivery checkpoints.
+
 ## Parent-Coordinated Workstreams
 
 - Managed batch and worker checkouts live below

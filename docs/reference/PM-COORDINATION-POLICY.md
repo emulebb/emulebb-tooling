@@ -148,6 +148,9 @@ An independently delivered workstream requires its own batch approval.
 2. The parent owns the managed checkout, runs scoped checks, retains granular
    commits and pushes a clean checkpoint. Reserve disjoint files before
    parallel implementation.
+   At batch checkpoints, run the
+   [output storage policy](WORKSPACE-OPERATIONS-POLICY.md#output-storage)
+   in apply mode and include any remaining budget gap in the checkpoint.
 3. The parent reviews and integrates accepted commits linearly into a managed
    integration branch, preserving authorship and contribution traceability.
    Use cherry-picks where appropriate; Rust's rebase-only policy precludes
@@ -177,6 +180,8 @@ An independently delivered workstream requires its own batch approval.
 7. The batch approval covers merging after required checks and reviews, and
    getting Rust Nightly green on the resulting main revision. Follow the
    Delivery Policy for retries, further source fixes, and publication.
+   Run the output storage check in apply mode after each merge before retiring
+   the workstream.
    Retire integrated branches, registrations, checkouts and finished agents.
 
 Prepared native packaging requires an attested image whose producer Build SHA
