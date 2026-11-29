@@ -39,8 +39,7 @@ the operator approves each submission.
 The Builder workflow **Rust distribution candidates** accepts an exact published
 release version. Its jobs upload build artifacts for inspection. The NAS job
 resolves that release's multi-architecture Alpine image to its registry digest.
-The native
-installed Linux harness also exercises REST, WebUI, transfers, restart and
+The installed Linux harness also exercises REST, WebUI, transfers, restart and
 profile preservation after package removal in a disposable guest.
 
 For each published addition retain the package and exact source digests,
@@ -48,8 +47,25 @@ dependency inventory, SBOM, tested platform/CPU, installation flow and runtime
 results. Package managers own installed files. Launch is explicit, and
 operator data remains outside package ownership.
 
-Screen portable Linux builds for RISC-V 64, ARMv7, i686, ppc64le, s390x and
-loong64, then Windows x86 and Android 32-bit. Record toolchain, SQLite, crypto,
-NAT and target availability before allocating work. Keep Flatpak, Homebrew,
-Nix, AUR, Snap and signed APT as separate decisions. Existing platform owners
-cover NAS #228, FreeBSD #229, ChromeOS #230, and other Unix targets #231.
+## Portable target screen
+
+The pinned Rust 1.98.1 compiler lists the targets below. The next check for
+each Linux CPU is a portable archive build with a matching linker and sysroot,
+then SQLite, crypto and NAT checks on a matching runtime. No runtime evidence
+exists for these additional targets yet.
+
+| Candidate | Compiler target or target family | Next evidence |
+| --- | --- | --- |
+| Linux RISC-V 64 | `riscv64gc-unknown-linux-{gnu,musl}` | Matching userspace and VM |
+| Linux ARMv7 | `armv7-unknown-linux-{gnueabihf,musleabihf}` | Hard-float userspace and ARMv7 guest or board |
+| Linux x86 | `i686-unknown-linux-{gnu,musl}` | 32-bit native dependencies and userspace |
+| Linux ppc64le | `powerpc64le-unknown-linux-{gnu,musl}` | Little-endian sysroot and target runner |
+| Linux s390x | `s390x-unknown-linux-{gnu,musl}` | Big-endian sysroot and target runner |
+| Linux loong64 | `loongarch64-unknown-linux-{gnu,musl}` | LoongArch sysroot and VM or board |
+| Windows x86 | `i686-pc-windows-msvc` | x86 SDK and static runtime, then a clean Windows smoke |
+| Android ARMv7 | `armv7-linux-androideabi` | NDK and JNI payload, then APK install on a 32-bit runtime |
+| Android x86 | `i686-linux-android` | NDK and JNI payload, then APK install on a 32-bit emulator |
+
+Keep Flatpak, Homebrew, Nix, AUR, Snap and signed APT as separate decisions.
+Existing platform owners cover NAS #228, FreeBSD #229, ChromeOS #230, and other
+Unix targets #231.
