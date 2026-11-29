@@ -6,12 +6,12 @@ controllers, or the embedded SPA WebUI.
 - The forward `/api/v1` contract under `docs\products\emulebb-rust\api` is
   authoritative. The frozen MFC REST contract is not a forward-compatibility
   constraint.
-- The accepted [Public Foundation](../design/PUBLIC-FOUNDATION.md) owns the
-  round-one native contract and its coordinated REST/OpenAPI/SPA redesign.
-  Implement future consumers later against that foundation; do not postpone
-  contract design until Arr or preserve superseded beta shapes.
+- The [Public Foundation](../design/PUBLIC-FOUNDATION.md) owns the pre-stable
+  native contract. Resolve inconsistent names, identifiers, units and
+  invariants before freezing it. Use the current interface directly.
 - Route or DTO changes evolve daemon code, OpenAPI, validators, embedded SPA
-  models, and tests together. Do not add speculative aliases or legacy shapes.
+  models, and tests together. Verify actual daemon responses against OpenAPI.
+  Use ordinary current-contract validation for unsupported input.
 - Organize the first-party contract around durable system/settings, network,
   unified search/result, transfer, library/sharing, and index domains. Live,
   indexed, and hybrid results share one provenance-bearing canonical model.

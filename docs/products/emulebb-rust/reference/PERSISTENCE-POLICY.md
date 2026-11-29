@@ -9,7 +9,7 @@ schemas, or profile compatibility.
   Preserve these keys and semantics across updates by default. Future changes
   need explicit contract review. The [Public Foundation](../design/PUBLIC-FOUNDATION.md)
   defines the coordinated DB, settings, CLI and REST contract.
-- SQLite owns mutable settings and durable product state. Runtime-only sockets,
+- SQLite owns typed mutable settings and durable product state. Runtime-only sockets,
   timers, queues, and pending work remain in memory. Downloaded payloads, logs,
   and retained diagnostics remain files, not alternative settings authorities.
 - `server.met` and `nodes.dat` are read-only compatibility import inputs.
@@ -20,10 +20,10 @@ schemas, or profile compatibility.
   Preserving profiles across incompatible schemas requires separate review.
   [RUST-FEAT-063](../active/items/RUST-FEAT-063.md) owns explicit
   source-version semantic export and fresh-target import.
-- Round one implements a coordinated fresh-profile schema. Review every
-  persisted-data change against the accepted foundation and exact current
-  model. Future automatic upgrades are an objective, not implemented machinery
-  or enforcement in this round.
+- Pre-stable changes use fresh profiles. Align names, identifiers and invariants
+  across SQLite, typed settings and public projections. Verify fresh creation,
+  writes and restart with retained settings and library data when persistence
+  changes. Preserving both across future upgrades is the stable release objective.
 - Product code requires the current schema exactly. It must not contain legacy
   branches, fallback reads, migrations, repair, profile-reset logic, or silent
   compatibility behavior.

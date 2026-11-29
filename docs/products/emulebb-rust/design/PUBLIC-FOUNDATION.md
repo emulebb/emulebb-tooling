@@ -43,31 +43,15 @@ External integrations use REST; direct database access is unsupported. Internal
 components, approved offline commands and the existing test harness use the
 canonical database services under their established ownership/lease rules.
 
-The future objective is adoption of new versions without breaking settings,
-library data or public contracts; automatic-upgrade machinery and its enforcement
-are not implemented in this round.
+The stable release objective is adoption of new versions while preserving
+public contracts, settings and library data. Before stable, refactor where it
+improves the long-term schema, settings structure or public contract.
+Cross-version migration remains a separate scope decision.
 
-The authorized stopping point is a tested, pushed review checkpoint. **No draft
-PR, PR, merge, main-branch write, release or publication until the operator returns
-and reviews the result.** A pushed checkpoint is not merged delivery. Retain the
-same branches for iterative review and corrections. Eventual delivery through
-reviewed PRs and main remains the long-term objective.
-
-The PM is the default implementer and owns scope, contracts, sequencing, source
-selection, shared Git operations and acceptance. Use one managed workstream named
-`public-foundation-round-1`, with one persistent
-`feature/public-foundation-round-1` branch per involved repository. Required
-repositories are emulebb-rust, emulebb-tooling and emulebb-build-tests. Add
-emulebb-build only when actual orchestration changes require it. Canonical main
-checkouts remain intact. Each checkout has one writer; work and integration are
-sequential on its existing branch. Shared schema, lockfile and validation work
-is serialized. Specialist assignments and model effort follow the
-[PM Coordination Policy](../../../reference/PM-COORDINATION-POLICY.md); use
-bounded independent review for concrete risks.
-
-Make granular, coherent commits with normal hooks and focused validation; push
-clean checkpoints. Do not create replacement branches or worker PRs. Record
-actual selected revisions with validation evidence in the owning items.
+The standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md) and
+[PM Coordination Policy](../../../reference/PM-COORDINATION-POLICY.md) govern
+batch branches, review and qualification. Record the exact selected revisions
+and validation evidence in the owning items.
 
 ## Contract authority and representation
 
@@ -1351,7 +1335,7 @@ actual proof; none is claimed by this design.
 | 2d. Library policy and indexed reads | Durable hash sharing/upload policy, immutable tags, locations and verification caches plus incremental indexed library queries. Cover all accepted filters/sorts, stable keyset traversal and 100k behavior with the relevant live statistics owner. A full projection rebuild or output-only limit is not bounded-read evidence. |
 | 3. Settings/CLI/provisioning | Default/custom resolution, revisions and application status, offline get/set/reset, fresh-only Docker setup and canonical harness profile preparation. |
 | 4. REST/OpenAPI/WebUI | Routes, DTOs, validators, OpenAPI and consumers together; bounded action/query paths, substring/statistic sorting, shared change tracking and paginated active-view UI. |
-| 5. Integrated checkpoint | Package/harness repair, failure/recovery and combined-scale qualification, targeted review/repairs, clean granular commits and pushes. Stop for operator review, no PR. |
+| 5. Integrated checkpoint | Package/harness repair, failure/recovery and combined-scale qualification, targeted review/repairs, clean granular commits and pushes. Obtain batch approval under the Delivery Policy. |
 
 These are ordered vertical allocations, not claims of completed implementation.
 Coordinate 2b/2c so every attempt has safe job-specific storage and cleanup from

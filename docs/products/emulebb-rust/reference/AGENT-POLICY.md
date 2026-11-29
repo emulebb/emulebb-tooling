@@ -43,12 +43,15 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future
   autonomous indexer and Arr adapters must not introduce parallel client state.
-- The accepted [Public Foundation](../design/PUBLIC-FOUNDATION.md) coordinates
-  round-one DB/settings/CLI/REST stabilization before later adapter/indexer
-  implementation. Start fresh; automatic upgrade machinery remains deferred.
+- The [Public Foundation](../design/PUBLIC-FOUNDATION.md) governs pre-stable
+  DB, settings, CLI and REST work. Refactor where it improves the long-term
+  contracts and supports shared services for Arr, qBittorrent and the indexer.
+  Start with fresh profiles. Cross-version migration requires separate scope.
   Use the [Persistence Policy](PERSISTENCE-POLICY.md) for current-schema
   validation, naming, target defaults and ownership. Remove superseded code
   outright; add no shims, aliases, remapping or retired-input handling/tests.
+  Follow the standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md)
+  for batches and approval.
 - `policy\rust-client.toml`, its omission registry, and its extension registry
   are the machine-readable authority for platform, behavior authority,
   protocol, long-path, reviewed-omission, and intentional-extension policy.
