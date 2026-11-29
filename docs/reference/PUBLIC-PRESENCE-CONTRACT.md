@@ -16,6 +16,12 @@ not render them as a baseline, call to action, or recommendation.
 
 ## Reader routes and approved identity
 
+The organization summary supplies the English homepage lead and GitHub
+organization profile. Keep the Rust README lead aligned. The public routes
+direct readers to nightly downloads, first launch, the contributor guide, and
+the API. Place MFC releases alongside compatibility and diagnostics links.
+
+
 Schema 1 retains all existing product, release, repository and installer keys.
 The legacy `development_eta` key contains the next milestone without a date;
 it must not introduce a relative delivery promise. Optional `reader_routes`

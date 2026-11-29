@@ -64,21 +64,21 @@ class PublicPresenceTests(unittest.TestCase):
         rendered = presence.render_org_profile(self.contract)
         self.assertEqual(rendered, presence.render_org_profile(copy.deepcopy(self.contract)))
         for route in self.contract["reader_routes"].values():
-            self.assertIn(f'<strong>{route["label"]}</strong></a>', rendered)
-            self.assertIn(f'<h3>{route["label"]}</h3>', rendered)
+            self.assertIn(f'**{route["label"]}**', rendered)
+            self.assertIn(route["url"], rendered)
         self.assertIn('width="160" height="160" alt="eMuleBB Rust pixel donkey identity"', rendered)
         self.assertNotIn("few more weeks", rendered)
         for retired_story in ("historical", "migration", "beta.2", "uploadqueuemigration"):
             self.assertNotIn(retired_story, rendered.lower())
         self.assertNotIn(self.contract["products"][0]["release_url"], rendered)
-        self.assertLess(rendered.index("## Work across the project"), rendered.index("## Maintenance and references"))
+        self.assertLess(rendered.index("## Repositories"), rendered.index("<summary>Compatibility and diagnostics</summary>"))
         for repository in self.contract["repositories"]:
             self.assertIn(repository["url"], rendered)
             self.assertIn(repository["role"], unescape(rendered))
         for reference in self.contract["compatibility_references"]:
             self.assertIn(reference["url"], rendered)
 
-    def test_cards_keep_only_approved_identity_and_build_status_images(self):
+    def test_profile_uses_only_the_approved_identity_image(self):
         class Images(HTMLParser):
             def __init__(self):
                 super().__init__()
@@ -93,8 +93,6 @@ class PublicPresenceTests(unittest.TestCase):
         images.feed(rendered)
         self.assertEqual(images.sources, [
             self.contract["branding"]["readme_logo_url"],
-            "https://github.com/emulebb/emulebb-rust/actions/workflows/ci.yml/badge.svg?branch=main",
-            "https://github.com/emulebb/emulebb-tooling/actions/workflows/docs-site.yml/badge.svg?branch=main",
         ])
         self.assertNotIn("<style", rendered)
         self.assertNotIn("<script", rendered)
@@ -104,7 +102,7 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertIn("Use eMuleBB Rust", presence.render_org_profile(legacy))
         self.assertNotIn("pixel donkey", presence.render_org_profile(legacy))
 
-    def test_contract_text_is_escaped_inside_html(self):
+    def test_public_copy_escapes_html(self):
         self.contract["organization"]["summary"] = 'Search <sample> & "share"'
         self.contract["repositories"][0]["role"] = "Rust <client> & console"
         rendered = presence.render_org_profile(self.contract)

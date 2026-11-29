@@ -2,8 +2,8 @@
   "schema_version": 1,
   "organization": {
     "name": "eMuleBB",
-    "summary": "eMuleBB Rust is the universal eMule daemon for long-running downloads and seeding from large libraries. Control eD2K and Kad in your browser or through the authenticated REST API.",
-    "development_posture": "eMuleBB Rust is the active product-development lane. The MFC client remains the stable Windows diagnostic baseline and may receive critical fixes and bounded, low-risk maintenance.",
+    "summary": "Search eD2K and Kad, manage downloads in your browser, keep large libraries seeding, and automate through the authenticated REST API. Run the eD2K/Kad client on a small ARM machine, a desktop, a server or Android.",
+    "development_posture": "The MFC Windows client is a reference for protocol parity and diagnostics.",
     "website_url": "https://emulebb.github.io/",
     "docs_url": "https://emulebb.github.io/emulebb-tooling/",
     "roadmap_url": "https://github.com/orgs/emulebb/projects/3"
@@ -36,8 +36,8 @@
     {
       "key": "mfc-stable",
       "repository_key": "emulebb",
-      "label": "Stable maintenance",
-      "description": "Version 0.7.3 remains published while the 0.7.x line provides diagnostics, critical fixes, and bounded maintenance.",
+      "label": "MFC 0.7.3 release archive",
+      "description": "Published Windows release and installer artifacts.",
       "download_url": "https://github.com/emulebb/emulebb/releases/tag/emulebb-v0.7.3"
     }
   ],
@@ -47,42 +47,42 @@
       "name": "emulebb-rust",
       "url": "https://github.com/emulebb/emulebb-rust",
       "lifecycle": "active-beta",
-      "role": "Active Rust beta and current product-development lane."
+      "role": "The universal eMule daemon. Source, nightly builds, and issues."
     },
     {
       "key": "emulebb",
       "name": "emulebb",
       "url": "https://github.com/emulebb/emulebb",
       "lifecycle": "stable-maintenance",
-      "role": "Stable 0.7.x Windows client, diagnostic baseline, and critical-fix maintenance lane."
+      "role": "Windows reference client for protocol parity and diagnostics."
     },
     {
       "key": "ed2k-server",
       "name": "ed2k-server",
       "url": "https://github.com/emulebb/ed2k-server",
       "lifecycle": "active-test-infrastructure",
-      "role": "Sole local deterministic eD2K server, maintained as a minimal upstream-aligned Rust fork."
+      "role": "Deterministic local eD2K server for interoperability tests."
     },
     {
       "key": "emulebb-build-tests",
       "name": "emulebb-build-tests",
       "url": "https://github.com/emulebb/emulebb-build-tests",
       "lifecycle": "active-support",
-      "role": "Shared Rust and MFC diagnostics, compatibility, live-network, and parity harness."
+      "role": "Protocol parity, interoperability, and package qualification."
     },
     {
       "key": "emulebb-build",
       "name": "emulebb-build",
       "url": "https://github.com/emulebb/emulebb-build",
       "lifecycle": "active-support",
-      "role": "Workspace, build, validation, packaging, and release orchestration."
+      "role": "Workspace setup, builds, validation, and packaging."
     },
     {
       "key": "emulebb-tooling",
       "name": "emulebb-tooling",
       "url": "https://github.com/emulebb/emulebb-tooling",
       "lifecycle": "active-support",
-      "role": "Public roadmap, lifecycle policy, product docs, and engineering references."
+      "role": "Product guides, API contracts, and engineering policy."
     }
   ],
   "compatibility_references": [
@@ -91,7 +91,7 @@
       "name": "aMule upstream",
       "url": "https://github.com/amule-org/amule",
       "tracking_ref": "master",
-      "role": "Actively developed upstream client used for analysis and future interoperability."
+      "role": "Current upstream interoperability reference."
     },
     {
       "key": "emule-stock",

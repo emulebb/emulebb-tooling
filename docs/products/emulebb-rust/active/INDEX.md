@@ -82,13 +82,10 @@ inventory and required checks remain enforced; this intake changes neither.
 
 ## Parallel Client Work — Non-gating for Beta 3
 
-Trusted change-aware hosted CI is delivered. Developer dependency-aware checks
-remain a distinct Major owner with
-their existing post-beta-polish milestone; neither priority creates a new
-Beta3 gate. Coordinated public
-presence (RUST-CI-046) is also Major, with current-facing README and user/developer
-journeys as its acceptance scope. Other platform owners retain their Major/Minor
-ranking and GitHub placement.
+[Project #3](https://github.com/orgs/emulebb/projects/3) tracks priority and status.
+RUST-CI-046 owns coordinated public messaging. Its remaining
+release checkpoint is verification across the website, organization profile,
+and Rust repository page after integration.
 
 | ID | Class | Title |
 |---|---|---|

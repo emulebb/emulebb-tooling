@@ -1,9 +1,8 @@
 # eMuleBB Rust
 
-**The universal eMule daemon.** Search eD2K and Kad, manage downloads in
-your browser, and keep large libraries shared and seeding over time. Run
-the headless client on a desktop, a home server, a small ARM system, or
-Android. Use the authenticated REST API to automate your setup.
+**The universal eMule daemon.** Search eD2K and Kad, manage downloads in your
+browser, keep large libraries seeding, and automate through the authenticated
+REST API. Run the eD2K/Kad client on a small ARM machine, a desktop, a server or Android.
 
 **Active beta, led by CI-gated nightly builds.** Beta 3 is the next development
 target, without a release date. Its publication hold remains in force.
