@@ -25,13 +25,12 @@ non-mutatingly correlated before admission, but banned, flooded, spoofed, or
 stock-port-53-rejected traffic must not teach routing identity, version, or
 verify-key metadata and must not consume a pending request.
 
-## Implemented Source And Remaining Proof
+## Implementation And Evidence
 
 The source fix already landed in
 [PR #225](https://github.com/emulebb/emulebb-rust/pull/225), including commit
 `1bd026784ca52e90246c12f939d5477846abbf9d`, and is present in reviewed main
-`080a5dea70186da31dab958757b5b8c0fd883f82`. Do not allocate another receive-loop
-implementation solely because this tracking item remains open.
+`080a5dea70186da31dab958757b5b8c0fd883f82`.
 
 Current `emulebb-kad-net/src/rpc/receive_loop.rs` checks correlation without
 consuming it, performs ban/flood admission before learning identity/version/key
@@ -43,11 +42,16 @@ The receive-loop helper also has a zero-key boundary regression.
 
 The focused Kad regressions and full Rust workspace suite passed on Windows
 and Linux GNU amd64 at Rust revision `c4d064e1005f7446970ca97182aec2783b25a6bd`.
-The operator deferred the mixed Rust/MFC campaign to a follow-up so the current
-branch work can proceed. Keep the issue in progress and both catalog claims
-open. The follow-up needs a deterministic receipt for both claims and an
-isolated test route that exercises flood admission. The existing loopback
-campaign bypasses flood tracking.
+The mixed Rust/MFC campaign passed on 2026-11-29 with Rust `6cb3c52a`,
+MFC `e8541504`, and Build Tests `4c3558c2`. Both clients reported an
+anti-flood drop on the tracked route and continued to answer the control peer.
+Both rejected the plaintext and encrypted zero-key probes from source port 53
+and answered the nonzero-key probe. The Rust state-machine tests establish the
+pending-request and sender-metadata guarantees independently.
+
+The [protocol parity catalog](https://github.com/emulebb/emulebb-build-tests/blob/main/manifests/protocol-parity-catalog.json)
+records the exact executable revisions and digests in receipt
+`rust-mfc-kad-ingress-20261129t060005z`.
 
 ## Slice Binding
 

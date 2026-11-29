@@ -38,19 +38,24 @@ policy rather than choosing one silently.
 
 ## Project Focus
 
+- The active repositories for batch delivery are `emulebb-build`,
+  `emulebb-build-tests`, `emulebb-org-profile`, `emulebb-pages`,
+  `emulebb-rust`, and `emulebb-tooling`. Include the repositories that need
+  changes. The [Delivery Policy](reference/DELIVERY-POLICY.md) owns the standing
+  batch, branch, and approval rules.
+
 - `emulebb rust`, `rust`, or `emulebb-rust` selects
   `repos\emulebb-rust`, including its embedded SPA WebUI. Add
   `repos\emulebb-build-tests` for harness/live/profile work,
   `repos\emulebb-tooling\docs\products\emulebb-rust` for product docs, or
   `repos\emulebb-build` for orchestration only when required.
-- `emulebb mfc`, `mfc`, or an MFC source path selects
-  `workspaces\workspace\app\emulebb-main`. `repos\emulebb` is its branch store,
-  not its normal edit location. Add build, harness, or tooling support only when
-  required.
-- `repos\ed2k-server` is a transitional stock-upstream integration dependency,
-  not an eMuleBB product or parallel server-development lane. Do not change its
-  code unless stock upstream blocks a current approved workspace workflow; use
-  the blocker and upstream-exit rules in the Workspace Operations Policy.
+- MFC diagnostics and parity work uses `workspaces\workspace\app\emulebb-main`.
+  `emulebb-community-baseline` is the frozen, stock-derived reference.
+  `repos\emulebb` stores their branches. Limit MFC edits to diagnostics and
+  parity support. Product evolution and MFC releases are outside the active scope.
+- `repos\ed2k-server` is the managed upstream-aligned server fork for eD2K
+  qualification. Follow the Workspace Operations Policy for upstream refresh,
+  build provenance, and the narrow exception for local server patches.
 - Broad workspace scans are allowed only for an explicitly workspace-wide
   request, unclear dependency topology, required orchestration, or genuinely
   cross-product behavior.
@@ -139,8 +144,7 @@ After this core and the nearest `AGENTS.md`, read only the matching annexes:
 - Harness code, baseline/tracing work, local or public live tests, soak/profile
   operation, VPN/bind behavior, or retained live evidence:
   [Harness And Live Policy](reference/HARNESS-LIVE-POLICY.md).
-- `emulebb-main`, MFC maintenance, C++ app builds, resources/localization, or
-  MFC releases:
+- MFC diagnostics, parity, or supporting C++ builds:
   [MFC Product Policy](products/emulebb-mfc/reference/AGENT-POLICY.md).
 - Materialization, topology, shared orchestration, packaging, managed forks,
   workspace docs/policy, normalization, or automation runtime:

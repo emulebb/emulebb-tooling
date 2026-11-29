@@ -6,11 +6,11 @@ phases that may follow it, the compatibility authority for each kind of
 behavior, and the gate that prevents later phases from diluting unfinished
 client work.
 
-`emulebb-rust` is one **universal, automation-first, headless IPv4 eD2K/Kad daemon** for
-reliable search, download, upload, and sharing. It is operated through a
-Rust-native REST API and embedded browser operations console. The product is
-optimized for broadband operation and large libraries through Rust-native
-asynchronous architecture without changing supported stock wire semantics.
+eMuleBB Rust is the **universal eMule daemon** for IPv4 eD2K and Kad. It is
+designed for search, long-running downloads and seeding from large libraries,
+from small ARM systems to desktops and servers. The headless daemon is
+controlled through its embedded browser console and authenticated Rust-native
+REST API. Supported stock wire semantics remain the compatibility baseline.
 
 The integrated suite is delivered in three hard-gated phases:
 
@@ -30,8 +30,9 @@ when they do not add dormant production paths or distract from the active gate.
 **Beta 3 promotion remains on hold.** The operator separately authorized the
 lean Android APK, JNI, continuous foreground service and signing work under
 [RUST-FEAT-056](active/items/RUST-FEAT-056.md), including additive APK publication
-through existing nightlies. Initial APKs remain experimental pending actual
-device qualification; Play Store publication is outside scope.
+through existing nightlies. Published APK qualification covers emulators.
+Broader physical-device qualification is tracked under the Android feature.
+Play Store publication is outside scope.
 The client-fix and delivery
 batch in [PR #329](https://github.com/emulebb/emulebb-rust/pull/329) is published
 as the accepted [nightly from source `6429b952`](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261113.g6429b952).
@@ -48,14 +49,9 @@ every new branch.
 [Scoop (#324)](active/items/RUST-FEAT-147.md) is the first accepted new
 distribution lane. [Linux services (#325)](active/items/RUST-CI-049.md) are
 deferred to a bounded design review; there is no authorization to implement or
-enable a service. The [PM policy](../../reference/PM-COORDINATION-POLICY.md)
-owns the standing routine: reserve independent branch outcomes, integrate
-compatible authored commits into small batches, qualify the actual combined
-tip, merge in dependency order and retire finished delivery state. A selected
-publication checkpoint receives complete source-bound nightly/public-byte
-proof. Batching changes neither required checks nor the operator holds, and
-does not require publication after every contribution. Storage and Scoop
-implementation still require their accepted contracts and parent allocation.
+enable a service. The [Delivery Policy](../../reference/DELIVERY-POLICY.md)
+owns the batch, approval, and Nightly rules. Storage and Scoop implementation
+still require their accepted contracts and parent allocation.
 
 The hold prohibits Beta 3 candidate selection/certification and promotion;
 [#142](active/items/RUST-CI-009.md) remains held. Separately authorized
@@ -166,16 +162,17 @@ service, identity, profile/key/data ownership, listeners, logs, clean shutdown,
 profile-lock reuse and explicit enablement before implementation is considered.
 It does not block later Scoop delivery and authorizes no unit installation or automatic start.
 
-APT, RPM and Homebrew remain candidate outcomes rather than active delivery
-issues. APT needs an accepted ownership/signing/update proposal; RPM needs its
-own selected distro matrix; Homebrew needs an accepted package and launchd
-model. AUR and Nix are unactivated pending demand and maintenance capacity.
-None authorizes hosting, paid infrastructure, signing or community submission.
+The [platform packaging roadmap](active/items/RUST-FEAT-157.md) prepares
+optional candidates through GitHub builds. Each target qualifies independently
+before joining the nightly asset inventory. External catalog submissions and
+hosted package repositories require separate approval. APT hosting, Homebrew,
+AUR and Nix remain follow-up candidates.
 NAS qualification reuses existing OCI images under
 [#228](active/items/RUST-FEAT-058.md), not a new generic Docker implementation.
 BSD, Android/Fire OS and ChromeOS retain their existing owners and require
-environment-specific evidence before support claims. Android developer daemon
-bundles remain distinct from an APK or device-runtime qualification.
+environment-specific evidence before support claims. Native Android shell
+archives have their own compile/ELF evidence. APK runtime evidence is recorded
+separately.
 The operator's Termux launch exposed a JVM-dependent HTTPS verifier panic.
 The [native CLI repair and evidence](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-186.md)
 now include accepted source-built API 37/x86_64/16 KiB emulator TLS and
@@ -187,12 +184,12 @@ candidate failed the full APK runtime matrix and was not published. The later
 manual-start source `42bffd97` passed source checks and bounded physical tests
 but failed full nightly qualification. The operator subsequently expanded the
 APK target to Android 12+ with safe shared-storage collision delivery, while
-retaining both native Android archives. That expanded candidate still requires
-fresh-source APK/device and publication proof; automatic boot resume is deferred. Android/Fire OS support,
-the full API matrix, particular untested hardware, Termux UID/runtime,
-unavailable/degraded-network execution, VPN behavior and the 24-hour soak remain
-open under that owner. Optional environment expansion does not independently
-hold the core Client gate.
+retaining both native Android archives. The signed Nightly APK has emulator
+qualification on API 31–37. Automatic boot resume remains deferred. Broader
+physical-device coverage, Fire OS, Termux UID/runtime, unavailable or
+degraded-network execution, VPN behavior and the 24-hour soak remain open under
+that owner. Optional environment expansion is tracked separately from the core
+Client gate.
 
 ### Beta contract policy
 
@@ -246,8 +243,8 @@ The Indexer phase cannot begin until all of the following are true:
 
 - every active mandatory core Client item is closed or explicitly removed from
   the product; newly accepted core Client work joins this gate;
-- current-head stock eMule/current-aMule/Rust parity evidence is reconciled with
-  the registries and current documentation;
+- current-head Rust parity evidence against MFC, stock eMule, and official
+  aMule is reconciled with the registries and current documentation;
 - there are no unresolved critical safety, data-integrity, privacy, or stock-
   wire findings;
 - `offerfiles-v1` continues to satisfy the complete RUST-CI-005 evidence contract;
@@ -263,14 +260,15 @@ explicit expansion scope outside this phase-advancement gate. Their existing
 Client phase ownership is retained; an owning issue and the
 `distribution-expansion` classification record the boundary. The current
 expansion owners are NAS, FreeBSD/other Unix, Android/Fire OS, ChromeOS, Scoop
-and the Linux-service design review. APT, RPM and Homebrew are candidates,
-not activated implementation issues; AUR and Nix remain unactivated ideas.
+and the Linux-service design review. The optional packaging roadmap is tracked
+under [#410](active/items/RUST-FEAT-157.md). AUR and Nix remain unactivated ideas.
 
 This classification cannot exempt a core safety, integrity, privacy or wire
 defect, remove a currently required CI check, or skip a platform selected by a
 release workflow. Full nightly qualification continues to require its complete
-current platform inventory, including macOS and experimental Android compile/
-ELF evidence. Issue priority alone never changes either gate.
+current platform inventory, including macOS, both Android native compile/ELF
+receipts, and the signed APK runtime evidence. Issue priority alone never
+changes either gate.
 
 Reject speculative or low-value work rather than creating ownerless expansion
 items or silently deferring mandatory core work.
@@ -287,7 +285,7 @@ exact revisions and artifact digests.
 Beta 3 also requires the confirmed stock peer-request, SX2, large-file,
 standalone file-status, Kad bootstrap and Kad source-publication fixes
 ([RUST-BUG-187](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-187.md) through
-[RUST-BUG-192](active/items/RUST-BUG-192.md)), and bidirectional
+[RUST-BUG-192](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-192.md)), and bidirectional
 [peer share browsing](active/items/RUST-FEAT-148.md).
 
 For Beta 3, only Windows/Linux native x64 and ARM64 packages and the required

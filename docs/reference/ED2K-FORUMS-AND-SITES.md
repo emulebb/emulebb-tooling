@@ -1,6 +1,6 @@
 # eD2K Forums And Sites Inventory
 
-Last verified: 2026-09-30
+Inventory-wide review: 2026-09-30
 
 This inventory tracks language-specific eMule, eD2K, P2P, and adjacent
 technical forums, mod sites, bootstrap services, news pages, and archive
@@ -9,9 +9,8 @@ references that are useful for eD2K/eMule research or eMuleBB outreach.
 It is a research index, not an endorsement list. Before posting, review each
 community's rules, moderator expectations, and tolerance for open-source fork
 announcements. Do not post copyrighted content, ED2K content links, or piracy
-framing. Outreach posts should present eMuleBB as an open-source Windows eMule
-product/fork with stock-compatible eD2K/Kad behavior, public source, docs, and
-release/nightly builds.
+framing. For current project names, public links, and download guidance, use
+the [Public Presence Contract](PUBLIC-PRESENCE-CONTRACT.md).
 
 The 2026-09-30 refresh checked every listed URL for reachability and reviewed
 visible recent-post or update dates where the site exposed them. A reachable
@@ -36,38 +35,6 @@ bootstrap services.
 | 🟡 | Needs verification before use or posting. |
 | 🟣 | Archive/reference material. |
 | ⚫ | Historical or stale lead. |
-
-## Search Visibility Actions
-
-- Keep `https://emulebb.github.io/` as the canonical landing page in every
-  announcement.
-- Use search-friendly title words that users still type: `eMule`, `eMuleBB`,
-  `Windows 11`, `VPN/interface binding`, `upload slots`, `Kad`, `REST API`,
-  `0.7.3`, and `nightly builds`.
-- Submit the org site sitemap to Google Search Console and Bing Webmaster Tools.
-- Publish GitHub Releases with exact version text in the title, for example
-  `eMuleBB 0.7.3`.
-- Add one public comparison page later for "eMuleBB vs eMule Community vs aMule"
-  with careful wording: eMuleBB is not a protocol fork.
-- Localize short announcement posts for the strongest languages instead of
-  posting English everywhere.
-- Ask moderators first where the forum is small, old, or strict.
-
-## Announcement Template Checklist
-
-Every post should include:
-
-- one-line project identity: eMuleBB is eMule broadband edition
-- source link: `https://github.com/emulebb/emulebb`
-- public site link: `https://emulebb.github.io/`
-- rendered docs link: `https://emulebb.github.io/emulebb-tooling/`
-- release/nightly link: `https://github.com/emulebb/emulebb/releases`
-- practical value: VPN/interface binding, upload-slot control, large-library
-  work, REST/API automation, release proof
-- compatibility note: stock-compatible eD2K/Kad behavior remains the default
-- support request: testers should use backed-up or disposable profiles and
-  report crashes, freezes, package issues, REST/controller problems, and real
-  network regressions
 
 ## High-Signal First Wave
 
@@ -171,6 +138,13 @@ visibility. Some are not forums and should not be treated as outreach targets.
     references. The page exposed a freshly dated file during the 2026-09-30
     review. Treat it as runtime bootstrap infrastructure, not a project
     dependency.
+
+- **eMule.co.uk Kad troubleshooting**
+  - Language: English
+  - Status: 🟢 Useful troubleshooting reference
+  - Link: [Kad not connecting? A practical checklist](https://www.emule.co.uk/guides/kad-not-connecting.html)
+  - Notes: For classic eMule on Windows. Covers an empty Kad contact list and
+    a Firewalled status. Link verified 2026-11-29.
 
 - **eMule-Security.org**
   - Language: International / English
@@ -311,20 +285,6 @@ moderator-first targets.
 8. aMule Forum (moderator-first)
 9. EmuleBDZ
 10. Dutch, Polish, German, Japanese, and Ukrainian broader technical forums
-
-## Announcement Positioning
-
-Use this posture consistently:
-
-- eMuleBB is the product name; "eMule broadband edition" is the descriptive
-  expansion.
-- eMuleBB is a maintained Windows eMule fork/product, not a protocol fork.
-- Stable `0.7.3` is the current public release; older release-candidate tags are
-  historical test packages.
-- Nightlies are available for public testing.
-- The project preserves compatibility where eD2K/Kad behavior matters, while
-  improving local operation around broadband upload, binding, large libraries,
-  REST automation, packaging, and test evidence.
 
 ## Avoid
 

@@ -46,7 +46,6 @@ parser reads frame size/text but does not process tag/frame flags
 ## Dependencies And Coordination
 
 - Parent reserves shared contracts and file ownership before assignment.
-- Use one managed workstream per independently reviewable outcome; required local checks stay serialized.
 
 ## Validation
 

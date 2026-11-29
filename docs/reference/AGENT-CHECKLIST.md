@@ -13,7 +13,8 @@ the [Workspace Policy](../WORKSPACE-POLICY.md) and the annexes it routes.
   decisions or edits.
 - Confirm required inherited environment values without assigning or repairing
   them.
-- Identify one coherent outcome and its smallest relevant validation surface.
+- Use the active batch unless the [Delivery Policy](DELIVERY-POLICY.md#commits-and-branches)
+  justifies a separate workstream. Identify the smallest relevant validation.
 
 ## Route
 
@@ -21,7 +22,7 @@ the [Workspace Policy](../WORKSPACE-POLICY.md) and the annexes it routes.
 | --- | --- |
 | Rust daemon, WebUI, REST, persistence, protocol, or Cargo | [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md) |
 | Harness, baseline/tracing, live network, soak, profile, VPN, or evidence | [Harness And Live Policy](HARNESS-LIVE-POLICY.md) |
-| MFC source, C++ build, resources, localization, or release | [MFC Product Policy](../products/emulebb-mfc/reference/AGENT-POLICY.md) |
+| MFC diagnostics, parity, or supporting builds | [MFC Product Policy](../products/emulebb-mfc/reference/AGENT-POLICY.md) |
 | Topology, build orchestration, packaging, policy/docs, forks, or automation | [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md) |
 
 Read multiple annexes only when the task crosses those boundaries. A Rust soak
@@ -45,7 +46,8 @@ needs Rust plus harness/live; routine Rust code does not need MFC or operations.
   when the work belongs to one.
 - Re-run `git status --short --branch` in every touched repo.
 - A clean, validated, pushed checkpoint may end the session on the active
-  workstream branch. Continue that branch for the related one-to-two-day batch;
-  report delivery only after its pull request merges and cleanup finishes.
+  batch branch. Check the shared branch name and 100-commit cap in each affected
+  repo. Obtain operator batch approval before PRs, then follow the
+  [Delivery Policy](DELIVERY-POLICY.md) through merge, green Nightly and cleanup.
 - Do not tag releases without separate approval. Refresh a handoff note only
   when ending the session or when explicitly asked.

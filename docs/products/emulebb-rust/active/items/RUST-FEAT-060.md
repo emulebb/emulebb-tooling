@@ -25,8 +25,8 @@ independent core Client or Beta 3 gate. APK/signing holds remain in force.
 
 - [ ] Reuse existing GNU/musl and Android owners; do not create another daemon,
       protocol fork, Chrome extension or product-state authority.
-- [ ] Distinguish Crostini operation from the future Android application lane.
-      Experimental Android CLI bundles do not establish APK/device support.
+- [ ] Qualify Crostini separately from the Android APK path. Native Android
+      shell archive checks cover compilation and ELF properties.
 - [ ] Qualify real Chromebook architecture/version/policy, storage exchange,
       ports, sleep/background behavior and lifecycle. Generic Linux/emulator
       evidence or remote browser control is insufficient; no device purchase is

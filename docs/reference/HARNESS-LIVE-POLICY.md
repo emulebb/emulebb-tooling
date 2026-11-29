@@ -14,11 +14,10 @@ live evidence.
 - Search existing `scripts` and `emule_test_harness` capabilities before adding
   a helper. Prefer an existing module, then extending the closest script, then a
   reusable module with a thin operator wrapper.
-- `workspaces\workspace\app\emulebb-main` is the preferred observable runtime
-  oracle for eD2K/Kad parity because it carries the maintained MFC diagnostics
-  surface. It is not a second product-development target. Changes are limited
-  to diagnostics, deterministic test control, and buildability required for
-  oracle use; do not evolve product or protocol behavior there.
+- `workspaces\workspace\app\emulebb-main` is the MFC diagnostics and parity
+  worktree. Builder's `main` diagnostics variant selects it. Changes are limited
+  to instrumentation, deterministic test controls, parity evidence and
+  buildability required for the harness. Preserve product and protocol behavior.
 - Stock eMule source and accepted protocol goldens remain the authority for wire
   and state-machine intent. `baseline/community-0.72a` is the frozen,
   seam-enabled executable stock lane. Its maintenance is limited to inert
@@ -29,17 +28,20 @@ live evidence.
   add new runners, aliases, tests, or topology dependencies for it. Preserve
   historical work in Git and migrate or remove remaining consumers before the
   worktree is archived.
-- aMule has two explicit roles. The parity lane uses one frozen stable release
-  and records its exact revision plus any diagnostics-only patch revision. The
-  moving upstream HEAD lane is source-analysis and future-interoperability
-  evidence only; it is never silently substituted for the frozen parity lane
-  and never gates a current parity claim.
-- `ed2k-server` is an upstream-clean deterministic test dependency. Its code
-  must follow upstream without emulebb-specific protocol behavior. CI,
-  packaging, and test wiring may be carried locally when necessary, but packet,
-  state-machine, and client-compatibility adaptation belongs in the harness or
-  a scripted fixture. A result that depends on fork-only server behavior is not
-  stock protocol-parity evidence.
+- Current official aMule is the independent runtime interoperability witness.
+  Qualify Rust against both `emulebb-main` and current aMule in the applicable
+  cross-client transfer and parity scenarios. Keep explicitly stock eMule
+  scenarios with their recorded authority.
+- Use the same verified `ed2k-server` fork build across a campaign's eD2K
+  scenarios. Kad-only scenarios leave the server out. Packet, state-machine,
+  and client-compatibility adaptation belongs in the harness or a scripted
+  fixture. Stock protocol-parity evidence requires upstream server behavior.
+- Pin the resolved aMule and server revisions for the run. Verify build
+  receipts against the selected source URLs and revisions, build target, and
+  staged executable SHA-256 hashes. For the server, retain both the fork
+  revision and the upstream commit it contains. Missing, stale, or mismatched
+  evidence cannot qualify a current-source run. Historical replay keeps the
+  exact recorded inputs.
 - Rust metadata schema helpers are internal, bounded, backup-first
   infrastructure for known persisted test/soak profiles. They are never an
   end-user migration or recovery path.
@@ -51,7 +53,7 @@ supported eD2K and Kad scope through causally evidenced, reproducible tests. It
 is not a general MFC test program, a soak framework that happens to compare
 clients, or a collection of independent campaigns. emulebb Rust is the product
 under test; MFC is the preferred observable runtime oracle; stock source and
-accepted goldens define protocol intent; frozen stable aMule is an independent
+accepted goldens define protocol intent; current official aMule is an independent
 reference; and public traffic is a discovery input.
 
 The harness maintains one machine-readable catalog of the supported variants
@@ -69,8 +71,8 @@ Use these evidence layers in order:
 2. deterministic local state-machine tests with controlled time, faults, and
    exact ordered transitions;
 3. deterministic local cross-client campaigns, with Rust versus MFC as the
-   primary observable comparison and frozen stock/aMule lanes as independent
-   references where applicable; and
+   primary observable comparison, with stock eMule and current aMule as
+   independent references where applicable; and
 4. public-network persisted-profile soaks for discovery and rare-state
    collection only.
 

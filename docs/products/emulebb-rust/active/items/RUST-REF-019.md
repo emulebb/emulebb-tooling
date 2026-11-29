@@ -24,8 +24,8 @@ source: Operator-approved Rust async I/O and path portability review
       inputs, exact revisions and matched hardware/settings; include useful
       throughput, CPU/RSS and REST/peer-timer latency percentiles.
 - [ ] Preserve transfer correctness and resume while evaluating bounded CPU
-      admission. A current-stable aMule comparison is evidence, not wire authority
-      or an automatic claim that Rust is faster or safer.
+      admission. Use current official aMule for comparative measurements and
+      base any performance claims on the recorded results.
 - [ ] Share persistence ownership with [#155](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-REF-016.md); no competing
       SQLite actor, new scheduler, hardware program or long soak is activated.
 

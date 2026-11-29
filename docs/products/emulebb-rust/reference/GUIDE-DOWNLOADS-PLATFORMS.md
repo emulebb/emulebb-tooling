@@ -1,9 +1,10 @@
 # Downloads And Platforms
 
-Use the [newest dated nightly prerelease](https://github.com/emulebb/emulebb-rust/releases)
-for current public beta testing. Choose your operating system and CPU, then
-download a runnable package rather than a manifest or source archive. Rust or a
-compiler is not required to use the native packages.
+Choose a runnable package for the operating system and CPU that will keep
+eMuleBB Rust running. You can control downloads and seeding in a browser on
+another device. The newest dated Nightly is the public beta download, and
+prebuilt packages need no Rust toolchain.
+[Nightly downloads](https://github.com/emulebb/emulebb-rust/releases)
 
 **Active beta.** Beta 3 is the next development target, without a release date.
 See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
@@ -43,6 +44,10 @@ double-click the executable or run this in that directory:
 ```powershell
 .\emulebb-rust.exe
 ```
+
+If an older Windows ZIP reports that `VCRUNTIME140.dll` is missing, install the
+current [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+for the ZIP's architecture and launch the executable again.
 
 The default profile and `emulebb-rust-settings.toml` are beside the executable.
 For a separate writable profile, run
@@ -199,32 +204,25 @@ the daemon to apply them.
 
 ## Android: APK Or Native Shell
 
-The nightly release publishes all three alternatives below: a signed Android
-12+ APK and the two native archives. Download the APK for the Android app, or
-choose the archive matching a native Android shell's CPU. The published APK
-passed emulator qualification on Android API 31–37. Follow the app instructions
-below to install it and start its foreground service manually, including after
-reboot. Use the native archives only as experimental developer bundles. Their
-API 28 compile target and ELF checks do not establish Termux or Fire OS runtime
-support. The current emulator evidence and remaining limits are tracked in the
-[Android feature record](../active/items/RUST-FEAT-056.md).
+Download the signed APK for the Android app. Tap **Start** to run the daemon as
+a foreground service, including after reboot. For a native Android shell,
+choose the archive matching your CPU.
 
 | Alternative | CPU | Filename suffix |
 | --- | --- | --- |
-| Android application candidate, Android 12+ | ARM64 and x86_64 in one APK | `-android-universal.apk` |
-| Experimental native shell, including Termux | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
-| Experimental native shell, including Termux | x86_64 / amd64 | `-android-x86_64.tar.zst` |
+| Signed Android app, Android 12+ | ARM64 and x86_64 in one APK | `-android-universal.apk` |
+| Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
+| Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-The native binaries target API 28+ (Android 9+) with 16 KiB-compatible ELF
-alignment. This is a compile target, not a runtime guarantee for Termux or Fire
-OS. The Android 12+ APK starts its foreground service manually, including after
-reboot; automatic boot-resume is not provided. Separately, an earlier 13-case
-API 31 ARM64 physical-phone smoke used a signed local APK built from Rust source
-`20a07429`. It is historical evidence for those exact bytes, separate from the
-published APK and the API 31–37 x86_64 emulator qualification above; it does not
-establish broader physical-device qualification. Fire OS, Termux runtime and
-24-hour continuous operation remain unqualified. See
-[the owning feature](../active/items/RUST-FEAT-056.md).
+Published APK runtime evidence covers x86_64 emulators on Android API 31–37.
+The earlier 13-case API 31 ARM64 phone smoke applies to the signed local APK
+from Rust source `20a07429`. Broader physical-device and 24-hour endurance
+qualification remain open.
+
+Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
+ELF alignment. Published archive evidence covers cross-compilation and ELF
+checks. Termux and Fire OS runtime qualification remain open.
+[Android feature and evidence](../active/items/RUST-FEAT-056.md)
 
 ### Android Application
 
@@ -285,8 +283,8 @@ shell users can select a new writable directory with `--profile`.
 
 ### Termux Native Shell
 
-This is an experimental advanced-shell alternative, without the APK's native
-service controls. Install Termux using its
+This advanced-shell path uses the native archive and its bundled launcher.
+Install Termux using its
 [official installation instructions](https://github.com/termux/termux-app#installation).
 Match the archive to the CPU running Termux: `uname -m` normally reports
 `aarch64` for `arm64-v8a`, or `x86_64` for `x86_64`. No Rust compiler, root,
@@ -370,8 +368,8 @@ WebUI proofs do not qualify execution inside Termux.
 | Asset family | Purpose |
 | --- | --- |
 | ZIP, DEB, AppImage, DMG, musl tar/zstd | Runnable native packages |
-| Android universal APK | Signed Android application candidate/release |
-| Android tar/zstd | Experimental CLI developer packages |
+| Android universal APK | Signed Android app for ARM64 and x86_64 |
+| Android tar/zstd | Native shell archives for ARM64 and x86_64 |
 | `SHA256SUMS` | Compare downloaded bytes before launch |
 | `*.manifest.json` | Package version/source/CPU, payload hashes or OCI publication metadata |
 | `*-candidate-manifest.json` | Whole candidate inventory and source/evidence binding |
@@ -382,6 +380,12 @@ WebUI proofs do not qualify execution inside Termux.
 | `*-security-SHA256SUMS`, `*.oci.digest` | Image evidence checksums and published digests |
 | Release notes | Changes, provenance context and profile/schema warnings |
 | GitHub Source code ZIP/tar.gz | Source snapshots; not runnable client packages |
+
+Nightly candidate manifests with `formatVersion: 5` use
+`androidNativePackages` for the native shell archives and `androidApk` for
+the signed app. The native entries record `runtimeExecution: "not-run"`.
+The APK entry records its verified emulator scope. The separate APK package
+manifest records packaging, with lifecycle results in the linked evidence.
 
 GitHub provenance attestations bind subjects to workflow/source identity. They
 are separate from ordinary release downloads. Native packages can be unsigned
@@ -401,8 +405,8 @@ Published nightly
 [`0.1.0-beta.2.nightly.20261110.g78f74541`](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261110.g78f74541)
 binds product and workflow source `78f74541ad9985ccc5cfe6987e1c2e3b41134249`.
 [Run 42761216405, attempt 2](https://github.com/emulebb/emulebb-rust/actions/runs/42761216405/attempts/2)
-completed 31 jobs and published 81 assets, including the experimental Android
-bundles. GitHub's automatic source archives are additional, separate files.
+completed 31 jobs and published 81 assets, including both native Android shell
+archives. GitHub's automatic source archives are additional, separate files.
 
 Eight native/musl package reports cover startup, API/WebUI assets, a synthetic
 local transfer, partial restart and shutdown on their native hosted CPU/OS.

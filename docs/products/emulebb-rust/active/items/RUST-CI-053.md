@@ -20,6 +20,9 @@ source: Public Foundation Round One backlog cutover
 
 The bounded persistence owner keeps SQLite waits off async execution. Existing forced writer contention proof establishes executor progress and durable friend-write drain. This issue extends the proof to active upload and REST responsiveness.
 
+The focused writer-contention regression passed on Rust `bf4c24e9`. The live
+witness must overlap upload and REST activity with the held writer.
+
 ## Acceptance
 
 - Hold a synthetic SQLite writer lock while a real upload is active and measure upload byte growth plus an unrelated REST read and peer timer.

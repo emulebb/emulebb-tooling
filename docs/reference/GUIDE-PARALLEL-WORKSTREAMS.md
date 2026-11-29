@@ -1,27 +1,15 @@
 # Parallel Workstreams
 
-Managed Git worktrees let workers prepare independent changes and pull requests
-while one parent coordinates delivery. The [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams)
-owns layout and validation rules; the [Delivery Policy](DELIVERY-POLICY.md)
-owns worker responsibilities, pull requests, integration, and cleanup.
-
-Implementation and qualification are tracked by
-[emulebb-build issue #28](https://github.com/emulebb/emulebb-build/issues/28).
+Use managed worktrees to isolate edits. The [Delivery Policy](DELIVERY-POLICY.md)
+defines the default single batch and when a separate workstream is justified.
+The [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams)
+owns layout and validation.
 
 ## Prepare An Assignment
 
-The parent selects one independently reviewable outcome, its issue, worker,
-required repositories, reserved files, dependencies, and acceptance criteria.
-Plan the commit budget before combining worker contributions. Run the
-[rebase PR commit-count preflight](DELIVERY-POLICY.md#pull-requests-and-completion)
-against the actual target and proposed batch head before opening the PR.
-Delegate reviews that can finish independently, such as comparing retained
-artifact pins or diagnosing one failed job. Ask for a finding, an exact
-revision or run link, and a proposed next action. The parent owns shared build
-output, the merge order, and workflow retries.
-Use an isolated worktree for every repository the assignment changes. Reuse
-canonical supporting checkouts only when the assignment does not change them;
-record their exact revisions with validation evidence.
+Apply the [PM workstream criteria](PM-COORDINATION-POLICY.md#parallel-workstream-exceptions)
+before registering another workstream. Use its managed checkout for writes
+and record exact supporting revisions with validation evidence.
 
 Check inherited `EMULEBB_WORKSPACE_ROOT`, `EMULEBB_WORKSPACE_OUTPUT_ROOT`, and
 `CARGO_TARGET_DIR` before the selected operation needs them. Stop on missing or
@@ -187,19 +175,19 @@ delete the canonical operator bundle.
 
 ## Review And Integrate
 
-For independent PR delivery, workers push validated commits, open complete
-review-ready pull requests, monitor checks, and address review. For a declared
-integration batch, workers instead hand pushed authored commits and scoped
-evidence to the parent without individual PRs. The parent uses a separate
-managed integration branch, reviews and cherry-picks compatible contributions,
-and completes focused checks and source inspection before opening one frozen,
-review-ready batch PR per repo. Hosted checks may run alongside applicable full
-local validation; the PR states pending proof and both remain merge conditions.
+Workers hand authored changes and scoped evidence to the parent. The parent
+integrates accepted contributions into the managed batch branches, which share
+one name across affected repositories. After focused checks and source review,
+the parent pushes the checkpoint and requests batch approval. The parent opens
+one review-ready batch PR per affected repo after approval. Hosted checks may
+run alongside applicable full local validation. State pending proof in the PR
+and require both checks before merge.
 Follow the [PM batching routine](PM-COORDINATION-POLICY.md#batches-and-integration)
 for capacity, contract ownership, final local proof and hosted qualification.
 
-The parent verifies the result and merges
-in dependency order. Preserve required CI and CodeQL. For parallel Rust pull
+The parent verifies the result, merges in dependency order, and verifies Rust
+Nightly under the [Delivery Policy](DELIVERY-POLICY.md). Preserve required CI and
+CodeQL. For parallel Rust pull
 requests by the same author, the parent records the reason on every affected
 pull request and applies `parallel-approved` to each before expecting the
 single-active-PR gate to pass.

@@ -93,6 +93,10 @@ Do not restore the superseded save-completion-before-cache crash window.
 
 ## Acceptance Criteria
 
+Rust commit [`6bd229eb`](https://github.com/emulebb/emulebb-rust/commit/6bd229eb)
+adds a final-verification regression that counts payload reads while checking
+trusted AICH and MD4 agreement. Include this branch evidence in closure review.
+
 - [ ] MD4-valid/AICH-invalid parts and complete files fail trusted-AICH
       verification; AICH-valid/MD4-invalid data still fails mandatory MD4.
 - [ ] Matching evidence passes and absent/untrusted AICH leaves MD4 behavior

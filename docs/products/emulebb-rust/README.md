@@ -1,19 +1,19 @@
 # eMuleBB Rust
 
-eMuleBB Rust is one universal headless IPv4 eD2K/Kad daemon for Windows, Linux and macOS, operated
-through a browser console and REST API. Search the networks, manage transfers
-and share monitored folder trees from one headless daemon.
+**The universal eMule daemon.** Search eD2K and Kad, manage downloads in your
+browser, keep large libraries seeding, and automate through the authenticated
+REST API. Run the eD2K/Kad client on a small ARM machine, a desktop, a server or Android.
 
 **Active beta, led by CI-gated nightly builds.** Beta 3 is the next development
 target, without a release date. Its publication hold remains in force.
 
 ## Use eMuleBB Rust
 
-- [Downloads and platforms](reference/GUIDE-DOWNLOADS-PLATFORMS.md): choose a
-  native package, container or experimental Android developer artifact and
-  understand requirements, checksums and evidence.
-- [Getting started](reference/GUIDE-GETTING-STARTED.md): first launch, private
-  API-key login, network setup, downloads, sharing and safe update/rollback.
+- Choose a native package for Windows, Linux, or macOS, a Linux container,
+  the signed Android APK, or a native Android shell archive.
+  [Downloads and platforms](reference/GUIDE-DOWNLOADS-PLATFORMS.md)
+- Launch the daemon, open the WebUI, and set up networking and sharing.
+  [Getting started](reference/GUIDE-GETTING-STARTED.md)
 
 ## Develop With eMuleBB Rust
 

@@ -17,14 +17,16 @@ runtime work.
   recorded in both contracts, and non-core repositories are exposed separately
   rather than implied by paths. Consumers do not reconstruct old names or
   establish an independent topology authority.
-- The active MFC worktrees are `emulebb-main`, the preferred diagnostics oracle,
+- The MFC reference worktrees are `emulebb-main`, the diagnostics and parity lane,
   and `emulebb-community-baseline`, the frozen instrumented stock reference, on
   topology-defined branches. `repos\emulebb` is their branch-store anchor.
+  MFC source edits are limited to parity and diagnostics support under the
+  [MFC agent policy](../products/emulebb-mfc/reference/AGENT-POLICY.md).
   `emulebb-community-tracing-harness` is retired and is not part of active
   topology, materialization, build, or parity-gate workflows.
 - Retired pre-rename `eMule*` paths are historical references only.
-- Output-root children are `builds`, `logs`, `reports`, `artifacts`,
-  `packages`, `release`, `tmp`, `tools`, `cache`, and `profiles`.
+- Output-root children include `builds`, `logs`, `reports`, `artifacts`,
+  `packages`, `release`, `tmp`, `tools`, `cache`, `profiles`, and `archives`.
   Canonical build roots are
   `EMULEBB_WORKSPACE_OUTPUT_ROOT\builds\app`,
   `EMULEBB_WORKSPACE_OUTPUT_ROOT\builds\tests`,
@@ -49,9 +51,35 @@ Python topology in `repos\emulebb-build\emule_workspace` is the source of truth.
 `python -m emule_workspace validate` fails generated-contract drift. Setup and
 sync configure the shared hook and must not overwrite dirty managed work.
 
+## Output Storage
+
+- Track logical file size under `EMULEBB_WORKSPACE_OUTPUT_ROOT` against a
+  250 GiB soft cap and measure volume free space against a 150 GiB floor.
+  Logical size counts file lengths and can differ from physical usage.
+- From the selected Builder checkout, run
+  `python -B -m emule_workspace cleanup --profile storage` for a preview. Pass
+  `--workstream <workstream-id>` for the registered batch. The parent adds
+  `--apply` at batch checkpoints and after merges. Builder holds the workspace
+  lock and reclaims eligible scratch only when either threshold is crossed.
+- Rust test scratch becomes eligible after 72 hours. Recognized disposable
+  payloads from verified successful timestamped harness runs become eligible
+  after 7 days. Keep the two newest completed runs per suite, `latest`
+  snapshots, manually named runs, and retained evidence. Place a `.retain`
+  marker inside a scratch or run tree to hold it. Managed Rust tests discard
+  per-run scratch on success and keep failed or interrupted runs for the
+  72-hour window. Test logs and result receipts stay in their report locations.
+- Automatic cleanup is limited to verified paths inside the output root.
+  Preserve active paths, profiles, signing material, releases, archives, and
+  build caches. Skip reparse points and unreadable or ambiguous paths.
+- Record estimated reclaimable bytes, skipped entries, and measured free
+  space before and after cleanup. If the output is still over budget or
+  the drive is still below the floor, report the largest remaining folders
+  and what they would cost to rebuild. Broader cleanup remains an explicit
+  operator action. Automatic retention runs as part of delivery checkpoints.
+
 ## Parent-Coordinated Workstreams
 
-- Independent worker checkouts live below
+- Managed batch and worker checkouts live below
   `EMULEBB_WORKSPACE_ROOT\workspaces\agents\<workstream>\<repo>`. Create only
   the Rust, build, tooling, or build-tests worktrees required by the assignment;
   canonical `repos` checkouts and generated workspace topology remain stable.
@@ -69,8 +97,7 @@ sync configure the shared hook and must not overwrite dirty managed work.
   set and record its exact revisions. Refuse a required check that cannot honor
   the selected source set rather than checking a different canonical checkout.
 - Preserve inherited environment variables, default output paths, and existing
-  no-selector command behavior. Worktrees enable concurrent editing and pull
-  request preparation; heavyweight validation still uses the single workspace
+  no-selector command behavior. Heavyweight validation uses the single workspace
   lock. The parent schedules shared build output, staged binaries, profiles,
   ports, packaging, public-network campaigns, and host VPN/routing operations.
 - Refuse conflicting or stale registrations and preserve dirty, unpublished,
@@ -148,27 +175,27 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 
 - The default `core` profile contains the active Rust product, the MFC seed and
   its two active diagnostic/reference worktrees, their required third-party
-  forks, workspace support repos, the frozen aMule parity authority, the frozen
-  stock eMule 0.72a reference, the explicitly named aMule HEAD analysis
-  checkout, and the sole local Rust ED2K server. MFC remains buildable for
-  diagnostics and critical fixes; it is not a product-development lane.
+  forks, workspace support repos, official aMule, the frozen stock eMule 0.72a
+  reference, and the managed eD2K server fork. MFC remains buildable for its
+  diagnostics and parity roles.
 - Public-presence repositories use an explicit optional profile. Historical
   analysis repositories are not workspace profiles and must not be
-  materialized by setup or synchronization. The active `amule-head` analysis
-  checkout is an explicit exception, not an archive. Normal operations must not
-  pull archived, stale, paused, or unrelated product-family repositories.
+  materialized by setup or synchronization. Normal operations must not pull
+  archived, stale, paused, or unrelated product-family repositories.
 - `stale/*` branches are Git provenance only. Inspect one only when a task names
   the exact historical comparison; do not create a persistent workspace clone
   or worktree for it.
 - Build output stays outside source trees. CMake uses out-of-source output below
   the output root, staged tools use `tools\<name>`, and Rust follows the
   [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md).
-- `repos\ed2k-server` is a transitional integration dependency whose desired
-  end state is stock `andrey23127/ed2k-server` at a reviewed, tested upstream
-  commit. The eMuleBB remote exists to keep current CI/CD and interoperability
-  workflows deterministic while that transition remains incomplete; it is not
-  a parallel product, an independent roadmap, or a fork that the workspace aims
-  to maintain indefinitely.
+- `repos\ed2k-server` keeps the eMuleBB fork as its integration origin and
+  `andrey23127/ed2k-server` as its upstream. At the start of current-source
+  qualification, fetch and resolve upstream's default-branch tip. Require that
+  exact commit to be an ancestor of the selected fork revision. If it is
+  missing, prepare and test a forward merge on a fork topic branch and use the
+  reviewed PR workflow after operator approval. Keep fork history and block
+  current-source qualification until the selected revision contains the
+  resolved upstream tip.
 - Local `ed2k-server` code changes are frozen by default. A local patch is
   permitted only when stock upstream demonstrably blocks a current approved
   build, validation, deterministic harness, or interoperability workflow and
@@ -181,22 +208,17 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   in an upstream issue or pull request, and paired with an exit condition for
   removing it. Do not add eMuleBB-specific product behavior, provider logic,
   fixtures, workflow policy, or release ownership to the server repository.
-- Prefer an upstream issue or pull request and keep temporary compatibility in
-  the harness or orchestration layer whenever possible. Once reviewed upstream
-  stock supports the required workflows, materialization and validation must
-  move to that upstream commit and the eMuleBB fork must stop acting as the
-  local implementation authority.
-- Official aMule 3.0.1 under `repos\amule-stable` is the frozen parity authority,
-  pinned to commit `02db0d7faecfc377694ff6242bc23346185990ed`. Diagnostics-only
-  patches are permitted only as separately recorded exact revisions; evidence
-  must identify both the 3.0.1 base and the exact instrumented revision. Such
-  patches must not change protocol behavior or silently replace the frozen
-  authority.
-- Official `amule-org/amule` under `repos\amule` tracks upstream `master` for
-  analysis and future-interoperability work. Sync may fast-forward only a clean
-  branch. This moving checkout is never an authority or gate for current parity
-  claims. The archival `emulebb/amule` fork may remain a secondary remote for
-  provenance, not a product or release authority.
+- Prefer upstream fixes for server defects and keep temporary compatibility in
+  the harness or orchestration layer. Review the fork's CI, packaging, and
+  test wiring during upstream integration.
+- `repos\amule` is the sole active aMule checkout and follows official
+  `amule-org/amule`. Resolve its current default-branch commit at qualification
+  preparation, fast-forward only a clean tracking branch, and build `amuled`
+  and `amulecmd` from the same exact revision.
+- Retire `repos\amule-stable` after clean setup, builds, and live qualification
+  pass. Verify the checkout is clean and has no linked worktrees, then move it
+  intact to `EMULEBB_WORKSPACE_OUTPUT_ROOT\archives\retired-repos\amule-stable-02db0d7f`.
+  Earlier receipts retain their recorded source and executable revisions.
 - Stock eMule v0.72a under `repos\emule-stock` is the frozen clean stock source
   authority. `emulebb-community-baseline` is its frozen instrumented MFC
   counterpart; diagnostics may differ, but protocol behavior must remain tied

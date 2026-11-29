@@ -69,15 +69,18 @@ records per packet and previously unseen hashes per connection.
 - The Rust client logs the Lugdunum `OP_SERVERMESSAGE` text verbatim; the text
   is evidence of server rejection, not a client-side error category.
 
-## Remaining Live Evidence Gap
+## Retained Live Evidence
 
 The 2026-11-04 local-server scale campaign proves negotiated
 `offerfiles_v=1` cancellation, reconnect, pacing, and complete 100,000-record
-publication. Focused Rust tests prove the corrected legacy packet and
-connection-budget logic, but no dedicated live session disabled the extension
-and observed the legacy 200-plus-150 sequence on the wire. This item remains
-open until the existing canonical local ED2K server-session runner covers that
-legacy mode; the v1 scale result cannot stand in for it.
+publication. The isolated native legacy-offer run
+`20261129T060913Z-emulebb-main-release-7680` used Rust `6cb3c52a` and Build
+Tests `46887297`. With 1,000 candidates and an advertised soft limit of 350,
+it recorded 200 then 150 offers in each of two connection epochs, separated by
+a reconnect. The server indexed 350 files per epoch, and no additional batch
+appeared during the 62-second observation window in either epoch. This is
+closure evidence for review. Same-head qualification is owned by
+[RUST-CI-006](RUST-CI-006.md).
 
 ## Intended Shape
 
@@ -111,7 +114,7 @@ legacy mode; the v1 scale result cannot stand in for it.
       wire state.
 - [x] Same-hash refreshes remain eligible after soft-budget exhaustion without
       consuming another distinct slot.
-- [ ] Legacy raw candidates stop cumulatively at the connection-scoped
+- [x] Legacy raw candidates stop cumulatively at the connection-scoped
       `ST_SOFTFILES` limit, independently of the packet ceiling.
 - [ ] A 350-candidate budget produces packets of 200 and 150, then no empty or
       repeated publication pump.

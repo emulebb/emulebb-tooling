@@ -11,9 +11,8 @@ repository's current lifecycle and the risk of the proposed change.
 |---|---|
 | **emulebb-rust** | Active beta. Repo-native quality, test, and cross-platform build gates are primary; add targeted workspace evidence as needed. |
 | **emulebb-mfc `0.7.x`** | Preferred observable protocol oracle. Diagnostics, deterministic controls, and oracle buildability only; no product or protocol evolution. |
-| **ed2k-server** | Upstream-clean local deterministic dependency. Keep emulebb-specific protocol behavior out of the fork and adapt tests in the harness. |
-| **aMule stable** | Frozen independent protocol-parity reference at one exact release and diagnostics-only patch revision. |
-| **aMule HEAD** | Moving upstream source-analysis and future-interoperability lane; never a current parity gate. |
+| **ed2k-server** | Managed upstream-aligned fork for eD2K cases. Verify upstream ancestry and the built binary for current-source qualification. |
+| **Current official aMule** | Independent interoperability witness, built from the upstream default-branch commit selected for each qualification run. |
 
 ## Shared rules
 

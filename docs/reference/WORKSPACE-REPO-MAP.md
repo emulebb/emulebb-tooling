@@ -16,7 +16,7 @@ sources are not materialized as workspace repositories.
 | Path | Branch | Role | Validation |
 |---|---|---|---|
 | `repos/emulebb` | `main` seed | Canonical app branch-store clone. | `validate` |
-| `workspaces/workspace/app/emulebb-main` | `main` | Preferred MFC diagnostics oracle for Rust protocol-parity work. | `build app --variant main` |
+| `workspaces/workspace/app/emulebb-main` | `main` | MFC diagnostics and parity worktree. | `build app --variant main --diagnostics` |
 | `repos/emulebb-rust` | `main` | eMuleBB Rust active beta eD2K/Kad client and embedded SPA WebUI. | Cargo checks via workspace policy |
 | `workspaces/workspace/app/emulebb-community-baseline` | `baseline/community-0.72a` | Frozen instrumented stock eMule v0.72a reference. | compare/live-diff |
 
@@ -33,8 +33,10 @@ scope and pull in support repos only when the task needs them.
   Support scope is `repos/emulebb-build-tests` for harnesses and live profile
   scripts, `repos/emulebb-tooling/docs/products/emulebb-rust` for docs, and
   `repos/emulebb-build` for orchestration.
-- `emulebb mfc`, `mfc`, or `emulebb`:
-  primary scope is `workspaces/workspace/app/emulebb-main`. Support scope is
+- `emulebb mfc` or `mfc`:
+  diagnostics and parity use `workspaces/workspace/app/emulebb-main`.
+  The stock-derived `emulebb-community-baseline` supplies the frozen comparison.
+  Support scope is
   `repos/emulebb` as branch-store only, `repos/emulebb-build` for orchestration,
   `repos/emulebb-build-tests` for harnesses, and
   `repos/emulebb-tooling/docs/products/emulebb-mfc` for docs.
@@ -44,30 +46,21 @@ Use these operator terms exactly in protocol audits and source comparisons.
 Every path is relative to `EMULEBB_WORKSPACE_ROOT`; the Lugdunum evidence is a
 read-only sibling outside the canonical workspace source boundary.
 
-- `aMule stable` means `repos/amule-stable`, the frozen aMule 3.0.1 parity
-  authority pinned to commit `02db0d7faecfc377694ff6242bc23346185990ed`.
-  Diagnostics-only patches are valid only as separately recorded exact
-  revisions and must retain that pinned base.
-- `aMule HEAD` means `repos/amule`, the moving `amule-org/amule` upstream HEAD
-  checkout used only for analysis and future-interoperability work. It is never
-  a current parity gate.
+- `current aMule` means official `amule-org/amule` at the default-branch commit
+  selected for the run, with source in `repos/amule`.
 - `stock eMule` means `repos/emule-stock`, the frozen community eMule v0.72a
   stock source authority.
 - `eD2K Rust server` means `repos/ed2k-server`, the managed upstream-aligned
-  fork and sole local deterministic server.
+  fork. Current-source qualification records the selected fork revision and
+  the official upstream tip it contains.
 - `Lugdunum decompiled` means
   `../eMule-server/lugdunum/lugdunum_eserver_17.15_linux/decompiled`, external
   decompiled Lugdunum 17.15 protocol evidence with no Git synchronization
   contract.
 
-For moving-source analysis, refresh the relevant Git remote refs first. Only
-fast-forward a clean tracking branch; stop and report rewritten or divergent
-history instead of resetting, rebasing, or merging it implicitly. Keep
-`repos/amule` current with `origin/master` without using it as a parity gate.
-Do not move the pinned `repos/amule-stable` or `repos/emule-stock` authorities.
-Keep `repos/ed2k-server` current with upstream and preserve the intent that its
-code remain upstream-clean; harness and CI/CD adaptation belongs outside that
-repository.
+Follow the [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md) to
+refresh current sources and the [Harness And Live Policy](HARNESS-LIVE-POLICY.md)
+to verify run provenance. Preserve the stock eMule source pin.
 
 ## Workspace Orchestration
 
@@ -84,9 +77,8 @@ products require explicit work and are not materialized by the core profile.
 
 | Path | Branch | Role | Validation |
 |---|---|---|---|
-| `repos/ed2k-server` | `master` | Upstream-clean deterministic ED2K server for CI/CD and tests only. | build, harness, quality |
-| `repos/amule-stable` | pinned aMule 3.0.1 | Frozen parity authority; diagnostics revisions are recorded exactly. | verify pin and evidence |
-| `repos/amule` | `master` | Moving official upstream HEAD for analysis and future interoperability only; never a current parity gate. | clean fast-forward sync; analysis only |
+| `repos/ed2k-server` | `master` | Managed upstream-aligned deterministic server fork for eD2K qualification. | upstream ancestry, build, harness |
+| `repos/amule` | official default branch | Current independent runtime interoperability witness. | clean fast-forward sync, build, harness |
 | `repos/emule-stock` | `v0.72a` | Frozen clean stock eMule source authority. | verify pinned revision; source/parity comparison |
 
 Historical documentation does not make retired product-family checkouts part

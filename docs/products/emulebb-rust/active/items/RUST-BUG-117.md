@@ -45,6 +45,12 @@ the generic upload-queue read timeout and polling lifecycle. A held buddy with
 no upload session can therefore close after roughly 30 seconds even though the
 outbound buddy path correctly owns a 25-minute received-activity lease.
 
+Rust main contains the held-buddy liveness fixes in `b4e359bb` and `96a7dc71`.
+Native callback run `20261129T061410Z-emulebb-main-release-17180` passed on
+Rust `6cb3c52a` and Build Tests `46887297`. The callback run confirms the
+working relay path. Keep the half-open expiry, replacement/backoff, and
+unrelated-buddy rejection witnesses explicit in the closure review.
+
 ## Current Slice Binding
 
 - Catalog ID: `peer.buddy.receive-liveness`.

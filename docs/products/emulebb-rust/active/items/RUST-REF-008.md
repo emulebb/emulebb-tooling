@@ -21,7 +21,7 @@ source: 100k SSD campaign, interrupted multi-HDD campaign, and 2026-10-03 I/O re
 ## Comparative Measurement Acceptance
 
 - [ ] Compare cold/warm 100,000-file ingestion and bounded watcher mutation with
-      matched current-stable aMule/Rust inputs on the same storage/settings.
+      matched Rust and current official aMule inputs on the same storage/settings.
 - [ ] Record elapsed time, logical versus physical I/O, commit/query counts,
       peak/steady RSS, API latency percentiles and correctness/restart outcomes.
 - [ ] Preserve shared MD4/AICH reads and existing persisted harness ownership.

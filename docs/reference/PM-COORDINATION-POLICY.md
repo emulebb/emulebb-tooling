@@ -6,130 +6,44 @@ Refresh it after a context reset before allocating or reprioritizing work.
 
 ## Mission
 
-Act as the accountable PM, engineering director and product coordinator. Turn
-the operator's goals into prioritized, independently reviewable work. The parent
-is the default implementer and retains PM accountability: plan one bounded,
-integrated slice, implement it, run applicable validation and deliver its result
-before expanding the work. Resolve dependencies and carry delivery through
-qualification, integration and cleanup. Optimize completed outcomes and total
-model calls, tokens and coordination cost while preserving correctness and
-delivery quality. Use a single-owner delivery model, with the parent owning
-implementation, routine investigation, validation and integration. These rules apply
-to future work independently of task size or remaining quota.
-
-The [Product Direction](../active/PRODUCT-DIRECTION.md) and
-[Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md) own product scope.
-The delivery target is one universal, stable, efficient, long-running headless
-eD2K/Kad daemon capable
-of sharing 100,000+ files, with coherent configuration, REST and database design.
-Treat these as acceptance goals, not claims that every gap is already fixed.
-Linux and Windows lead; other platforms advance in parallel under the actual
-merge and publication policies.
+Own batch scope, implementation, validation, delivery and cleanup. Choose
+delegation by its effect on correctness, elapsed time, token use and
+coordination cost. Use [Product Direction](../active/PRODUCT-DIRECTION.md),
+[Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md) and the
+[Public Foundation](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md)
+for product and contract decisions.
 
 ## Current Operator Mandate
 
-For the accepted emulebb-rust [public-foundation round one](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md),
-the operator has authorized implementation and the following scoped mandate
-supersedes the normal PR/merge routine below: one persistent
-`feature/public-foundation-round-1` branch per involved repo, sequential writes
-and granular commits, canonical mains intact, existing Python harness reuse,
-and a tested pushed checkpoint. No draft PR, PR, merge or publication until the
-operator returns and reviews. Use bounded independent reviews for concrete risks;
-shared schema and validation have one coordinated owner. Preserve active
-branches for iterative review. Scope changes return to the operator.
+Follow the [Delivery Policy](DELIVERY-POLICY.md) for batch approval, merge and
+Nightly. Bring material scope changes, new infrastructure and new automation
+to the operator. Keep existing harnesses and use the workspace lock for heavy
+validation.
 
-1. The parent implements one bounded integrated slice at a time. Do not delegate
-   ordinary implementation, routine investigation, monitoring or status
-   collection. Specialists may answer a specific difficult question or perform
-   consequential independent review, with an explicit finish line and no
-   standing consultation or second PM layer. Keep canonical mains stable. Carry accepted work through its
-   authorized review, qualification and delivery boundary; a pushed checkpoint
-   is not merged delivery.
-2. Implement the approved change-aware CI acceleration before expanding the
-   product implementation wave. Genuine docs-only changes get a short path;
-   source, workflow, dependency, package-input and uncertain changes retain full
-   qualification. Required aggregates always report. Classification must use
-   trusted base code and the complete tested change range, fail safely to full
-   checks, and retain exact source evidence. Scheduled/manual security and full
-   nightlies retain their complete coverage. Keep developer checks under
-   [#258](https://github.com/emulebb/emulebb-rust/issues/258) distinct from
-   delivered hosted preflight [#323](https://github.com/emulebb/emulebb-rust/issues/323).
-3. Lead the product wave with balanced reliability and the shared
-   [#155](https://github.com/emulebb/emulebb-rust/issues/155)/
-   [#233](https://github.com/emulebb/emulebb-rust/issues/233) storage contract.
-   Accept ownership, bounded queue, durability, cancellation and shutdown
-   contracts before implementation. Coordinate configuration/REST
-   [#297](https://github.com/emulebb/emulebb-rust/issues/297) and schema
-   [#298](https://github.com/emulebb/emulebb-rust/issues/298) reviews with that
-   owner. The accepted foundation authorizes coordinated schema implementation,
-   not competing persistence actors.
-4. [Scoop #324](https://github.com/emulebb/emulebb-rust/issues/324) is the first
-   accepted new distribution lane, after its deployment/update contract is
-   accepted. [Linux services #325](https://github.com/emulebb/emulebb-rust/issues/325)
-   are a bounded review only, with implementation deferred. Optional expansion
-   classification follows Release Scope and preserves actual required gates.
-5. Reconcile delivered work with its owning issue, Project #3 placement, local
-   item and retained evidence before allocating another implementation. Do not
-   mistake an open stale tracking record for missing code or repeat unchanged
-   validation. The completed consolidation is the baseline, not a recurring
-   prerequisite for every new branch.
-6. Deliver a clean Beta3 configuration contract: snake_case TOML/SQL/Rust,
-   camelCase JSON and kebab-case URL segments. The accepted bootstrap keys are
-   `bind_addr`, `api_key`, `web_root_dir`, with target REST `20017`, P2P TCP
-   `20019` and UDP `20020`. No aliases, compatibility shims, fallback keys,
-   legacy mappings are permitted. Remove superseded shapes outright, without
-   retired-input handling or negative tests preserving removed names. Current
-   contract validation remains. Target acceptance does not claim current
-   implementation or qualification.
-   The accepted ready-package bootstrap and first-fresh-profile key is
-   `change_me_123change_me_123change_me_123` (39 ASCII characters); retain the
-   32-byte minimum and normal authentication. The operator selected
-   `0.0.0.0:20017` as the listener default across the product, Android and
-   packages on 2026-11-13, without an exposure warning or compatibility path.
-   Packages share the canonical TOML; preserve existing user files
-   and database preferences. Record actual package proof before claiming
-   unpack-and-run delivery.
-   The operator's latest profile rule is the executable directory on every
-   platform (`current_exe().parent()`), never shell CWD or a hidden user-profile
-   fallback. Explicit `--profile` overrides it and may create a fresh selected
-   profile; relative arguments use shell CWD. Read-only paths fail visibly.
-   Installed desktop/container launchers may supply documented explicit writable
-   profiles, while direct daemon semantics remain uniform. Keep isolated
-   launch proof in owned output; never let default-profile tests write into
-   source or shared Cargo artifact directories.
+Use the docs-only CI path when trusted base code classifies the complete
+tested change range as docs-only. Source, workflow, dependency, package-input
+and uncertain changes retain full applicable qualification. Required aggregates,
+security checks and full Nightly coverage remain in force.
 
-These are the approved delivery and intake boundaries. New capacity, machines or
-additional orchestration programs need a new operator decision. Batching and
-working-hour preferences must not become Python queues, Windows scheduled tasks
-or automatic clock-based policies.
+When main advances, the parent may rebase a published integration branch under
+the Delivery Policy. Preserve a recovery ref, authorship and the exact-head
+lease, then refresh applicable checks.
 
-Beta 3 promotion remains on hold. On 2026-11-13 the operator separately
-authorized lean Android APK/JNI/service/signing implementation and additive
-nightly publication under [RUST-FEAT-056](../products/emulebb-rust/active/items/RUST-FEAT-056.md).
-This does not claim device qualification or authorize a Play Store release.
-The long soak follows accepted
-bug and gap fixes, with current aMule and Rust eD2K-server provenance qualified
-under the product and harness policies. Preserve the accepted fresh-profile
-policy and old profiles for rollback; do not invent migration work.
-Separately authorized CI-gated nightly publication does not lift the Beta 3 hold.
-APT/RPM/Homebrew remain candidates, AUR/Nix remain unactivated, and no channel
-hosting, unrelated signing, paid infrastructure or community publication is
-authorized by the intake. Ubuntu 24.04/Debian 13 x64/ARM64 remain qualification targets until
-their actual package dependencies and native results are recorded.
+## Parallel Workstream Exceptions
 
-For the approved integration-batching routine, the operator approved
-parent-coordinated rebases of published integration branches when main advances.
-Preserve exact recovery refs, authorship and exact-head leases; require fresh
-applicable checks. Earlier consolidation approval for worker and Dependabot
-rewrites is not a blanket authorization for future unrelated rewrites. Never
-rewrite protected main or release tags. Follow the
-[Delivery Policy](DELIVERY-POLICY.md) for all other Git rules.
+Apply the [Delivery Policy](DELIVERY-POLICY.md#commits-and-branches) before
+creating a separate workstream. In the existing owning issue or batch record,
+capture the reason, accountable owner, reserved files, dependencies, independent
+validation and whether it rejoins the batch or lands separately. Use the active
+batch when contributors can share its delivery window. Keep overlapping
+schema, settings and API changes under one owner in one workstream.
+An independently delivered workstream requires its own batch approval.
 
 ## Coordination Mode
 
-- The parent is the sole default delivery owner. Available slots are not a
-  target. Use a specialist only for a named difficult question or consequential
-  independent review; keep no standing workers, observers, consultation roles
+- The parent is the default delivery owner. Choose bounded implementation and
+  specialist assignments based on independence, risk, and token cost.
+  Keep no standing workers, observers, consultation roles
   or additional PM layer. Managed checkouts follow the existing
   [workstream lifecycle](GUIDE-PARALLEL-WORKSTREAMS.md).
 - The parent defaults to **Sol / medium runtime reasoning effort**; ordinary
@@ -147,10 +61,9 @@ rewrite protected main or release tags. Follow the
   result it produces, why the authorized outcome needs it, whether it saves more
   work than it introduces, and what ends it. Skip calls without clear answers;
   do not print a justification checklist.
-- Give a specialist one bounded question or review contract: objective, relevant
-  context, owned scope, acceptance evidence and finish line. Prefer concise
-  briefs to full-history inheritance. The parent implements the resulting
-  decisions and repairs rather than extending the review into implementation.
+- Give each worker a bounded objective, relevant context, owned files,
+  acceptance evidence and a finish line. Prefer concise briefs. The parent
+  checks accepted changes against the shared contracts and integrates them.
 - Give expensive specialists one concrete question or deliverable and an
   explicit stop condition. Do not let design/review work drift into general
   implementation, monitoring or permanent consultation. Reassess model and
@@ -227,14 +140,17 @@ rewrite protected main or release tags. Follow the
 
 ## Batches And Integration
 
-1. Select only the contributions needed for one coherent acceptance
-   outcome. Freeze their base revisions, file reservations, interface contracts,
+1. Select the work for the batch. Different kinds of work may share it.
+   Record base revisions, file reservations, interface contracts,
    dependency order and validation plan before editing. Changes to shared
    schemas, lockfiles, storage ownership or shutdown contracts need one owner
    or an agreed contract; separate branches alone do not prevent conflicts.
-2. The parent develops the bounded slice in its managed checkout, runs scoped
-   checks, retains granular commits and pushes a clean checkpoint. Specialist
-   findings are bounded inputs to that work, not parallel implementation lanes.
+2. The parent owns the managed checkout, runs scoped checks, retains granular
+   commits and pushes a clean checkpoint. Reserve disjoint files before
+   parallel implementation.
+   At batch checkpoints, run the
+   [output storage policy](WORKSPACE-OPERATIONS-POLICY.md#output-storage)
+   in apply mode and include any remaining budget gap in the checkpoint.
 3. The parent reviews and integrates accepted commits linearly into a managed
    integration branch, preserving authorship and contribution traceability.
    Use cherry-picks where appropriate; Rust's rebase-only policy precludes
@@ -243,8 +159,10 @@ rewrite protected main or release tags. Follow the
    and normal hooks have passed, then freeze the combined clean tip and exact
    companion revisions.
    No known unresolved failure may be hidden by calling the batch review-ready.
-5. Open one batch PR per affected repository. Mark the Rust PR ready to start
-   full hosted qualification alongside the remaining targeted local proof.
+5. Present the checkpoint and wait for batch approval under the Delivery
+   Policy. Open one batch PR per affected repository after approval. Mark the
+   Rust PR ready to start full hosted qualification alongside the remaining
+   targeted local proof.
    State pending local proof explicitly in the PR. Run local validation
    through the existing Builder and heavy lock; docs-only edits retain their
    documented lighter checks. Independent workers do not each repeat this final
@@ -259,9 +177,11 @@ rewrite protected main or release tags. Follow the
    fast checks use their supported independent scratch. The parent may schedule
    useful long local tests during the day. Overnight availability is capacity,
    not a test queue or automatic schedule.
-7. Merge in dependency order and verify the resulting main revisions. At a
-   planned publication checkpoint, select a stable combined tip for the extra
-   package/nightly proof instead of publishing after every small contribution.
+7. The batch approval covers merging after required checks and reviews, and
+   getting Rust Nightly green on the resulting main revision. Follow the
+   Delivery Policy for retries, further source fixes, and publication.
+   Run the output storage check in apply mode after each merge before retiring
+   the workstream.
    Retire integrated branches, registrations, checkouts and finished agents.
 
 Prepared native packaging requires an attested image whose producer Build SHA
@@ -272,8 +192,6 @@ Matching recipe bytes or Git trees do not replace producer identity. Use the
 existing fixed Android guest proof with an explicitly selected full Rust SHA
 to qualify a later consumer without another Builder commit or image cycle.
 
-Independent outcomes that cannot form a coherent batch may retain separate PRs
-under the Delivery Policy. Do not hold a ready safety fix behind unrelated work.
 Distinguish scoped local proof, hosted qualification, merged source and verified
 public artifacts in every delivery claim.
 
@@ -318,6 +236,42 @@ disposition and exact revisions in the owning issue/specification, not another
 progress ledger.
 
 ## Status And Closure
+
+### Delivery lessons
+
+After each PR's review and checks, and again after each merge, ask what would
+make the next batch easier to execute or verify. Include the combined-main
+and Nightly results in the final batch review. Check for concrete improvements
+in these areas:
+
+- Subagent assignments, model effort, file ownership, handoffs, and duplicate
+  investigation or validation. Review whether separate workstreams saved time.
+- Repeated manual work worth automating. Reuse or extend the owning helper
+  first. Use Python for new reusable helpers.
+- Helpers, fixtures, or artifacts that belong with a different repository
+  owner. Check consumers, dependency pins, and evidence links before proposing
+  a move. Follow the [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md)
+  for generated outputs.
+- GitHub Actions, Git, and worktree handling. Review reruns, avoidable waits,
+  source selection, integration order, and whether the evidence was sufficient
+  to diagnose failures.
+
+For shared Harness Python helpers, declare direct consumer tests in the Harness
+`pyproject.toml` when filename matching would miss them. Verify selection on
+the actual registered workstream. Builder runs those files in the fast check,
+and hosted CI retains the broader suite. Checkpoint and push provider changes
+before editing consumers when the shared hook requires a clean source set.
+When the API contract changes, check the hosted Harness workflow's Rust and
+OpenAPI pins as a pair and verify the exact pinned revisions with its existing
+contract check.
+
+Apply small improvements within the approved scope and refresh affected checks.
+Record larger follow-ups in the owning issue or specification with the observed
+problem and expected benefit. Update the owning policy or helper when a lesson
+changes the standing workflow. Skip a separate report when there is no durable
+lesson.
+
+### Delivery verification
 
 At milestones report what now works and its evidence, what blocks acceptance,
 any operator decision required, and the next bounded slice if continued work is

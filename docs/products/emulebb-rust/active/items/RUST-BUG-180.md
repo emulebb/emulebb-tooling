@@ -48,7 +48,6 @@ maps lack hard ceiling by static inspection; stress proof pending
 ## Dependencies And Coordination
 
 - Parent reserves shared contracts and file ownership before assignment.
-- Use one managed workstream per independently reviewable outcome; required local checks stay serialized.
 
 ## Validation
 

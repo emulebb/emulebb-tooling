@@ -48,7 +48,6 @@ class CleanWorktreeFailure(RuntimeError):
 WORKSPACE_CLEAN_REPO_PATHS = (
     "repos/emulebb",
     "repos/amule",
-    "repos/amule-stable",
     "repos/emulebb-build",
     "repos/emulebb-build-tests",
     "repos/ed2k-server",

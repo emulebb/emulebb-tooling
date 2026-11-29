@@ -54,7 +54,6 @@ Static source/spec review; no validation executed.
 - RUST-REF-006 / issue #9
 - RUST-CI-030 / issue #163
 - Parent reserves shared contracts and file ownership before assignment.
-- Use one managed workstream per independently reviewable outcome; required local checks stay serialized.
 
 ## Validation
 

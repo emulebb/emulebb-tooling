@@ -43,17 +43,34 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future
   autonomous indexer and Arr adapters must not introduce parallel client state.
-- The accepted [Public Foundation](../design/PUBLIC-FOUNDATION.md) coordinates
-  round-one DB/settings/CLI/REST stabilization before later adapter/indexer
-  implementation. Start fresh; automatic upgrade machinery remains deferred.
+- The [Public Foundation](../design/PUBLIC-FOUNDATION.md) governs pre-stable
+  DB, settings, CLI and REST work. Refactor where it improves the long-term
+  contracts and supports shared services for Arr, qBittorrent and the indexer.
+  Start with fresh profiles. Cross-version migration requires separate scope.
   Use the [Persistence Policy](PERSISTENCE-POLICY.md) for current-schema
   validation, naming, target defaults and ownership. Remove superseded code
   outright; add no shims, aliases, remapping or retired-input handling/tests.
+  Follow the standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md)
+  for batches and approval.
 - `policy\rust-client.toml`, its omission registry, and its extension registry
   are the machine-readable authority for platform, behavior authority,
   protocol, long-path, reviewed-omission, and intentional-extension policy.
-- Validate the current contract without preserving lists or tests of removed
-  REST, settings, CLI or metadata shapes.
+
+## Design And Qualification
+
+- Use large libraries, all affected supported platforms, and constrained
+  systems as design inputs. For material changes, identify how work grows
+  with library size and what bounds memory, CPU, disk I/O and concurrency.
+  Prefer indexed, paginated reads, incremental updates, and backpressure
+  where they bound the work. Preserve complete traversal and durable data.
+- Keep common behavior consistent across supported platforms. Use native path
+  and filesystem APIs where platform semantics differ. Verify relevant path,
+  filesystem, network or runtime behavior on the affected platforms.
+- For changes that can affect scale or resource use, select evidence from the
+  [Public Foundation qualification tiers](../design/PUBLIC-FOUNDATION.md#required-proof).
+  Exercise the changed path under representative load and compare resource use
+  when the decision depends on it. Record physical low-end device evidence
+  separately from constrained-container results.
 
 ## Source And Output Boundaries
 

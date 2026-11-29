@@ -23,8 +23,8 @@ source: Stock compatibility review and retained parity evidence audit
 - [ ] Reconcile README, downloads, release scope and machine-readable platform
       claims with exact-source evidence. Distinguish compile, native smoke,
       public-network, appliance and minimum-OS proof; archive format is no proof.
-- [ ] Use current stable aMule for explicitly scoped comparative evidence while
-      preserving the separately frozen parity authorities and stock wire rules.
+- [ ] Use current official aMule for explicitly scoped comparative evidence and
+      preserve the frozen stock eMule authority and stock wire rules.
       Do not claim overall security/performance superiority without measurement.
 - [ ] Keep mandatory core parity closure distinct from the optional expansion
       boundary in [Release Scope](../../RELEASE-SCOPE.md#client-gate).
@@ -32,13 +32,13 @@ source: Stock compatibility review and retained parity evidence audit
 ## Summary
 
 Include the current Beta 3 stock repairs and bidirectional peer browsing from
-[Release Scope](../../RELEASE-SCOPE.md#beta-increment-gate). Record the
-stock eMule and amule-org aMule revision, direction, packet and operator
-result for each interop witness.
+[Release Scope](../../RELEASE-SCOPE.md#beta-increment-gate). Record the MFC,
+stock eMule, and official aMule revisions, direction, packet, and operator
+result for each applicable interoperability witness.
 
 After the compatibility findings in this review are dispositioned, run one
-authoritative stock eMule/current-aMule/Rust campaign from a clean immutable
-Rust head and reconcile the durable documentation to that evidence. The
+authoritative campaign against MFC, stock eMule, and current official aMule
+from a clean immutable Rust head and reconcile the documentation. The
 existing broad parity campaign is tied to an older Rust revision, while later
 targeted witnesses do not collectively replace a same-head full campaign.
 
@@ -53,15 +53,20 @@ declared set, not a proven complete set, until this campaign passes.
 - Large-library, live, and targeted peer witnesses exist for later changes, but
   no single retained campaign reruns the complete stock/MFC/current-aMule matrix
   at the current immutable head.
-- The bounded Beta 3 implementation checkpoint merged as Rust
-  `431d45a8283fe5edbc8357be412e933771af3232` with harness support at
-  `00467b7600288989797703785f10b4a2eab2fdc7`, stock eMule at
-  `ac3d52e`, and current aMule at
-  `c2603a75da93ee248b17cb1d4187237601152d27`. This is a reproducible input
-  set, not completed same-head parity evidence.
-- The obsolete upload/download gap analysis and beta.1 soak runbook were retired
-  on 2026-10-13. Archived `RUST-CI-002` and `RUST-FEAT-033` now own those results;
-  the remaining gap is a same-head full campaign.
+
+### Retained native witnesses
+
+Run `20261129T082011Z-emulebb-main-release-15732` passed native file metadata
+and SX2 on Rust `bf4c24e9` with Build Tests `e2d920b4`. Both suites passed
+downloads from the stock-derived eMule baseline `c547b7cf` and stable aMule
+`02db0d7f`. The full combined campaign remains a separate acceptance requirement.
+
+Two related witnesses passed on Rust `6cb3c52a` with Build Tests `46887297`.
+
+| Suite | Result | Retained run |
+| --- | --- | --- |
+| Legacy offers | 200 and 150 records per connection across reconnect | `20261129T060913Z-emulebb-main-release-7680` |
+| Buddy callback | Native Rust/MFC callback passed | `20261129T061410Z-emulebb-main-release-17180` |
 
 ## Why This Matters
 
