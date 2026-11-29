@@ -143,6 +143,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-153](items/RUST-FEAT-153.md) | Feature | Qualify Kad-buddy callback for queued LowID upload promotion |
 | [RUST-FEAT-154](items/RUST-FEAT-154.md) | Feature | Support stock and aMule eD2K link source hints |
 | [RUST-FEAT-155](items/RUST-FEAT-155.md) | Feature | Retain bounded alternate eD2K routes for one known peer |
+| [RUST-FEAT-156](items/RUST-FEAT-156.md) | Feature | Evaluate verified release discovery and opt-in updates |
 | [RUST-CI-056](items/RUST-CI-056.md) | Evidence | Measure aMule-inspired Kad republish seed reuse |
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
