@@ -377,6 +377,12 @@ WebUI proofs do not qualify execution inside Termux.
 | Release notes | Changes, provenance context and profile/schema warnings |
 | GitHub Source code ZIP/tar.gz | Source snapshots; not runnable client packages |
 
+Nightly candidate manifests with `formatVersion: 5` use
+`androidNativePackages` for the native shell archives and `androidApk` for
+the signed app. The native entries record `runtimeExecution: "not-run"`.
+The APK entry records its verified emulator scope. The separate APK package
+manifest records packaging, with lifecycle results in the linked evidence.
+
 GitHub provenance attestations bind subjects to workflow/source identity. They
 are separate from ordinary release downloads. Native packages can be unsigned
 while their build provenance is attested. A checksum alone verifies byte equality,
