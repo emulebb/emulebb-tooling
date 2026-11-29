@@ -14,11 +14,10 @@ live evidence.
 - Search existing `scripts` and `emule_test_harness` capabilities before adding
   a helper. Prefer an existing module, then extending the closest script, then a
   reusable module with a thin operator wrapper.
-- `workspaces\workspace\app\emulebb-main` is the preferred observable runtime
-  oracle for eD2K/Kad parity because it carries the maintained MFC diagnostics
-  surface. It is not a second product-development target. Changes are limited
-  to diagnostics, deterministic test control, and buildability required for
-  oracle use; do not evolve product or protocol behavior there.
+- `workspaces\workspace\app\emulebb-main` is the MFC diagnostics and parity
+  worktree. Builder's `main` diagnostics variant selects it. Changes are limited
+  to instrumentation, deterministic test controls, parity evidence and
+  buildability required for the harness. Preserve product and protocol behavior.
 - Stock eMule source and accepted protocol goldens remain the authority for wire
   and state-machine intent. `baseline/community-0.72a` is the frozen,
   seam-enabled executable stock lane. Its maintenance is limited to inert

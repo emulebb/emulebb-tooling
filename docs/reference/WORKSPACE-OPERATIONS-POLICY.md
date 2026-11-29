@@ -17,9 +17,11 @@ runtime work.
   recorded in both contracts, and non-core repositories are exposed separately
   rather than implied by paths. Consumers do not reconstruct old names or
   establish an independent topology authority.
-- The active MFC worktrees are `emulebb-main`, the preferred diagnostics oracle,
+- The MFC reference worktrees are `emulebb-main`, the diagnostics and parity lane,
   and `emulebb-community-baseline`, the frozen instrumented stock reference, on
   topology-defined branches. `repos\emulebb` is their branch-store anchor.
+  MFC source edits are limited to parity and diagnostics support under the
+  [MFC agent policy](../products/emulebb-mfc/reference/AGENT-POLICY.md).
   `emulebb-community-tracing-harness` is retired and is not part of active
   topology, materialization, build, or parity-gate workflows.
 - Retired pre-rename `eMule*` paths are historical references only.

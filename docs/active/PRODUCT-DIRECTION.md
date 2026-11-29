@@ -35,7 +35,7 @@ classification does not remove any required CI or selected release check.
 | Repository or product | Lifecycle | Current role |
 |---|---|---|
 | `emulebb-rust` | Active beta | Universal headless eD2K/Kad daemon; nightly builds are the public testing path |
-| `emulebb` (MFC) | Maintenance | Published Windows `0.7.x` line for critical and bounded low-risk maintenance |
+| `emulebb` (MFC) | Reference and diagnostics | Observable runtime for parity testing |
 | `ed2k-server` | Harness / reference | Deterministic local eD2K server kept close to upstream; not a public service |
 | `amule-org/amule` | Reference | Interoperability and protocol-parity input; not an eMuleBB product |
 | Build, test, and tooling repositories | Infrastructure | Workspace orchestration, validation, policy, and documentation |
@@ -43,14 +43,10 @@ classification does not remove any required CI or selected release check.
 
 ## MFC Maintenance Boundary
 
-eMuleBB MFC remains published, buildable, and shippable on `0.7.x`. It may
-accept bug, crash, security, data-loss, compatibility, build, packaging,
-documentation, diagnostics, and bounded low-risk UX or performance fixes.
-
-It does not have an active `0.8.x` modernization program. New subsystems, broad
-APIs, protocol expansion, architectural modernization, controller-platform
-development, and native Windows VPN integration are outside the current lane.
-Future product development belongs to eMuleBB Rust.
+Use `emulebb-main` for diagnostics and parity support under the
+[MFC agent policy](../products/emulebb-mfc/reference/AGENT-POLICY.md). The frozen
+`emulebb-community-baseline` supplies stock-derived comparisons. Product
+evolution belongs to Rust. Published MFC releases remain historical evidence.
 
 ## Retired Directions
 
@@ -82,7 +78,7 @@ upstreamable fixes unless the operator explicitly adopts a new product role.
 - APT, RPM and Homebrew remain expansion candidates pending activation.
   AUR and Nix are unactivated ideas. NAS, BSD, Android/Fire OS and ChromeOS
   qualification remain with their existing optional environment owners.
-- MFC maintenance becomes active only through a current owning issue and
+- MFC diagnostics or parity work becomes active through a current owning issue and
   explicit roadmap placement; the archived MFC Project #2 is provenance only.
 - Parked, ownerless, completed, and superseded work is archive material, not an
   active backlog.

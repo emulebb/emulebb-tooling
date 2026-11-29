@@ -9,22 +9,16 @@ for the repeatable end-to-end operating path.
 
 ## Contributor Model
 
-Routine protected-main work uses parent-coordinated topic branches and managed
-isolated checkouts. Start Rust work with the
+Agent-led work uses parent-coordinated batches and managed isolated checkouts
+under the [Delivery Policy](DELIVERY-POLICY.md). Start Rust work with the
 [Rust contributor guide](../products/emulebb-rust/reference/GUIDE-CONTRIBUTING.md)
 and follow [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md).
-The MFC maintenance app source belongs in
-`EMULEBB_WORKSPACE_ROOT\workspaces\workspace\app\emulebb-main`; the canonical
-`EMULEBB_WORKSPACE_ROOT\repos\emulebb` checkout is the branch-store anchor, not the
-normal edit location.
+MFC diagnostics and parity edits belong in
+`EMULEBB_WORKSPACE_ROOT\workspaces\workspace\app\emulebb-main`.
+`emulebb-community-baseline` supplies the frozen stock comparison.
 
 Use `EMULEBB_WORKSPACE_ROOT` style paths in maintained documentation and scripts.
 Avoid machine-specific absolute paths in active docs.
-
-The product line is eMule broadband edition, compactly eMuleBB. The first
-stable public release is `0.7.3`; release tags use
-`emulebb-vMAJOR.MINOR.PATCH[-rc.N]`, and package assets use
-`emulebb-MAJOR.MINOR.PATCH[-rc.N]-ARCH.zip`.
 
 ## Start Every Change
 
@@ -50,7 +44,8 @@ Before editing:
 | Current organization policy | `docs\active\...` | Product direction, quality gates, and cross-workspace test policy. |
 | Product/user guides | `docs\reference\GUIDE-*.md` | User-facing behavior after source and evidence agree. |
 | REST docs | `docs\rest\...` | Contract, adapter, and parity documentation. |
-| App code | `workspaces\workspace\app\emulebb-main` | Do not edit `repos\emulebb` for routine app work. |
+| App code | `repos\emulebb-rust` | Use the managed batch checkout. |
+| MFC diagnostics or parity | `workspaces\workspace\app\emulebb-main` | Follow the MFC and harness policies. |
 | Build orchestration | `repos\emulebb-build` | Use supported orchestration entry points. |
 
 ## Supported Commands
@@ -151,7 +146,7 @@ Use this for small source, helper, or test-harness changes.
 - Prefer existing project helpers, platform APIs, or pinned dependencies over
   new custom parsing, encoding, path, crypto, protocol, date/time,
   compression, or structured-data logic.
-- Keep app source edits in `workspaces\workspace\app\emulebb-main`.
+- Keep MFC diagnostics and parity edits in `workspaces\workspace\app\emulebb-main`.
 - Update docs only when behavior, workflow, command-line surface, REST surface,
   or validation expectations change.
 - Run `python -m emule_workspace validate`.

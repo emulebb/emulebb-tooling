@@ -10,8 +10,8 @@
       Beta 3 is the next development target, without a release date.
     </p>
     <p>
-      The maintained Windows 0.7.x client remains available for diagnostics,
-      critical fixes, and bounded low-risk maintenance.
+      The Windows 0.7.x client remains available as a reference. Current MFC
+      work supports diagnostics and parity testing.
     </p>
   </div>
 </section>
@@ -21,8 +21,8 @@
 This guide leads with **eMuleBB Rust**, the active beta and only active product-
 development lane. Use **eMuleBB Rust** as the display name and `emulebb-rust`
 for repository and technical identifiers. The **eMuleBB Windows client** is the
-stable `0.7.3` eD2K/Kad desktop app and remains buildable and shippable for
-diagnostics, critical fixes, and bounded low-risk maintenance.
+published `0.7.3` eD2K/Kad desktop app. Its source supports diagnostics and
+parity testing.
 Former BitTorrent and controller forks are retired from the current workspace;
 TrackMuleBB is archived.
 The upstream-aligned Rust `ed2k-server` fork is the sole local deterministic

@@ -16,7 +16,7 @@ sources are not materialized as workspace repositories.
 | Path | Branch | Role | Validation |
 |---|---|---|---|
 | `repos/emulebb` | `main` seed | Canonical app branch-store clone. | `validate` |
-| `workspaces/workspace/app/emulebb-main` | `main` | Preferred MFC diagnostics oracle for Rust protocol-parity work. | `build app --variant main` |
+| `workspaces/workspace/app/emulebb-main` | `main` | MFC diagnostics and parity worktree. | `build app --variant main --diagnostics` |
 | `repos/emulebb-rust` | `main` | eMuleBB Rust active beta eD2K/Kad client and embedded SPA WebUI. | Cargo checks via workspace policy |
 | `workspaces/workspace/app/emulebb-community-baseline` | `baseline/community-0.72a` | Frozen instrumented stock eMule v0.72a reference. | compare/live-diff |
 
@@ -33,8 +33,10 @@ scope and pull in support repos only when the task needs them.
   Support scope is `repos/emulebb-build-tests` for harnesses and live profile
   scripts, `repos/emulebb-tooling/docs/products/emulebb-rust` for docs, and
   `repos/emulebb-build` for orchestration.
-- `emulebb mfc`, `mfc`, or `emulebb`:
-  primary scope is `workspaces/workspace/app/emulebb-main`. Support scope is
+- `emulebb mfc` or `mfc`:
+  diagnostics and parity use `workspaces/workspace/app/emulebb-main`.
+  The stock-derived `emulebb-community-baseline` supplies the frozen comparison.
+  Support scope is
   `repos/emulebb` as branch-store only, `repos/emulebb-build` for orchestration,
   `repos/emulebb-build-tests` for harnesses, and
   `repos/emulebb-tooling/docs/products/emulebb-mfc` for docs.
