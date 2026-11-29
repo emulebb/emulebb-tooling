@@ -256,6 +256,12 @@ in these areas:
   source selection, integration order, and whether the evidence was sufficient
   to diagnose failures.
 
+For shared Harness Python helpers, declare direct consumer tests in the Harness
+`pyproject.toml` when filename matching would miss them. Verify selection on
+the actual registered workstream. Builder runs those files in the fast check,
+and hosted CI retains the broader suite. Checkpoint and push provider changes
+before editing consumers when the shared hook requires a clean source set.
+
 Apply small improvements within the approved scope and refresh affected checks.
 Record larger follow-ups in the owning issue or specification with the observed
 problem and expected benefit. Update the owning policy or helper when a lesson
