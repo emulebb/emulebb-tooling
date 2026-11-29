@@ -33,9 +33,9 @@ fix concerns resolver metadata; it does not replace native build qualification.
 
 Restore the blocked fuzz dependency resolver before certifying Beta 3. The
 prerequisite is the scoped manifest fix, its required checks, and a subsequent
-hosted Dependabot update proving resolver recovery. Local reproduction proves
-the failure mechanism and resolver workaround; hosted updater recovery remains
-unverified until that later run supplies evidence.
+hosted Dependabot update proving resolver recovery. The fix `15020b76` is on
+Rust main. A hosted Cargo update for `/fuzz` succeeded on descendant
+`7c0e5fbe`. [Dependabot run 45262208391](https://github.com/emulebb/emulebb-rust/actions/runs/45262208391)
 
 This prerequisite does not require merging every dependency-version update
 that the recovered updater produces. Those changes retain their own review,
@@ -58,7 +58,7 @@ validation, and release-triage decisions.
       metadata and lockfile resolution for both explicit-script variants.
 - [x] Actual `fuzz/Cargo.toml` metadata resolves with `--offline --locked`.
 - [ ] Required local and hosted checks pass before integration.
-- [ ] A subsequent hosted Dependabot update confirms recovery after merge.
+- [x] A subsequent hosted Dependabot update confirms recovery after merge.
 
 ## Validation
 
@@ -81,14 +81,8 @@ commands across both packages. The actual fuzz manifest also passed:
 cargo metadata --offline --locked --no-deps --format-version 1 --manifest-path fuzz/Cargo.toml
 ```
 
-These results are historical evidence from the original fix. Refresh the
-scoped checks and complete normal worker push qualification against the actual
-rebased fix before integration. Unchanged main validation is not evidence for
-this metadata fix.
-
-Selected-checkout validation support is integrated in the workspace mains.
-Parent acceptance and cleanup remain tracked separately by
-[emulebb-build #28](https://github.com/emulebb/emulebb-build/issues/28).
+Retain the hosted recovery run alongside the original offline regression
+evidence for closure review.
 
 ## References
 
