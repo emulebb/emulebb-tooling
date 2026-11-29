@@ -162,11 +162,11 @@ service, identity, profile/key/data ownership, listeners, logs, clean shutdown,
 profile-lock reuse and explicit enablement before implementation is considered.
 It does not block later Scoop delivery and authorizes no unit installation or automatic start.
 
-APT, RPM and Homebrew remain candidate outcomes rather than active delivery
-issues. APT needs an accepted ownership/signing/update proposal; RPM needs its
-own selected distro matrix; Homebrew needs an accepted package and launchd
-model. AUR and Nix are unactivated pending demand and maintenance capacity.
-None authorizes hosting, paid infrastructure, signing or community submission.
+The [platform packaging roadmap](active/items/RUST-FEAT-157.md) prepares
+optional candidates through GitHub builds. Each target qualifies independently
+before joining the nightly asset inventory. External catalog submissions and
+hosted package repositories require separate approval. APT hosting, Homebrew,
+AUR and Nix remain follow-up candidates.
 NAS qualification reuses existing OCI images under
 [#228](active/items/RUST-FEAT-058.md), not a new generic Docker implementation.
 BSD, Android/Fire OS and ChromeOS retain their existing owners and require
@@ -260,8 +260,8 @@ explicit expansion scope outside this phase-advancement gate. Their existing
 Client phase ownership is retained; an owning issue and the
 `distribution-expansion` classification record the boundary. The current
 expansion owners are NAS, FreeBSD/other Unix, Android/Fire OS, ChromeOS, Scoop
-and the Linux-service design review. APT, RPM and Homebrew are candidates,
-not activated implementation issues; AUR and Nix remain unactivated ideas.
+and the Linux-service design review. The optional packaging roadmap is tracked
+under [#410](active/items/RUST-FEAT-157.md). AUR and Nix remain unactivated ideas.
 
 This classification cannot exempt a core safety, integrity, privacy or wire
 defect, remove a currently required CI check, or skip a platform selected by a

@@ -1,0 +1,53 @@
+---
+id: RUST-FEAT-157
+workflow: github
+product: emulebb-rust
+phase: Phase 0
+github_issue: https://github.com/emulebb/emulebb-rust/issues/410
+title: Prepare optional platform packages through GitHub builds
+status: OPEN
+priority: Major
+category: feature
+labels: [rust, distribution-expansion]
+milestone: ""
+created: 2026-11-29
+source: Operator-approved platform packaging roadmap and GitHub-only scope
+---
+
+> Workflow status is tracked in GitHub: https://github.com/emulebb/emulebb-rust/issues/410. Project #3 owns placement.
+
+# RUST-FEAT-157 - Prepare optional platform packages through GitHub builds
+
+GitHub Actions stages each target separately. Before adding a target to the
+normal nightly, require installation, dependency closure, runtime and removal
+evidence bound to the same source and artifact hashes. Keep existing Client and
+Beta 3 gates independent. Revisit external submissions after Beta 3 ships and
+the operator approves each submission.
+
+| Target | Candidate and qualification needed |
+| --- | --- |
+| Windows | Keep Scoop first. Validate the WinGet manifests and Chocolatey package against the complete x64 and ARM64 ZIPs. Exercise both native installers and persistent profiles on clean Windows under #342. |
+| DEB | Use the existing assets. Verify Debian 13 and Ubuntu 24.04 on x64 and ARM64. |
+| Fedora | Build Fedora 45 RPMs on x64 and ARM64. Retain generated runtime dependencies, verify DNF install and remove, then run the installed daemon smoke. |
+| Arch | Validate the x86_64 PKGBUILD and pacman lifecycle first. Qualify Arch Linux ARM separately. |
+| Alpine | Build and verify the native APK on x64 and ARM64 using the static musl payload. |
+| OpenWrt | Use the 25.12 x86_64 SDK to build the distinct router APK. Test a native VM with mounted profile and payload storage, TCP/UDP, restart and memory evidence. ARM64 hardware follows. |
+| NAS | Use the digest-pinned Compose template and qualify one appliance under #228 before adding Synology, QNAP, TrueNAS SCALE or Unraid claims. |
+| macOS | Assemble Universal2 from source-matched Intel and Apple Silicon packages. Verify compatible deployment targets and execute both slices natively. |
+| F-Droid | Use the production app ID and upstream signer. Keep catalog metadata disabled while independently reproducing the unsigned build and qualifying a same-signer profile upgrade under #226. |
+
+The Builder workflow **Rust distribution candidates** accepts an exact published
+release version. Its jobs upload build artifacts for inspection. The native
+installed Linux harness also exercises REST, WebUI, transfers, restart and
+profile preservation after package removal in a disposable guest.
+
+For each published addition retain the package and exact source digests,
+dependency inventory, SBOM, tested platform/CPU, installation flow and runtime
+results. Package managers own installed files. Launch is explicit, and
+operator data remains outside package ownership.
+
+Screen portable Linux builds for RISC-V 64, ARMv7, i686, ppc64le, s390x and
+loong64, then Windows x86 and Android 32-bit. Record toolchain, SQLite, crypto,
+NAT and target availability before allocating work. Keep Flatpak, Homebrew,
+Nix, AUR, Snap and signed APT as separate decisions. Existing platform owners
+cover NAS #228, FreeBSD #229, ChromeOS #230, and other Unix targets #231.

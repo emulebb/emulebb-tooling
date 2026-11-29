@@ -77,7 +77,9 @@ upstreamable fixes unless the operator explicitly adopts a new product role.
 - Ubuntu 24.04 and Debian 13 on x64/ARM64 are initial Linux qualification
   targets, not a claim that every distribution/CPU combination is proven.
   Package bytes and retained native evidence determine actual support.
-- APT, RPM and Homebrew remain expansion candidates pending activation.
+- Optional package preparation follows the
+  [GitHub-only roadmap](../products/emulebb-rust/active/items/RUST-FEAT-157.md).
+  Hosted APT and Homebrew remain expansion candidates.
   AUR and Nix are unactivated ideas. NAS, BSD, Android/Fire OS and ChromeOS
   qualification remain with their existing optional environment owners.
 - MFC diagnostics or parity work becomes active through a current owning issue and
