@@ -187,19 +187,19 @@ delete the canonical operator bundle.
 
 ## Review And Integrate
 
-For independent PR delivery, workers push validated commits, open complete
-review-ready pull requests, monitor checks, and address review. For a declared
-integration batch, workers instead hand pushed authored commits and scoped
-evidence to the parent without individual PRs. The parent uses a separate
-managed integration branch, reviews and cherry-picks compatible contributions,
-and completes focused checks and source inspection before opening one frozen,
-review-ready batch PR per repo. Hosted checks may run alongside applicable full
-local validation; the PR states pending proof and both remain merge conditions.
+Workers hand authored changes and scoped evidence to the parent. The parent
+integrates accepted contributions into the managed batch branches, which share
+one name across affected repositories. After focused checks and source review,
+the parent pushes the checkpoint and requests batch approval. The parent opens
+one review-ready batch PR per affected repo after approval. Hosted checks may
+run alongside applicable full local validation. State pending proof in the PR
+and require both checks before merge.
 Follow the [PM batching routine](PM-COORDINATION-POLICY.md#batches-and-integration)
 for capacity, contract ownership, final local proof and hosted qualification.
 
-The parent verifies the result and merges
-in dependency order. Preserve required CI and CodeQL. For parallel Rust pull
+The parent verifies the result, merges in dependency order, and verifies Rust
+Nightly under the [Delivery Policy](DELIVERY-POLICY.md). Preserve required CI and
+CodeQL. For parallel Rust pull
 requests by the same author, the parent records the reason on every affected
 pull request and applies `parallel-approved` to each before expecting the
 single-active-PR gate to pass.

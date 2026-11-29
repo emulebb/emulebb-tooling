@@ -45,7 +45,8 @@ needs Rust plus harness/live; routine Rust code does not need MFC or operations.
   when the work belongs to one.
 - Re-run `git status --short --branch` in every touched repo.
 - A clean, validated, pushed checkpoint may end the session on the active
-  workstream branch. Continue that branch for the related one-to-two-day batch;
-  report delivery only after its pull request merges and cleanup finishes.
+  batch branch. Check the shared branch name and 100-commit cap in each affected
+  repo. Obtain operator batch approval before PRs, then follow the
+  [Delivery Policy](DELIVERY-POLICY.md) through merge, green Nightly and cleanup.
 - Do not tag releases without separate approval. Refresh a handoff note only
   when ending the session or when explicitly asked.

@@ -9,12 +9,10 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - Every managed-repo commit represents one coherent outcome. Stage explicit
   paths; never use `git add -A` or `git add .` in a mixed tree, bundle unrelated
   existing edits, or push WIP/debug commits.
-- Routine work targeting a protected default branch uses a workstream topic
-  branch and pull request. A topic branch normally carries one related
-  workstream across sessions for one or two days, with granular commits and
-  one review-ready pull request for the batch. This is a target, not a merge
-  deadline. Work targeting an explicitly selected unprotected
-  integration branch stays on that branch. Topic branches use
+- Use one batch branch per affected active eMuleBB repository and the same
+  branch name in every affected repository. A batch may combine bug fixes,
+  features, WebUI changes, and refactors. Aim for one or two days of work, then
+  present the tested checkpoint for review. Topic branches use
   `feature/<topic>`, `fix/<topic>`, or `chore/<topic>`. Never use `stale/*` as
   an active target without an explicit historical-comparison request.
 - Choose direct execution or bounded delegation under the
@@ -23,22 +21,23 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   per workstream and one assigned worker per checkout. Continue checkpoints on
   that branch until integration; do not create replacement or duplicate branches
   for the same outcome. Record any dependency on another unmerged workstream
-  with the parent before branching from it. Cross-repository work should use
-  the same topic name wherever practical.
-- Workers own their assigned edits, validation, commits, pushes, review-ready
-  pull requests, check monitoring, and review fixes. The parent owns scope,
-  file reservations, shared Git administration, cross-repository dependencies,
-  review, merge order, and cleanup. Workers must coordinate before changing
+  with the parent before branching from it.
+- Workers own their assigned edits and focused verification. The parent owns
+  scope, integration, shared Git operations, cross-repository dependencies,
+  validation, PRs, merge order, and cleanup. Workers coordinate before changing
   reserved files, shared contracts, manifests, schemas, or lockfiles. A worker
   contribution is ready for parent review; only the parent reports integration
   and delivery as complete.
-- For a parent-declared integration batch, workers push validated contribution
-  commits without opening individual PRs. The parent reviews and integrates
-  compatible authored commits into one linear branch and opens one coherent
-  batch PR per affected repository after applicable combined validation. The
-  [PM Coordination Policy](PM-COORDINATION-POLICY.md#batches-and-integration)
-  owns selection, file reservations and scheduling. Other independent
-  workstreams retain their normal worker-owned PR lifecycle.
+- The parent integrates reviewed contributions and pushes clean, tested
+  checkpoints. The [PM Coordination Policy](PM-COORDINATION-POLICY.md#batches-and-integration)
+  owns selection, file reservations and scheduling.
+- Each batch branch has a hard cap of 100 commits ahead of its actual remote
+  target, including fixes and dependency pins. Use
+  `git rev-list --count <remote-target>..<proposed-head>` when planning remaining
+  work, before pushing or opening a PR, after a target or head change, and
+  before merging. Reserve room for final fixes and defer additional work to
+  the next batch when it would exceed the cap. Fetch the actual remote target
+  before the final PR and merge counts.
 - Use managed isolated checkouts as described in
   [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md). Do not switch another
   worker's branch, edit its checkout, change shared Git configuration, prune
@@ -62,15 +61,12 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   pull request per repository; bot-authored dependency, security, and release
   pull requests remain exempt. Do not label unrelated pull requests to unblock
   a worker without coordinating their ownership.
-- Do not open draft pull requests merely to retain work, and do not open a pull
-  request for each granular commit. Keep the single work-in-progress branch
-  pushed without a pull request until it contains a significant, coherent,
-  review-ready chunk whose implementation and source inspection are accepted
-  and whose focused local checks and normal hooks have passed. A coherent Rust
-  slice may use a draft PR for hosted Windows feedback before it is ready.
-  State pending local proof explicitly. Keep all applicable targeted local and
-  hosted checks as merge conditions on the final selected sources. Keep known
-  failures visible on open PRs and report delivery after integration.
+- Present the pushed checkpoint, per-repo commit counts, verification, and
+  blockers for operator review. After explicit batch approval, the parent opens
+  exactly one PR per affected repository. The same approval authorizes merges
+  after required checks and reviews pass, followed by Rust Nightly qualification.
+  State pending proof explicitly and keep known failures visible. Draft PRs also
+  require batch approval.
 - A checkpoint is complete when its scoped local validation passes, its
   granular commits are pushed, and the worktree is clean. Sessions and tasks
   may end at this checkpoint while the same workstream branch remains active.
@@ -79,8 +75,14 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - A batch is delivered only when its full
   delivery lifecycle is finished: commit coherent changes granularly, push the
   branch, open a pull request targeting `main`, resolve required checks and
-  reviews, merge the pull request, and remove integrated delivery state. For a
-  managed worker checkout, the parent verifies the merged result, removes the
+  reviews, merge providers before consumers, reconcile dependency pins, verify
+  the resulting main revisions and a green Rust Nightly against the resulting
+  Rust main SHA, and remove integrated delivery state. Use the existing
+  build-only Nightly dispatch when a matching run is unavailable. Diagnose and
+  retry recoverable failures. A post-merge source fix that needs another PR goes
+  through follow-up batch approval. Release publication and tags retain their
+  separate authorization. For a managed checkout, the parent verifies the
+  merged result, removes the
   clean worktree and its integrated branch, and reconciles the registration.
   Do not switch a shared canonical checkout to finish a worker's lifecycle.
   For a conventional topic checkout, delete the source branch remotely and
@@ -94,17 +96,9 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - `emulebb-rust` is rebase-merge only. Merge its pull requests with
   `gh pr merge <number> --rebase --delete-branch`; never probe or retry that
   repository with `--merge` because merge commits are disabled.
-- Before opening a rebase PR, fetch its actual remote target and run
-  `git rev-list --count <remote-target>..<proposed-head>`. The count must be
-  at most 100. Recheck after changing the target or head and before merge.
-  For an open PR, compare the count with
+- For an open Rust PR, compare the branch count with
   `gh api repos/emulebb/emulebb-rust/pulls/<number> --jq .commits`.
   [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
-- Above 100 commits, split independently reviewable outcomes into ordered PRs.
-  For an indivisible batch, preserve a recovery ref and consolidate related
-  commits before opening the PR. Preserve attribution, verify the resulting
-  tree, and validate the final head. Rewriting a published branch still follows
-  the applicable authorization and exact recovery and lease rules.
 - At PR intake, confirm the permitted merge method, required contexts, and
   exact cross-repository prerequisites before starting expensive validation.
 - For changes to Rust release artifact formats, producer pins, or candidate
@@ -113,8 +107,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   new bytes through the full candidate assembly and publication gates.
 - Before final handoff, audit open pull requests plus local and remote
   non-default branches in every touched repository. Preserve the explicitly
-  active workstream branch. Merge review-ready batches and
-  delete branches that are integrated or superseded. Explicitly designated
+  active workstream branch. Merge only approved batches and delete branches
+  that are integrated or superseded. Explicitly designated
   historical `stale/*` archives may remain. If required external state makes a
   merge impossible, the work remains incomplete: leave a pull request with the
   exact blocker recorded and do not report the task as complete until a later

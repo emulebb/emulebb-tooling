@@ -13,9 +13,9 @@ integrated slice, implement it, run applicable validation and deliver its result
 before expanding the work. Resolve dependencies and carry delivery through
 qualification, integration and cleanup. Optimize completed outcomes and total
 model calls, tokens and coordination cost while preserving correctness and
-delivery quality. Use a single-owner delivery model, with the parent owning
-implementation, routine investigation, validation and integration. These rules apply
-to future work independently of task size or remaining quota.
+delivery quality. The parent owns implementation, routine investigation,
+validation and integration, and may delegate independent implementation.
+These rules apply to future work independently of task size or remaining quota.
 
 The [Product Direction](../active/PRODUCT-DIRECTION.md) and
 [Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md) own product scope.
@@ -28,23 +28,15 @@ merge and publication policies.
 
 ## Current Operator Mandate
 
-For the accepted emulebb-rust [public-foundation round one](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md),
-the operator has authorized implementation and the following scoped mandate
-supersedes the normal PR/merge routine below: one persistent
-`feature/public-foundation-round-1` branch per involved repo, sequential writes
-and granular commits, canonical mains intact, existing Python harness reuse,
-and a tested pushed checkpoint. No draft PR, PR, merge or publication until the
-operator returns and reviews. Use bounded independent reviews for concrete risks;
-shared schema and validation have one coordinated owner. Preserve active
-branches for iterative review. Scope changes return to the operator.
+The [Delivery Policy](DELIVERY-POLICY.md) governs current and future batches.
+The Rust [Public Foundation](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md)
+governs pre-stable contracts. Use existing harnesses, preserve the active batch
+branches for review, and bring material scope changes to the operator.
 
-1. The parent implements one bounded integrated slice at a time. Do not delegate
-   ordinary implementation, routine investigation, monitoring or status
-   collection. Specialists may answer a specific difficult question or perform
-   consequential independent review, with an explicit finish line and no
-   standing consultation or second PM layer. Keep canonical mains stable. Carry accepted work through its
-   authorized review, qualification and delivery boundary; a pushed checkpoint
-   is not merged delivery.
+1. The parent implements and owns the integrated batch. Delegate bounded
+   investigations, consequential independent reviews, or implementation with
+   disjoint file ownership when it saves effort or shortens the critical path.
+   Keep routine monitoring and status collection with the parent.
 2. Implement the approved change-aware CI acceleration before expanding the
    product implementation wave. Genuine docs-only changes get a short path;
    source, workflow, dependency, package-input and uncertain changes retain full
@@ -127,9 +119,9 @@ rewrite protected main or release tags. Follow the
 
 ## Coordination Mode
 
-- The parent is the sole default delivery owner. Available slots are not a
-  target. Use a specialist only for a named difficult question or consequential
-  independent review; keep no standing workers, observers, consultation roles
+- The parent is the default delivery owner. Choose bounded implementation and
+  specialist assignments based on independence, risk, and token cost.
+  Keep no standing workers, observers, consultation roles
   or additional PM layer. Managed checkouts follow the existing
   [workstream lifecycle](GUIDE-PARALLEL-WORKSTREAMS.md).
 - The parent defaults to **Sol / medium runtime reasoning effort**; ordinary
@@ -147,10 +139,9 @@ rewrite protected main or release tags. Follow the
   result it produces, why the authorized outcome needs it, whether it saves more
   work than it introduces, and what ends it. Skip calls without clear answers;
   do not print a justification checklist.
-- Give a specialist one bounded question or review contract: objective, relevant
-  context, owned scope, acceptance evidence and finish line. Prefer concise
-  briefs to full-history inheritance. The parent implements the resulting
-  decisions and repairs rather than extending the review into implementation.
+- Give each worker a bounded objective, relevant context, owned files,
+  acceptance evidence and a finish line. Prefer concise briefs. The parent
+  checks accepted changes against the shared contracts and integrates them.
 - Give expensive specialists one concrete question or deliverable and an
   explicit stop condition. Do not let design/review work drift into general
   implementation, monitoring or permanent consultation. Reassess model and
@@ -227,14 +218,14 @@ rewrite protected main or release tags. Follow the
 
 ## Batches And Integration
 
-1. Select only the contributions needed for one coherent acceptance
-   outcome. Freeze their base revisions, file reservations, interface contracts,
+1. Select the work for the batch. Different kinds of work may share it.
+   Record base revisions, file reservations, interface contracts,
    dependency order and validation plan before editing. Changes to shared
    schemas, lockfiles, storage ownership or shutdown contracts need one owner
    or an agreed contract; separate branches alone do not prevent conflicts.
-2. The parent develops the bounded slice in its managed checkout, runs scoped
-   checks, retains granular commits and pushes a clean checkpoint. Specialist
-   findings are bounded inputs to that work, not parallel implementation lanes.
+2. The parent owns the managed checkout, runs scoped checks, retains granular
+   commits and pushes a clean checkpoint. Reserve disjoint files before
+   parallel implementation.
 3. The parent reviews and integrates accepted commits linearly into a managed
    integration branch, preserving authorship and contribution traceability.
    Use cherry-picks where appropriate; Rust's rebase-only policy precludes
@@ -243,8 +234,10 @@ rewrite protected main or release tags. Follow the
    and normal hooks have passed, then freeze the combined clean tip and exact
    companion revisions.
    No known unresolved failure may be hidden by calling the batch review-ready.
-5. Open one batch PR per affected repository. Mark the Rust PR ready to start
-   full hosted qualification alongside the remaining targeted local proof.
+5. Present the checkpoint and wait for batch approval under the Delivery
+   Policy. Open one batch PR per affected repository after approval. Mark the
+   Rust PR ready to start full hosted qualification alongside the remaining
+   targeted local proof.
    State pending local proof explicitly in the PR. Run local validation
    through the existing Builder and heavy lock; docs-only edits retain their
    documented lighter checks. Independent workers do not each repeat this final
@@ -259,9 +252,9 @@ rewrite protected main or release tags. Follow the
    fast checks use their supported independent scratch. The parent may schedule
    useful long local tests during the day. Overnight availability is capacity,
    not a test queue or automatic schedule.
-7. Merge in dependency order and verify the resulting main revisions. At a
-   planned publication checkpoint, select a stable combined tip for the extra
-   package/nightly proof instead of publishing after every small contribution.
+7. The batch approval covers merging after required checks and reviews, and
+   getting Rust Nightly green on the resulting main revision. Follow the
+   Delivery Policy for retries, further source fixes, and publication.
    Retire integrated branches, registrations, checkouts and finished agents.
 
 Prepared native packaging requires an attested image whose producer Build SHA
@@ -272,8 +265,8 @@ Matching recipe bytes or Git trees do not replace producer identity. Use the
 existing fixed Android guest proof with an explicitly selected full Rust SHA
 to qualify a later consumer without another Builder commit or image cycle.
 
-Independent outcomes that cannot form a coherent batch may retain separate PRs
-under the Delivery Policy. Do not hold a ready safety fix behind unrelated work.
+When urgent work must land separately, present a separate batch for approval
+under the Delivery Policy.
 Distinguish scoped local proof, hosted qualification, merged source and verified
 public artifacts in every delivery claim.
 
