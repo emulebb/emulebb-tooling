@@ -526,7 +526,7 @@ address. Strict binding under the APK UID needs separate qualification.
 Require native unprivileged TCP and UDP tests on competing routes before
 claiming strict or VPN support. Record the rejected socket operation and errno.
 Verify that route loss blocks off-route traffic.
-[Strict interface identity](RUST-BUG-200.md)
+[Strict interface identity](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-200.md)
 
 ### API 31 Route Repair Smoke
 

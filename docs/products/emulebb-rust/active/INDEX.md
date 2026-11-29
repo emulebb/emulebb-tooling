@@ -100,9 +100,6 @@ ranking and GitHub placement.
 | [RUST-CI-054](items/RUST-CI-054.md) | Evidence | Qualify final-block takeover latency and aMule interoperation |
 | [RUST-CI-055](items/RUST-CI-055.md) | Evidence | Qualify Kad checkpoint cadence and import-only lifecycle |
 | [RUST-FEAT-147](items/RUST-FEAT-147.md) | Feature | Distribute verified Windows daemon packages through Scoop |
-| [RUST-BUG-160](items/RUST-BUG-160.md) | Bug | Reuse stock hashes across unambiguous Unicode filename normalization |
-| [RUST-BUG-162](items/RUST-BUG-162.md) | Bug | Bound profile archive fields before allocating import buffers |
-| [RUST-BUG-167](items/RUST-BUG-167.md) | Bug | Release and retry failed AICH recovery requests across eligible peers |
 | [RUST-BUG-169](items/RUST-BUG-169.md) | Bug | Honor negotiated secure-ident V2 support and LowID challenge addressing |
 | [RUST-BUG-171](items/RUST-BUG-171.md) | Bug | Reject degenerate server Diffie-Hellman public values |
 | [RUST-BUG-172](items/RUST-BUG-172.md) | Bug | Omit unavailable MD4 sections from modern hashset answers |
@@ -140,14 +137,10 @@ ranking and GitHub placement.
 | [RUST-FEAT-068](items/RUST-FEAT-068.md) | Feature | Make non-Windows legacy encoding policy explicit |
 | [RUST-BUG-188](items/RUST-BUG-188.md) | Bug | Honor negotiated eD2K extended filename requests |
 | [RUST-BUG-189](items/RUST-BUG-189.md) | Bug | Preserve eD2K SX2 hybrid IDs and callback routes |
-| [RUST-BUG-190](items/RUST-BUG-190.md) | Bug | Enforce stock eD2K large-file capabilities |
 | [RUST-BUG-191](items/RUST-BUG-191.md) | Bug | Return stock eD2K metadata replies for partial and unknown files |
-| [RUST-BUG-192](items/RUST-BUG-192.md) | Bug | Preserve Kad source UDP ports and relay eligibility |
 | [RUST-FEAT-148](items/RUST-FEAT-148.md) | Feature | Serve and browse eD2K peer shared-file lists |
 | [RUST-FEAT-149](items/RUST-FEAT-149.md) | Feature | Add opt-in IPv6 peer TCP through eD2K server discovery |
 | [RUST-FEAT-150](items/RUST-FEAT-150.md) | Feature | Learn eligible eD2K requesters as passive sources |
-| [RUST-BUG-193](items/RUST-BUG-193.md) | Bug | Apply Kad publisher trust before keyword pagination |
-| [RUST-BUG-194](items/RUST-BUG-194.md) | Bug | Retain Kad publisher filename votes in keyword search |
 | [RUST-FEAT-151](items/RUST-FEAT-151.md) | Feature | Apply bounded Smart ID to automatic eD2K selection |
 | [RUST-FEAT-152](items/RUST-FEAT-152.md) | Feature | Use validated MD4 part hashes from eD2K file links |
 | [RUST-FEAT-153](items/RUST-FEAT-153.md) | Feature | Qualify Kad-buddy callback for queued LowID upload promotion |
@@ -155,12 +148,9 @@ ranking and GitHub placement.
 | [RUST-FEAT-155](items/RUST-FEAT-155.md) | Feature | Retain bounded alternate eD2K routes for one known peer |
 | [RUST-CI-056](items/RUST-CI-056.md) | Evidence | Measure aMule-inspired Kad republish seed reuse |
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
-| [RUST-BUG-197](items/RUST-BUG-197.md) | Bug | Serve classic source exchange from eligible upload peers |
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
 | [RUST-BUG-198](items/RUST-BUG-198.md) | Bug | Preserve Kad keyword load deferrals across restarts |
-| [RUST-BUG-200](items/RUST-BUG-200.md) | Bug | Preserve strict P2P interface identity through socket binding |
 | [RUST-BUG-201](items/RUST-BUG-201.md) | Bug | Use inbound Kad TCP evidence for direct callback eligibility |
-| [RUST-BUG-202](items/RUST-BUG-202.md) | Bug | Use a valid sender address for optional eD2K UDP obfuscation |
 | [RUST-BUG-203](items/RUST-BUG-203.md) | Bug | Exclude the connected hostname server from global eD2K keyword search |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |

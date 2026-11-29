@@ -38,7 +38,7 @@ Verify the standard and extended legacy envelopes and retained standalone
 behavior without restarting the connection or repeating filename and status
 requests.
 
-[RUST-BUG-197](RUST-BUG-197.md) tracks source replies from the upload
+[RUST-BUG-197](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-197.md) tracks source replies from the upload
 queue for complete library shares. [RUST-CI-058](RUST-CI-058.md) tracks
 the negotiated tagged source extension.
 
