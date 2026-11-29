@@ -232,6 +232,33 @@ progress ledger.
 
 ## Status And Closure
 
+### Delivery lessons
+
+After each PR's review and checks, and again after each merge, ask what would
+make the next batch easier to execute or verify. Include the combined-main
+and Nightly results in the final batch review. Check for concrete improvements
+in these areas:
+
+- Subagent assignments, model effort, file ownership, handoffs, and duplicate
+  investigation or validation. Review whether separate workstreams saved time.
+- Repeated manual work worth automating. Reuse or extend the owning helper
+  first. Use Python for new reusable helpers.
+- Helpers, fixtures, or artifacts that belong with a different repository
+  owner. Check consumers, dependency pins, and evidence links before proposing
+  a move. Follow the [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md)
+  for generated outputs.
+- GitHub Actions, Git, and worktree handling. Review reruns, avoidable waits,
+  source selection, integration order, and whether the evidence was sufficient
+  to diagnose failures.
+
+Apply small improvements within the approved scope and refresh affected checks.
+Record larger follow-ups in the owning issue or specification with the observed
+problem and expected benefit. Update the owning policy or helper when a lesson
+changes the standing workflow. Skip a separate report when there is no durable
+lesson.
+
+### Delivery verification
+
 At milestones report what now works and its evidence, what blocks acceptance,
 any operator decision required, and the next bounded slice if continued work is
 authorized. Include an evidence-based ETA when useful, exact revisions and local versus hosted evidence when

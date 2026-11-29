@@ -63,6 +63,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   after required checks and reviews pass, followed by Rust Nightly qualification.
   State pending proof explicitly and keep known failures visible. Draft PRs also
   require batch approval.
+- The parent reviews [delivery lessons](PM-COORDINATION-POLICY.md#delivery-lessons)
+  after PR checks and reviews, after merge, and at final batch closure.
 - A checkpoint is complete when its scoped local validation passes, its
   granular commits are pushed, and the worktree is clean. Sessions and tasks
   may end at this checkpoint while the same workstream branch remains active.
