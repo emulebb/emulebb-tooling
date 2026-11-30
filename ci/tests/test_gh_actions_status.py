@@ -75,6 +75,39 @@ class TestRecovery(unittest.TestCase):
 
 
 class TestNightlyPhases(unittest.TestCase):
+    def test_pr_candidate_requires_current_head_assembly_and_unpublished_artifact(self):
+        verify = WATCHER["verify_pr_candidate"]
+        repo = "emulebb/emulebb-rust"
+        branch = "chore/release"
+        sha = "a" * 40
+        pr = {"state": "open", "draft": False, "head": {"sha": sha, "ref": branch, "repo": {"full_name": repo}},
+              "base": {"sha": "d" * 40, "ref": "main", "repo": {"full_name": repo}}}
+        run = {"id": 123, "path": ".github/workflows/nightly.yml", "event": "workflow_dispatch",
+               "head_branch": branch, "head_sha": sha, "head_repository": {"full_name": repo},
+               "status": "completed", "conclusion": "success", "html_url": "https://example.com"}
+        assembly = {"name": "Assemble verified application, native and container candidate",
+                    "status": "completed", "conclusion": "success"}
+        publish = [{"name": name, "status": "completed", "conclusion": "skipped"}
+                   for name in WATCHER["NIGHTLY_PUBLICATION_JOBS"]]
+        asset = {"name": "emulebb-rust-release-candidate", "expired": False, "digest": "sha256:" + "b" * 64}
+        cases = [
+            (run, [assembly, *publish], [asset], None),
+            ({**run, "head_sha": "c" * 40}, [assembly, *publish], [asset], "exact same-repository head"),
+            (run, [assembly, *publish[1:]], [asset], "publication skipped"),
+            (run, [assembly, *[{**job, "conclusion": "success"} for job in publish]], [asset], "publication skipped"),
+            (run, [assembly, *publish], [{**asset, "expired": True}], "retained candidate artifact"),
+        ]
+        for selected, jobs, assets, error in cases:
+            with self.subTest(error=error), patch.dict(verify.__globals__, {
+                "run_gh": Mock(side_effect=[pr, {"merge_base_commit": {"sha": pr["base"]["sha"]}},
+                                            [{"artifacts": assets}]]),
+            }):
+                if error:
+                    with self.assertRaisesRegex(RuntimeError, error):
+                        verify(repo, 17, selected, jobs)
+                else:
+                    verify(repo, 17, selected, jobs)
+
     def test_build_only_and_publication_jobs_have_distinct_statuses(self):
         run = {"path": ".github/workflows/nightly.yml"}
         assemble = {"name": "Build and optionally publish nightly / Assemble verified application, native and container candidate",

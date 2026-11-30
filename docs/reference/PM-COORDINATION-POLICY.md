@@ -161,12 +161,13 @@ An independently delivered workstream requires its own batch approval.
    No known unresolved failure may be hidden by calling the batch review-ready.
 5. Finish the applicable pre-PR checks under the Delivery Policy through the
    existing Builder and workspace lock. Release changes require a verified
-   local receipt for the proposed source and exact support revisions before
+   local preflight receipt for the proposed source and exact support revisions before
    opening any Rust PR, including a draft. Docs-only edits retain their
    lighter checks. The parent owns this integrated proof.
    Present the checkpoint and wait for batch approval. Open one batch PR per
-   affected repository after approval. Mark the Rust PR ready to start full
-   hosted qualification.
+   affected repository after approval. After provider merges and green
+   exact-head checks, dispatch one full unpublished candidate on the ready
+   Rust PR and verify it through the Delivery Policy before merging.
    Merge only after all applicable local and hosted checks pass on the final
    selected sources. Merge providers before consumers and reconcile accepted
    pins before final consumer proof. Required hosted checks apply to the actual

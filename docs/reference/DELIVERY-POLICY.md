@@ -102,23 +102,33 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
-  locally for the selected workstream. Use `--windows-x64` to build and smoke
-  Windows x64 and `--linux-native` to build and smoke the GNU and musl portable
-  packages on native Docker. Keep the receipt with the exact Rust, Builder,
-  Harness, and OpenAPI identities.
+  locally for the selected workstream. Keep the receipt with the exact Rust,
+  Builder, Harness, and OpenAPI identities. Run additional local tests when
+  they answer a specific risk in the change.
 - For an approved PR in a Rust release batch, including a draft or companion
   PR, open it through Builder's `python -B -m emule_workspace create-release-pr`
   in the registered workstream. Pass the approved target head with
   `--approved-head`, the proposed Rust SHA with `--rust-sha`, and the original
-  `--receipt`. The command verifies the entire release batch and checks the
-  pushed heads and current bases immediately before creating the PR.
+  `--receipt`. The command verifies the release inputs and checks the pushed
+  heads and current bases immediately before creating the PR.
   Use `verify-rust-release-inputs --for-pr` to check evidence without opening a
   PR or `check-rust-release-inputs --plan-only` to see required evidence.
   Fetch the base before verifying. A changed base, checker, or policy requires
   a fresh receipt. Use `--windows-smoke` or `--linux-proof` to reverify retained
   package and runtime bytes against the current pins. Rebuild affected proof
   when the selected source, inputs, or artifact bytes change.
-- For a full release check, require the complete native package and runtime
+- For release-impacting work, the parent must verify one successful full
+  unpublished candidate on the ready Rust PR before merging it. Merge
+  providers first, bind the actual Builder main SHA and prepared image
+  attestation, and refresh the local preflight when the Rust head changes.
+  Once exact-head source checks are green, dispatch the existing Nightly
+  workflow on the approved PR branch with `publish=false` and `force=true`.
+  Verify the resulting run with
+  `scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --candidate-pr <pr-number>`
+  immediately before merging. A changed head needs new qualification. Keep the
+  candidate run link with the PR evidence. Nightly still qualifies the merged
+  SHA and publishes the production artifacts.
+- For a separately requested full local release check, require the complete native package and runtime
   inventory and both OCI variants with their native CPU evidence. The portable
   GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to
   admit both Android native shell archives with their compile and ELF proofs.
@@ -138,9 +148,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   verify the proposed assembly and rendered download inventory against these
   exact artifacts.
   Builder's `replay-rust-nightly` can reproduce an earlier attempt. Its receipt
-  proves that attempt's inputs. Keep the PR unopened when local prerequisites
-  or exact artifacts are missing and report the specific gap. Nightly still
-  qualifies the merged SHA and production-signed artifacts.
+  proves that attempt's inputs. The local verifier's `--require-full-candidate`
+  option checks full local evidence when that lane is explicitly requested.
 - Before final handoff, audit open pull requests plus local and remote
   non-default branches in every touched repository. Preserve the explicitly
   active workstream branch. Merge only approved batches and delete branches

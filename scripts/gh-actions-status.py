@@ -376,6 +376,35 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
     return True
 
 
+def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[dict[str, Any]]) -> None:
+    """Require an unpublished Nightly candidate for the open PR's exact head."""
+    pr = run_gh(["api", f"repos/{repo}/pulls/{number}"])
+    head, base = pr["head"], pr["base"]
+    if (pr["state"] != "open" or pr["draft"] or base["ref"] != "main"
+            or base["repo"]["full_name"] != repo or head["repo"]["full_name"] != repo
+            or (run.get("head_repository") or {}).get("full_name") != repo
+            or run.get("head_branch") != head["ref"] or run.get("head_sha") != head["sha"]
+            or run.get("path") != ".github/workflows/nightly.yml" or run.get("event") != "workflow_dispatch"
+            or run.get("status") != "completed" or run.get("conclusion") != "success"):
+        raise RuntimeError("Expected a successful build-only Nightly for the open PR's exact same-repository head")
+    comparison = run_gh(["api", f"repos/{repo}/compare/{base['sha']}...{head['sha']}?per_page=1"])
+    if comparison["merge_base_commit"]["sha"] != base["sha"]:
+        raise RuntimeError("PR candidate head must contain the current base")
+    phases = nightly_phases(run, jobs)
+    publishing = [job for job in jobs if job["name"].rsplit(" / ", 1)[-1] in NIGHTLY_PUBLICATION_JOBS]
+    if (phases.get("qualification") != "success"
+            or {job["name"].rsplit(" / ", 1)[-1] for job in publishing} != NIGHTLY_PUBLICATION_JOBS
+            or any(job.get("conclusion") != "skipped" for job in publishing)
+            or phases.get("publication") != "not-run" or phases.get("distribution") != "not-run"):
+        raise RuntimeError("PR requires the verified full candidate assembly with publication skipped")
+    artifacts = run_gh(["api", "--paginate", "--slurp", f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100"])
+    candidates = [asset for page in artifacts for asset in page["artifacts"]
+                  if asset["name"] == "emulebb-rust-release-candidate" and asset["expired"] is False]
+    if len(candidates) != 1 or not re.fullmatch(r"sha256:[0-9a-f]{64}", candidates[0].get("digest") or ""):
+        raise RuntimeError("PR requires the retained candidate artifact with its GitHub SHA-256 digest")
+    print(f"Verified unpublished release candidate for PR #{number} at {head['sha']} {run['html_url']}")
+
+
 def dispatch_diagnostic(repo: str, request_id: str, inputs: list[str]) -> None:
     """Send each correlated ARM64 diagnostic dispatch at most once locally."""
     if repo != "emulebb/emulebb-rust" or not re.fullmatch(r"[a-f0-9]{32}", request_id):
@@ -532,6 +561,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
+    parser.add_argument("--candidate-pr", type=int, metavar="NUMBER",
+                        help="Require unpublished full Nightly qualification for the current PR head in --run mode.")
     parser.add_argument("--interval-seconds", type=float, default=20.0)
     parser.add_argument("--settle-seconds", type=float, default=30.0)
     parser.add_argument("--timeout-seconds", type=float, default=1200.0)
@@ -554,6 +585,9 @@ def validate_timing(args: argparse.Namespace) -> None:
         raise RuntimeError("--attempt requires --retry-job")
     if args.publication_tag and (args.run is None or args.retry_job is not None):
         raise RuntimeError("--publication-tag requires --run monitoring")
+    if args.candidate_pr is not None and (args.candidate_pr < 1 or args.run is None
+                                          or args.retry_job is not None or args.publication_tag):
+        raise RuntimeError("--candidate-pr requires --run monitoring and a positive PR number")
     if args.dispatch_arm64 is not None:
         if args.once or args.snapshot:
             raise RuntimeError("Diagnostic dispatch does not accept monitoring options")
@@ -649,6 +683,9 @@ def main() -> int:
                 return 1
             if args.publication_tag and observed and not pending:
                 return 0 if verify_nightly_publication(repo, run, jobs, args.publication_tag) else 4
+            if args.candidate_pr is not None and observed and not pending:
+                verify_pr_candidate(repo, args.candidate_pr, run, jobs)
+                return 0
             if args.once:
                 return 0 if observed and not pending else 8
             if observed and not pending and now - stable_since >= args.settle_seconds:
