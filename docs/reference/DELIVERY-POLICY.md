@@ -102,14 +102,17 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - Before opening a Rust PR that changes release inputs, packaging, validators,
   the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
-  locally. Use `--windows-x64` for Windows package and rendered WebUI changes,
-  selecting the proposed Rust workstream if needed. Record the receipt with the
-  exact Rust, Builder, Harness, and OpenAPI identities.
+  locally for the selected workstream. Use `--windows-x64` to build and smoke
+  Windows x64 and `--linux-native` to build and smoke the GNU and musl portable
+  packages on native Docker. Keep the receipt with the exact Rust, Builder,
+  Harness, and OpenAPI identities.
 - At PR intake, validate that receipt with `verify-rust-release-inputs --for-pr`
   from the same Builder workstream. Pass the proposed SHA and the original
   receipt. Use `check-rust-release-inputs --plan-only` to see required evidence.
-  Fetch the base before verifying. A changed base, contract checker, delivery policy,
-  package, or smoke receipt requires fresh evidence.
+  Fetch the base before verifying. A changed base, checker, or policy requires
+  a fresh receipt. Use `--windows-smoke` or `--linux-proof` to reverify retained
+  package and runtime bytes against the current pins. Rebuild affected proof
+  when the selected source, inputs, or artifact bytes change.
 - Exercise affected native or Android runtime paths locally with the pinned
   producers and Harness before marking the batch ready for a PR. For assembly
   changes, also verify the proposed validator against compatible real artifacts.
