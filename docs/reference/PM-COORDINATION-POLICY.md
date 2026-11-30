@@ -184,10 +184,11 @@ An independently delivered workstream requires its own batch approval.
    the workstream.
    Retire integrated branches, registrations, checkouts and finished agents.
 
-Prepared native packaging requires an attested image whose producer Build SHA
-matches the actual selected Builder HEAD. Qualify and merge provider changes,
-publish the prepared image from actual Build main, then update the Rust Builder
-pin and immutable image digest together before freezing its final full gate.
+For pre-PR proof of a proposed Builder, qualify the exact locally built native
+images and the packages they actually produce. Production requires an attested
+image whose producer SHA matches the selected Builder pin. After provider
+merge, publish the prepared image from actual Build main, update the Rust
+Builder pin and immutable image digest together, and refresh the affected gate.
 Matching recipe bytes or Git trees do not replace producer identity. Use the
 existing fixed Android guest proof with an explicitly selected full Rust SHA
 to qualify a later consumer without another Builder commit or image cycle.

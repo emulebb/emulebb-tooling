@@ -117,6 +117,12 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   inventory and both OCI variants with their native CPU evidence. The portable
   GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to
   admit both Android native shell archives with their compile and ELF proofs.
+  For a proposed Builder revision, use `build-local-prepared-linux-image` on
+  each native Linux CPU. Pass its original `--local-prepared-image-receipt` to
+  `qualify-rust-linux-release-packages-local` and retain both image receipts and
+  package execution receipts for assembly. These prove local execution of the
+  exact proposed revision. Production requires the attestation for the actual
+  Builder main SHA and image digest.
   Use
   `qualify-rust-android-apk-local` on native AMD64 Docker with KVM for the signed
   APK and its same-source x86_64 peer. Admit the seven guest reports through
