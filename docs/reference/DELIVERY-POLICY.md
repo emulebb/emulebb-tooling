@@ -61,8 +61,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   blockers for operator review. After explicit batch approval, the parent opens
   exactly one PR per affected repository. The same approval authorizes merges
   after required checks and reviews pass, followed by Rust Nightly qualification.
-  State pending proof explicitly and keep known failures visible. Draft PRs also
-  require batch approval.
+  Report missing proof and known failures at the checkpoint. Draft PRs also
+  require batch approval and the applicable local release proof.
 - The parent reviews [delivery lessons](PM-COORDINATION-POLICY.md#delivery-lessons)
   after PR checks and reviews, after merge, and at final batch closure.
 - A checkpoint is complete when its scoped local validation passes, its
@@ -99,10 +99,57 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
 - At PR intake, confirm the permitted merge method, required contexts, and
   exact cross-repository prerequisites before starting expensive validation.
-- For changes to Rust release artifact formats, producer pins, or candidate
-  validators, record Builder's `replay-rust-nightly` result and exact input
-  identities. If those inputs predate a changed producer pin, qualify the
-  new bytes through the full candidate assembly and publication gates.
+- Before opening a Rust PR, including a draft, that changes release inputs,
+  packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
+  `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
+  locally for the selected workstream. Keep the receipt with the exact Rust,
+  Builder, Harness, and OpenAPI identities. Run additional local tests when
+  they answer a specific risk in the change.
+- For an approved PR in a Rust release batch, including a draft or companion
+  PR, open it through Builder's `python -B -m emule_workspace create-release-pr`
+  in the registered workstream. Pass the approved target head with
+  `--approved-head`, the proposed Rust SHA with `--rust-sha`, and the original
+  `--receipt`. The command verifies the release inputs and checks the pushed
+  heads and current bases immediately before creating the PR.
+  Use `verify-rust-release-inputs --for-pr` to check evidence without opening a
+  PR or `check-rust-release-inputs --plan-only` to see required evidence.
+  Fetch the base before verifying. A changed base, checker, or policy requires
+  a fresh receipt. Use `--windows-smoke` or `--linux-proof` to reverify retained
+  package and runtime bytes against the current pins. Rebuild affected proof
+  when the selected source, inputs, or artifact bytes change.
+- For release-impacting work, the parent must verify one successful full
+  unpublished candidate on the ready Rust PR before merging it. Merge
+  providers first, bind the actual Builder main SHA and prepared image
+  attestation, and refresh the local preflight when the Rust head changes.
+  Once exact-head source checks are green, dispatch the existing Nightly
+  workflow on the approved PR branch with `publish=false` and `force=true`.
+  Verify the resulting run with
+  `scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --candidate-pr <pr-number>`
+  immediately before merging. A changed head needs new qualification. Keep the
+  candidate run link with the PR evidence. Nightly still qualifies the merged
+  SHA and publishes the production artifacts.
+- For a separately requested full local release check, require the complete native package and runtime
+  inventory and both OCI variants with their native CPU evidence. The portable
+  GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to
+  admit both Android native shell archives with their compile and ELF proofs.
+  For a proposed Builder revision, use `build-local-prepared-linux-image` on
+  each native Linux CPU. Pass its original `--local-prepared-image-receipt` to
+  `qualify-rust-linux-release-packages-local` and retain both image receipts and
+  package execution receipts for assembly. These prove local execution of the
+  exact proposed revision. Production requires the attestation for the actual
+  Builder main SHA and image digest.
+  Use
+  `qualify-rust-android-apk-local` on native AMD64 Docker with KVM for the signed
+  APK and its same-source x86_64 peer. Admit the seven guest reports through
+  `check-rust-release-inputs --apk-runtime-report`. For an unpublished candidate
+  signed with a separate certificate, pass its independently selected fingerprint
+  as `--local-apk-signer-sha256` to both commands. Keep production signing bound
+  to the release workflow's certificate. For a full release check,
+  verify the proposed assembly and rendered download inventory against these
+  exact artifacts.
+  Builder's `replay-rust-nightly` can reproduce an earlier attempt. Its receipt
+  proves that attempt's inputs. The local verifier's `--require-full-candidate`
+  option checks full local evidence when that lane is explicitly requested.
 - Before final handoff, audit open pull requests plus local and remote
   non-default branches in every touched repository. Preserve the explicitly
   active workstream branch. Merge only approved batches and delete branches
@@ -133,10 +180,11 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 ## Push And Handoff
 
 - Rust development uses targeted Windows builds and tests. Build another
-  platform or package when the next test needs it. A draft PR can provide
-  hosted Windows feedback on a coherent change. Marking it ready starts full
-  hosted platform qualification. Before merge, verify all applicable platform
-  results and targeted local proof for the exact head, current base and pins.
+  platform or package when the next test needs it. Run the pre-PR checks above
+  before requesting hosted feedback through either PR state. Marking a PR ready
+  starts full hosted platform qualification. Before merge, verify all
+  applicable platform results and targeted local proof for the exact head,
+  current base and pins.
   Android changes need a debug APK build and smoke result for every affected
   ABI. Whole-tree local validation remains an explicit diagnostic option.
 - Run `scripts/rust-delivery-preflight.py --repo <rust-checkout>` before opening

@@ -159,14 +159,15 @@ An independently delivered workstream requires its own batch approval.
    and normal hooks have passed, then freeze the combined clean tip and exact
    companion revisions.
    No known unresolved failure may be hidden by calling the batch review-ready.
-5. Present the checkpoint and wait for batch approval under the Delivery
-   Policy. Open one batch PR per affected repository after approval. Mark the
-   Rust PR ready to start full hosted qualification alongside the remaining
-   targeted local proof.
-   State pending local proof explicitly in the PR. Run local validation
-   through the existing Builder and heavy lock; docs-only edits retain their
-   documented lighter checks. Independent workers do not each repeat this final
-   integration proof. This is PM coordination, not a queue or new automation.
+5. Finish the applicable pre-PR checks under the Delivery Policy through the
+   existing Builder and workspace lock. Release changes require a verified
+   local preflight receipt for the proposed source and exact support revisions before
+   opening any Rust PR, including a draft. Docs-only edits retain their
+   lighter checks. The parent owns this integrated proof.
+   Present the checkpoint and wait for batch approval. Open one batch PR per
+   affected repository after approval. After provider merges and green
+   exact-head checks, dispatch one full unpublished candidate on the ready
+   Rust PR and verify it through the Delivery Policy before merging.
    Merge only after all applicable local and hosted checks pass on the final
    selected sources. Merge providers before consumers and reconcile accepted
    pins before final consumer proof. Required hosted checks apply to the actual
@@ -184,10 +185,11 @@ An independently delivered workstream requires its own batch approval.
    the workstream.
    Retire integrated branches, registrations, checkouts and finished agents.
 
-Prepared native packaging requires an attested image whose producer Build SHA
-matches the actual selected Builder HEAD. Qualify and merge provider changes,
-publish the prepared image from actual Build main, then update the Rust Builder
-pin and immutable image digest together before freezing its final full gate.
+For pre-PR proof of a proposed Builder, qualify the exact locally built native
+images and the packages they actually produce. Production requires an attested
+image whose producer SHA matches the selected Builder pin. After provider
+merge, publish the prepared image from actual Build main, update the Rust
+Builder pin and immutable image digest together, and refresh the affected gate.
 Matching recipe bytes or Git trees do not replace producer identity. Use the
 existing fixed Android guest proof with an explicitly selected full Rust SHA
 to qualify a later consumer without another Builder commit or image cycle.
