@@ -99,8 +99,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
 - At PR intake, confirm the permitted merge method, required contexts, and
   exact cross-repository prerequisites before starting expensive validation.
-- Before opening a Rust PR that changes release inputs, packaging, validators,
-  the packaged WebUI, or release harness behavior, run Builder's
+- Before opening a Rust PR, including a draft, that changes release inputs,
+  packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
   locally for the selected workstream. Use `--windows-x64` to build and smoke
   Windows x64 and `--linux-native` to build and smoke the GNU and musl portable
@@ -113,12 +113,16 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   a fresh receipt. Use `--windows-smoke` or `--linux-proof` to reverify retained
   package and runtime bytes against the current pins. Rebuild affected proof
   when the selected source, inputs, or artifact bytes change.
-- Exercise affected native or Android runtime paths locally with the pinned
-  producers and Harness before marking the batch ready for a PR. Use
+- For a full release check, require the complete native package and runtime
+  inventory and both OCI variants with their native CPU evidence. The portable
+  GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to
+  admit both Android native shell archives with their compile and ELF proofs.
+  Use
   `qualify-rust-android-apk-local` on native AMD64 Docker with KVM for the signed
   APK and its same-source x86_64 peer. Admit the seven guest reports through
-  `check-rust-release-inputs --apk-runtime-report`. For assembly
-  changes, also verify the proposed validator against compatible real artifacts.
+  `check-rust-release-inputs --apk-runtime-report`. For a full release check,
+  verify the proposed assembly and rendered download inventory against these
+  exact artifacts.
   Builder's `replay-rust-nightly` can reproduce an earlier attempt. Its receipt
   proves that attempt's inputs. Keep the PR unopened when local prerequisites
   or exact artifacts are missing and report the specific gap. Nightly still
@@ -153,9 +157,9 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 ## Push And Handoff
 
 - Rust development uses targeted Windows builds and tests. Build another
-  platform or package when the next test needs it. A draft PR can provide
-  hosted Windows feedback once the applicable pre-PR checks pass. Marking it
-  ready starts full hosted platform qualification. Before merge, verify all
+  platform or package when the next test needs it. Run the pre-PR checks above
+  before requesting hosted feedback through either PR state. Marking a PR ready
+  starts full hosted platform qualification. Before merge, verify all
   applicable platform results and targeted local proof for the exact head,
   current base and pins.
   Android changes need a debug APK build and smoke result for every affected
