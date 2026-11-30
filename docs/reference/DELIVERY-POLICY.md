@@ -148,9 +148,10 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 
 - Rust development uses targeted Windows builds and tests. Build another
   platform or package when the next test needs it. A draft PR can provide
-  hosted Windows feedback on a coherent change. Marking it ready starts full
-  hosted platform qualification. Before merge, verify all applicable platform
-  results and targeted local proof for the exact head, current base and pins.
+  hosted Windows feedback once the applicable pre-PR checks pass. Marking it
+  ready starts full hosted platform qualification. Before merge, verify all
+  applicable platform results and targeted local proof for the exact head,
+  current base and pins.
   Android changes need a debug APK build and smoke result for every affected
   ABI. Whole-tree local validation remains an explicit diagnostic option.
 - Run `scripts/rust-delivery-preflight.py --repo <rust-checkout>` before opening

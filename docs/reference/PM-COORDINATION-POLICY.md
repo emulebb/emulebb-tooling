@@ -159,14 +159,14 @@ An independently delivered workstream requires its own batch approval.
    and normal hooks have passed, then freeze the combined clean tip and exact
    companion revisions.
    No known unresolved failure may be hidden by calling the batch review-ready.
-5. Present the checkpoint and wait for batch approval under the Delivery
-   Policy. Open one batch PR per affected repository after approval. Mark the
-   Rust PR ready to start full hosted qualification alongside the remaining
-   targeted local proof.
-   State pending local proof explicitly in the PR. Run local validation
-   through the existing Builder and heavy lock; docs-only edits retain their
-   documented lighter checks. Independent workers do not each repeat this final
-   integration proof. This is PM coordination, not a queue or new automation.
+5. Finish the applicable pre-PR checks under the Delivery Policy through the
+   existing Builder and workspace lock. Release changes require a verified
+   local receipt for the proposed source and exact support revisions before
+   opening any Rust PR, including a draft. Docs-only edits retain their
+   lighter checks. The parent owns this integrated proof.
+   Present the checkpoint and wait for batch approval. Open one batch PR per
+   affected repository after approval. Mark the Rust PR ready to start full
+   hosted qualification.
    Merge only after all applicable local and hosted checks pass on the final
    selected sources. Merge providers before consumers and reconcile accepted
    pins before final consumer proof. Required hosted checks apply to the actual
