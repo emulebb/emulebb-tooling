@@ -1,3 +1,4 @@
+import json
 import runpy
 import unittest
 from datetime import datetime
@@ -58,3 +59,34 @@ class TestRecovery(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, detail):
                     dispatch("emulebb/emulebb-rust", "a" * 32, inputs)
         self.assertEqual(len(attempts), 1)
+
+    def test_successful_rerun_preserves_the_failed_stage_from_attempt_one(self):
+        run = {"id": 4, "status": "completed", "conclusion": "success", "run_attempt": 2}
+        retry = {"id": 12, "name": "APK runtime", "status": "completed", "conclusion": "success"}
+        first = {**retry, "id": 11, "conclusion": "failure", "run_attempt": 1,
+                 "steps": [{"name": "Validate APK", "conclusion": "failure"}]}
+        with TemporaryDirectory() as directory:
+            target = Path(directory) / "attempt.json"
+            WATCHER["report_attempt"](run, [retry], {}, [first], target)
+            receipt = json.loads(target.read_bytes())
+        self.assertEqual(receipt["rerunJobs"], ["APK runtime"])
+        self.assertEqual(receipt["earlierFailures"][0]["attempt"], 1)
+        self.assertEqual(receipt["earlierFailures"][0]["failedSteps"], ["Validate APK"])
+
+
+class TestNightlyPhases(unittest.TestCase):
+    def test_build_only_and_publication_jobs_have_distinct_statuses(self):
+        run = {"path": ".github/workflows/nightly.yml"}
+        assemble = {"name": "Build and optionally publish nightly / Assemble verified application, native and container candidate",
+                    "status": "completed", "conclusion": "success"}
+        observe = WATCHER["nightly_phases"]
+        self.assertEqual(observe(run, [assemble]), {
+            "qualification": "success", "publication": "not-run", "distribution": "not-run",
+        })
+        publish = [{**assemble, "name": f"Build and optionally publish nightly / {name}"}
+                   for name in WATCHER["NIGHTLY_PUBLICATION_JOBS"]]
+        distribution = {**assemble, "name": "Build optional distribution candidates / Debian",
+                        "steps": [{"name": "Validate package", "conclusion": "failure"}]}
+        self.assertEqual(observe(run, [assemble, *publish, distribution]), {
+            "qualification": "success", "publication": "jobs-passed", "distribution": "failed",
+        })

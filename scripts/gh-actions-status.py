@@ -168,13 +168,13 @@ def read_jobs(endpoint: str, run_id: int) -> list[dict[str, Any]]:
     return jobs
 
 
-def previous_job_names(repo: str, run: dict[str, Any]) -> set[str]:
-    """Record prior job names once per rerun so previously skipped work stays new."""
+def previous_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
+    """Read earlier executed jobs once per rerun, preserving first failures."""
     if run["run_attempt"] == 1:
-        return set()
+        return []
     history = read_jobs(f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=all&per_page=100", run["id"])
-    return {job["name"] for job in history if job["run_attempt"] < run["run_attempt"]
-            and job.get("conclusion") not in {None, "skipped"}}
+    return [job for job in history if job["run_attempt"] < run["run_attempt"]
+            and job.get("conclusion") not in {None, "skipped"}]
 
 
 def job_state(job: dict[str, Any]) -> tuple[str, tuple[str, ...]]:
@@ -238,8 +238,48 @@ def job_timing(job: dict[str, Any], prior_names: set[str], now: datetime) -> tup
     return disposition, queue, elapsed_seconds(started, completed, now)
 
 
+NIGHTLY_PUBLICATION_JOBS = {
+    "Publish both verified container variants",
+    "Publish verified native release assets",
+    "Advance both verified nightly image channels",
+}
+
+
+def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str, str]:
+    """Report qualification and distribution independently of the workflow color."""
+    if run.get("path") != ".github/workflows/nightly.yml":
+        return {}
+    statuses = {job["name"].rsplit(" / ", 1)[-1]: job_state(job)[0] for job in jobs}
+    diagnostic = statuses.get("Read-only original APK diagnostic replay")
+    if diagnostic and diagnostic != "skipped":
+        return {"nightly": "diagnostic", "diagnostic": diagnostic}
+
+    assembly = statuses.get("Assemble verified application, native and container candidate", "not-run")
+    publishing = {name: statuses.get(name, "not-run") for name in NIGHTLY_PUBLICATION_JOBS}
+    if all(state == "success" for state in publishing.values()):
+        # The final tag and asset digests still need independent API verification.
+        publication = "jobs-passed"
+    elif any(state in RUN_FAILURE_CONCLUSIONS for state in publishing.values()):
+        publication = "failed"
+    elif any(state in {"queued", "in_progress", "waiting", "pending", "requested"} for state in publishing.values()):
+        publication = "pending"
+    else:
+        publication = "not-run"
+    candidates = [job_state(job) for job in jobs if job["name"].startswith("Build optional distribution candidates / ")]
+    states = {state for state, _ in candidates}
+    if states & RUN_FAILURE_CONCLUSIONS or any(steps for _, steps in candidates):
+        distribution = "failed"
+    elif states & {"queued", "in_progress", "waiting", "pending", "requested"}:
+        distribution = "pending"
+    elif "success" in states:
+        distribution = "passed"
+    else:
+        distribution = "not-run"
+    return {"qualification": assembly, "publication": publication, "distribution": distribution}
+
+
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
-                   previous: dict[int, tuple[str, tuple[str, ...]]], prior_names: set[str],
+                   previous: dict[int, tuple[str, tuple[str, ...]]], history: list[dict[str, Any]],
                    destination: Path | None) -> None:
     """Print job transitions and optionally persist the same snapshot as compact JSON."""
     now = datetime.now(timezone.utc)
@@ -247,16 +287,19 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                               run.get("updated_at") if run.get("status") == "completed" else None, now)
     counts = Counter(job_state(job)[0] for job in jobs)
     count_summary = " ".join(f"{name}={count}" for name, count in sorted(counts.items()))
+    prior_names = {row["name"] for row in history}
     timings = {job["id"]: job_timing(job, prior_names, now) for job in jobs}
     disposition_counts = Counter(state for state, _, _ in timings.values())
     max_queue = max((queue for _, queue, _ in timings.values() if queue is not None), default=None)
     max_execution = max((execution for state, _, execution in timings.values()
                          if state != "reused" and execution is not None), default=None)
+    phases = nightly_phases(run, jobs)
+    phase_summary = "".join(f" {name}={state}" for name, state in phases.items())
     print(f"run {run['id']} attempt {run['run_attempt']}: {run.get('conclusion') or run['status']}"
           f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}"
           f" rerun={disposition_counts['rerun']} reused={disposition_counts['reused']}"
           f" maxQueue={max_queue if max_queue is not None else '?'}s"
-          f" maxExecution={max_execution if max_execution is not None else '?'}s", flush=True)
+          f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
     for job in jobs:
         state, steps = job_state(job)
@@ -281,7 +324,14 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    "observedAt": now.isoformat(), "jobs": snapshot, "url": run.get("html_url"),
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
-                   "reusedJobCount": disposition_counts["reused"]}
+                   "reusedJobCount": disposition_counts["reused"],
+                   "phases": phases,
+                   "earlierFailures": [
+                       {"attempt": row["run_attempt"], "id": row["id"], "name": row["name"],
+                        "state": row["conclusion"], "failedSteps": job_state(row)[1],
+                        "failureKind": failure_kind(row), "url": row.get("html_url")}
+                       for row in history if row.get("conclusion") in RUN_FAILURE_CONCLUSIONS
+                   ]}
         write_snapshot(destination, payload)
 
 
@@ -309,13 +359,11 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
     """Require executed publication jobs and a final release on the producer commit."""
     if run.get("path") != ".github/workflows/nightly.yml" or not re.fullmatch(r"rust-v[0-9][A-Za-z0-9.+-]*", tag):
         raise RuntimeError("Publication verification requires a Nightly run and exact Rust tag")
-    expected = {"Publish both verified container variants", "Publish verified native release assets",
-                "Advance both verified nightly image channels"}
     now = datetime.now(timezone.utc)
     executed = {job["name"].rsplit(" / ", 1)[-1] for job in jobs
                 if job.get("conclusion") == "success" and job.get("started_at")
                 and job_timing(job, set(), now)[0] != "reused"}
-    if not expected <= executed:
+    if not NIGHTLY_PUBLICATION_JOBS <= executed:
         print("Publication skipped or incomplete. Expected publication jobs did not all pass.")
         return False
     release = run_gh(["api", f"repos/{repo}/releases/tags/{tag}"])
@@ -546,7 +594,7 @@ def main() -> int:
         last_signature: tuple[Any, ...] | None = None
         last_attempt = None
         last_jobs: dict[int, tuple[str, tuple[str, ...]]] = {}
-        prior_names: set[str] = set()
+        history: list[dict[str, Any]] = []
         stable_since = time.monotonic()
 
         while True:
@@ -574,9 +622,9 @@ def main() -> int:
             if signature != last_signature:
                 if args.run is not None:
                     if run["run_attempt"] != last_attempt:
-                        prior_names = previous_job_names(repo, run)
+                        history = previous_jobs(repo, run)
                         last_jobs = {}
-                    report_attempt(run, jobs, last_jobs, prior_names, destination)
+                    report_attempt(run, jobs, last_jobs, history, destination)
                     last_attempt, last_jobs = run["run_attempt"], job_states
                 else:
                     print_summary(checks, runs)
