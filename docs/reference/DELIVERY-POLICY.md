@@ -99,10 +99,19 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
 - At PR intake, confirm the permitted merge method, required contexts, and
   exact cross-repository prerequisites before starting expensive validation.
-- For changes to Rust release artifact formats, producer pins, or candidate
-  validators, record Builder's `replay-rust-nightly` result and exact input
-  identities. If those inputs predate a changed producer pin, qualify the
-  new bytes through the full candidate assembly and publication gates.
+- Before opening a Rust PR that changes release inputs, packaging, validators,
+  the packaged WebUI, or release harness behavior, run Builder's
+  `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
+  locally. Use `--windows-x64` for Windows package and rendered WebUI changes,
+  selecting the proposed Rust workstream if needed. Record the receipt with the
+  exact Rust, Builder, Harness, and OpenAPI identities.
+- Exercise affected native or Android runtime paths locally with the pinned
+  producers and Harness before marking the batch ready for a PR. For assembly
+  changes, also verify the proposed validator against compatible real artifacts.
+  Builder's `replay-rust-nightly` can reproduce an earlier attempt. Its receipt
+  proves that attempt's inputs. Keep the PR unopened when local prerequisites
+  or exact artifacts are missing and report the specific gap. Nightly still
+  qualifies the merged SHA and production-signed artifacts.
 - Before final handoff, audit open pull requests plus local and remote
   non-default branches in every touched repository. Preserve the explicitly
   active workstream branch. Merge only approved batches and delete branches
