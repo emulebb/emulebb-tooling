@@ -61,8 +61,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   blockers for operator review. After explicit batch approval, the parent opens
   exactly one PR per affected repository. The same approval authorizes merges
   after required checks and reviews pass, followed by Rust Nightly qualification.
-  State pending proof explicitly and keep known failures visible. Draft PRs also
-  require batch approval.
+  Report missing proof and known failures at the checkpoint. Draft PRs also
+  require batch approval and the applicable local release proof.
 - The parent reviews [delivery lessons](PM-COORDINATION-POLICY.md#delivery-lessons)
   after PR checks and reviews, after merge, and at final batch closure.
 - A checkpoint is complete when its scoped local validation passes, its
@@ -106,9 +106,14 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   Windows x64 and `--linux-native` to build and smoke the GNU and musl portable
   packages on native Docker. Keep the receipt with the exact Rust, Builder,
   Harness, and OpenAPI identities.
-- At PR intake, validate that receipt with `verify-rust-release-inputs --for-pr`
-  from the same Builder workstream. Pass the proposed SHA and the original
-  receipt. Use `check-rust-release-inputs --plan-only` to see required evidence.
+- For an approved PR in a Rust release batch, including a draft or companion
+  PR, open it through Builder's `python -B -m emule_workspace create-release-pr`
+  in the registered workstream. Pass the approved target head with
+  `--approved-head`, the proposed Rust SHA with `--rust-sha`, and the original
+  `--receipt`. The command verifies the entire release batch and checks the
+  pushed heads and current bases immediately before creating the PR.
+  Use `verify-rust-release-inputs --for-pr` to check evidence without opening a
+  PR or `check-rust-release-inputs --plan-only` to see required evidence.
   Fetch the base before verifying. A changed base, checker, or policy requires
   a fresh receipt. Use `--windows-smoke` or `--linux-proof` to reverify retained
   package and runtime bytes against the current pins. Rebuild affected proof
