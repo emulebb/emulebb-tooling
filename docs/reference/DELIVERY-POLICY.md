@@ -126,7 +126,10 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   Use
   `qualify-rust-android-apk-local` on native AMD64 Docker with KVM for the signed
   APK and its same-source x86_64 peer. Admit the seven guest reports through
-  `check-rust-release-inputs --apk-runtime-report`. For a full release check,
+  `check-rust-release-inputs --apk-runtime-report`. For an unpublished candidate
+  signed with a separate certificate, pass its independently selected fingerprint
+  as `--local-apk-signer-sha256` to both commands. Keep production signing bound
+  to the release workflow's certificate. For a full release check,
   verify the proposed assembly and rendered download inventory against these
   exact artifacts.
   Builder's `replay-rust-nightly` can reproduce an earlier attempt. Its receipt
