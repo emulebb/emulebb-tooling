@@ -105,6 +105,11 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   locally. Use `--windows-x64` for Windows package and rendered WebUI changes,
   selecting the proposed Rust workstream if needed. Record the receipt with the
   exact Rust, Builder, Harness, and OpenAPI identities.
+- At PR intake, validate that receipt with `verify-rust-release-inputs` from
+  the same Builder workstream. Pass the proposed SHA and the original receipt,
+  and add `--require-windows-x64` where Windows proof is required. Fetch the
+  base before verifying. A changed base, contract checker, delivery policy,
+  package, or smoke receipt requires fresh evidence.
 - Exercise affected native or Android runtime paths locally with the pinned
   producers and Harness before marking the batch ready for a PR. For assembly
   changes, also verify the proposed validator against compatible real artifacts.
