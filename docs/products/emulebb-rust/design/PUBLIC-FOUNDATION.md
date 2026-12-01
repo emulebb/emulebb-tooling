@@ -1049,14 +1049,20 @@ independently of caption reads and response-body admission.
 Use correct HTTP status codes with `data`/`meta` success wrappers and structured
 `error.code`, `message`, `details`. Never hide an error under HTTP 200. Specify
 creation/acceptance/no-content and error status/body combinations exactly in
-OpenAPI. Keep error codes stable and details typed where useful.
+OpenAPI. Keep stable native error codes in a typed catalog shared by error
+envelopes and bulk item failures. Verify the complete wire vocabulary against
+OpenAPI and check the structured details on representative failure paths.
 
 The accepted 2b/2c download cut uses `POST /downloads` with `source` equal to
 `{type: "ed2k-link", link}` or `{type: "content", hash, name, sizeBytes?}`.
-Content size is optional nullable u64; reuse the server-side eD2K parser,
-including AICH/source hints. Optional fields default to `category:null`,
-`intent:started` and `redownload:false`. A new job returns 201; an active
-duplicate returns 200 unchanged, while conflicting known sizes return 409.
+Content size is optional and nullable. Explicit sizes are 1 byte through
+256 GiB. The eD2K parser is shared across REST and platform handoff. Accept a
+case-insensitive scheme, lowercase `|file|` marker, percent-encoded filename,
+and optional AICH and source hints. Decode the filename once. Limit links to
+2048 Unicode scalar values and exclude raw whitespace and control characters.
+An empty size field means unknown size. Optional fields default to
+`category:null`, `intent:started` and `redownload:false`. A new job returns 201.
+An active duplicate returns 200 unchanged, and conflicting known sizes return 409.
 Redownload never duplicates active work. Present or unavailable local content
 requires explicit choice; confirmed absence can be downloaded normally.
 Initial source hints and filename observations commit atomically with a new
@@ -1071,6 +1077,7 @@ canonical user-visible filename `name`, nullable `sizeBytes`/`progress`, desired
 `completed`, `removing`, `failed`. A draining owned operation need not falsely
 report stopped. Use `createdAt`, `updatedAt` and nullable `completedAt` in Unix
 seconds. `PATCH /downloads/{id}` edits name/category or unknown-to-known size.
+Require at least one field per update.
 Name changes require an unfinished job before an active fixed delivery attempt;
 otherwise return 409. Category changes are metadata and never move files.
 Equal known size is a no-op; a contradictory known size returns 409. Intent is

@@ -1,0 +1,43 @@
+---
+id: RUST-REF-027
+workflow: github
+product: emulebb-rust
+phase: Phase 0
+github_issue: https://github.com/emulebb/emulebb-rust/issues/432
+title: Unify native contract tokens and persisted state
+status: OPEN
+priority: Major
+category: refactor
+labels: [rust]
+milestone: rust-v0.1.0-beta.3
+created: 2026-12-01
+source: Native contract and whole-schema code review
+---
+
+# RUST-REF-027 - Unify native contract tokens and persisted state
+
+> Workflow status is tracked in GitHub at https://github.com/emulebb/emulebb-rust/issues/432. Project #3 owns placement.
+
+- Use one typed native REST error vocabulary in envelopes and bulk item
+  failures. Match the complete vocabulary in OpenAPI and return
+  `CURSOR_EXPIRED` when a removed anchor requires a first-page refresh.
+- Use the typed VPN Guard mode in settings and status. Validate public IPv4
+  ranges through the settings declaration and return the allowed CIDRs as an
+  array, including an empty array when no ranges are configured.
+- Share eD2K link validation across REST and platform handoff. Accept an empty
+  size field and decode the percent-encoded filename once. Preserve names
+  that operators supply explicitly. Keep network-observed filename repair in
+  the network intake path.
+- Remove persisted `download_jobs.visible_state`. Derive the public state
+  from durable job facts and the live execution state.
+- Store one upload-priority token on `known_files`, with `auto` or a manual
+  tier. Derive the automatic-priority flag wherever a projection needs it.
+- Use `pcp-natpmp` and `upnp` across NAT settings and status, including gateway
+  and mapping backend fields. Derive settings validation field names and
+  codes from the typed settings declaration and verify OpenAPI agreement.
+- Require at least one field for a download PATCH. Document server creation
+  and connection as separate actions, with retry guidance that reflects
+  their actual persistence outcomes.
+
+Use a fresh profile. Verify SQLite persistence and the native REST/OpenAPI
+contract, including request boundaries and representative error responses.

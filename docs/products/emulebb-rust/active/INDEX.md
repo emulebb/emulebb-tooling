@@ -171,6 +171,7 @@ and Rust repository page after integration.
 | [RUST-REF-024](items/RUST-REF-024.md) | Refactor | Replace unchecked AICH geometry narrowing with bounded conversions |
 | [RUST-REF-025](items/RUST-REF-025.md) | Refactor | Replace Chrono with time |
 | [RUST-REF-026](items/RUST-REF-026.md) | Refactor | Consolidate accepted content identity and download lifecycle storage |
+| [RUST-REF-027](items/RUST-REF-027.md) | Refactor | Unify native contract tokens and persisted state |
 
 ## Indexer Gate
 

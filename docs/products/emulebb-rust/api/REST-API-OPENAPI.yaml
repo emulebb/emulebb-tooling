@@ -2477,10 +2477,8 @@ paths:
             uncertain-commit failure; do not assume the entire request left
             state unchanged. PERSISTENCE_COMMITTED requires
             details.committed=true for a recovered durable/publication outcome.
-            The server record may already be saved before an optional
-            connect=true action reaches this persistence boundary. Connection
-            failure does not roll back server creation; absence of a committed
-            marker does not prove unchanged state. Re-read before retrying.
+            Absence of a committed marker does not prove unchanged state.
+            Re-read before retrying.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /servers/operations/connect:
@@ -5493,11 +5491,18 @@ components:
               - NOT_FOUND
               - INVALID_STATE
               - CONFLICT
+              - CURSOR_EXPIRED
               - DOWNLOAD_CONFLICT
+              - DOWNLOAD_COMPLETED
+              - DOWNLOAD_UNAVAILABLE
+              - DOWNLOAD_FAILED
+              - OUTPUT_MISSING
+              - OUTPUT_DAMAGED
               - LOCAL_CONTENT_CHOICE_REQUIRED
               - ROOT_CONFLICT
               - ROOT_MANAGED
               - INTERNAL_ERROR
+              - SERVER_EXISTS
               - CATEGORY_NAME_CONFLICT
               - TAG_NAME_CONFLICT
               - SERVICE_BUSY
@@ -10417,6 +10422,10 @@ components:
         rangeCount:
           type: integer
           minimum: 0
+    NatBackend:
+      type: string
+      enum: [pcp-natpmp, upnp]
+      description: Stable NAT backend identifier used in settings and status.
     NatStatus:
       type: object
       additionalProperties: false
@@ -10427,7 +10436,9 @@ components:
         gatewayDiscovered:
           type: boolean
         backend:
-          type: [string, "null"]
+          anyOf:
+            - $ref: "#/components/schemas/NatBackend"
+            - type: "null"
         protocol:
           type: [string, "null"]
           enum: [pcp_v2, pcp_v1, nat_pmp_v0, upnp_igd, null]
@@ -10473,7 +10484,7 @@ components:
       required: [backend, controlUrl, localIp, gatewayIp, externalIp]
       properties:
         backend:
-          type: string
+          $ref: "#/components/schemas/NatBackend"
         controlUrl:
           type: string
         localIp:
@@ -10500,7 +10511,7 @@ components:
           type: integer
           minimum: 0
         backend:
-          type: string
+          $ref: "#/components/schemas/NatBackend"
     StatusEnvelope:
       unevaluatedProperties: false
       allOf:
@@ -11275,8 +11286,10 @@ components:
           type: string
           enum: ["off", "block"]
         allowedPublicIpCidrs:
-          type: string
-          description: Whitespace, comma, or semicolon separated public IPv4 CIDRs or host addresses; empty means no CIDR gate.
+          type: array
+          items:
+            type: string
+          description: Allowed public IPv4 CIDRs. An empty array disables the CIDR gate.
         startupBlocked:
           type: boolean
         startupBlockReason:
@@ -13574,11 +13587,13 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
-          pattern: ^[eE][dD]2[kK]://[^\s\x00-\x1F\x7F-\x9F]+(?![\s\S])
+          pattern: '^[eE][dD]2[kK]://\|file\|[^\x00-\x20\x7F-\x9F\u00A0\u1680\u2000-\u200A\u2028-\u2029\u202F\u205F\u3000]+\|/(?![\s\S])'
           description: >-
-            eD2K file link in ed2k://|file|name|size|hash|/ form, with optional
-            AICH and source fields. Rust also accepts an empty size field
-            (two consecutive separators between the name and hash) as unknown
+            eD2K file link in ed2k://|file|name|size|hash|/ form with optional
+            AICH and source fields. The scheme is case-insensitive and the
+            |file| marker is lowercase. The link is limited to 2048 Unicode
+            scalar values and cannot contain whitespace or control characters.
+            Percent-encode the filename once. An empty size field means unknown
             size. A started download can wait for size discovery or an explicit
             size update. A supplied size must be 1 through 274877906944 bytes.
           examples:
