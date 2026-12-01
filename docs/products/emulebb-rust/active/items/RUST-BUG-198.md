@@ -34,3 +34,32 @@ expiry permits publication and expired entries stay expired after restart.
 
 This is a parallel Client follow-up outside the Beta 3 release gate.
 [RUST-CI-056](RUST-CI-056.md) covers reusing recent Kad contacts for lookups.
+
+## Implementation and restart evidence
+
+Schema 132 uses one indexed deadline per canonical 16-byte Kad keyword target.
+The previous load threshold still applies. A completed store uses valid load-bearing replies, including replies to only
+part of a multi-packet store. The average must exceed 20. The duration scales in whole
+seconds up to seven days at load 100. Local gating uses a monotonic clock and
+restores the remaining duration from the persisted Unix-second deadline. At
+the deadline, the target is eligible again. Expired rows are pruned on startup
+and periodically during the publish loop.
+
+The 302,404-target bound covers seven days at one keyword start per two seconds,
+the boundary start, and three earlier in-flight publishes. Admission keeps
+the longer live deadline for an existing target. At capacity, the shortest
+deadline yields first, with canonical target bytes breaking ties. SQLite owns
+the durable deadlines in one table with an expiry index. A cached in-memory
+SQLite count at the full bound took 0.092 ms at p50 and 0.115 ms at p95 in
+150 reads on the development host. The store checks the count on new target
+admission. A failed write still leaves the in-process deadline active.
+
+The [restart fixture](https://github.com/emulebb/emulebb-rust/blob/c19d3c8599425e37581d289a14445b927bc90899/crates/emulebb-core/src/tests/kad_publish_runtime.rs)
+covers a load-100 partial store reply and the resulting deferral for the original file and a newly shared file at the
+same canonical target. An unrelated target stays eligible. The test checks
+the exact expiry boundary and a second reopen after pruning. The metadata
+tests cover the schema constraints, capacity eviction, and retaining a later
+deadline.
+
+The official reference at implementation time was
+[aMule 51e6b789](https://github.com/amule-org/amule/blob/51e6b789810b23d3b3c2f6df3f7577ca21aad895/src/kademlia/kademlia/Indexed.cpp).
