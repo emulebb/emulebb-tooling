@@ -12960,6 +12960,7 @@ components:
       - directory
       - rating
       - aichHash
+      - local
       properties:
         id:
           $ref: '#/components/schemas/ContentClaimId'
@@ -13003,6 +13004,48 @@ components:
           type:
           - string
           - 'null'
+        local:
+          $ref: '#/components/schemas/SearchLocalEvidence'
+    SearchLocalEvidence:
+      type: object
+      additionalProperties: false
+      description: Local evidence for the exact content claim, from current catalog
+        state and durable download history. A catalog read performs no new file verification.
+      required: [inLibrary, onDisk, shared, downloadId, lastCompletedAt, lastCancellation]
+      properties:
+        inLibrary:
+          type: boolean
+          description: Retained membership in the client library.
+        onDisk:
+          type: boolean
+          description: At least one copy verified in this daemon session.
+        shared:
+          type: boolean
+          description: At least one verified copy currently eligible for sharing.
+        downloadId:
+          oneOf:
+          - $ref: '#/components/schemas/DownloadId'
+          - type: 'null'
+          description: Current unfinished job, including stopped jobs.
+        lastCompletedAt:
+          type: [integer, 'null']
+          minimum: 0
+          description: Most recent verified delivery in Unix seconds.
+        lastCancellation:
+          oneOf:
+          - $ref: '#/components/schemas/DownloadCancellation'
+          - type: 'null'
+    DownloadCancellation:
+      type: object
+      additionalProperties: false
+      required: [downloadId, cancelledAt]
+      properties:
+        downloadId:
+          $ref: '#/components/schemas/DownloadId'
+        cancelledAt:
+          type: integer
+          minimum: 0
+          description: Time of explicit unfinished job removal in Unix seconds.
     SearchResultMedia:
       type: object
       additionalProperties: false
