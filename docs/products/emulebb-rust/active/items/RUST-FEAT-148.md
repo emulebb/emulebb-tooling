@@ -70,6 +70,19 @@ TCP test and stock publisher run are separate capacity evidence.
 
 ## Follow-up Acceptance
 
+Rust `e12291bb` adds browse-on-demand for remembered directly reachable
+IPv4 sources. The registered Windows browse suite passed 39 tests, including
+exact canary data, duplicate requests, a banned peer, and refused and silent
+connections. The WebUI tests cover the action for a stopped download.
+Build Tests `b60e7fd9` adds the native fixture and Builder `55e972b` exposes
+`test rust-native-peer-browse --disconnected`. The fixture checks that the
+canary matches the expected name, hash, and size and that the associated
+download keeps its stopped intent and unchanged progress.
+
+The current-source stock and aMule runs are pending. The registered
+`build ed2k-server` preflight found that the published fork default at
+`ce51a2b2` lacked official upstream `26829c75`.
+
 - [ ] Allow a user to browse a known reachable source whose eD2K session is
       closed. Stock eMule and upstream aMule initiate a connection on demand.
       Reuse normal peer admission and the existing session when present.

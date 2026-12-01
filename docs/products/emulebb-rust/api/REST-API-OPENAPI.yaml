@@ -1399,8 +1399,11 @@ paths:
     post:
       tags:
       - Downloads
-      summary: Request the shared-file list from a connected download source.
-      description: Starts a peer browse or returns the identifier of its pending request.
+      summary: Request the shared-file list from a known download source.
+      description: >-
+        Starts a peer browse or returns the identifier of its pending request.
+        Reuses the source's live session or connects to a remembered, directly
+        reachable IPv4 source. Browsing leaves the download's intent unchanged.
       operationId: browseDownloadSource
       responses:
         '200':
