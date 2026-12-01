@@ -11767,8 +11767,6 @@ components:
             - app
             - status
             - downloads
-            - uploads
-            - uploadQueue
             - kad
             - network
             - logs
@@ -11779,14 +11777,6 @@ components:
                 $ref: '#/components/schemas/Status'
               downloads:
                 $ref: '#/components/schemas/DownloadCounts'
-              uploads:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Upload'
-              uploadQueue:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Upload'
               kad:
                 $ref: '#/components/schemas/Kad'
               network:

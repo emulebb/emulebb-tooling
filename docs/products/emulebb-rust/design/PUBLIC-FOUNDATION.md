@@ -1159,6 +1159,18 @@ returns HTTP 409 with `CONFLICT`. Pages may contain fewer than `limit` rows to
 bound memory; continuation must still make every remaining entry reachable.
 Fetch score/credit evidence from the client detail resource.
 
+The dashboard snapshot carries aggregate state. The Uploads and Network Health
+views request bounded rows directly from `GET /uploads` and
+`GET /upload-queue`. Both views reuse the list contract, and optional upload
+polling holds at most two retained requests and 4 MiB of shared admission.
+
+Transfer persistence resolves its transient budget once at daemon startup.
+Use effective RAM divided by 64, bounded to 8–64 MiB. Work units are bounded
+by effective CPU count, one unit per 2 MiB of transient budget, and a maximum
+of twelve. Unavailable resource detection falls back to 8 MiB and four units.
+Four worker slots remain the ceiling for resident-manifest work. Filesystem
+workspace and publication admission retain their separate headroom.
+
 The WebUI separates uploading clients from waiting clients. Uploading summaries
 show client, file, rate, session bytes and elapsed time. Waiting summaries show
 rank, client, requested file, waiting time and blocking status where available.
