@@ -4798,6 +4798,21 @@ components:
       maxLength: 19
       pattern: ^[1-9][0-9]{0,18}(?![\s\S])
       description: Never-reused positive decimal i64 identity; at most 9223372036854775807.
+    LibraryRootWatchState:
+      type: string
+      enum:
+      - disabled
+      - starting
+      - watching
+      - degraded
+      - reconciling
+      description: >-
+        Native watcher coverage for this root. Disabled follows the root policy.
+        Starting means registration is pending. Watching means recursive
+        coverage is installed. Degraded means coverage is unavailable or a
+        recovery attempt failed. Reconciling means the root has an accepted
+        recovery scan. Use accessible for filesystem health and scanRequired
+        for durable evidence of an observation gap.
     LibraryRoot:
       type: object
       additionalProperties: false
@@ -4805,6 +4820,7 @@ components:
       - path
       - shareable
       - watchEnabled
+      - watchState
       - scanRequired
       - accessible
       - id
@@ -4821,10 +4837,12 @@ components:
           type: boolean
           description: Whether native file-event watching is enabled for this recursive root; independent
             of sharing eligibility.
+        watchState:
+          $ref: '#/components/schemas/LibraryRootWatchState'
         scanRequired:
           type: boolean
-          description: Known watcher loss or an observation gap requires an explicit library scan.
-            A successful scan clears only loss known before that scan began; no automatic overflow scan is scheduled.
+          description: A known watcher loss or an observation gap still requires reconciliation.
+            A successful scan clears only loss known before that scan began.
         accessible:
           type: boolean
           description: Last observed accessibility; false until verified, without a fresh probe on GET.

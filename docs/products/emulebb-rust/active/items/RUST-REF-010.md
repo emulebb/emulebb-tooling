@@ -63,12 +63,28 @@ and the existing root status response.
   defensive heuristic, make it time/burst bounded and observable.
 - Route direct watcher hashing into the storage-domain queues from
   `RUST-REF-009`, while preserving final-intent coalescing per path.
-- Surface watched, degraded, overflowed, and reconciling states per root through
-  diagnostics and REST.
+- Expose closed per-root `watchState` values for disabled, starting, watching,
+  degraded, and reconciling coverage. Keep `scanRequired` as the durable
+  record of event loss or an observation gap.
 - Add a bounded periodic reconciliation for degraded roots so missed changes are
   repaired without continuous full-tree polling.
 - Define and prove macOS delete/rename recovery even when FSEvents delivery is
   delayed or coalesced.
+
+### Degraded coverage recovery
+
+A watched, readable root with failed native registration retries on the
+existing health cadence with per-root backoff. Automatic recovery queues one
+targeted pass on the existing scan owner and preserves healthy sibling
+subscriptions and their scan revisions. Capture the immutable root ID and
+loss watermark before the walk. A failed or incomplete walk preserves
+memberships and remains eligible for retry. Return to watching after native
+coverage is installed and the gap is reconciled.
+
+Prove the transition from degraded through reconciliation to watching. Show
+that the targeted pass repairs missed creates and deletes while a sibling's
+scan revision stays fixed. Use a later native event to prove coverage has
+resumed. Verify the same status contract on create, update, item and list.
 
 ## Scope Constraints
 

@@ -333,8 +333,21 @@ Keep `watchEnabled` default false and preserve the configured startup scan
 behavior, which defaults enabled. A successful root scan clears `scanRequired`
 only when no newer event loss occurred during that scan. The flag reports known
 incompleteness, not a guarantee that an unwatched root is always current.
-Overflow does not itself launch a full-library scan. Explicit scans and external
-REST scheduling remain available; no new periodic full-scan interval is added.
+Expose native coverage through the closed per-root `watchState` field.
+`disabled` follows root policy. `starting` awaits registration. `watching`
+indicates installed coverage. `degraded` reports unavailable coverage or
+failed recovery. `reconciling` reports an accepted recovery scan. Keep
+`accessible` for filesystem health and `scanRequired` for durable evidence
+of an observation gap.
+
+For an accessible root with degraded watcher coverage, retry native
+registration and reconcile only that root through the shared scan owner.
+Bound retry cadence and pending recovery work. Capture the scan watermark
+after the registration attempt. An incomplete walk preserves existing
+memberships and leaves the observation gap pending. A failed registration
+keeps the root in degraded coverage after any successful scan. Ordinary
+startup or shutdown observation gaps continue to follow the configured scan
+policy. Explicit scans and external REST scheduling remain available.
 
 Scan requests are fire-and-forget: return acceptance and expose current progress,
 without completion tokens or a durable job system. One coordinator runs a pass
