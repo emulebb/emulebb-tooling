@@ -12,6 +12,8 @@ to locate a closed record.
 
 | Item | Decision | Evidence |
 | --- | --- | --- |
+| [RUST-CI-033](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-CI-033.md) | DONE | [#267](https://github.com/emulebb/emulebb-rust/issues/267), [Recovered updater](https://github.com/emulebb/emulebb-rust/actions/runs/43804103898) |
+| [RUST-FEAT-057](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-FEAT-057.md) | DONE | [#227](https://github.com/emulebb/emulebb-rust/issues/227), [Published nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261130.gab3ba9ae) |
 | [RUST-BUG-165](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-165.md) | DONE | [#249](https://github.com/emulebb/emulebb-rust/issues/249), [PR #401](https://github.com/emulebb/emulebb-rust/pull/401) |
 | [RUST-BUG-117](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-117.md) | DONE | [#103](https://github.com/emulebb/emulebb-rust/issues/103), [PR #408](https://github.com/emulebb/emulebb-rust/pull/408) |
 | [RUST-BUG-128](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-128.md) | DONE | [#136](https://github.com/emulebb/emulebb-rust/issues/136), [PR #408](https://github.com/emulebb/emulebb-rust/pull/408) |
