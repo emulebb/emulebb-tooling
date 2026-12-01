@@ -62,3 +62,12 @@ implements this on the current workstream. The Windows workspace run on
 matching, unrelated, duplicate, and ambiguous responses. The
 [native successful connect-back results](https://github.com/emulebb/emulebb-rust/issues/372#issuecomment-7193307974)
 cover the earlier SX2 routing path. The refusal fix is pending delivery.
+
+The Windows Core regression
+`named_server_callback_refusal_advances_only_the_matching_download`
+opens two real same-server requests. A named `0x36` refusal releases the
+matching request and Core dispatches its fallback within four seconds
+against a 12-second callback budget. The other request still accepts the
+matching LowID peer HELLO and prepares the original 1,024-byte download.
+The fixture uses a scripted loopback server so it exercises the request,
+refusal, and peer preparation without a native server build.
