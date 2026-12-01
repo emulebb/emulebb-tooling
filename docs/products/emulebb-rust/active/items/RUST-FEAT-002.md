@@ -60,6 +60,10 @@ Full design: [`kad-ed2k-indexer`](../../design/kad-ed2k-indexer.md) and
 - One daemon, one profile, one database, and one schema version.
 - An incompatible Indexer schema change invalidates the entire beta profile;
   there is no partial rebuild or migration path.
+- Explicit corpus deletion clears the selected remote observations and their
+  dependent aggregates. Search-session deletion clears its memberships.
+  Preserve accepted content identity, download verification, shares and job
+  outcomes when deleting remote evidence.
 - Indexer tables have one owning service. Client and future adapters do not
   write them directly.
 - Active discovery remains gentle and bounded even though storage retention is

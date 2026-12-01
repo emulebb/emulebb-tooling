@@ -169,6 +169,7 @@ and Rust repository page after integration.
 | [RUST-REF-023](items/RUST-REF-023.md) | Refactor | Move fork-only PCP ownership and route integration into consumers |
 | [RUST-REF-024](items/RUST-REF-024.md) | Refactor | Replace unchecked AICH geometry narrowing with bounded conversions |
 | [RUST-REF-025](items/RUST-REF-025.md) | Refactor | Replace Chrono with time |
+| [RUST-REF-026](items/RUST-REF-026.md) | Refactor | Consolidate accepted content identity and download lifecycle storage |
 
 ## Indexer Gate
 

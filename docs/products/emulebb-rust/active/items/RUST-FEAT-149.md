@@ -34,6 +34,11 @@ receipts. Use stock eMule for the IPv4 compatibility comparison.
 
 ## eD2K server discovery
 
+When server endpoint persistence is revisited, store auxiliary ports as typed,
+server-owned child rows with a unique server/port key and a valid port range.
+Preserve the primary endpoint and the meaning of auxiliary port order if the
+source protocol assigns one.
+
 Follow negotiated source records, address update `0x63`, and the server
 dial-back verdict on the existing IPv4 connection. Require a real LowID
 source discovered through the IPv6 sentinel, a direct IPv6 TCP HELLO, and a
