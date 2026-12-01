@@ -117,6 +117,14 @@ Each browse left its job stopped and both downloads verified all 138,412,032
 bytes after Start. The matrix report is
 `reports/multi-client-p2p-matrix/peer-browser-client-4b1d3c9a/multi-client-p2p-matrix-result.json`.
 
+The registered `test rust-native-peer-browse --automatic` campaign passed on
+Rust `aa837742`, Build Tests `f0595611`, and Builder `29faa4b`. Stock eMule and
+official aMule each started a normal transfer and triggered a successful
+automatic browse as a non-friend. The expected file appeared in SQLite before
+any manual browse request. Both 32 MiB downloads passed payload verification.
+The matrix report is
+`reports/multi-client-p2p-matrix/peer-browser-automatic-aa837742/multi-client-p2p-matrix-result.json`.
+
 - [x] Allow a user to browse a known reachable source whose eD2K session is
       closed. Stock eMule and upstream aMule initiate a connection on demand.
       Reuse normal peer admission and the existing session when present.
