@@ -13575,6 +13575,19 @@ components:
           minLength: 1
           maxLength: 2048
           pattern: ^[eE][dD]2[kK]://[^\s\x00-\x1F\x7F-\x9F]+(?![\s\S])
+          description: >-
+            eD2K file link in ed2k://|file|name|size|hash|/ form, with optional
+            AICH and source fields. Rust also accepts an empty size field
+            (two consecutive separators between the name and hash) as unknown
+            size. A started download can wait for size discovery or an explicit
+            size update. A supplied size must be 1 through 274877906944 bytes.
+          examples:
+          - 'ed2k://|file|Sample.bin||00112233445566778899aabbccddeeff|/'
+    DownloadSizeBytes:
+      type: integer
+      minimum: 1
+      maximum: 274877906944
+      description: Size of an executable eD2K download, in bytes.
     ContentDownloadSource:
       type: object
       additionalProperties: false
@@ -13595,11 +13608,10 @@ components:
           minLength: 1
           pattern: \S
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          minimum: 0
-          maximum: 18446744073709551615
+          anyOf:
+          - $ref: '#/components/schemas/DownloadSizeBytes'
+          - type: 'null'
+          description: Omit or use null when the size is unknown.
     DownloadSourceInput:
       oneOf:
       - $ref: '#/components/schemas/Ed2kLinkDownloadSource'
@@ -13638,9 +13650,7 @@ components:
         category:
           $ref: '#/components/schemas/NullableCategory'
         sizeBytes:
-          type: integer
-          minimum: 0
-          maximum: 18446744073709551615
+          $ref: '#/components/schemas/DownloadSizeBytes'
       minProperties: 1
     DownloadIds:
       type: array
