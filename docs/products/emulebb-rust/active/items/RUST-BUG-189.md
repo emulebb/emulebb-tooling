@@ -47,3 +47,18 @@ Verify the implementation against stock eMule `ac3d52e` and amule-org aMule `c59
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic fixtures and
 [RUST-CI-006](RUST-CI-006.md) to retain same-revision interoperability
 evidence when the feature is in the release scope.
+
+## IPv4 callback refusals
+
+Current eD2K servers can return a classic callback refusal with the
+requested LowID and a reason. Correlate that refusal to the pending request
+on the same server connection. An empty refusal can expire a single
+unambiguous request. Unknown layouts and ambiguous empty refusals leave
+other requests on their regular deadlines.
+
+Rust [`878efae8`](https://github.com/emulebb/emulebb-rust/commit/878efae8)
+implements this on the current workstream. The Windows workspace run on
+`02d77e93` passed the isolated TCP and background refusal regressions for
+matching, unrelated, duplicate, and ambiguous responses. The
+[native successful connect-back results](https://github.com/emulebb/emulebb-rust/issues/372#issuecomment-7193307974)
+cover the earlier SX2 routing path. The refusal fix is pending delivery.
