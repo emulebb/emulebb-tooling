@@ -79,17 +79,27 @@ Build Tests `b60e7fd9` adds the native fixture and Builder `55e972b` exposes
 canary matches the expected name, hash, and size and that the associated
 download keeps its stopped intent and unchanged progress.
 
-The current-source stock and aMule runs are pending. The registered
-`build ed2k-server` preflight found that the published fork default at
-`ce51a2b2` lacked official upstream `26829c75`.
+The registered `test rust-native-peer-browse --disconnected` campaign passed
+both native publisher scenarios on Rust `df70f146`, Build Tests `02cb01ad`,
+and Builder `55e972b`. It used the stock Community 0.72a baseline
+`c547b7cf`, official aMule `a9d94c9c`, and the published eD2K server fork
+`fee7ccc8` containing official upstream `26829c75`.
+[Server update](https://github.com/emulebb/ed2k-server/pull/22)
 
-- [ ] Allow a user to browse a known reachable source whose eD2K session is
+Both sessions began with the source disconnected. Rust returned the expected
+name, 138,412,032-byte size, and eD2K hash while the same job stayed stopped
+with unchanged progress. Start then returned HTTP 207 with an accepted item
+for that job, and both deliveries passed payload verification against the
+fixture. The retained matrix result is
+`reports/multi-client-p2p-matrix/20261201T153957Z-emulebb-main-release-1512/multi-client-p2p-matrix-result.json`.
+
+- [x] Allow a user to browse a known reachable source whose eD2K session is
       closed. Stock eMule and upstream aMule initiate a connection on demand.
       Reuse normal peer admission and the existing session when present.
       Verify an exact canary filename, size and eD2K hash from both stock
       publishers. Exercise duplicate requests, banned peers and unreachable
       peers within the existing bounds.
-      [Rust entry point](https://github.com/emulebb/emulebb-rust/blob/045d9a1d5d176132eb6eeea5add2b0bb50c686ab/crates/emulebb-core/src/transfer_control_api.rs#L6) · [Stock eMule](https://github.com/irwir/eMule/blob/ac3d52e/srchybrid/BaseClient.cpp#L1785) · [aMule](https://github.com/amule-org/amule/blob/c5989ec4a/src/BaseClient.cpp#L3557)
+      [Rust entry point](https://github.com/emulebb/emulebb-rust/blob/df70f14679cc587b24b86eb0bec662ef216e20c6/crates/emulebb-core/src/transfer_control_api.rs#L9) · [Stock eMule](https://github.com/irwir/eMule/blob/ac3d52e/srchybrid/BaseClient.cpp#L1785) · [aMule](https://github.com/amule-org/amule/blob/c5989ec4a/src/BaseClient.cpp#L3557)
 - [ ] Compare one outstanding directory request with a small bounded window
       using both native publishers and an active transfer. The aMule baseline
       spent about 116 seconds on the wire across 30 requests, with a
