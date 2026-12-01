@@ -20,10 +20,14 @@ source: Whole-schema review
 
 - Store the accepted eD2K hash, size, AICH root and root provenance in
   `known_files`. Leave network claims and provisional job size with their
-  respective owners. Accepted size and AICH root are immutable once present.
+  respective owners. The eD2K hash is immutable, as are accepted size and AICH
+  root once present. Use typed AICH provenance at the metadata boundary and
+  restrict network consensus to the job.
 - Attach durable whole-payload verification to `known_file_id`. Keep scoped
-  AICH proof for download verification and local serving and recovery. Keep
-  the durable receipt for each delivered or cancelled job, with the original
+  AICH proof for download verification and local serving and recovery. Both
+  verification tables require an accepted size and a canonical root for AICH
+  proof. Use the supported eD2K download size range for job sizes and receipts.
+  Keep the durable receipt for each delivered or cancelled job, with the original
   job ID, even after the execution row is deleted.
 - Distinguish whole-payload verification, verified delivery, and job
   finalization. Search uses the delivery receipt, duplicate admission uses
