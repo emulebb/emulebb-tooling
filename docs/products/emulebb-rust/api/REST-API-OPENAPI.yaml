@@ -5902,8 +5902,6 @@ components:
       properties:
         fields:
           type: array
-          minItems: 61
-          maxItems: 61
           items:
             $ref: '#/components/schemas/SettingSpec'
         schemas:
@@ -7561,7 +7559,6 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 61
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -7631,7 +7628,6 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 61
           type: array
           uniqueItems: true
       required:
@@ -8071,7 +8067,6 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 61
           type: array
           uniqueItems: true
         set:
@@ -8526,7 +8521,6 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 61
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -8596,7 +8590,6 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 61
               type: array
               uniqueItems: true
           required:
