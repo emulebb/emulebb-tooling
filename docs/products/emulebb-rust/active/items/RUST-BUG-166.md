@@ -18,6 +18,21 @@ source: Operator-approved AICH and physical-drive I/O review
 
 # RUST-BUG-166 - Admit AICH recovery answers only for matching outstanding requests
 
+## Current implementation
+
+The November 30 nightly includes the matching request authority and the
+proof-before-read admission. The workstream follow-up
+[`de57f5af`](https://github.com/emulebb/emulebb-rust/commit/de57f5af)
+keeps the worker permit and job I/O guard through the payload read and
+comparison. The retained manifest publisher records the sender verdict for
+the committed bitmap even if the caller disconnects.
+
+The Windows regression reproduced the lost attribution after a SQLite
+commit. The fixed run credited 9,543,680 verified bytes and applied the
+corruption verdict. The focused suite also covers queued writes and
+verification, in-flight stop, deletion and trust changes, and permit
+retention during cancellation. The follow-up is pending delivery.
+
 ## Summary and Disposition
 
 Reject unsolicited, stale, or mismatched AICH recovery answers before payload
