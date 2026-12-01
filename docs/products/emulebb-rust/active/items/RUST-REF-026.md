@@ -37,3 +37,12 @@ source: Whole-schema review
 - Validate with fresh profiles. Keep native REST, OpenAPI, and settings
   representations stable. Verify metadata identity and lifecycle behavior,
   eD2K transfer and peer credits, and native REST contract conformance.
+
+## Branch qualification
+
+The selected branch stores accepted identities and verification evidence by
+known file, retains job receipts after runtime cleanup, and requires a user
+hash for peer credit. The Windows workspace suite at Rust `02d77e93`
+passed 382 metadata and 1,637 eD2K tests. The registered REST campaign
+`20261201T090925Z` passed against the same Rust source with a fresh profile.
+The change awaits integration and platform qualification.

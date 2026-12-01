@@ -41,3 +41,11 @@ source: Native contract and whole-schema code review
 
 Use a fresh profile. Verify SQLite persistence and the native REST/OpenAPI
 contract, including request boundaries and representative error responses.
+
+## Branch qualification
+
+Rust `02d77e93` passed 185 REST unit tests. The registered Windows daemon
+campaign `20261201T090925Z` exercised 90 routes and verified settings,
+persistence, and graceful shutdown. Harness `0674b43c` qualified schema
+version 129 and aligned the hosted fixture with typed VPN and NAT state.
+The change awaits integration and platform qualification.
