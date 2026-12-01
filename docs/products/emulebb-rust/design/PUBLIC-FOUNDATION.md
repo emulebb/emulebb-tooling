@@ -626,9 +626,18 @@ After capturing a rare part, a progressing download keeps its slot until it
 stalls or completes, subject to later rare-opportunity displacement of ordinary
 work. Rare opportunities always take precedence: do not add an aging rule that
 guarantees ordinary downloads a protected turn during sustained rare demand.
-For ordinary admission choose **fewest remaining bytes first**, with rotating
-creation order for ties. This ranking does not itself interrupt progressing
-downloads and introduces no public download-priority control.
+For ordinary admission, rank jobs by bands of distinct peers recently observed
+offering missing data. Prefer five or more, then two to four, then one. Within
+a band, prefer fewer remaining bytes and rotate creation order on ties. Reserve
+a rotating share of preparation slots for jobs without useful observations.
+Discovery referrals and generic queue activity do not establish usefulness.
+Ordinary ranking fills available slots without interrupting progressing jobs
+and introduces no public download-priority control.
+
+Use the exact prepared peer's fresh bitmap and an unleased missing gap when
+authorizing a rare burst or yield. Carry that part to the first request window
+on the admitted socket. The normal picker handles cases where the bitmap,
+generation or claimable range has changed.
 
 Within a file, prefer scarce missing parts. Among equally scarce candidates,
 finish an already-started part so it can be verified and shared sooner. Permit
