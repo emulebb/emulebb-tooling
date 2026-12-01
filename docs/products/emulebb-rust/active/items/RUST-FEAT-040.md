@@ -67,6 +67,25 @@ making informed choices without starting a download.
 - Evolve the Rust-native OpenAPI/REST model to the clean canonical search-result
   shape with absence represented explicitly and no MFC API-shape constraint.
 
+### Numeric search evidence
+
+Support the full unsigned size tag and the separate 32-bit low and high
+words carried by eD2K. Current official aMule `b78299be` reads both forms,
+and eD2K Server `26829c7` emits the split form for the relevant client
+capability. A high word outside the 32-bit range must leave the split size
+unknown. Otherwise an invalid report can alias a different durable claim.
+
+Preserve reported zero values in observations. Unsupported or
+unrepresentable optional numeric fields remain absent while valid results
+in the same page continue to the caller. Kad keyword availability has its
+own bounded reported count. Complete-source counts remain absent on
+keyword replies that carry total counts only.
+
+Prove decoder output, persisted observation membership after reopen, and
+the native summary and observation responses. Summary media selects
+individual fields across reports. Use the observations resource for
+original reported fields and their provenance.
+
 ## Scope Constraints
 
 - Bound string/tag sizes and reject malformed numeric encodings safely.

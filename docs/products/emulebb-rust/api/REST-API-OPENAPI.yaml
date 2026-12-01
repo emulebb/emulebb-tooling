@@ -13361,6 +13361,10 @@ components:
     SearchResult:
       type: object
       additionalProperties: false
+      description: >-
+        Search presentation for a content claim. Summary fields select evidence
+        independently. Read the result's observations for each reporter's
+        original values and provenance.
       required:
       - id
       - searchId
@@ -13391,8 +13395,7 @@ components:
           type:
           - integer
           - 'null'
-          description: Reported size; null means unknown, distinct from a known empty
-            file.
+          description: Reported size. Null means unknown and zero means a known empty file.
           minimum: 0
         sources:
           type: integer
@@ -13407,10 +13410,10 @@ components:
           - type: 'null'
         fileType:
           type: string
-          description: 'Raw native file-type tag reported by the search result row. This
-            is not constrained to the search request type enum and is not remapped.
-
-            '
+          description: >-
+            Presentation type derived from a recognized native tag or the
+            display filename. An unclassified reported label can be preserved.
+            Observations expose the raw type tag.
         media:
           $ref: '#/components/schemas/SearchResultMedia'
         extension:
@@ -13426,6 +13429,8 @@ components:
           type:
           - string
           - 'null'
+          pattern: ^[A-Z2-7]{32}(?![\s\S])
+          description: Reported AICH candidate encoded as unpadded Base32. Null means no candidate.
         local:
           $ref: '#/components/schemas/SearchLocalEvidence'
     SearchLocalEvidence:
@@ -13471,6 +13476,10 @@ components:
     SearchResultMedia:
       type: object
       additionalProperties: false
+      description: >-
+        Presentation media fields can use independent reports. An empty string
+        or zero is the default when a summary field has no evidence. Read
+        observations for nullable reported fields and their origin.
       required: [artist, album, title, lengthSeconds, bitrateKbps, codec]
       properties:
         artist:
