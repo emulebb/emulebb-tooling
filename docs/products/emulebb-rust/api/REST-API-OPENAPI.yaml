@@ -47,6 +47,7 @@ tags:
 - name: Kad
 - name: Searches
 - name: Friends
+- name: Peers
 - name: IpFilter
 - name: VpnGuard
 - name: Logs
@@ -1437,6 +1438,8 @@ paths:
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/PeerBrowseFilter'
+      - $ref: '#/components/parameters/PeerBrowseDirectory'
       responses:
         '200':
           $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
@@ -3128,6 +3131,115 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '201':
           $ref: '#/components/responses/DownloadResponse'
+  /peers:
+    get:
+      tags: [Peers]
+      summary: List known eD2K peer connections.
+      operationId: listKnownPeers
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/KnownPeerUserHash'
+      responses:
+        '200':
+          $ref: '#/components/responses/KnownPeersResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /peers/{peerId}/operations/browse:
+    parameters:
+    - $ref: '#/components/parameters/KnownPeerId'
+    post:
+      tags: [Peers]
+      summary: Browse files shared by a known eD2K peer.
+      operationId: browseKnownPeer
+      responses:
+        '200':
+          $ref: '#/components/responses/DownloadSourceBrowseResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /peers/{peerId}/operations/browse/{searchId}:
+    parameters:
+    - $ref: '#/components/parameters/KnownPeerId'
+    - $ref: '#/components/parameters/DownloadSourceBrowseId'
+    get:
+      tags: [Peers]
+      summary: Read a known peer browse.
+      operationId: getKnownPeerBrowse
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/PeerBrowseFilter'
+      - $ref: '#/components/parameters/PeerBrowseDirectory'
+      responses:
+        '200':
+          $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /peers/{peerId}/browse-snapshot:
+    parameters:
+    - $ref: '#/components/parameters/KnownPeerId'
+    get:
+      tags: [Peers]
+      summary: Read the latest saved successful browse of a peer.
+      operationId: getKnownPeerBrowseSnapshot
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/PeerBrowseFilter'
+      - $ref: '#/components/parameters/PeerBrowseDirectory'
+      responses:
+        '200':
+          $ref: '#/components/responses/PeerBrowseSnapshotResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /friends:
     get:
       tags: [Friends]
@@ -3853,6 +3965,28 @@ components:
         minimum: 1
         maximum: 200
         default: 100
+    KnownPeerId:
+      name: peerId
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+    KnownPeerUserHash:
+      name: userHash
+      in: query
+      required: false
+      schema: {type: string, pattern: '^[0-9a-fA-F]{32}$'}
+    PeerBrowseFilter:
+      name: filter
+      in: query
+      required: false
+      schema: {type: string, maxLength: 256}
+      description: Match normalized filenames and virtual directories. Limited to 256 UTF-8 bytes.
+    PeerBrowseDirectory:
+      name: directory
+      in: query
+      required: false
+      schema: {type: string, maxLength: 4096}
+      description: Exact virtual directory. Limited to 4096 UTF-8 bytes.
     DownloadSourceBrowseId:
       name: searchId
       in: path
@@ -4565,6 +4699,53 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DownloadSourceEnvelope'
+    KnownPeersResponse:
+      description: Known peer page
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, meta]
+            properties:
+              data:
+                type: object
+                required: [items, offset, hasMore]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KnownPeer'
+                  offset: {type: integer, minimum: 0}
+                  hasMore: {type: boolean}
+              meta:
+                $ref: '#/components/schemas/EnvelopeMeta'
+    PeerBrowseSnapshotResponse:
+      description: Saved peer file page
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, meta]
+            properties:
+              data:
+                type: object
+                required: [savedAt, total, offset, files]
+                properties:
+                  savedAt: {type: integer, minimum: 0}
+                  total: {type: integer, minimum: 0}
+                  offset: {type: integer, minimum: 0}
+                  files:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DownloadSourceBrowseFile'
+              meta:
+                $ref: '#/components/schemas/EnvelopeMeta'
     DownloadSourceBrowseResponse:
       description: Peer browse started or already pending.
       headers:
@@ -6064,6 +6245,44 @@ components:
               - mode
               - value
               type: object
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                autoBrowseIntervalDays:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - mode
+                  - value
+                  type: object
+              required:
+              - autoBrowseEnabled
+              - autoBrowseIntervalDays
+              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -6531,6 +6750,7 @@ components:
           - p2p
           - connections
           - servers
+          - peerBrowsing
           - hostnameLookup
           - nat
           type: object
@@ -7136,6 +7356,8 @@ components:
           - network.servers.deadServerRetries
           - network.hostnameLookup.enabled
           - network.hostnameLookup.dnsServers
+          - network.peerBrowsing.autoBrowseEnabled
+          - network.peerBrowsing.autoBrowseIntervalDays
           - network.nat.enabled
           - network.nat.requireInitialMapping
           - network.nat.backendOrder
@@ -7212,6 +7434,8 @@ components:
       - network.servers.deadServerRetries
       - network.hostnameLookup.enabled
       - network.hostnameLookup.dnsServers
+      - network.peerBrowsing.autoBrowseEnabled
+      - network.peerBrowsing.autoBrowseIntervalDays
       - network.nat.enabled
       - network.nat.requireInitialMapping
       - network.nat.backendOrder
@@ -7287,6 +7511,8 @@ components:
                 - network.servers.deadServerRetries
                 - network.hostnameLookup.enabled
                 - network.hostnameLookup.dnsServers
+                - network.peerBrowsing.autoBrowseEnabled
+                - network.peerBrowsing.autoBrowseIntervalDays
                 - network.nat.enabled
                 - network.nat.requireInitialMapping
                 - network.nat.backendOrder
@@ -7367,6 +7593,8 @@ components:
             - network.servers.deadServerRetries
             - network.hostnameLookup.enabled
             - network.hostnameLookup.dnsServers
+            - network.peerBrowsing.autoBrowseEnabled
+            - network.peerBrowsing.autoBrowseIntervalDays
             - network.nat.enabled
             - network.nat.requireInitialMapping
             - network.nat.backendOrder
@@ -7449,6 +7677,17 @@ components:
               type: object
             ed2kEnabled:
               type: boolean
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  type: boolean
+                autoBrowseIntervalDays:
+                  maximum: 30
+                  minimum: 1
+                  multipleOf: 1
+                  type: integer
+              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -7794,6 +8033,8 @@ components:
             - network.servers.deadServerRetries
             - network.hostnameLookup.enabled
             - network.hostnameLookup.dnsServers
+            - network.peerBrowsing.autoBrowseEnabled
+            - network.peerBrowsing.autoBrowseIntervalDays
             - network.nat.enabled
             - network.nat.requireInitialMapping
             - network.nat.backendOrder
@@ -7872,6 +8113,17 @@ components:
                   type: object
                 ed2kEnabled:
                   type: boolean
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      type: boolean
+                    autoBrowseIntervalDays:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  type: object
                 hostnameLookup:
                   additionalProperties: false
                   properties:
@@ -8224,6 +8476,8 @@ components:
                     - network.servers.deadServerRetries
                     - network.hostnameLookup.enabled
                     - network.hostnameLookup.dnsServers
+                    - network.peerBrowsing.autoBrowseEnabled
+                    - network.peerBrowsing.autoBrowseIntervalDays
                     - network.nat.enabled
                     - network.nat.requireInitialMapping
                     - network.nat.backendOrder
@@ -8304,6 +8558,8 @@ components:
                 - network.servers.deadServerRetries
                 - network.hostnameLookup.enabled
                 - network.hostnameLookup.dnsServers
+                - network.peerBrowsing.autoBrowseEnabled
+                - network.peerBrowsing.autoBrowseIntervalDays
                 - network.nat.enabled
                 - network.nat.requireInitialMapping
                 - network.nat.backendOrder
@@ -8392,6 +8648,20 @@ components:
                   type: object
                 ed2kEnabled:
                   type: boolean
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      type: boolean
+                    autoBrowseIntervalDays:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - autoBrowseEnabled
+                  - autoBrowseIntervalDays
+                  type: object
                 hostnameLookup:
                   additionalProperties: false
                   properties:
@@ -8559,6 +8829,7 @@ components:
               - p2p
               - connections
               - servers
+              - peerBrowsing
               - hostnameLookup
               - nat
               type: object
@@ -8908,6 +9179,44 @@ components:
                   required:
                   - mode
                   - value
+                  type: object
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      additionalProperties: false
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - custom
+                          type: string
+                        value:
+                          type: boolean
+                      required:
+                      - mode
+                      - value
+                      type: object
+                    autoBrowseIntervalDays:
+                      additionalProperties: false
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - custom
+                          type: string
+                        value:
+                          maximum: 30
+                          minimum: 1
+                          multipleOf: 1
+                          type: integer
+                      required:
+                      - mode
+                      - value
+                      type: object
+                  required:
+                  - autoBrowseEnabled
+                  - autoBrowseIntervalDays
                   type: object
                 hostnameLookup:
                   additionalProperties: false
@@ -9376,6 +9685,7 @@ components:
               - p2p
               - connections
               - servers
+              - peerBrowsing
               - hostnameLookup
               - nat
               type: object
@@ -9990,6 +10300,8 @@ components:
           - network.servers.deadServerRetries
           - network.hostnameLookup.enabled
           - network.hostnameLookup.dnsServers
+          - network.peerBrowsing.autoBrowseEnabled
+          - network.peerBrowsing.autoBrowseIntervalDays
           - network.nat.enabled
           - network.nat.requireInitialMapping
           - network.nat.backendOrder
@@ -10085,6 +10397,20 @@ components:
               type: object
             ed2kEnabled:
               type: boolean
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  type: boolean
+                autoBrowseIntervalDays:
+                  maximum: 30
+                  minimum: 1
+                  multipleOf: 1
+                  type: integer
+              required:
+              - autoBrowseEnabled
+              - autoBrowseIntervalDays
+              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -10252,6 +10578,7 @@ components:
           - p2p
           - connections
           - servers
+          - peerBrowsing
           - hostnameLookup
           - nat
           type: object
@@ -14053,6 +14380,22 @@ components:
           $ref: '#/components/schemas/DownloadSource'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
+    KnownPeer:
+      type: object
+      additionalProperties: false
+      required: [id, userHash, endpoint, friendName, connected, browseAvailable, lastSeenAt, lastAttemptAt, lastAttemptStatus, lastSuccessfulAt]
+      properties:
+        id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+        userHash: {type: string, pattern: '^[0-9a-f]{32}$'}
+        endpoint: {type: string}
+        friendName: {type: [string, 'null']}
+        connected: {type: boolean}
+        browseAvailable: {type: boolean}
+        lastSeenAt: {type: integer, minimum: 0}
+        lastAttemptAt: {type: [integer, 'null'], minimum: 0}
+        lastAttemptStatus:
+          enum: [pending, complete, denied, timeout, disconnected, malformed, limit, null]
+        lastSuccessfulAt: {type: [integer, 'null'], minimum: 0}
     DownloadSourceBrowseResult:
       type: object
       additionalProperties: false

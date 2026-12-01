@@ -47,6 +47,23 @@ Rust serves and browses peer shared-file lists over established eD2K sessions. I
 
 ## Qualification
 
+The Peers WebUI exposes Known Clients and Friends and reuses the same browse
+panel as Downloads. It reads the latest successful saved list with the
+Indexer disabled. Refresh failures keep the last successful list available.
+
+Network settings `peerBrowsing.autoBrowseEnabled` and
+`peerBrowsing.autoBrowseIntervalDays` default to off and seven days. The
+interval accepts whole days from 1 through 30. A future capable connection is
+eligible after the same interval following any dispatched outcome. The daemon
+uses established sessions with a two-request concurrency limit and a rolling
+six-starts-per-minute budget. Manual requests bypass the cooldown and use the
+existing network admission.
+
+The Client roster keeps up to 10,000 non-friends observed over 30 days.
+Friends remain visible independently of recent contact. SQLite keeps one
+successful browse snapshot per retained peer within a 256 MiB logical budget.
+Files remain remote claims until normal download verification.
+
 Prove both directions against each oracle. Cover empty, denied, unsupported,
 timeout and disconnected responses, Friends enrollment and revocation,
 Unicode names, and legacy large-file capability. A 10,000-file catalog per
