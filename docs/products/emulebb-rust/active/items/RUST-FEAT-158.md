@@ -28,6 +28,10 @@ Project the evidence in the existing search result list and detail responses. Lo
 
 ## Acceptance Criteria
 
-- [ ] Verify fresh-profile creation, both orderings of verified delivery and removal, repeated removal, cleanup, reopen and re-adding.
-- [ ] Verify independent labels for verified copies, sharing, unfinished jobs and completed history, including an unshared verified copy and conflicting claims.
-- [ ] Keep point lookups bounded at 100,000 files. Validate actual search result responses against OpenAPI.
+- [x] Verify fresh-profile creation, both orderings of verified delivery and removal, repeated removal, cleanup, reopen and re-adding.
+- [x] Verify independent labels for verified copies, sharing, unfinished jobs and completed history, including an unshared verified copy and conflicting claims.
+- [x] Keep point lookups bounded at 100,000 files. Validate actual search result responses against OpenAPI.
+
+## Validation
+
+Rust `d05f7203` with Tooling `ecf212fe` passed the registered Windows daemon and REST/OpenAPI campaign. The metadata and REST suites passed, as did desktop and mobile WebUI tests. The live receipt is `reports/rust-rest-openapi-ci/20261201T040521Z/report.json` under the workspace output root.

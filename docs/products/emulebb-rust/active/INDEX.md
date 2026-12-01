@@ -146,6 +146,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-156](items/RUST-FEAT-156.md) | Feature | Evaluate verified release discovery and opt-in updates |
 | [RUST-FEAT-157](items/RUST-FEAT-157.md) | Feature | Prepare optional platform packages through GitHub builds |
 | [RUST-FEAT-158](items/RUST-FEAT-158.md) | Feature | Surface local file and download evidence in search |
+| [RUST-FEAT-159](items/RUST-FEAT-159.md) | Feature | Queue selected search results together |
 | [RUST-CI-056](items/RUST-CI-056.md) | Evidence | Measure aMule-inspired Kad republish seed reuse |
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
