@@ -52,6 +52,11 @@ copy into an unbounded sequence of full reconciliations.
 
 ## Intended Shape
 
+Lead with a readable root whose watcher misses changes. Prove that a bounded
+per-root reconciliation repairs the index and that monitoring returns to normal.
+Expose watch coverage separately from filesystem accessibility in diagnostics
+and the existing root status response.
+
 - Track one dirty/reconcile generation across a burst and schedule at most one
   trailing authoritative reconciliation after quiescence.
 - Prefer explicit overflow/`need_rescan` evidence. Where Windows requires a

@@ -20,6 +20,11 @@ source: Stock eMule and amule-org aMule protocol review
 
 Measure lookup traffic, acknowledgements, and stale fallback with a bounded prior-acknowledger cache. Use stock traffic and reply shapes with current aMule as the optimization comparator.
 
+For a 100,000-file library, keep the traffic budget equal between baseline
+and prior-acknowledger reuse. Report first-publication delay, republish
+deadline lateness, and lookup load. Use this evidence to decide whether
+first-publication starvation warrants a scheduler change.
+
 This is a parallel Client follow-up. Record the exact stock eMule and
 amule-org aMule revisions and retain the relevant fixtures with
 [RUST-CI-031](RUST-CI-031.md).

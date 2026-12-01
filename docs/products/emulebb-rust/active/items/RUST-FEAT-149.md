@@ -26,9 +26,9 @@ are separate work.
 ## Reference revisions
 
 Use maintained amule-org aMule
-[`23e4954d7dbdb8c5fff8414f65bec4f04313a3a8`](https://github.com/amule-org/amule/tree/23e4954d7dbdb8c5fff8414f65bec4f04313a3a8)
-and eD2K-server `v0.9.89` at
-[`57e425bdcd3c7f43795daed95413a1c8048bea0d`](https://github.com/andrey23127/ed2k-server/tree/57e425bdcd3c7f43795daed95413a1c8048bea0d).
+[`776897cfd90f742b80a9569c9cc49a34542b6280`](https://github.com/amule-org/amule/tree/776897cfd90f742b80a9569c9cc49a34542b6280)
+and eD2K-server
+[`26829c75580f6fdad9b2010f48780bb4cc55c6f2`](https://github.com/andrey23127/ed2k-server/tree/26829c75580f6fdad9b2010f48780bb4cc55c6f2).
 Build from the pinned sources and retain the executable digests with the test
 receipts. Use stock eMule for the IPv4 compatibility comparison.
 
@@ -43,12 +43,16 @@ Use deterministic tests for default-off and legacy frames, mixed clear and
 obfuscated source records, self-source rejection, failed reachability proof,
 renumbering, withdrawal, in-flight reply parsing, and reconnect reset. Verify
 IPv4 transfer and the stock HighID callback path after an IPv6 address is
-withdrawn. [aMule server protocol](https://github.com/amule-org/amule/blob/23e4954d7dbdb8c5fff8414f65bec4f04313a3a8/docs/IPv6_Server_Sources.md)
+withdrawn. [aMule server protocol](https://github.com/amule-org/amule/blob/776897cfd90f742b80a9569c9cc49a34542b6280/docs/IPv6_Server_Sources.md)
 
-The server additions in `084cc74` and `9a9c0824` offer a separately negotiated
-same-server IPv6 callback. Current aMule implements the address update. Qualify
-common source discovery first and track callback opt-in and refusal as a separate
-interoperability check.
+## Same-server IPv6 callback
+
+Current aMule implements both requester and source roles. After common source
+discovery passes, prove a verified transfer with Rust in each callback role.
+Exercise missing opt-in, named refusal, timeout, and withdrawal. Confirm that
+IPv6 connections honor selected-interface binding and fail closed when the
+selected VPN route is unavailable.
+[aMule callback implementation](https://github.com/amule-org/amule/pull/2620)
 
 ## Kad discovery
 
