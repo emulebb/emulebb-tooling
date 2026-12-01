@@ -5734,6 +5734,7 @@ components:
           - SettingsPatch
           - SettingsReadData
           - SettingsRevision
+          - SettingsValidationIssue
           - SettingsValues
           properties:
             SavedSettings:
@@ -5751,6 +5752,8 @@ components:
             SettingsReadData:
               type: object
             SettingsRevision:
+              type: object
+            SettingsValidationIssue:
               type: object
             SettingsValues:
               type: object
@@ -6558,8 +6561,8 @@ components:
                       type: string
                     value:
                       anyOf:
-                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                          environment or tilde expansion.
+                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                          or tilde expansion.
                         minLength: 1
                         pattern: ^[^\u0000]+$
                         type: string
@@ -6673,7 +6676,7 @@ components:
                       type: string
                     value:
                       items:
-                        description: Canonical IPv4 CIDR with no host bits set.
+                        description: Canonical public IPv4 CIDR with no host bits set.
                         type: string
                       maxItems: 256
                       minItems: 0
@@ -6757,8 +6760,8 @@ components:
                   - custom
                   type: string
                 value:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -6826,8 +6829,8 @@ components:
                   - custom
                   type: string
                 value:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -7586,8 +7589,8 @@ components:
                   type: boolean
                 filePath:
                   anyOf:
-                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                      or tilde expansion.
+                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or
+                      tilde expansion.
                     minLength: 1
                     pattern: ^[^\u0000]+$
                     type: string
@@ -7621,7 +7624,7 @@ components:
               properties:
                 allowedPublicIpCidrs:
                   items:
-                    description: Canonical IPv4 CIDR with no host bits set.
+                    description: Canonical public IPv4 CIDR with no host bits set.
                     type: string
                   maxItems: 256
                   minItems: 0
@@ -7646,8 +7649,8 @@ components:
           additionalProperties: false
           properties:
             incomingDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -7667,8 +7670,8 @@ components:
               multipleOf: 1
               type: integer
             tempDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -7749,8 +7752,8 @@ components:
       type: object
     SettingsPatch:
       additionalProperties: false
-      description: Atomic settings edit. At least one leaf must be set or reset. Set/reset must not overlap.
-        The complete edited candidate must validate; any failure saves nothing.
+      description: Atomic settings edit. At least one leaf must be set or reset. Set/reset must not overlap. The complete
+        edited candidate must validate; any failure saves nothing.
       properties:
         expectedRevision:
           description: Opaque positive decimal-string CAS token, at most 9223372036854775807. No leading zero.
@@ -8009,8 +8012,8 @@ components:
                       type: boolean
                     filePath:
                       anyOf:
-                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                          environment or tilde expansion.
+                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                          or tilde expansion.
                         minLength: 1
                         pattern: ^[^\u0000]+$
                         type: string
@@ -8044,7 +8047,7 @@ components:
                   properties:
                     allowedPublicIpCidrs:
                       items:
-                        description: Canonical IPv4 CIDR with no host bits set.
+                        description: Canonical public IPv4 CIDR with no host bits set.
                         type: string
                       maxItems: 256
                       minItems: 0
@@ -8069,8 +8072,8 @@ components:
               additionalProperties: false
               properties:
                 incomingDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -8090,8 +8093,8 @@ components:
                   multipleOf: 1
                   type: integer
                 tempDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -8566,8 +8569,8 @@ components:
                       type: boolean
                     filePath:
                       anyOf:
-                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                          environment or tilde expansion.
+                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                          or tilde expansion.
                         minLength: 1
                         pattern: ^[^\u0000]+$
                         type: string
@@ -8609,7 +8612,7 @@ components:
                   properties:
                     allowedPublicIpCidrs:
                       items:
-                        description: Canonical IPv4 CIDR with no host bits set.
+                        description: Canonical public IPv4 CIDR with no host bits set.
                         type: string
                       maxItems: 256
                       minItems: 0
@@ -8645,8 +8648,8 @@ components:
               additionalProperties: false
               properties:
                 incomingDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -8666,8 +8669,8 @@ components:
                   multipleOf: 1
                   type: integer
                 tempDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -9403,8 +9406,8 @@ components:
                           type: string
                         value:
                           anyOf:
-                          - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No
-                              shell, environment or tilde expansion.
+                          - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                              or tilde expansion.
                             minLength: 1
                             pattern: ^[^\u0000]+$
                             type: string
@@ -9518,7 +9521,7 @@ components:
                           type: string
                         value:
                           items:
-                            description: Canonical IPv4 CIDR with no host bits set.
+                            description: Canonical public IPv4 CIDR with no host bits set.
                             type: string
                           maxItems: 256
                           minItems: 0
@@ -9602,8 +9605,8 @@ components:
                       - custom
                       type: string
                     value:
-                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                        environment or tilde expansion.
+                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                        or tilde expansion.
                       minLength: 1
                       pattern: ^[^\u0000]+$
                       type: string
@@ -9671,8 +9674,8 @@ components:
                       - custom
                       type: string
                     value:
-                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                        environment or tilde expansion.
+                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                        or tilde expansion.
                       minLength: 1
                       pattern: ^[^\u0000]+$
                       type: string
@@ -9947,24 +9950,86 @@ components:
       type: object
       x-maxSerializedBytes: 524288
     SettingsValidationIssue:
-      type: object
       additionalProperties: false
-      required:
-      - key
-      - code
-      - message
       properties:
-        key:
-          $ref: '#/components/schemas/SettingKey'
         code:
-          type: string
           enum:
           - invalid-type
           - invalid-value
           - dependency
           - required
+          type: string
+        key:
+          enum:
+          - network.ed2kEnabled
+          - network.kadEnabled
+          - network.autoConnect
+          - network.nickname
+          - network.wireIdentity
+          - network.p2p.bindIp
+          - network.p2p.bindInterface
+          - network.p2p.tcpPort
+          - network.p2p.udpPort
+          - network.connections.maxConnections
+          - network.connections.maxNewConnectionsPerFiveSeconds
+          - network.connections.maxHalfOpenConnections
+          - network.connections.connectTimeoutSeconds
+          - network.connections.callbackTimeoutSeconds
+          - network.servers.autoReconnect
+          - network.servers.safeConnect
+          - network.servers.usePriorities
+          - network.servers.staticOnly
+          - network.servers.acceptServerListUpdates
+          - network.servers.connectTimeoutSeconds
+          - network.servers.reconnectIntervalSeconds
+          - network.servers.keepaliveMinutes
+          - network.servers.sessionRotationSeconds
+          - network.servers.deadServerRetries
+          - network.hostnameLookup.enabled
+          - network.hostnameLookup.dnsServers
+          - network.nat.enabled
+          - network.nat.requireInitialMapping
+          - network.nat.backendOrder
+          - network.nat.pcpServerIp
+          - network.nat.igdIp
+          - network.nat.externalIpOverride
+          - transfers.uploadLimitBytesPerSecond
+          - transfers.downloadLimitBytesPerSecond
+          - transfers.maxConcurrentDownloads
+          - transfers.maxSourcesPerFile
+          - transfers.maxParallelDownloadPeers
+          - transfers.upload.targetClientRateBytesPerSecond
+          - transfers.upload.baseSlots
+          - transfers.upload.elasticPercent
+          - transfers.upload.queueCapacity
+          - transfers.upload.sessionTransferPercent
+          - transfers.upload.sessionTimeLimitSeconds
+          - transfers.upload.creditSystemEnabled
+          - transfers.upload.sharedFilesVisibility
+          - storage.incomingDirectory
+          - storage.tempDirectory
+          - storage.minFreeProfileBytes
+          - storage.minFreeTempBytes
+          - storage.minFreeIncomingBytes
+          - sharing.scanOnStartup
+          - sharing.kadPublishingEnabled
+          - security.obfuscationEnabled
+          - security.vpnGuard.mode
+          - security.vpnGuard.allowedPublicIpCidrs
+          - security.ipFilter.enabled
+          - security.ipFilter.filePath
+          - security.ipFilter.level
+          - security.tcpErrorFloodDetection.enabled
+          - security.tcpErrorFloodDetection.intervalSeconds
+          - security.tcpErrorFloodDetection.threshold
+          type: string
         message:
           type: string
+      required:
+      - key
+      - code
+      - message
+      type: object
     SettingsRevision:
       description: Opaque positive decimal-string CAS token, at most 9223372036854775807. No leading zero.
       maxLength: 19
@@ -10197,8 +10262,8 @@ components:
                   type: boolean
                 filePath:
                   anyOf:
-                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                      or tilde expansion.
+                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or
+                      tilde expansion.
                     minLength: 1
                     pattern: ^[^\u0000]+$
                     type: string
@@ -10240,7 +10305,7 @@ components:
               properties:
                 allowedPublicIpCidrs:
                   items:
-                    description: Canonical IPv4 CIDR with no host bits set.
+                    description: Canonical public IPv4 CIDR with no host bits set.
                     type: string
                   maxItems: 256
                   minItems: 0
@@ -10276,8 +10341,8 @@ components:
           additionalProperties: false
           properties:
             incomingDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -10297,8 +10362,8 @@ components:
               multipleOf: 1
               type: integer
             tempDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -11289,6 +11354,8 @@ components:
           type: array
           items:
             type: string
+          maxItems: 256
+          uniqueItems: true
           description: Allowed public IPv4 CIDRs. An empty array disables the CIDR gate.
         startupBlocked:
           type: boolean
@@ -13587,7 +13654,7 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
-          pattern: '^[eE][dD]2[kK]://\|file\|[^\x00-\x20\x7F-\x9F\u00A0\u1680\u2000-\u200A\u2028-\u2029\u202F\u205F\u3000]+\|/(?![\s\S])'
+          pattern: '^[eE][dD]2[kK]://\|file\|[^\x00-\x20\x7F-\x9F\u00A0\u1680\u2000-\u200A\u2028-\u2029\u202F\u205F\u3000\uFEFF]+\|/(?![\s\S])'
           description: >-
             eD2K file link in ed2k://|file|name|size|hash|/ form with optional
             AICH and source fields. The scheme is case-insensitive and the
