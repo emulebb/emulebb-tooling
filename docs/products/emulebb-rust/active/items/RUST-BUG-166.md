@@ -33,6 +33,13 @@ corruption verdict. The focused suite also covers queued writes and
 verification, in-flight stop, deletion and trust changes, and permit
 retention during cancellation. The follow-up is pending delivery.
 
+The cross-session regression exercises the live request owner. A proof on
+an unrelated listener session causes zero payload reads. A wrong-file
+answer leaves the request intact on its owning session, where the valid
+answer repairs the part once. A duplicate answer leaves the result intact.
+The exact cancellation follow-up still requires Linux qualification.
+[Windows follow-up evidence](https://github.com/emulebb/emulebb-rust/issues/250#issuecomment-7308387910)
+
 ## Summary and Disposition
 
 Reject unsolicited, stale, or mismatched AICH recovery answers before payload
@@ -56,13 +63,9 @@ piece state and corruption attribution. Preserve valid one-read salvage, sender
 accounting and mandatory MD4 verification. Keep valid-proof storage failures as
 errors; when both proof and payload are invalid, proof validation fails first.
 
-This contribution changes no parser framing, dependencies, schema, request
-registry, deadline, generation or lifecycle architecture. In particular, it does
-not establish canonical trailing-byte rejection or the solicited-answer boundary.
-Request correlation, unsolicited valid proofs, stale-answer fencing and
-concurrent lifecycle admission remain open under this item. Source inspection
-and static hooks are not executed Rust qualification; scoped tests, two
-inspection rounds and the applicable full local/hosted gates remain required.
+This first contribution covered proof validation before payload I/O.
+The current implementation section records the later request correlation and
+cancellation work and its qualification status.
 
 ## Revalidated Findings
 
@@ -156,9 +159,9 @@ metadata-only outbound proof serving and the standard unavailable response.
 
 ## Minimum Request Authority Acceptance
 
-Rust commit [`6cb3c52a`](https://github.com/emulebb/emulebb-rust/commit/6cb3c52a)
-adds a regression proving that a recovery response stays with its requesting
-session. Include this branch evidence in closure review.
+Rust commit [`ed086e0c`](https://github.com/emulebb/emulebb-rust/commit/ed086e0c)
+adds the cross-session regression now on main. The separate attribution
+follow-up is tracked above.
 
 - [ ] One bounded owner per transfer part and at most one live request per peer
       make the part-less failure response unambiguous.
