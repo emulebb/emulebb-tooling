@@ -25,6 +25,11 @@ and prior-acknowledger reuse. Report first-publication delay, republish
 deadline lateness, and lookup load. Use this evidence to decide whether
 first-publication starvation warrants a scheduler change.
 
+Keep one persisted republish timestamp per hash for source and notes, and one
+per hash and nonempty keyword for keyword publication. Validate the same key
+shape in Rust and SQLite before measuring republish behavior. Cover restart
+loading so a malformed schedule row cannot override the intended timestamp.
+
 This is a parallel Client follow-up. Record the exact stock eMule and
 amule-org aMule revisions and retain the relevant fixtures with
 [RUST-CI-031](RUST-CI-031.md).
