@@ -13351,6 +13351,7 @@ components:
       - sizeBytes
       - sources
       - completeSources
+      - reportedSourceCounts
       - fileType
       - media
       - extension
@@ -13381,6 +13382,11 @@ components:
         completeSources:
           type: integer
           minimum: 0
+        reportedSourceCounts:
+          description: Complete and partial estimates from a single source report in the bounded search evidence. Null means the evidence considered contains no valid pair.
+          oneOf:
+          - $ref: '#/components/schemas/SourceCounts'
+          - type: 'null'
         fileType:
           type: string
           description: 'Raw native file-type tag reported by the search result row. This
@@ -13759,6 +13765,21 @@ components:
           properties:
             nextCursor:
               type: string
+    SourceCounts:
+      type: object
+      additionalProperties: false
+      required:
+      - completeSources
+      - partialSources
+      properties:
+        completeSources:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        partialSources:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
     DownloadSummary:
       type: object
       additionalProperties: false
@@ -13772,6 +13793,7 @@ components:
       - sizeBytes
       - progress
       - downloadRateBytesPerSecond
+      - observedSourceCounts
       - intent
       - state
       - waitingReason
@@ -13803,6 +13825,11 @@ components:
           - 'null'
           minimum: 0
           maximum: 1
+        observedSourceCounts:
+          description: Distinct sources with fresh status for this download generation. Null means no valid bitmap is available.
+          oneOf:
+          - $ref: '#/components/schemas/SourceCounts'
+          - type: 'null'
         downloadRateBytesPerSecond:
           type: integer
           minimum: 0
@@ -13864,6 +13891,7 @@ components:
       - sizeBytes
       - progress
       - downloadRateBytesPerSecond
+      - observedSourceCounts
       - intent
       - state
       - waitingReason
@@ -13898,6 +13926,11 @@ components:
           - 'null'
           minimum: 0
           maximum: 1
+        observedSourceCounts:
+          description: Distinct sources with fresh status for this download generation. Null means no valid bitmap is available.
+          oneOf:
+          - $ref: '#/components/schemas/SourceCounts'
+          - type: 'null'
         downloadRateBytesPerSecond:
           type: integer
           minimum: 0
