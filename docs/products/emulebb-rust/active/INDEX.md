@@ -71,9 +71,6 @@ inventory and required checks remain enforced; this intake changes neither.
 | ID | Class | Title |
 |---|---|---|
 | [CI-054](items/CI-054.md) | Evidence | Add native Windows Rust/MFC protocol-parity diagnostics campaign |
-| [RUST-BUG-117](items/RUST-BUG-117.md) | Bug | Expire silent Kad buddy links from received activity |
-| [RUST-BUG-128](items/RUST-BUG-128.md) | Bug | Preserve incremental ED2K offer publication |
-| [RUST-BUG-154](items/RUST-BUG-154.md) | Bug | Admit Kad datagrams before learning sender state |
 | [RUST-BUG-165](items/RUST-BUG-165.md) | Bug | Require trusted AICH and MD4 agreement during download verification |
 | [RUST-BUG-166](items/RUST-BUG-166.md) | Bug | Admit AICH recovery answers only for matching outstanding requests |
 | [RUST-CI-006](items/RUST-CI-006.md) | Evidence | Refresh current-head stock parity evidence and reconcile docs |
@@ -132,9 +129,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-066](items/RUST-FEAT-066.md) | Feature | Weight Kad user estimates by observed firewall and version ratios |
 | [RUST-FEAT-067](items/RUST-FEAT-067.md) | Feature | Define supported search text syntax and rating criteria |
 | [RUST-FEAT-068](items/RUST-FEAT-068.md) | Feature | Make non-Windows legacy encoding policy explicit |
-| [RUST-BUG-188](items/RUST-BUG-188.md) | Bug | Honor negotiated eD2K extended filename requests |
 | [RUST-BUG-189](items/RUST-BUG-189.md) | Bug | Preserve eD2K SX2 hybrid IDs and callback routes |
-| [RUST-BUG-191](items/RUST-BUG-191.md) | Bug | Return stock eD2K metadata replies for partial and unknown files |
 | [RUST-FEAT-148](items/RUST-FEAT-148.md) | Feature | Serve and browse eD2K peer shared-file lists |
 | [RUST-FEAT-149](items/RUST-FEAT-149.md) | Feature | Add opt-in IPv6 peer TCP through eD2K server discovery |
 | [RUST-FEAT-150](items/RUST-FEAT-150.md) | Feature | Learn eligible eD2K requesters as passive sources |
@@ -153,8 +148,6 @@ and Rust repository page after integration.
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
 | [RUST-BUG-198](items/RUST-BUG-198.md) | Bug | Preserve Kad keyword load deferrals across restarts |
-| [RUST-BUG-201](items/RUST-BUG-201.md) | Bug | Use inbound Kad TCP evidence for direct callback eligibility |
-| [RUST-BUG-203](items/RUST-BUG-203.md) | Bug | Exclude the connected hostname server from global eD2K keyword search |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
 | [RUST-REF-007](items/RUST-REF-007.md) | Refactor | Review Rust upload hot-path performance candidates |
