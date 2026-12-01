@@ -6748,9 +6748,9 @@ components:
           - p2p
           - connections
           - servers
-          - peerBrowsing
           - hostnameLookup
           - nat
+          - peerBrowsing
           type: object
         security:
           additionalProperties: false
@@ -7354,14 +7354,14 @@ components:
           - network.servers.deadServerRetries
           - network.hostnameLookup.enabled
           - network.hostnameLookup.dnsServers
-          - network.peerBrowsing.autoBrowseEnabled
-          - network.peerBrowsing.autoBrowseIntervalDays
           - network.nat.enabled
           - network.nat.requireInitialMapping
           - network.nat.backendOrder
           - network.nat.pcpServerIp
           - network.nat.igdIp
           - network.nat.externalIpOverride
+          - network.peerBrowsing.autoBrowseEnabled
+          - network.peerBrowsing.autoBrowseIntervalDays
           - transfers.uploadLimitBytesPerSecond
           - transfers.downloadLimitBytesPerSecond
           - transfers.maxConcurrentDownloads
@@ -7432,14 +7432,14 @@ components:
       - network.servers.deadServerRetries
       - network.hostnameLookup.enabled
       - network.hostnameLookup.dnsServers
-      - network.peerBrowsing.autoBrowseEnabled
-      - network.peerBrowsing.autoBrowseIntervalDays
       - network.nat.enabled
       - network.nat.requireInitialMapping
       - network.nat.backendOrder
       - network.nat.pcpServerIp
       - network.nat.igdIp
       - network.nat.externalIpOverride
+      - network.peerBrowsing.autoBrowseEnabled
+      - network.peerBrowsing.autoBrowseIntervalDays
       - transfers.uploadLimitBytesPerSecond
       - transfers.downloadLimitBytesPerSecond
       - transfers.maxConcurrentDownloads
@@ -7509,14 +7509,14 @@ components:
                 - network.servers.deadServerRetries
                 - network.hostnameLookup.enabled
                 - network.hostnameLookup.dnsServers
-                - network.peerBrowsing.autoBrowseEnabled
-                - network.peerBrowsing.autoBrowseIntervalDays
                 - network.nat.enabled
                 - network.nat.requireInitialMapping
                 - network.nat.backendOrder
                 - network.nat.pcpServerIp
                 - network.nat.igdIp
                 - network.nat.externalIpOverride
+                - network.peerBrowsing.autoBrowseEnabled
+                - network.peerBrowsing.autoBrowseIntervalDays
                 - transfers.uploadLimitBytesPerSecond
                 - transfers.downloadLimitBytesPerSecond
                 - transfers.maxConcurrentDownloads
@@ -7559,6 +7559,7 @@ components:
             - message
             - truncated
             type: object
+          maxItems: 63
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -7590,14 +7591,14 @@ components:
             - network.servers.deadServerRetries
             - network.hostnameLookup.enabled
             - network.hostnameLookup.dnsServers
-            - network.peerBrowsing.autoBrowseEnabled
-            - network.peerBrowsing.autoBrowseIntervalDays
             - network.nat.enabled
             - network.nat.requireInitialMapping
             - network.nat.backendOrder
             - network.nat.pcpServerIp
             - network.nat.igdIp
             - network.nat.externalIpOverride
+            - network.peerBrowsing.autoBrowseEnabled
+            - network.peerBrowsing.autoBrowseIntervalDays
             - transfers.uploadLimitBytesPerSecond
             - transfers.downloadLimitBytesPerSecond
             - transfers.maxConcurrentDownloads
@@ -7628,6 +7629,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
+          maxItems: 63
           type: array
           uniqueItems: true
       required:
@@ -8029,14 +8031,14 @@ components:
             - network.servers.deadServerRetries
             - network.hostnameLookup.enabled
             - network.hostnameLookup.dnsServers
-            - network.peerBrowsing.autoBrowseEnabled
-            - network.peerBrowsing.autoBrowseIntervalDays
             - network.nat.enabled
             - network.nat.requireInitialMapping
             - network.nat.backendOrder
             - network.nat.pcpServerIp
             - network.nat.igdIp
             - network.nat.externalIpOverride
+            - network.peerBrowsing.autoBrowseEnabled
+            - network.peerBrowsing.autoBrowseIntervalDays
             - transfers.uploadLimitBytesPerSecond
             - transfers.downloadLimitBytesPerSecond
             - transfers.maxConcurrentDownloads
@@ -8067,6 +8069,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
+          maxItems: 63
           type: array
           uniqueItems: true
         set:
@@ -8471,14 +8474,14 @@ components:
                     - network.servers.deadServerRetries
                     - network.hostnameLookup.enabled
                     - network.hostnameLookup.dnsServers
-                    - network.peerBrowsing.autoBrowseEnabled
-                    - network.peerBrowsing.autoBrowseIntervalDays
                     - network.nat.enabled
                     - network.nat.requireInitialMapping
                     - network.nat.backendOrder
                     - network.nat.pcpServerIp
                     - network.nat.igdIp
                     - network.nat.externalIpOverride
+                    - network.peerBrowsing.autoBrowseEnabled
+                    - network.peerBrowsing.autoBrowseIntervalDays
                     - transfers.uploadLimitBytesPerSecond
                     - transfers.downloadLimitBytesPerSecond
                     - transfers.maxConcurrentDownloads
@@ -8521,6 +8524,7 @@ components:
                 - message
                 - truncated
                 type: object
+              maxItems: 63
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -8552,14 +8556,14 @@ components:
                 - network.servers.deadServerRetries
                 - network.hostnameLookup.enabled
                 - network.hostnameLookup.dnsServers
-                - network.peerBrowsing.autoBrowseEnabled
-                - network.peerBrowsing.autoBrowseIntervalDays
                 - network.nat.enabled
                 - network.nat.requireInitialMapping
                 - network.nat.backendOrder
                 - network.nat.pcpServerIp
                 - network.nat.igdIp
                 - network.nat.externalIpOverride
+                - network.peerBrowsing.autoBrowseEnabled
+                - network.peerBrowsing.autoBrowseIntervalDays
                 - transfers.uploadLimitBytesPerSecond
                 - transfers.downloadLimitBytesPerSecond
                 - transfers.maxConcurrentDownloads
@@ -8590,6 +8594,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
+              maxItems: 63
               type: array
               uniqueItems: true
           required:
@@ -8822,9 +8827,9 @@ components:
               - p2p
               - connections
               - servers
-              - peerBrowsing
               - hostnameLookup
               - nat
+              - peerBrowsing
               type: object
             security:
               additionalProperties: false
@@ -9678,9 +9683,9 @@ components:
               - p2p
               - connections
               - servers
-              - peerBrowsing
               - hostnameLookup
               - nat
+              - peerBrowsing
               type: object
             security:
               additionalProperties: false
@@ -10293,14 +10298,14 @@ components:
           - network.servers.deadServerRetries
           - network.hostnameLookup.enabled
           - network.hostnameLookup.dnsServers
-          - network.peerBrowsing.autoBrowseEnabled
-          - network.peerBrowsing.autoBrowseIntervalDays
           - network.nat.enabled
           - network.nat.requireInitialMapping
           - network.nat.backendOrder
           - network.nat.pcpServerIp
           - network.nat.igdIp
           - network.nat.externalIpOverride
+          - network.peerBrowsing.autoBrowseEnabled
+          - network.peerBrowsing.autoBrowseIntervalDays
           - transfers.uploadLimitBytesPerSecond
           - transfers.downloadLimitBytesPerSecond
           - transfers.maxConcurrentDownloads
@@ -10571,9 +10576,9 @@ components:
           - p2p
           - connections
           - servers
-          - peerBrowsing
           - hostnameLookup
           - nat
+          - peerBrowsing
           type: object
         security:
           additionalProperties: false
