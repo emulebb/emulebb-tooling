@@ -110,6 +110,13 @@ for that job, and both deliveries passed payload verification against the
 fixture. The retained matrix result is
 `reports/multi-client-p2p-matrix/20261201T153957Z-emulebb-main-release-1512/multi-client-p2p-matrix-result.json`.
 
+The Client WebUI campaign passed both disconnected publisher scenarios on
+Rust `4b1d3c9a`, with the same stock and upstream publisher revisions. The
+packaged WebUI displayed the exact fixture from SQLite via Known Clients.
+Each browse left its job stopped and both downloads verified all 138,412,032
+bytes after Start. The matrix report is
+`reports/multi-client-p2p-matrix/peer-browser-client-4b1d3c9a/multi-client-p2p-matrix-result.json`.
+
 - [x] Allow a user to browse a known reachable source whose eD2K session is
       closed. Stock eMule and upstream aMule initiate a connection on demand.
       Reuse normal peer admission and the existing session when present.
