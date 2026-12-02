@@ -75,10 +75,16 @@ hosted regression checks the same HTTP health instance after the exact selected
 route returns and proves that a manual disconnect still takes precedence.
 [Selected binding recovery](https://github.com/emulebb/emulebb-rust/commit/3275f0a7a2d96764e5b16efaa1751170290452eb)
 
-The remaining route work covers standalone search, route-bound forward DNS and
-discovery, and automatic default-route recovery on desktop. First-run discovery
-for selected bindings waits for a route-pinned HTTP client. Exercise the
-complete behavior through the existing live harness.
+Standalone Global keyword search now takes the admitted route and a revocation
+token together, even when no shared runtime is installed. Desktop REST
+continues serving while a missing default route recovers. First-run discovery
+runs after local readiness and respects a manual disconnect.
+[Standalone Global search](https://github.com/emulebb/emulebb-rust/commit/5071a81c52ca8752365f371d79586b1d98d34a52)
+[Default route recovery](https://github.com/emulebb/emulebb-rust/commit/b874d5dd0b17133f5c8fc389e452f49c271e5047)
+
+The remaining route work covers pinned forward DNS and discovery through the
+admitted selected interface. Exercise the complete behavior through the live
+harness with a router and a tunnel.
 
 ## Validation
 

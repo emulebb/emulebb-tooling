@@ -92,8 +92,12 @@ compatibility alias, or migration is introduced to preserve the prior shape.
 - Keep STUN conclusions scoped to the observed outbound endpoints. Its fallback
   address expires after 15 minutes, and live server evidence has priority.
   [STUN evidence](https://github.com/emulebb/emulebb-rust/commit/51afef18b30170e0631a3c8fbce758cd899b556f)
-- The remaining diagnostics work covers per-endpoint inbound evidence,
-  observation sources and typed readiness across REST, OpenAPI and Settings.
+- REST, OpenAPI and Settings report typed P2P readiness, the local endpoints
+  and advertised ports, and independent eD2K and STUN observations. A gateway
+  grant and the server's HighID verdict leave endpoint-specific inbound
+  reachability unknown. A current Kad helper can verify the exact UDP endpoint.
+  Scoped Windows projection, OpenAPI examples and WebUI checks passed.
+  [Network diagnostics](https://github.com/emulebb/emulebb-rust/commit/98ea974527216a31b4e89c96fa3584da37e14c46)
 
 ## Validation
 
