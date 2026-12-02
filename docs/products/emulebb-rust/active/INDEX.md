@@ -159,6 +159,11 @@ and Rust repository page after integration.
 | [RUST-BUG-215](items/RUST-BUG-215.md) | Bug | Validate Kad bootstrap responders and referred contacts |
 | [RUST-BUG-216](items/RUST-BUG-216.md) | Bug | Preserve stock buddy ID order in eD2K UDP reasks |
 | [RUST-BUG-217](items/RUST-BUG-217.md) | Bug | Refuse mismatched extended filename part counts without disconnecting |
+| [RUST-BUG-218](items/RUST-BUG-218.md) | Bug | Enforce the live IP filter and shared bans at Kad UDP ingress |
+| [RUST-BUG-219](items/RUST-BUG-219.md) | Bug | Advertise verified public endpoints consistently in Kad |
+| [RUST-BUG-220](items/RUST-BUG-220.md) | Bug | Honor disabled obfuscation on inbound eD2K peer TCP |
+| [RUST-BUG-221](items/RUST-BUG-221.md) | Bug | Retain eD2K credits after successful reauthentication |
+| [RUST-BUG-222](items/RUST-BUG-222.md) | Bug | Keep distinct eD2K peers behind shared NAT from banning each other |
 | [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
