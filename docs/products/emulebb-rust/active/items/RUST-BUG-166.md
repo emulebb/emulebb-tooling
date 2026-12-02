@@ -37,7 +37,16 @@ The cross-session regression exercises the live request owner. A proof on
 an unrelated listener session causes zero payload reads. A wrong-file
 answer leaves the request intact on its owning session, where the valid
 answer repairs the part once. A duplicate answer leaves the result intact.
-The exact cancellation follow-up still requires Linux qualification.
+The native Linux amd64 musl workspace suite at Rust
+`ec6618935d560419f15f73eb9b91cc970d922c6d` passed the cross-session,
+file-switch receipt, cancellation-capacity, stop/deletion/trust-change,
+and committed-attribution regressions. The corresponding gate report is
+`reports/local-linux-ci/3329cab142a9415cbd7120377fc48482/results.json`.
+The same Rust revision passed the 81-test Windows AICH filter and all
+14 Windows salvage tests, including the cancellation and attribution cases.
+An inbound ticketed file switch and an outbound solicited recovery are
+covered separately. A combined successful recovery after an inbound
+file switch remains an evidence gap.
 [Windows follow-up evidence](https://github.com/emulebb/emulebb-rust/issues/250#issuecomment-7308387910)
 
 ## Summary and Disposition
@@ -193,7 +202,8 @@ passed all six stages in the full local owner check
 (`EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/local-check/emulebb-rust/20261115T075009Z-41880a82`),
 including Windows, Linux and Android; all 30 hosted checks and four workflows
 passed. This closes the allocated proof-before-payload-I/O contribution. The
-request registry and answer correlation remain open under #250.
+current implementation section records the later request registry, answer
+correlation, and cancellation work under #250.
 
 ## Audit Reconciliation (2026-11-09)
 
