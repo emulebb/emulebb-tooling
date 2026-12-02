@@ -174,9 +174,9 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 - Build output stays outside source trees. CMake uses out-of-source output below
   the output root, staged tools use `tools\<name>`, and Rust follows the
   [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md).
-- `repos\ed2k-server` supplies the sole local deterministic eD2K server and stages
-  under `tools\ed2k-server\bin`. The retired Go providers are outside the
-  topology. The repository keeps the eMuleBB fork as its integration origin and
+- `repos\ed2k-server` supplies the sole local deterministic eD2K server, built
+  in Rust and staged under `tools\ed2k-server\bin`. The repository keeps the
+  eMuleBB fork as its integration origin and
   `andrey23127/ed2k-server` as its upstream. At the start of current-source
   qualification, fetch and resolve upstream's default-branch tip. Require that
   exact commit to be an ancestor of the selected fork revision. If it is

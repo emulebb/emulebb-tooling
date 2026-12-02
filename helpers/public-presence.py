@@ -15,8 +15,7 @@ from urllib.parse import urlparse
 
 SCHEMA_VERSION = 1
 LIFECYCLES = frozenset({"active-beta", "stable-maintenance", "active-test-infrastructure", "active-support"})
-RETIRED_CURRENT_REPOSITORIES = frozenset({"goed2k-server", "amutorrent", "qbittorrentbb", "emulebb-libtorrent"})
-REQUIRED_REPOSITORY_KEYS = frozenset(
+CURRENT_REPOSITORY_KEYS = frozenset(
     {"emulebb-rust", "emulebb", "ed2k-server", "emulebb-build-tests", "emulebb-build", "emulebb-tooling"}
 )
 REQUIRED_PRODUCT_KEYS = frozenset({"emulebb-rust"})
@@ -176,11 +175,11 @@ def validate_contract(payload: dict[str, Any]) -> list[str]:
         repository_keys.add(key)
         if lifecycle and lifecycle not in LIFECYCLES:
             errors.append(f"{prefix}.lifecycle is not supported: {lifecycle}")
-        if name.casefold() in RETIRED_CURRENT_REPOSITORIES:
-            errors.append(f"{prefix} exposes retired repository {name!r} as current")
-        if url.rstrip("/").casefold() == "https://github.com/emulebb/amule".casefold():
-            errors.append(f"{prefix} must reference official aMule upstream, not the retired organization fork")
-    missing_repository_keys = sorted(REQUIRED_REPOSITORY_KEYS.difference(repository_keys))
+        if key and key not in CURRENT_REPOSITORY_KEYS:
+            errors.append(f"{prefix}.key is not a current repository: {key!r}")
+        elif key and (name != key or url.rstrip("/") != f"https://github.com/emulebb/{key}"):
+            errors.append(f"{prefix} must use the canonical repository name and URL for {key!r}")
+    missing_repository_keys = sorted(CURRENT_REPOSITORY_KEYS.difference(repository_keys))
     if missing_repository_keys:
         errors.append(f"repositories is missing required keys: {', '.join(missing_repository_keys)}")
 

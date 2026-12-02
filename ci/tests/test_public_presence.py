@@ -27,6 +27,23 @@ class PublicPresenceTests(unittest.TestCase):
         legacy.pop("branding")
         self.assertEqual(presence.validate_contract(legacy), [])
 
+    def test_current_repository_entries_use_approved_identities(self):
+        server = next(repo for repo in self.contract["repositories"] if repo["key"] == "ed2k-server")
+        extra = {
+            **server,
+            "key": "another-server",
+            "name": "another-server",
+            "url": "https://github.com/example/another-server",
+        }
+        self.contract["repositories"].append(extra)
+        errors = presence.validate_contract(self.contract)
+        self.assertTrue(any("not a current repository" in error for error in errors))
+
+        self.contract["repositories"].pop()
+        server["url"] = extra["url"]
+        errors = presence.validate_contract(self.contract)
+        self.assertTrue(any("canonical repository name and URL" in error for error in errors))
+
     def test_unrelated_urls_assets_and_incomplete_brand_metadata_are_rejected(self):
         changes = (
             lambda value: value["branding"].update(selection="proposal-1"),

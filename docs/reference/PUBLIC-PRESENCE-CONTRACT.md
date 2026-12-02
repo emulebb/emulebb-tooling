@@ -69,8 +69,9 @@ Legacy schema-1 contracts without these extensions still validate.
 - Each repository publishes itself. Cross-repository automation may check drift
   or open a change, but must not push directly into another repository.
 
-The contract intentionally excludes retired Go-server and BitTorrent product
-families from current repository listings. The historical MFC `0.7.3` Suite
+The current listing contains the approved eMuleBB repositories and points to
+the Rust `ed2k-server` fork for local interoperability testing.
+The historical MFC `0.7.3` Suite
 bundle remains a release fact and may mention its matching aMuTorrent artifact
 only as history.
 
