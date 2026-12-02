@@ -139,3 +139,10 @@ For the later cross-server increment, keep the first viable source queued
 while the server UDP status is pending, then exercise bounded legacy fallback.
 [aMule MTU fix](https://github.com/amule-org/amule/pull/2668) ·
 [aMule cold discovery fix](https://github.com/amule-org/amule/pull/2637)
+
+## QUIC rendezvous generation at reconnect
+
+Add the same-hash reconnect case to the later QUIC-only proof. A replaced LowID or
+cached rendezvous association must not revive the retired session. Keep the staged
+reference path, later Rust substitution and buddy path, and bounded failure under
+destination-dependent NAT.

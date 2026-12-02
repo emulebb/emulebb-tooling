@@ -44,3 +44,10 @@ reply-family receipts remain pending.
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for stock and current official aMule evidence.
 This parallel Client item is outside the Beta 3 release gate.
+
+## HELLO version and ACK boundary
+
+Exercise v0/v1 HELLO suppression and a v2 clear reply. Stock clears the ACK request
+bit on a maintenance HELLO_REQ and uses it on the eligible HELLO_RES leg. Require
+these exact leg and version combinations. Track outbound request envelope selection
+separately in #456.

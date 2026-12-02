@@ -97,3 +97,10 @@ replies after withdrawal, and clear parsing eligibility on reconnect. Test
 strict-obfuscation dial-back, a failed probe followed by a pinhole opening,
 and callback opt-in reset. Require the Kad type-7 round trip to preserve the
 32-hex-digit `ip6` tag through an independent storer.
+
+## Server probe generation at reconnect
+
+In the IPv4-server IPv6 discovery stage, include a same-hash reconnect with a
+delayed probe verdict from the old endpoint generation, and prove the old result
+cannot publish the replacement address. In the callback stage include retired LowID
+rejection. Use upstream eD2K-server 26829c75 or a later source-pinned revision.

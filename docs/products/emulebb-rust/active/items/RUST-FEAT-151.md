@@ -23,3 +23,10 @@ After a previous HighID, prefer a bounded number of alternate attempts before al
 This is a parallel Client follow-up. Record the exact stock eMule and
 amule-org aMule revisions and retain the relevant fixtures with
 [RUST-CI-031](RUST-CI-031.md).
+
+## Smart ID acceptance
+
+Cover cold-start LowID, prior HighID followed by LowID or zero, a competing HighID
+with Safe Connect off, bounded eventual LowID acceptance, and a manually selected
+LowID. Observe one stock reachability-refresh opportunity without introducing a
+second mapping policy. Keep the zero-ID established-session case in #454.

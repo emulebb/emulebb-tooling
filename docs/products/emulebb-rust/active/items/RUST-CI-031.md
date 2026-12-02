@@ -694,3 +694,13 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - Capture runtime server login flags on an already obfuscated socket alongside
   the encoder golden. Compare the server port-test response padding in the
   stock and Rust paths and record any effect on the port-test verdict.
+
+## Additional stock transition witnesses
+
+Record automatic crypt versus clear pass order with both Safe Connect settings,
+including a metadata-poor first server and a later known crypt server. Add a
+FILEDESC byte/UTF-16 boundary, exact-size normal Kad 0x29 with challenge handling
+kept separate, and the 0x34 full size/offset body with a trailing extension.
+Document any supported use of the shorter 0x34 forms before changing them. Compare a
+bounded third-party note lifecycle across restart and expiry and test reopening Kad
+UDP after a closed verdict with one versus two independent confirmations.

@@ -164,6 +164,12 @@ and Rust repository page after integration.
 | [RUST-BUG-220](items/RUST-BUG-220.md) | Bug | Honor disabled obfuscation on inbound eD2K peer TCP |
 | [RUST-BUG-221](items/RUST-BUG-221.md) | Bug | Retain eD2K credits after successful reauthentication |
 | [RUST-BUG-222](items/RUST-BUG-222.md) | Bug | Keep distinct eD2K peers behind shared NAT from banning each other |
+| [RUST-BUG-223](items/RUST-BUG-223.md) | Bug | Preserve an established eD2K server session on zero IDCHANGE |
+| [RUST-BUG-224](items/RUST-BUG-224.md) | Bug | Use stock part geometry in version-4 eD2K UDP reasks |
+| [RUST-BUG-225](items/RUST-BUG-225.md) | Bug | Select Kad request encryption from the route and negotiated version |
+| [RUST-BUG-226](items/RUST-BUG-226.md) | Bug | Activate an eD2K login while another server awaits DNS |
+| [RUST-BUG-227](items/RUST-BUG-227.md) | Bug | Settle Kad keyword publication using complete acknowledgement evidence |
+| [RUST-BUG-228](items/RUST-BUG-228.md) | Bug | Apply the sharing gate to standalone legacy AICH root requests |
 | [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |

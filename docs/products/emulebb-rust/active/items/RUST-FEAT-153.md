@@ -28,3 +28,10 @@ amule-org aMule revisions and retain the relevant fixtures with
 ## Buddy eligibility after inconclusive UDP checks
 
 Use a controlled clock to compare stock's six-minute fallback for a connected TCP-firewalled node whose UDP check has never been verified. Exercise unanswered rounds, buddy acquisition, and source publication. Keep unverified public UDP reachability unknown.
+
+## Buddy candidate retry continuity
+
+Compare a bounded cooldown for a candidate whose actual TCP connection failed
+against Rust’s existing same-round alternatives. Verify another candidate can
+connect, that local cancellation does not penalize a candidate, and that successful
+links keep normal upkeep. Use official aMule #2238 as the comparator.

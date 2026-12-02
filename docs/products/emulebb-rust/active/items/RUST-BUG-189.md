@@ -82,3 +82,11 @@ Exclude the requesting client by its admitted identity and route. Preserve a sec
 Prove that legacy INFO and INFOANSWER preserve SX2 negotiated in HELLO.
 The correction leaves the approved SX1 omission and classic SX2 route rules
 intact.
+
+## Legacy INFO capability merge
+
+The download INFO path clears the SX2 flag negotiated in HELLO. The listener also
+clears an omitted UDP version, retains a replaced port, and handles INFOANSWER
+differently. Exercise both directions and opcodes with omitted, changed,
+explicit-zero and unsupported-protocol fields. Verify the downstream SX2 and reask
+actually selected.

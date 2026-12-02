@@ -37,3 +37,11 @@ TCP queue session whose HELLO capabilities produce a decryptable UDP reask.
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for stock and current official aMule evidence.
 This parallel Client item is outside the Beta 3 release gate.
+
+## UDP reply encryption
+
+The existing witness covers download-side reask selection. On the upload side,
+verify that a waiting peer gets stock-shaped keyed ACK or file-not-found based on
+the local preference, negotiated peer capabilities, usable hash and public address,
+including after clear TCP. Keep unknown-peer replies clear. Track exact-part UDP
+geometry independently in #455.
