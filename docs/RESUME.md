@@ -1,5 +1,7 @@
 # eMuleBB Resume Handoff
 
+This handoff records session context (not policy). Follow the [Workspace Policy](WORKSPACE-POLICY.md).
+
 ## Public foundation round one
 
 [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349) merged at [7c0e5fbe](https://github.com/emulebb/emulebb-rust/commit/7c0e5fbee9adb9fcbcdbb21918e1be42268a6bff). The registered full local
