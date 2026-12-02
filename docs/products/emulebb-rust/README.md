@@ -1,8 +1,9 @@
 # eMuleBB Rust
 
-**The universal eMule daemon.** Search eD2K and Kad, manage downloads in your
-browser, keep large libraries seeding, and automate through the authenticated
-REST API. Run the eD2K/Kad client on a small ARM machine, a desktop, a server or Android.
+**The universal eMule daemon.** Search eD2K and Kad, manage transfers in your
+browser, keep your library seeding, and automate through the authenticated
+REST API. Run the headless client on small ARM systems, desktops, servers,
+and Android.
 
 **Active beta, led by CI-gated nightly builds.** Beta 3 is the next development
 target, without a release date. Its publication hold remains in force.
@@ -27,36 +28,37 @@ and choose the newest dated nightly prerelease for current public testing.
 Formal beta tags remain immutable release history, not the recommended download
 path.
 
+## Roadmap
+
+1. **Client · current.** The headless IPv4 eD2K/Kad client, embedded WebUI, and
+   authenticated `/api/v1` are available in Nightlies. The current focus is
+   reliable unattended transfers and sharing, correct restart recovery, and
+   responsive operation with large libraries on constrained hardware. The
+   database, settings, and REST/OpenAPI contracts are part of this foundation.
+2. **Indexer · after the Client gate.** Add an autonomous, persistent eD2K/Kad
+   observation index. The client already maintains the local index required by
+   the Kad protocol.
+3. **Arr · after the Indexer gate.** Add Torznab and the qBittorrent API subset
+   required by Arr integrations.
+
+The [Client qualification targets](design/PUBLIC-FOUNDATION.md#required-proof)
+pair 50,000 library contents with 512 MiB and 100,000 with 1 GiB. Both tiers
+use 100,000 retained download jobs, one CPU, and no swap. These are container
+qualification targets. Physical-device results have their own evidence.
+Follow [mixed load](active/items/RUST-CI-052.md) and
+[Kad checkpoint cadence and lifecycle](active/items/RUST-CI-055.md)
+for open proof, and use the
+[SQLite contention result](https://github.com/emulebb/emulebb-rust/issues/352)
+within its recorded scope.
+
+[Release Scope](RELEASE-SCOPE.md) owns the gates and Beta 3 hold.
+[Project #3](https://github.com/orgs/emulebb/projects/3) tracks current work.
+
 ## Product And Engineering References
 
-eMuleBB Rust, its WebUI, product documentation, and release notes are
-English-only. The organization website may localize its homepage and FAQ, but
-those pages are not product translations.
-
-This section is the canonical home for active `emulebb-rust` product docs,
-backlog, design notes, history, release scope, embedded SPA WebUI scope, and
-forward REST contract. The product is an automation-first integrated suite with
-hard-gated Client, Indexer, and Arr phases; production work remains in the
-Client phase until its mandatory core gate closes. Explicit optional
-distribution/environment expansion follows
-[Release Scope](RELEASE-SCOPE.md#client-gate); actual required CI and the full
-selected nightly inventory remain mandatory.
-
-Current beta direction:
-
-- [Client release scope](RELEASE-SCOPE.md)
-- [Current-head parity evidence and documentation reconciliation](active/items/RUST-CI-006.md)
-- [Beta 3 candidate certification without publication](active/items/RUST-CI-009.md)
-
-The current product is the headless IPv4 eD2K/Kad client, its `/api/v1` control
-plane, and embedded operations console. The protocol-required local Kad index
-is part of that client. The future autonomous observation index and Arr
-compatibility surfaces are separate hard-gated phases, not unfinished client
-features.
-
-Sharing is configured only through shared folder roots. Each root is a monitored
-folder tree; the Rust daemon does not expose single-file sharing controls or a
-non-recursive sharing mode.
+This is the canonical home for Rust product documentation. The shipped WebUI,
+product docs, and release notes are English-only. The organization website
+also provides localized homepages and FAQs.
 
 - Active backlog: [`active/INDEX.md`](active/INDEX.md)
 - Forward OpenAPI contract:

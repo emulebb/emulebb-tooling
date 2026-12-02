@@ -83,6 +83,8 @@ class PublicPresenceTests(unittest.TestCase):
         for route in self.contract["reader_routes"].values():
             self.assertIn(f'**{route["label"]}**', rendered)
             self.assertIn(route["url"], rendered)
+        docs_url = self.contract["products"][0]["docs_url"].rstrip("/")
+        self.assertIn(f"[Roadmap]({docs_url}/#roadmap)", rendered)
         self.assertIn('width="160" height="160" alt="eMuleBB Rust pixel donkey identity"', rendered)
         self.assertNotIn("few more weeks", rendered)
         for retired_story in ("historical", "migration", "beta.2", "uploadqueuemigration"):

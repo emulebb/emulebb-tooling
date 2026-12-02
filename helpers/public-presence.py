@@ -286,6 +286,7 @@ def render_org_profile(payload: dict[str, Any]) -> str:
     organization = payload["organization"]
     repositories = repository_by_key(payload)
     rust_product = product_by_key(payload)["emulebb-rust"]
+    roadmap_url = f'{rust_product["docs_url"].rstrip("/")}/#roadmap'
     rust_nightly = next(channel for channel in payload["release_channels"] if channel["key"] == "rust-nightly")
     routes = payload.get("reader_routes", READER_ROUTES)
     lines = [
@@ -313,7 +314,7 @@ def render_org_profile(payload: dict[str, Any]) -> str:
         f'- **{routes["use"]["label"]}** · [First launch]({routes["use"]["url"]}) · '
         f'[Platforms]({routes["use"]["downloads_url"]}) · [Nightly downloads]({rust_product["nightly_url"]})',
         f'- **{routes["develop"]["label"]}** · [Contributor guide]({routes["develop"]["url"]}) · '
-        f'[REST API]({routes["develop"]["api_url"]}) · [Roadmap]({organization["roadmap_url"]})',
+        f'[REST API]({routes["develop"]["api_url"]}) · [Roadmap]({roadmap_url})',
         '',
         '## Repositories',
         '',

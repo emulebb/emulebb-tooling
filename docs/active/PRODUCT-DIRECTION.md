@@ -1,6 +1,6 @@
 # Product Direction
 
-Status: current organization-wide product direction. Updated 2026-11-12.
+Status: current organization-wide product direction. Updated 2026-12-02.
 
 This document is the single current lifecycle and direction authority for the
 eMuleBB organization. Product-specific scope and engineering detail remain in
@@ -24,12 +24,13 @@ eMuleBB Rust, its WebUI, product documentation, and release notes are
 English-only. The organization website may localize its homepage and FAQ, but
 those pages are not product translations.
 
-The current production phase is the eD2K/Kad client, `/api/v1` control plane,
-and embedded operations console. The autonomous Indexer and Arr adapter remain
-future phases behind the mandatory core Client gate defined in
-[Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md). Optional
-distribution channels and additional environments retain explicit owners but
-do not keep that gate open solely because they are unfinished. This scope
+The current production phase is the eD2K/Kad Client, `/api/v1` control plane,
+and embedded operations console. The delivery focus is reliable unattended
+transfers, restart recovery, and large-library operation on constrained systems.
+The [Rust roadmap](../products/emulebb-rust/README.md#roadmap) introduces the
+future Indexer and Arr phases. [Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md)
+owns their gates. Optional distribution channels and additional environments
+retain explicit owners and stay outside the phase-advancement gate. This scope
 classification does not remove any required CI or selected release check.
 
 ## Product Lifecycle
@@ -67,9 +68,6 @@ upstreamable fixes unless the operator explicitly adopts a new product role.
 - Project #3, **eMuleBB Roadmap**, contains current GitHub-primary work.
 - Rust Beta 3 work and its Client gate take precedence over inactive future
   phases and legacy product proposals.
-- Balanced reliability leads the next delivery wave. Existing persistence,
-  configuration, schema and client-correctness owners keep their work; there
-  is no new umbrella optimization program.
 - [Scoop delivery (#324)](https://github.com/emulebb/emulebb-rust/issues/324)
   is the first accepted new distribution lane. Linux services are deferred to
   the bounded [design review (#325)](https://github.com/emulebb/emulebb-rust/issues/325);

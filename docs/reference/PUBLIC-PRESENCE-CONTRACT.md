@@ -19,7 +19,10 @@ not render them as a baseline, call to action, or recommendation.
 The organization summary supplies the English homepage lead and GitHub
 organization profile. Keep the Rust README lead aligned. The public routes
 direct readers to nightly downloads, first launch, the contributor guide, and
-the API. Place MFC releases alongside compatibility and diagnostics links.
+the API. The public Roadmap link goes to the Roadmap section of the Rust docs
+landing page. That section links to Project #3, whose URL stays in
+`organization.roadmap_url`. Place MFC releases alongside compatibility and
+diagnostics links.
 
 
 Schema 1 retains all existing product, release, repository and installer keys.
