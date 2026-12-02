@@ -1067,7 +1067,7 @@ paths:
         '200':
           $ref: '#/components/responses/DownloadResponse'
         '201':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadCreatedResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -3133,7 +3133,7 @@ paths:
         default:
           $ref: '#/components/responses/ErrorResponse'
         '201':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadCreatedResponse'
   /peers:
     get:
       tags: [Peers]
@@ -4653,6 +4653,18 @@ components:
       headers:
         X-Contract-Version:
           $ref: '#/components/headers/ContractVersionHeader'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DownloadEnvelope'
+    DownloadCreatedResponse:
+      description: Newly created download and its canonical resource URI.
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+        Location:
+          description: API URI of the new job.
+          schema: {type: string, pattern: '^/api/v1/downloads/[1-9][0-9]*$'}
       content:
         application/json:
           schema:
