@@ -128,11 +128,9 @@ An independently delivered workstream requires its own batch approval.
 - Keep source revisions clean and frozen during selected validation. Coordinate
   companion refreshes explicitly; a canonical main update does not update an
   existing worker companion. Preserve inherited operator environment state.
-- Use GitHub for background platform qualification and hosted provenance.
-  Schedule useful local proof through the existing owners and shared lock.
-  Preferred development hours of roughly 06:00 to midnight guide the PM; longer
-  local tests are permitted whenever needed. Overnight availability is capacity,
-  not an automatic machine schedule.
+- Use the [local validation schedule](#local-validation-schedule) for Rust
+  development. Use GitHub for background platform qualification and hosted
+  provenance.
 - Stop when the authorized outcome is complete. Report required evidence and
   material limitations; do not invent another audit or follow-up to occupy
   agents. Continue a backlog only under an actual ongoing mandate. Keep all
@@ -175,9 +173,8 @@ An independently delivered workstream requires its own batch approval.
 6. While GitHub runs platform matrices and analysis, advance reserved independent
    work only when useful to the authorized outcome; otherwise wait through the
    supported monitor. Local heavy validation stays serialized;
-   fast checks use their supported independent scratch. The parent may schedule
-   useful long local tests during the day. Overnight availability is capacity,
-   not a test queue or automatic schedule.
+   fast checks use their supported independent scratch. The parent applies the
+   local validation schedule below.
 7. The batch approval covers merging after required checks and reviews, and
    getting Rust Nightly green on the resulting main revision. Follow the
    Delivery Policy for retries, further source fixes, and publication.
@@ -196,6 +193,35 @@ to qualify a later consumer without another Builder commit or image cycle.
 
 Distinguish scoped local proof, hosted qualification, merged source and verified
 public artifacts in every delivery claim.
+
+## Local Validation Schedule
+
+Use Europe/Berlin local time, including daylight saving time.
+
+- From 06:00 to 23:00, target five minutes of local validation per Rust
+  checkpoint. Run the normal hooks and the smallest Windows check that covers
+  the change. Use focused WSL checks for Linux-specific behavior when they fit
+  the same budget. Use available timing and cache state to decide before
+  starting. Defer cold builds, full suites, package builds and large-library
+  campaigns expected to exceed the budget.
+- Push clean checkpoints after their scoped checks pass. Let applicable
+  GitHub workflows qualify the pushed SHA in the background while development
+  continues. Preserve all required pre-PR, merge and release gates.
+- Keep one pending local validation queue in the workstream handoff. Record the
+  expected result, exact clean Rust and companion revisions, Builder commands,
+  prerequisites and estimated duration for each runnable entry. Mark entries
+  that need preparation as pending and resolve their inputs before admitting
+  them. Refresh an entry when its source changes.
+- An active parent starts heavy local runs from 23:00 to 06:00 using the
+  existing Builder and workspace lock. Select the smallest run that answers
+  the open question. Admit it only if the estimated runtime and teardown fit
+  before 06:00. Keep the selected sources frozen. For an overrun, let the
+  harness finish or use its supported stop procedure. Use independent fast
+  checks or hosted CI while the lock is held.
+- Report passed, failed and queued work with exact revisions and evidence in
+  the morning handoff. Reduce overnight failures to focused daytime
+  reproductions when possible and queue broader reruns for the next window.
+  An inactive session leaves the queue pending until an agent resumes it.
 
 ## Backlog Selection
 

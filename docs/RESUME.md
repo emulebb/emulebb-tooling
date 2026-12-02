@@ -25,4 +25,37 @@ Companion PRs and source pins
 Package publication remains on hold. Prior fixed-load and physical-capacity
 receipts apply to the revisions recorded in their proof entries.
 
+## Pending overnight validation for `ipv4-callback-refusal`
+
+Follow the [local validation schedule](reference/PM-COORDINATION-POLICY.md#local-validation-schedule).
+The last tested baseline is Rust `ec6618935d560419f15f73eb9b91cc970d922c6d`,
+Builder `605b20690c5d6d33ca19d4bb93c298bd19ccbf98`, Harness
+`f2aa581f204a38dfca7c12ef31dfc7c3344cd892`, and Tooling
+`b82633425d04b52ee179c5faaf870a4aa8522b6d`. These are evidence references.
+Record the full, clean revisions actually selected before each new run.
+
+1. **Windows catalog timing. Pending instrumentation.** Measure admission
+   queue wait, SQLite connection acquisition, projection refresh, and exact
+   count separately for the first post-scan shared-library page. Use focused
+   Windows checks for the instrumentation during the day. Stage the instrumented
+   revision, then run the existing campaign overnight. Budget 30 minutes for
+   the campaign plus staging and teardown. Keep the existing 10-second request
+   deadline. Capture stage timings even if the client times out.
+   [Prior evidence](products/emulebb-rust/active/items/RUST-CI-052.md)
+
+   ```powershell
+   python -B -m emule_workspace build clients --client emulebb-rust --workstream ipv4-callback-refusal --config Release --platform x64
+   python -B -m emule_workspace test rust-shared-library-io run --timeout-seconds 1800 --workstream ipv4-callback-refusal --config Release --platform x64
+   ```
+
+2. **Fixed versus adaptive container comparison. Pending harness inputs.**
+   The current Builder container command couples file count and RAM and lacks
+   a fixed-limit selector. Prepare a harness-only way to hold the fixture
+   constant and select the fixed 8 MiB/four-work-unit baseline or adaptive
+   limits. Run both arms at each of 512 MiB and 1 GiB with one CPU and swap
+   disabled. Record the exact GNU archive digest, selected revisions, resolved
+   commands and estimated durations before admitting the runs. Compare verified
+   progress, queue latency and 503s, memory, CPU throttling, and durable state
+   after restart. Preserve the existing campaign defaults.
+
 [Previous handoff](https://github.com/emulebb/emulebb-tooling/blob/07c034bbe59462244015a00204b68df4213ad75f/docs/RESUME.md)
