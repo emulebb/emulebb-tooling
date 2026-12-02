@@ -191,7 +191,10 @@ paths:
         `set` supplies typed partial values; `reset` supplies canonical dotted keys.
         An explicit successful write advances the revision, including an unchanged set.
         A stale revision returns HTTP 409 with code SETTINGS_CONFLICT and details.actualRevision.
-        Values marked default resolve to the installed defaults at startup without a write.
+        Setting a leaf to its current product default saves it in default mode. Setting
+        any other value saves it in custom mode. Reset selects default mode. This rule also
+        applies to explicit null on nullable leaves. Omitted leaves keep their saved mode.
+        At startup, default-mode values resolve to the installed defaults without a write.
         Restart-bound changes remain pending. If a mixed live/restart update cannot form a
         valid running configuration, the entire update waits for restart. There is no hidden
         application retry. Requests are bounded to 262144 serialized UTF-8 bytes.
