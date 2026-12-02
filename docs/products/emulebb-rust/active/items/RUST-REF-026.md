@@ -45,4 +45,9 @@ known file, retains job receipts after runtime cleanup, and requires a user
 hash for peer credit. The Windows workspace suite at Rust `02d77e93`
 passed 382 metadata and 1,637 eD2K tests. The registered REST campaign
 `20261201T090925Z` passed against the same Rust source with a fresh profile.
-The change awaits integration and platform qualification.
+The native Linux amd64 musl run at Rust
+`46ba64a7f482c7371b99d29d29a40e74a38b0af7` passed 393 metadata and 1,644
+eD2K unit tests. The non-root package lifecycle passed in the same run
+(`reports/local-linux-ci/1c4e02688d6944579735e1bf6fdaa533/results.json`).
+The Windows fresh-profile REST campaign `20261202T010518Z` passed against
+that same Rust source. Integration remains open.

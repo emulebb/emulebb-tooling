@@ -48,4 +48,11 @@ Rust `02d77e93` passed 185 REST unit tests. The registered Windows daemon
 campaign `20261201T090925Z` exercised 90 routes and verified settings,
 persistence, and graceful shutdown. Harness `0674b43c` qualified schema
 version 129 and aligned the hosted fixture with typed VPN and NAT state.
-The change awaits integration and platform qualification.
+The native Linux amd64 musl run at Rust
+`46ba64a7f482c7371b99d29d29a40e74a38b0af7` passed 185 REST and 32 settings
+unit tests (`reports/local-linux-ci/1c4e02688d6944579735e1bf6fdaa533/results.json`).
+Windows REST campaign `20261202T022228Z` exercised 94 routes at Rust
+`4a7205851690ae4d38cdc8ad64fd2912d8750a55` and shut down gracefully.
+It verified that a continuation follows the same saved category across
+case aliases, and returns `INVALID_ARGUMENT` after the category is
+deleted or recreated under the same name. Integration remains open.
