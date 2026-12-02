@@ -11657,7 +11657,7 @@ components:
     NetworkStatus:
       type: object
       additionalProperties: false
-      required: [ports, binding, vpnGuard]
+      required: [ports, binding, vpnGuard, diagnostics]
       properties:
         ports:
           type: object
@@ -11700,9 +11700,112 @@ components:
             resolveResult:
               type: string
               description: Stable bind-resolution outcome token.
-              enum: [default, resolved, interfacenotfound, interfacenameambiguous, interfacehasnoaddress, addressnotfoundoninterface, addressnotfound, unknown]
+              enum: [default, resolved, waiting, interfacenotfound, interfacenameambiguous, interfacehasnoaddress, addressnotfoundoninterface, addressnotfound, unknown]
         vpnGuard:
           $ref: "#/components/schemas/VpnGuardStatus"
+        diagnostics:
+          $ref: "#/components/schemas/NetworkDiagnostics"
+    NetworkDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [readiness, egress, ed2kServerVerdict, endpoints]
+      properties:
+        readiness:
+          type: string
+          enum: [disabled, waiting_for_binding, blocked_by_vpn_guard, starting, stopped, ready]
+          description: Readiness of the local P2P listeners. Reachability is reported separately.
+        egress:
+          type: object
+          additionalProperties: false
+          required: [ed2kServer, stun]
+          properties:
+            ed2kServer:
+              oneOf:
+                - $ref: "#/components/schemas/NetworkEgressObservation"
+                - type: "null"
+            stun:
+              oneOf:
+                - $ref: "#/components/schemas/NetworkEgressObservation"
+                - type: "null"
+        ed2kServerVerdict:
+          type: string
+          enum: [unknown, high_id, low_id]
+          description: Verdict from the current eD2K server session.
+        endpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkEndpointDiagnostics"
+    NetworkEgressObservation:
+      type: object
+      additionalProperties: false
+      required: [source, publicIp, observedAtUnixSecs]
+      properties:
+        source:
+          type: string
+          enum: [ed2k_server, stun]
+        publicIp:
+          type: string
+          format: ipv4
+        observedAtUnixSecs:
+          type: [integer, "null"]
+          minimum: 0
+    NetworkEndpointDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [role, localAddress, advertisedPort, gatewayGrant, inbound]
+      properties:
+        role:
+          type: string
+          enum: [ed2k_peer_tcp, kad_udp]
+        localAddress:
+          type: string
+          description: Actual local listener endpoint for this runtime.
+        advertisedPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        gatewayGrant:
+          oneOf:
+            - $ref: "#/components/schemas/NetworkGatewayGrant"
+            - type: "null"
+        inbound:
+          $ref: "#/components/schemas/NetworkInboundEvidence"
+    NetworkGatewayGrant:
+      type: object
+      additionalProperties: false
+      required: [backend, externalAddress, leaseKind, leaseExpiresInSecs]
+      properties:
+        backend:
+          $ref: "#/components/schemas/NatBackend"
+        externalAddress:
+          type: string
+          description: Endpoint reported by the gateway mapping provider.
+        leaseKind:
+          type: string
+          enum: [finite, permanent, unknown]
+        leaseExpiresInSecs:
+          type: [integer, "null"]
+          minimum: 0
+    NetworkInboundEvidence:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status:
+              const: unknown
+        - type: object
+          additionalProperties: false
+          required: [status, externalAddress, observedAtUnixSecs]
+          properties:
+            status:
+              const: peer_verified
+            externalAddress:
+              type: string
+              description: Exact external endpoint verified by a peer.
+            observedAtUnixSecs:
+              type: integer
+              minimum: 0
     VpnGuardStatus:
       type: object
       additionalProperties: false
@@ -11728,7 +11831,7 @@ components:
           type:
             - string
             - "null"
-          description: Probe-confirmed public egress IPv4 (from the bound STUN/HTTP probes), when known.
+          description: IPv4 reported by a bound probe or learned from the current P2P runtime, when available.
         egressVerified:
           type: boolean
           description: Whether both bound egress probes resolved an allowlisted public IP.
