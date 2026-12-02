@@ -53,47 +53,44 @@ overrides or duplicate authorities.
 
 ## Accepted settings representation
 
-Store one complete typed `SavedSettings` document and its revision in a
-singleton row. Offline settings commands, Core, REST and daemon startup use this
-representation. Client adoption and qualification follow the foundation checkpoints:
+Store one bounded object of typed custom overrides and its revision in a
+singleton row. The offline editor, Core and daemon startup use this same
+fresh-profile representation.
 
 ```sql
 CREATE TABLE app_settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     revision INTEGER NOT NULL CHECK (revision >= 1),
-    document_json TEXT NOT NULL CHECK (
-        json_valid(document_json)
-        AND json_type(document_json) = 'object'
-        AND length(CAST(document_json AS BLOB)) <= 131072
+    overrides_json TEXT NOT NULL CHECK (
+        json_valid(overrides_json)
+        AND json_type(overrides_json) = 'object'
+        AND length(CAST(overrides_json AS BLOB)) <= 131072
     )
 ) STRICT;
 ```
 
-All five groups and all 60 leaves are present. Each leaf has the same typed
-`{mode, value}` representation:
+Canonical groups and leaf names come from the typed settings catalog. A present
+leaf stores its custom JSON value. An absent leaf follows the compiled default.
+Omit empty groups. A default-only profile starts with `{}` at revision 1.
+Profile initialization can record explicit host-selected storage paths in the
+same transaction.
 
-```typescript
-type SavedValue<T> = { mode: "default" | "custom"; value: T };
-```
-
-The value type comes from that leaf's one authoritative definition. This is a
-bounded typed settings document, not an untyped key/value/EAV store. Generate
-value, saved and partial-update types plus field metadata/validation from the
-same definitions for all three shapes.
-Reuse existing nullable-update helpers where they express presence correctly.
+Generate product values, the complete saved view, partial edits and override
+projection from the same definitions. Reuse typed presence to preserve a custom
+`null` independently of an omitted nullable leaf.
 
 ### Default resolution
 
-At startup, replace default-marked values in memory from the running typed
-defaults before validating the resolved whole candidate. The stored value of a
-default-marked leaf is not authoritative. There is no previous-default comparison,
-intent tracking, per-field repair or caller revision check. Startup resolution
-alone does not write the row or advance its revision.
+Derive the complete in-memory saved view from the running defaults, then overlay
+the typed custom values and validate the whole candidate. The REST saved view
+returns each leaf as `{mode, value}`. Default resolution alone does not write
+the row or advance its revision. A newly added leaf uses its compiled default
+without rewriting the profile.
 
 A custom leaf retains its saved value, even when a later release's default now
 happens to equal it. Equality classification happens only during an explicit
-set: a set equal to the current default becomes default; otherwise it becomes
-custom. Reset always selects default. Untouched leaves keep their modes.
+set. A set equal to the current default removes the override. Any other set
+stores it. Reset removes the override. Untouched leaves keep their modes.
 An explicit set of null is valid only for a nullable leaf: it selects default
 when the current default is null, otherwise custom. An already-custom null
 remains custom if a future release default becomes null, like every other
@@ -116,7 +113,7 @@ inside the normal native envelope:
 
 ```typescript
 type SettingsReadData = {
-  saved: SavedSettings;       // five complete groups, all 60 tagged leaves
+  saved: SavedSettings;       // complete groups and tagged leaves
   effective: SettingsValues; // five complete groups, plain typed values
   application: {
     pendingRestart: SettingKey[];
@@ -423,8 +420,8 @@ whose runtime application fails.
 
 ### Harness settings fixtures
 
-The existing Python metadata initializer seeds `app_settings` revision 1 with a
-complete current saved document. Its defaults snapshot is generated from the
+The Python metadata initializer seeds `app_settings` revision 1 with empty
+custom overrides. Its defaults snapshot is generated from the
 compiled Rust field metadata and lives at
 `crates/emulebb-settings/tests/fixtures/default-settings.json` in the Rust repo.
 The native defaults/catalog test checks exact equality with `SavedSettings`.
