@@ -13157,7 +13157,7 @@ components:
           - integer
           - 'null'
           minimum: 0
-          description: Unix seconds.
+          description: Unix seconds when the search completed. Null for every other status.
         parentSearchId:
           anyOf:
           - $ref: '#/components/schemas/SearchId'
@@ -13240,11 +13240,10 @@ components:
           - string
           - 'null'
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          minimum: 0
-          maximum: 18446744073709551615
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Observed file size. Null means unknown and '0' means a known empty file.
         sources:
           type:
           - integer
@@ -13369,6 +13368,12 @@ components:
       pattern: ^[1-9][0-9]{0,18}(?![\s\S])
       description: Immutable never-reused search session ID, canonical positive decimal in 1..9223372036854775807. The parser enforces the numeric bound.
       example: '1'
+    SearchSizeBytes:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,19})(?![\s\S])'
+      x-maximumDecimalValue: '18446744073709551615'
+      description: Exact unsigned byte count from 0 through 18446744073709551615, in decimal without leading zeros.
+      example: '9007199254740993'
     SearchCriteria:
       type: object
       additionalProperties: false
@@ -13377,11 +13382,15 @@ components:
         extension:
           type: string
         minSizeBytes:
-          type: [integer, "null"]
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive minimum. Null leaves the minimum unset.
         maxSizeBytes:
-          type: [integer, "null"]
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive maximum. Null leaves the maximum unset.
         minAvailability:
           type: [integer, "null"]
           minimum: 0
@@ -13454,11 +13463,15 @@ components:
           - doc
           - emulecollection
         minSizeBytes:
-          type: integer
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive minimum. Null leaves the minimum unset.
         maxSizeBytes:
-          type: integer
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive maximum. Null leaves the maximum unset.
         minAvailability:
           type: integer
           minimum: 0
@@ -13536,11 +13549,10 @@ components:
         displayName:
           type: string
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          description: Reported size. Null means unknown and zero means a known empty file.
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Reported file size. Null means unknown and '0' means a known empty file.
         sources:
           type: integer
           minimum: 0
