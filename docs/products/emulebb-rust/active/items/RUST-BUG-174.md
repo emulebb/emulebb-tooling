@@ -20,7 +20,11 @@ source: Operator-authorized audit reconciliation and Windows/Linux Beta 3 priori
 
 ## Summary
 
-Plain HTTP is unauthenticated and current guard logic accepts one allowlisted successful leg when the other fails. This contradicts the report's two-independent-success mitigation. Native VPN remains experimental; keep the fix separate from supported Docker/Gluetun Beta 3 certification unless that experimental mode is promoted.
+Plain HTTP is unauthenticated. The startup guard now requires an allowlisted
+address from each bound STUN and HTTP probe when public IPv4 CIDRs are configured.
+The two addresses may differ when the tunnel uses different TCP and UDP exits.
+An unattempted or unavailable leg keeps the guard closed. Native VPN remains
+experimental.
 
 ## Release Placement
 
@@ -28,9 +32,9 @@ Parallel follow-up; this item does not block Beta 3.
 
 Priority: Major. Delivery lane: vpn-experimental.
 
-## Current Findings
+## Original Audit Findings
 
-Current-source inspection; no tests, builds or live campaigns run
+The original audit was based on source inspection.
 
 - `repos/emulebb-rust/crates/emulebb-ed2k/src/public_ip_probe.rs:120`
 - `repos/emulebb-rust/crates/emulebb-ed2k/src/public_ip_probe.rs:153`
@@ -43,13 +47,27 @@ Current-source inspection; no tests, builds or live campaigns run
 
 ## Acceptance Criteria
 
-- [ ] A forged HTTP answer alone cannot establish a verified configured egress verdict.
-- [ ] Use authenticated pinned-interface HTTP evidence or corroboration with an independent successful leg; preserve explicit failure classification.
+- [x] A forged HTTP answer alone cannot establish a verified configured egress verdict.
+- [x] Use authenticated pinned-interface HTTP evidence or corroboration with an independent successful leg; preserve explicit failure classification.
 - [ ] Exercise STUN failure plus forged HTTP, disagreeing successes and real allowed evidence without weakening interface binding.
 
 ## Dependencies And Coordination
 
 - Parent reserves shared contracts and file ownership before assignment.
+
+## Networking startup checkpoint
+
+The daemon waits for the CIDR verdict before automatic P2P startup. Manual
+starts use the same decision. The monitor checks the binding independently of
+the external probes and discards a result from an older binding or probe.
+Focused Windows tests exercise pending, failure and recovery, both directions
+of probe disagreement, and stale completions.
+[Startup and verification](https://github.com/emulebb/emulebb-rust/commit/02f5d3604cab18ce1420dad89eae6d3888a01b59)
+
+Runtime revocation must still cover starting and peer-only runtimes. Startup
+with a missing adapter must keep local REST available and re-admit the exact
+selected route when it becomes usable. Verify forward DNS egress separately
+and prove route-loss handling with the existing live harness.
 
 ## Validation
 

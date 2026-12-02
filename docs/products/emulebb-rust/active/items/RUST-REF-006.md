@@ -68,6 +68,23 @@ These are backlog follow-ups, not prerequisites for the current CI/CD cleanup.
 Beta contracts may change together when necessary; no legacy implementation,
 compatibility alias, or migration is introduced to preserve the prior shape.
 
+## Networking startup safety
+
+- Reserve local TCP and UDP endpoints before the gateway can forward to them.
+  Keep protocol receive and the first server login behind the initial mapping
+  gate. Disabled NAT makes no provider calls. [Socket ordering](https://github.com/emulebb/emulebb-rust/commit/3ba0b9fe863226dadd98ffa48dd8017836d75665)
+- Keep provider operations owned through cancellation. Verify the original
+  UPnP gateway identity, ownership marker and internal endpoint before deleting
+  a grant. Preserve reused entries. The direct NAT-PMP fallback deletes only
+  its retained internal port. [Grant ownership](https://github.com/emulebb/emulebb-rust/commit/ccbe06986a6b930e894b939e75f24e550c479402)
+  [NAT-PMP deletion](https://github.com/emulebb/emulebb-rust/commit/7db0ce39eef5adebb19cf7a99bc367e4ec717256)
+- Scoped Windows proof covers the occupied listener, disabled NAT, cancellation
+  during reconciliation, startup rollback, and the exact NAT-PMP delete packet.
+  Live gateway qualification remains pending.
+- Continue with actual grant lifetimes and retry for missing optional UDP.
+  Publish progress and cancellation independently of gateway I/O. Align REST,
+  OpenAPI and Settings on evidence provenance, freshness, and readiness.
+
 ## Validation
 
 - Focused lock, unsafe-boundary, and fail-closed state tests.
