@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/457
 title: Activate an eD2K login while another server awaits DNS
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -26,6 +26,21 @@ already logged-in first attempt.
 Use a controlled delayed resolver and immediate login. Activate the winner promptly,
 retire the competing lookup and preserve selection changes and Safe Connect slot
 limits. Related to #382.
+
+## Branch verification
+
+Rust `759eb175` polls pending DNS alongside the active login attempts. The
+lookup occupies an attempt slot. A completed login can win while the
+other lookup is pending, and selecting it drops the losing future before
+activation. Plan changes, explicit reconnects and shutdown also retire
+the pending lookup. The Safe Connect and directed selection limits are
+covered by the existing regression.
+
+All 307 managed Windows eD2K server tests passed. The new fixture withholds
+a second DNS result, waits until that lookup has started, then allows the
+first server to log in over a local socket. It observes the activated
+server and confirms the losing lookup was dropped. Native stock and aMule
+qualification remains open.
 
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for current stock and official aMule
