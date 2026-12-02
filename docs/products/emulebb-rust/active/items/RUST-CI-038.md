@@ -66,6 +66,13 @@ verified that it did not create the supplied profile directory. Producer
 tests covered invalid version data, a changing executable, and receipt
 publication.
 
+The Windows Release and Release diagnostics binaries at
+`ec6618935d560419f15f73eb9b91cc970d922c6d` both reported SQLite 3.54.1
+through the actual probe. The regular executable matched the staged REST
+report SHA-256. The fresh-build Python tests also ran under standard-library
+`unittest` on Windows and Linux, including receipt validation and the
+Windows staging-name fixtures.
+
 During normal dependency updates, compare the previous and new linked SQLite
 versions for each shipped build. When the runtime version, `rusqlite`, or
 `libsqlite3-sys` changes, review the upstream changes and security advisories
