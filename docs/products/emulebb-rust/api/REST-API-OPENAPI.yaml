@@ -10907,7 +10907,19 @@ components:
     NatMapping:
       type: object
       additionalProperties: false
-      required: [name, protocol, localAddr, externalAddr, leaseExpiresInSecs, backend]
+      if:
+        properties:
+          leaseKind:
+            const: finite
+      then:
+        properties:
+          leaseExpiresInSecs:
+            type: integer
+      else:
+        properties:
+          leaseExpiresInSecs:
+            type: "null"
+      required: [name, protocol, localAddr, externalAddr, leaseKind, leaseExpiresInSecs, backend]
       properties:
         name:
           type: string
@@ -10918,9 +10930,14 @@ components:
           type: string
         externalAddr:
           type: string
+        leaseKind:
+          type: string
+          enum: [finite, permanent, unknown]
+          description: Lifetime reported by the selected gateway or established by a successful mapping request.
         leaseExpiresInSecs:
-          type: integer
+          type: [integer, "null"]
           minimum: 0
+          description: Remaining whole seconds for a finite grant. Permanent and unknown lifetimes use null.
         backend:
           $ref: "#/components/schemas/NatBackend"
     StatusEnvelope:
