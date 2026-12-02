@@ -40,6 +40,22 @@ for the remaining workstation work.
   Keep dispatch agent-managed and retain the existing approvals for PR
   creation and publication.
 
+## Pre-PR dispatch evidence
+
+[Run 46652725784](https://github.com/emulebb/emulebb-rust/actions/runs/46652725784)
+passed Windows, GNU Linux, and live REST on `79a56f3d`. Musl amd64 failed
+the disconnected hashless-source browse test. Rust `df70f146` prepares the
+stopped download fixture before background discovery begins. The later local
+musl amd64 workspace and runtime checks passed at `ec661893`.
+
+[Run 46857976373](https://github.com/emulebb/emulebb-rust/actions/runs/46857976373)
+was dispatched on the pushed `fix/ipv4-callback-refusal` checkpoint.
+The Rust SHA is `b8f34f9ecf90a586a9671083e180e0bfc05d0d1b`. The workflow pins
+Builder `eb0d7fe3688fa4a8c64e87f5e7fd2a81bb2a0369`, Harness
+`f2aa581f204a38dfca7c12ef31dfc7c3344cd892`, and Tooling
+`b82633425d04b52ee179c5faaf870a4aa8522b6d`. Review the Windows, Linux
+including musl amd64, and live REST job results once the run completes.
+
 [#258](https://github.com/emulebb/emulebb-rust/issues/258) owns selective
 local checks. [#142](https://github.com/emulebb/emulebb-rust/issues/142)
 owns unpublished release-candidate qualification.
