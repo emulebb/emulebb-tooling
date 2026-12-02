@@ -1439,7 +1439,7 @@ paths:
       summary: Read peer browse progress and results for a download source.
       operationId: getDownloadSourceBrowse
       parameters:
-      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/PeerBrowseOffset'
       - $ref: '#/components/parameters/DownloadLimit'
       - $ref: '#/components/parameters/PeerBrowseFilter'
       - $ref: '#/components/parameters/PeerBrowseDirectory'
@@ -3139,8 +3139,10 @@ paths:
       tags: [Peers]
       summary: List known eD2K peer connections.
       operationId: listKnownPeers
+      description: Newest discovered peer IDs first. The cursor is scoped to userHash when supplied.
+        A reconnect updates lastSeenAt in place. A deleted boundary can still be used to continue paging.
       parameters:
-      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/KnownPeerCursor'
       - $ref: '#/components/parameters/DownloadLimit'
       - $ref: '#/components/parameters/KnownPeerUserHash'
       responses:
@@ -3193,7 +3195,7 @@ paths:
       summary: Read a known peer browse.
       operationId: getKnownPeerBrowse
       parameters:
-      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/PeerBrowseOffset'
       - $ref: '#/components/parameters/DownloadLimit'
       - $ref: '#/components/parameters/PeerBrowseFilter'
       - $ref: '#/components/parameters/PeerBrowseDirectory'
@@ -3222,7 +3224,7 @@ paths:
       summary: Read the latest saved successful browse of a peer.
       operationId: getKnownPeerBrowseSnapshot
       parameters:
-      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/PeerBrowseOffset'
       - $ref: '#/components/parameters/DownloadLimit'
       - $ref: '#/components/parameters/PeerBrowseFilter'
       - $ref: '#/components/parameters/PeerBrowseDirectory'
@@ -3978,6 +3980,17 @@ components:
       in: query
       required: false
       schema: {type: string, pattern: '^[0-9a-fA-F]{32}$'}
+    KnownPeerCursor:
+      name: cursor
+      in: query
+      required: false
+      description: Continuation from the prior known peer page using the same userHash filter.
+      schema: {type: string, minLength: 1, maxLength: 512}
+    PeerBrowseOffset:
+      name: offset
+      in: query
+      required: false
+      schema: {type: integer, minimum: 0, maximum: 100000, default: 0}
     PeerBrowseFilter:
       name: filter
       in: query
@@ -4726,17 +4739,11 @@ components:
             required: [data, meta]
             properties:
               data:
-                type: object
-                required: [items, offset, hasMore]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/KnownPeer'
-                  offset: {type: integer, minimum: 0}
-                  hasMore: {type: boolean}
+                type: array
+                items:
+                  $ref: '#/components/schemas/KnownPeer'
               meta:
-                $ref: '#/components/schemas/EnvelopeMeta'
+                $ref: '#/components/schemas/CursorPageMeta'
     PeerBrowseSnapshotResponse:
       description: Saved peer file page
       headers:
