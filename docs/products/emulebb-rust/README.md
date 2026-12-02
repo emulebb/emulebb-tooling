@@ -2,8 +2,8 @@
 
 **The universal eMule daemon.** Search eD2K and Kad, manage transfers in your
 browser, keep your library seeding, and automate through the authenticated
-REST API. Run the headless client on small ARM systems, desktops, servers,
-and Android.
+REST API. Run the headless eD2K/Kad client on small ARM systems, desktops,
+servers, and Android.
 
 **Active beta, led by CI-gated nightly builds.** Beta 3 is the next development
 target, without a release date. Its publication hold remains in force.
