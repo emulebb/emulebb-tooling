@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/439
 title: Require verification before crediting a pinned eD2K identity
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -23,6 +23,17 @@ Apply the persisted identity binding to accrual in both transfer directions.
 ## Acceptance
 
 Verify key continuity across restart, the first successful verdict, and neutral handling before verification. Preserve genuine unpinned legacy peers and independent payload accounting.
+
+Retain verified and unverified tallies separately until the batch commits.
+Apply the persisted key binding within the same SQLite credit transaction.
+This includes legacy deltas parked before a separate connection pins the key.
+Keep unidentified sessions at the neutral queue score and preserve
+independent per-file accounting. An absent eD2K user hash earns no credit.
+
+Windows Builder passed 18 runtime credit tests and four metadata tests.
+The restart fixture preserves the binding, rejects legacy deltas for the
+pinned peer, credits the verified and unpinned peers, and applies file
+accounting in the same transaction.
 
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for stock and current official aMule evidence.
