@@ -27,6 +27,46 @@ leave the verdict unknown. Evaluate the gateway independently of VPN egress
 observations. Translated ports remain valid grants, and the current REST status
 leaves inbound reachability for those mappings unverified.
 
+## Planned first reference-fixture slice
+
+Start this slice when the operator selects it. Use two official aMule
+development daemons and the managed Rust eD2K server to validate same-server
+LowID rendezvous over QUIC. This qualifies the Harness reference fixture.
+Kad Buddy is the next fixture slice.
+
+- Add `test ed2k-quic-rendezvous` to Builder, backed by a persisted Harness
+  scenario. Reuse the Linux/WSL Docker runner, aMule profile and EC control,
+  hash verification, and owned shutdown helpers. Verify that the server
+  build receipt contains upstream `26829c75580f6fdad9b2010f48780bb4cc55c6f2`.
+- Pin official aMule
+  [`3ccbcf24`](https://github.com/amule-org/amule/tree/3ccbcf242e6cc67854762778cb3922683e55699d)
+  for the first run. Build `amuled` and `amulecmd` from that revision with
+  QUIC and NAT traversal explicitly enabled and uTP explicitly disabled.
+  Record the build flags and executable digests. Use a separate Linux
+  fixture stage under the workspace output root.
+- Give each daemon a fresh profile behind a separate router container in an
+  isolated IPv4 lab. Configure one server and one synthetic file per case.
+  Enable same-server NAT traversal and discover the seeded file through the
+  server. Disable Kad, IPv6, UPnP, and public network discovery for this slice.
+- For ordinary NAT, require two LowID logins, the same-server introduction in
+  `/api/natt`, an accepted aMule QUIC stream for the pair, and a matching
+  digest for the completed payload. Router evidence must rule out
+  peer-to-peer TCP as the payload path.
+- For destination-dependent NAT, require two LowID logins, the same-server
+  introduction, and different UDP mappings toward the server and peer. Use
+  a bounded deadline with no completed QUIC session or verified download.
+  Confirm both clients remain responsive and remove the run's containers
+  and networks at teardown.
+- Fail either case if prerequisites, rendezvous evidence, or path evidence
+  are missing. Retain exact revisions, binary digests, NAT configuration,
+  LowID and route evidence, elapsed time, transfer outcome, and cleanup
+  result in the workspace output receipt. Link the receipts here as aMule
+  reference-fixture evidence.
+- Use quick Python checks for profile flags, evidence classification, and
+  cleanup ownership during the day. Run fixture builds and both real cases
+  overnight through Ubuntu WSL Docker under the Builder lock. Keep this slice
+  on the current workstream when selected.
+
 ## QUIC-only milestone
 
 Start after Beta 3 certification and stock route preservation
