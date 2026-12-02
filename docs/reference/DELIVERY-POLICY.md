@@ -13,10 +13,10 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
 - Every managed-repo commit represents one coherent outcome. Stage explicit
   paths; never use `git add -A` or `git add .` in a mixed tree, bundle unrelated
   existing edits, or push WIP/debug commits.
-- Default to one active batch with one branch and one substantial PR per
-  affected repository. Use the same branch name across the batch. Combine
-  bug fixes, features, WebUI changes, and refactors over one or two days, then
-  present the tested checkpoint for review. Topic branches use
+- Default to one active batch with one development branch and one substantial
+  PR per affected repository. Use the same development branch name across the
+  batch. Combine bug fixes, features, WebUI changes, and refactors over one or
+  two days, then present the tested checkpoint for review. Topic branches use
   `feature/<topic>`, `fix/<topic>`, or `chore/<topic>`. Never use `stale/*` as
   an active target without an explicit historical-comparison request.
 - Parallel contributors normally feed the same batch. The PM may start an
@@ -39,13 +39,17 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
 - If `main` advances and the operator authorizes rebasing a published integration
   branch, the parent retains a recovery ref and commit authorship, pushes with
   an exact-head lease, and refreshes applicable checks.
-- Each batch branch has a hard cap of 100 commits ahead of its actual remote
-  target, including fixes and dependency pins. Use
+- For repositories other than `emulebb-rust`, each batch branch has a hard
+  cap of 100 commits ahead of its actual remote target, including fixes and
+  dependency pins. Use
   `git rev-list --count <remote-target>..<proposed-head>` when planning remaining
   work, before pushing or opening a PR, after a target or head change, and
   before merging. Reserve room for final fixes and defer additional work to
   the next batch when it would exceed the cap. Fetch the actual remote target
   before the final PR and merge counts.
+- Keep Rust development on the batch's existing `feature/*` or `fix/*` branch.
+  Commit and push validated checkpoints there even if development exceeds
+  100 commits. The [Rust PR head cap](#rust-pr-head-cap) applies at PR delivery.
 - Use managed isolated checkouts as described in
   [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md). Do not switch another
   worker's branch, edit its checkout, change shared Git configuration, prune
@@ -98,12 +102,6 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   rebase or merge-commit method for a multi-commit pull request; do not squash
   it into one commit. Squash is acceptable only when the pull request already
   contains one coherent commit or when the operator explicitly requests it.
-- `emulebb-rust` is rebase-merge only. Merge its pull requests with
-  `gh pr merge <number> --rebase --delete-branch`; never probe or retry that
-  repository with `--merge` because merge commits are disabled.
-- For an open Rust PR, compare the branch count with
-  `gh api repos/emulebb/emulebb-rust/pulls/<number> --jq .commits`.
-  [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
 - At PR intake, confirm the permitted merge method, required contexts, and
   exact cross-repository prerequisites before starting expensive validation.
 - Before opening a Rust PR, including a draft, that changes release inputs,
@@ -183,6 +181,29 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   newly improvised polling loops for routine monitoring. Use `--once` for a
   non-waiting snapshot and inspect logs only after the compact poller reports a
   failure.
+
+### Rust PR Head Cap
+
+- The Rust PR head may be at most 100 commits ahead of current `origin/main`,
+  including fixes and dependency pins. Fetch `origin/main` and run
+  `git rev-list --count origin/main..<proposed-head>`. Use the existing topic
+  branch if it fits with room for review fixes.
+- If the topic branch exceeds that budget, push its full head to
+  `refs/heads/stale/<batch>-full-history` on `origin`. Use `git ls-remote` to
+  verify that the remote ref points to the exact topic SHA before creating the
+  PR branch. Record the ref and SHA and preserve the archive after merge.
+  Leave the original topic history intact and avoid force-pushing it.
+- Create the new PR branch from current `origin/main` and condense the batch
+  into a few coherent commits. Compare the proposed change set with the
+  archived batch and review any base-driven differences to verify the same
+  intended changes. Validate and push the new head, run the existing Rust
+  delivery preflight on that head, and open one PR after batch approval.
+- Recheck the count when the base or PR head changes and before merge.
+  For an open PR, compare the count with
+  `gh api repos/emulebb/emulebb-rust/pulls/<number> --jq .commits`.
+  Required CI must pass on the exact PR head. Use rebase merge only, with
+  `gh pr merge <number> --rebase --delete-branch`.
+  [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
 
 ## Push And Handoff
 
