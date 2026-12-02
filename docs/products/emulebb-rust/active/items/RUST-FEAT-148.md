@@ -125,6 +125,18 @@ any manual browse request. Both 32 MiB downloads passed payload verification.
 The matrix report is
 `reports/multi-client-p2p-matrix/peer-browser-automatic-aa837742/multi-client-p2p-matrix-result.json`.
 
+The Windows retest at Rust `ec6618935d560419f15f73eb9b91cc970d922c6d`
+passed both automatic and disconnected browse scenarios for each publisher.
+It used stock eMule `c547b7cf`, current official aMule `0d215efa`, and
+published server fork `fee7ccc8` containing upstream `26829c75`.
+Automatic browsing found the canary during the transfer and both
+33,554,432-byte deliveries passed verification. With a remembered
+disconnected source, the canary appeared before either transfer was
+started, and both 138,412,032-byte deliveries passed verification.
+
+- `reports/multi-client-p2p-matrix/peer-browser-automatic-ec661893/multi-client-p2p-matrix-result.json`
+- `reports/multi-client-p2p-matrix/peer-browser-disconnected-ec661893/multi-client-p2p-matrix-result.json`
+
 - [x] Allow a user to browse a known reachable source whose eD2K session is
       closed. Stock eMule and upstream aMule initiate a connection on demand.
       Reuse normal peer admission and the existing session when present.
