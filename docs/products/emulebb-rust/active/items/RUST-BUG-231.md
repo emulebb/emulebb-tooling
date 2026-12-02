@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/461
 title: Require the selected Kad primary filename token in keyword results
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -27,3 +27,17 @@ Cover plain and restrictive responses, Rain.bin versus Train.bin, stock case fol
 Related to #29 and #380. Use [RUST-CI-031](RUST-CI-031.md) for deterministic
 coverage and [RUST-CI-006](RUST-CI-006.md) for current stock and official
 aMule qualification. This parallel Client item is outside the Beta 3 release gate.
+
+## Branch verification
+
+Rust `fa4fe9f0` uses the primary term that was hashed for the Kad lookup
+to check each result filename. The stock tokenizer applies its frozen case
+folding, separators and extension rule before the existing restrictive
+expression. Rejected names do not contribute search observations or AICH
+votes. A result with usable alternate names remains eligible.
+
+All 128 selected managed Windows Core search tests passed. The fixtures
+cover plain and restrictive results, delimiters and case, alternate names,
+and a lookup whose primary term differs from the first term. Secondary
+expression terms retain their existing substring rules. Native stock
+and official aMule qualification remains open under #31.
