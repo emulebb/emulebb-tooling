@@ -82,9 +82,29 @@ runs after local readiness and respects a manual disconnect.
 [Standalone Global search](https://github.com/emulebb/emulebb-rust/commit/5071a81c52ca8752365f371d79586b1d98d34a52)
 [Default route recovery](https://github.com/emulebb/emulebb-rust/commit/b874d5dd0b17133f5c8fc389e452f49c271e5047)
 
-The remaining route work covers pinned forward DNS and discovery through the
-admitted selected interface. Exercise the complete behavior through the live
-harness with a router and a tunnel.
+Selected routes use bound DNS for eD2K server operations, Kad bootstrap, STUN
+and VPN Guard probes. Windows can use DNS from the admitted adapter when
+explicit servers are absent. On other platforms supply non-loopback IPv4 resolver
+endpoints in `network.hostnameLookup.dnsServers` for selected-route hostname
+lookups. This list applies independently of the optional peer reverse lookup.
+The Windows fixture proves UDP and its TCP retry use the configured resolver.
+[Bound forward DNS](https://github.com/emulebb/emulebb-rust/commit/3b0c91aab100ce88f78a054c81cbbda64862bd06)
+
+Trusted first-run discovery and operator URL imports pin each request and
+redirect to the admitted interface. Installing first-run servers publishes
+them to the active connection plan and preserves operator edits made during a
+fetch. Windows fixtures cover bound redirects, TLS rejection, response limits,
+route cancellation, and the first-run publication race.
+[Bound discovery](https://github.com/emulebb/emulebb-rust/commit/4351ed6d507247b21565a8f92b33059238feca5d)
+
+An explicit selection remains monitored with VPN Guard off. Loss revokes the
+old route while local REST continues serving. The hosted Windows regression
+covers adapter loss after initial admission in both guard modes.
+[Selected-route monitoring](https://github.com/emulebb/emulebb-rust/commit/af85e703d2dd6a0e97d92debc13ae91996b009fd)
+
+Live router and tunnel qualification still needs an exact-source staged
+daemon and the approved operator-local test inputs. The fixtures above cover
+the identified transitions without proving real gateway or tunnel behavior.
 
 ## Validation
 
