@@ -50,3 +50,17 @@ The persistent login fixture already covers initial zero. Keyword search,
 source lookup and targeted callback also need a zero-to-valid sequence on the
 same connection. Require exactly one dispatched request per role. Repeated
 zero frames must respect the original login deadline and cancellation.
+
+## One-shot branch verification
+
+Rust `8e5ab8a7` shares a single pending-login path for one-shot keyword,
+source lookup and targeted callback sessions. A zero ID leaves the existing
+socket waiting within the original connect deadline. Cancellation interrupts
+negotiation and the pending socket read. Accepting a valid ID allows exactly
+one role request, and later ID frames cannot dispatch it again.
+
+All 313 focused managed Windows eD2K server tests passed. The three role
+fixtures exercise zero followed by a valid ID on the same socket and a
+duplicate assignment after dispatch. Separate fixtures cover deadline expiry
+under repeated zeros and cancellation while waiting. Native stock and
+official aMule qualification remains open under #31.
