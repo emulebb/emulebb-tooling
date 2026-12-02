@@ -43,3 +43,10 @@ frame. It checks the retained state and completes a correlated keyword search
 on that same connection. The initial-zero timeout and initial-zero followed
 by a valid assignment remain covered. Native stock and aMule qualification
 remains open.
+
+## One-shot login roles
+
+The persistent login fixture already covers initial zero. Keyword search,
+source lookup and targeted callback also need a zero-to-valid sequence on the
+same connection. Require exactly one dispatched request per role. Repeated
+zero frames must respect the original login deadline and cancellation.

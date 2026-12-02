@@ -170,6 +170,9 @@ and Rust repository page after integration.
 | [RUST-BUG-226](items/RUST-BUG-226.md) | Bug | Activate an eD2K login while another server awaits DNS |
 | [RUST-BUG-227](items/RUST-BUG-227.md) | Bug | Settle Kad keyword publication using complete acknowledgement evidence |
 | [RUST-BUG-228](items/RUST-BUG-228.md) | Bug | Apply the sharing gate to standalone legacy AICH root requests |
+| [RUST-BUG-229](items/RUST-BUG-229.md) | Bug | Exhaust encrypted eD2K servers before automatic plaintext fallback |
+| [RUST-BUG-230](items/RUST-BUG-230.md) | Bug | Decode exact Kad keyword result sizes from eight-byte BSOB tags |
+| [RUST-BUG-231](items/RUST-BUG-231.md) | Bug | Require the selected Kad primary filename token in keyword results |
 | [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |

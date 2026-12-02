@@ -704,3 +704,15 @@ kept separate, and the 0x34 full size/offset body with a trailing extension.
 Document any supported use of the shorter 0x34 forms before changing them. Compare a
 bounded third-party note lifecycle across restart and expiry and test reopening Kad
 UDP after a closed verdict with one versus two independent confirmations.
+
+## Unsupported EXT2 request descriptors
+
+Exercise a well-framed EXT2 request with unsupported mandatory bits or
+missing MD4. Stock ignores it and retains the connection. Prove the next
+valid request succeeds on the same stream. Preserve the distinct treatment of
+truncated requests, invalid EXT2 answers, and modern hashset requests.
+
+## Dedicated implementation items
+
+#460 owns the automatic encrypted login sweep. #461 owns primary keyword
+admission and #462 owns the exact BSOB file-size result.

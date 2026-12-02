@@ -104,3 +104,11 @@ In the IPv4-server IPv6 discovery stage, include a same-hash reconnect with a
 delayed probe verdict from the old endpoint generation, and prove the old result
 cannot publish the replacement address. In the callback stage include retired LowID
 rejection. Use upstream eD2K-server 26829c75 or a later source-pinned revision.
+
+## IPv6 negative source isolation
+
+When IPv6 peer TCP ships, exercise two native IPv6 sources sharing hybrid ID
+zero. A file-not-found from one source must leave the other source and a
+newly verified route eligible. Key the negative route by canonical endpoint
+and normalize IPv4-mapped addresses consistently. Compare official aMule
+[#1787](https://github.com/amule-org/amule/pull/1787).

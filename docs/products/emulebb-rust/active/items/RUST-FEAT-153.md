@@ -35,3 +35,11 @@ Compare a bounded cooldown for a candidate whose actual TCP connection failed
 against Rust’s existing same-round alternatives. Verify another candidate can
 connect, that local cancellation does not penalize a candidate, and that successful
 links keep normal upkeep. Use official aMule #2238 as the comparator.
+
+## Buddy UDP port transitions
+
+Keep the verified buddy address and UDP port together when deciding whether
+to republish. A successful publication for IP and port A followed by the same
+IP at port B must promptly advertise B under the existing budget. An
+unchanged endpoint must not trigger a duplicate. Compare official aMule
+[#1831](https://github.com/amule-org/amule/pull/1831).

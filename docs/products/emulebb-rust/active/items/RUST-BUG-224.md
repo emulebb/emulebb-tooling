@@ -48,3 +48,10 @@ qualification remains open.
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for current stock and official aMule
 qualification. This parallel Client item is outside the Beta 3 release gate.
+
+## Incoming requester state
+
+After a direct or buddy-relayed reask with an incorrect nonzero declared part
+count, verify that the waiting peer can still receive the stock ACK and
+refresh its queue timer. Reject the invalid bitmap and complete-source count
+and verify that stale availability state is cleared.
