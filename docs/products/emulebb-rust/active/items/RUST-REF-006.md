@@ -81,9 +81,19 @@ compatibility alias, or migration is introduced to preserve the prior shape.
 - Scoped Windows proof covers the occupied listener, disabled NAT, cancellation
   during reconciliation, startup rollback, and the exact NAT-PMP delete packet.
   Live gateway qualification remains pending.
-- Continue with actual grant lifetimes and retry for missing optional UDP.
-  Publish progress and cancellation independently of gateway I/O. Align REST,
-  OpenAPI and Settings on evidence provenance, freshness, and readiness.
+- Report and cancel pending P2P startup independently of gateway I/O. A held
+  startup and retry after disconnect passed in the Windows core tests.
+  [Startup lifecycle](https://github.com/emulebb/emulebb-rust/commit/7e84b172a2f2b322549e6fbc5dc06eac4445c945)
+- Retry missing preferred PCP/NAT-PMP UDP on the existing client. Renew from
+  actual grant deadlines and withdraw TCP and UDP advertisements independently
+  at expiry. REST and OpenAPI distinguish finite, permanent and unknown leases.
+  Windows gateway fixtures, expiry tests, REST projection and WebUI checks passed.
+  [Preferred UDP recovery](https://github.com/emulebb/emulebb-rust/commit/40206c37a2da3bae626100815c99eba590a285dc) [Lease expiry](https://github.com/emulebb/emulebb-rust/commit/540a9301aadbd004c4339d4b027282632c6be54c)
+- Keep STUN conclusions scoped to the observed outbound endpoints. Its fallback
+  address expires after 15 minutes, and live server evidence has priority.
+  [STUN evidence](https://github.com/emulebb/emulebb-rust/commit/51afef18b30170e0631a3c8fbce758cd899b556f)
+- The remaining diagnostics work covers per-endpoint inbound evidence,
+  observation sources and typed readiness across REST, OpenAPI and Settings.
 
 ## Validation
 

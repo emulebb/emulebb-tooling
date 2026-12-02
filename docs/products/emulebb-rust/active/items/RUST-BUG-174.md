@@ -64,10 +64,21 @@ Focused Windows tests exercise pending, failure and recovery, both directions
 of probe disagreement, and stale completions.
 [Startup and verification](https://github.com/emulebb/emulebb-rust/commit/02f5d3604cab18ce1420dad89eae6d3888a01b59)
 
-Runtime revocation must still cover starting and peer-only runtimes. Startup
-with a missing adapter must keep local REST available and re-admit the exact
-selected route when it becomes usable. Verify forward DNS egress separately
-and prove route-loss handling with the existing live harness.
+Guard revocation cancels pending NAT startup and retires installed peer-only
+runtimes while the local daemon stays running. The Windows regression holds the
+runtime lock across route loss and verifies that the old UDP socket can no
+longer send. Routing state remains available for the final snapshot.
+[Shared runtime revocation](https://github.com/emulebb/emulebb-rust/commit/97883478a6f26b9390c04e8fcc090dd43ef1de0f)
+
+A selected adapter can be missing at startup while REST stays available. The
+hosted regression checks the same HTTP health instance after the exact selected
+route returns and proves that a manual disconnect still takes precedence.
+[Selected binding recovery](https://github.com/emulebb/emulebb-rust/commit/3275f0a7a2d96764e5b16efaa1751170290452eb)
+
+The remaining route work covers standalone search, route-bound forward DNS and
+discovery, and automatic default-route recovery on desktop. First-run discovery
+for selected bindings waits for a route-pinned HTTP client. Exercise the
+complete behavior through the existing live harness.
 
 ## Validation
 
