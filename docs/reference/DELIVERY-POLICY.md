@@ -6,6 +6,10 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 
 ## Commits And Branches
 
+The active batch repositories are `emulebb-rust`, `emulebb-build`,
+`emulebb-build-tests`, `emulebb-tooling`, `emulebb-pages`, and
+`emulebb-org-profile`. Include the repositories that need changes.
+
 - Every managed-repo commit represents one coherent outcome. Stage explicit
   paths; never use `git add -A` or `git add .` in a mixed tree, bundle unrelated
   existing edits, or push WIP/debug commits.
@@ -32,6 +36,9 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - The parent integrates reviewed contributions and pushes clean, tested
   checkpoints. The [PM Coordination Policy](PM-COORDINATION-POLICY.md#batches-and-integration)
   owns selection, file reservations and scheduling.
+- If `main` advances and the operator authorizes rebasing a published integration
+  branch, the parent retains a recovery ref and commit authorship, pushes with
+  an exact-head lease, and refreshes applicable checks.
 - Each batch branch has a hard cap of 100 commits ahead of its actual remote
   target, including fixes and dependency pins. Use
   `git rev-list --count <remote-target>..<proposed-head>` when planning remaining
@@ -199,7 +206,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   `smoke-rust-android-debug-apk` on an empty emulator with that ABI.
 
 - Run applicable local checks before commit and push. The shared pre-commit
-  hook runs fast staged-file checks; the shared pre-push hook runs fast
+  hook runs fast staged-file checks and requires tracked files to have no
+  unstaged edits. The shared pre-push hook runs fast
   host-only checks for outgoing changes through
   `python -m emule_workspace local-check --repo <path> --stage push`.
   These cover privacy, hygiene, applicable policy/format/workflow checks and
@@ -207,6 +215,7 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   time budget. Push checks never fall back to an entire Python suite or run
   broad Cargo builds, local platform matrices, WSL, or runtime staging. Commit
   and push checks use independent scratch without taking the heavy lock.
+  Push non-HEAD refs separately from the checked-out branch.
 - Full local validation is explicit:
   `python -m emule_workspace local-check --repo <path> --stage full`.
   It selects all tracked HEAD inputs, including clean main or already-pushed
