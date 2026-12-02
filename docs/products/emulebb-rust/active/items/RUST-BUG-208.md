@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/438
 title: Use the helper receiver key for Kad TCP firewall checks
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -23,6 +23,22 @@ Keep locally derived sender proof separate from the receiver key learned from th
 ## Acceptance
 
 Qualify an obfuscated request through the production driver against an independent helper, then correlate its accepted TCP callback. Keep unsupported and unkeyed helper handling bounded.
+
+The driver sends through the current Kad lifecycle and address binding. The
+transport derives the sender proof and selects the learned receiver key.
+Leave helper eligibility and the threshold of two independent accepted
+callbacks unchanged.
+
+The helper should consume the peer's HELLOANSWER before sending the TCP
+acknowledgement. This gives the receiver a chance to complete the handshake
+and avoids closing over unread HELLO data. The deterministic fixture must
+exercise the production driver and listener on the same round.
+
+The focused Windows fixture decoded the request with the helper-derived
+receiver key and the separate requester-derived sender key. The listener
+then recorded the accepted TCP callback against that helper's reserved
+round entry. The fixture uses one helper, so it verifies an accepted
+observation without settling an open verdict.
 
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for stock and current official aMule evidence.
