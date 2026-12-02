@@ -104,6 +104,10 @@ combinations. Never silently clamp a custom value or discard it to make a new
 default fit. The compiled default document itself must meet whole-candidate and
 serialized-representation limits.
 
+A later settings design will define how an explicit setting change applies its
+required dependent settings together. That design will specify the settings
+affected by each dependency and how the applied changes are reported.
+
 ### Coherent read and typed PATCH
 
 GET returns one coherent capture of resolved saved settings/default markers,
