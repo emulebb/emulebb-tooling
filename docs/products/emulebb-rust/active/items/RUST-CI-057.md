@@ -130,3 +130,12 @@ strict policy, bounded policy-permitted fallback, and a separately proven
 stock TCP path. Record the outer eD2K protection independently of QUIC TLS.
 Same-server rendezvous and Kad Buddy each need their own verified payload
 receipt.
+
+In the QUIC fixture, constrain the path to a 1,280-byte IP MTU and measure
+the complete wrapped UDP payload. Current aMule leaves room for its envelope
+and obfuscation by capping the QUIC payload at 1,222 bytes. Exercise both
+accepted stream layouts, double NAT, and destination-dependent mapping.
+For the later cross-server increment, keep the first viable source queued
+while the server UDP status is pending, then exercise bounded legacy fallback.
+[aMule MTU fix](https://github.com/amule-org/amule/pull/2668) ·
+[aMule cold discovery fix](https://github.com/amule-org/amule/pull/2637)

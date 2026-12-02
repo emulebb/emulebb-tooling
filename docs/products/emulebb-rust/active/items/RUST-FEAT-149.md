@@ -89,3 +89,11 @@ IPv4 Kad discovery. Pin its exact source and build flags for both roles.
 Keep native IPv6 UDP obfuscation and server transport independently gated on
 matching wire evidence. Preserve selected-interface binding, peer address
 withdrawal, and stock IPv4 fallback.
+
+Exercise a server-probed IPv6 candidate, its advertised address, and
+sentinel parsing as three distinct state transitions. Require the server
+reachability verdict before callback, preserve decoding of queued sentinel
+replies after withdrawal, and clear parsing eligibility on reconnect. Test
+strict-obfuscation dial-back, a failed probe followed by a pinhole opening,
+and callback opt-in reset. Require the Kad type-7 round trip to preserve the
+32-hex-digit `ip6` tag through an independent storer.

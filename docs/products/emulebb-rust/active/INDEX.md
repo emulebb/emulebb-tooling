@@ -157,6 +157,9 @@ and Rust repository page after integration.
 | [RUST-BUG-213](items/RUST-BUG-213.md) | Bug | Honor disabled obfuscation on eD2K server UDP |
 | [RUST-BUG-214](items/RUST-BUG-214.md) | Bug | Honor Kad HELLO verification and reply envelopes |
 | [RUST-BUG-215](items/RUST-BUG-215.md) | Bug | Validate Kad bootstrap responders and referred contacts |
+| [RUST-BUG-216](items/RUST-BUG-216.md) | Bug | Preserve stock buddy ID order in eD2K UDP reasks |
+| [RUST-BUG-217](items/RUST-BUG-217.md) | Bug | Refuse mismatched extended filename part counts without disconnecting |
+| [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
 | [RUST-REF-007](items/RUST-REF-007.md) | Refactor | Review Rust upload hot-path performance candidates |

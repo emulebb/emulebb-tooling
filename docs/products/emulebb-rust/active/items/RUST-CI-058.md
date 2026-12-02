@@ -44,3 +44,6 @@ Compare classic v2 and v4 with negotiated tagged records, all supported
 skip-tag combinations, and bounded unknown-tag behavior. Require one stable
 peer identity across advertised route kinds. The classic INFO capability
 correction belongs to [RUST-BUG-189](RUST-BUG-189.md).
+Require a negotiated IPv6 or relay hint to lead to a usable route and a
+verified transfer. Include an unreachable hint and prove classic SX2 and
+the existing IPv4 route remain usable.

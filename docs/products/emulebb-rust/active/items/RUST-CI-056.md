@@ -122,3 +122,10 @@ traversal, cancellation, and STORE-train qualification.
 ## Separate scheduling decisions
 
 Treat first-publication fairness and reuse of earlier contacts as distinct decisions. Keep the initial preference for a bounded new-file turn experiment and retain the neutral stable-topology and stale-fallback seed results. Under #395 exercise production pacing with actual lookup and STORE datagrams before choosing a cap.
+
+Measure capacity separately from candidate order and seed reuse. Compare
+fixed Rust caps with capped publication slots and per-tick starts sized
+from the shared library. Keep the same per-destination pacing and search
+headroom in both arms. At 100,000 files record deadline coverage, time to
+first publication, lookup latency, and per-destination traffic.
+[aMule library-sized publishing](https://github.com/amule-org/amule/pull/2650)

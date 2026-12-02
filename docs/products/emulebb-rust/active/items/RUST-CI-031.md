@@ -687,3 +687,10 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - Compare clear and packed Kad frames at the compression boundary. Both
   encoders emit decodable packets. Establish an observable compatibility or
   performance benefit before changing the packing threshold.
+- Publish conflicting duplicate string tags in Kad. Compare the first matching
+  string tag with stock for restrictive lookup. Cover reversed order and a
+  same-name tag of another type before the first string. Retain the scan and
+  comparison budgets from [RUST-BUG-205](RUST-BUG-205.md).
+- Capture runtime server login flags on an already obfuscated socket alongside
+  the encoder golden. Compare the server port-test response padding in the
+  stock and Rust paths and record any effect on the port-test verdict.
