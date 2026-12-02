@@ -41,8 +41,8 @@ Static source/spec review; no validation executed.
 
 ## Acceptance Criteria
 
-- [ ] Report the SQLite version from the resolved native package/runtime.
-- [ ] Link advisory review to the normal dependency-update process.
+- [x] Report the SQLite version from the resolved native runtime in fresh build evidence.
+- [x] Link advisory review to the normal dependency-update process.
 
 ## Dependencies And Coordination
 
@@ -51,3 +51,25 @@ Static source/spec review; no validation executed.
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
+
+## Engineering Evidence
+
+Rust commit `8142d078d1dfa8c645a9c9159f1391e791ac69e0` queries the
+SQLite library loaded by each freshly built daemon. Fresh CI emits
+`reports/ci-environment/linked-runtime.json` for Debug, Release, and Release
+packet diagnostics. Each row contains the build profile, executable basename,
+SHA-256, and observed SQLite runtime version. A build using a different SQLite
+linkage reports the version that executable actually loads.
+
+The Windows native daemon regression exercised the executable probe and
+verified that it did not create the supplied profile directory. Producer
+tests covered invalid version data, a changing executable, and receipt
+publication.
+
+During normal dependency updates, compare the previous and new linked SQLite
+versions for each shipped build. When the runtime version, `rusqlite`, or
+`libsqlite3-sys` changes, review the upstream changes and security advisories
+as part of that dependency update.
+
+- [SQLite release history](https://sqlite.org/changes.html)
+- [SQLite security advisories](https://sqlite.org/cves.html)
