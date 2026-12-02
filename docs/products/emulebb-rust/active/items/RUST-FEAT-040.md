@@ -188,3 +188,8 @@ operator ratings and search membership. The
 [local Kad swarm](https://github.com/emulebb/emulebb-rust/blob/a13778e210fa256200c2ed97fa0bc9b76613cf58/crates/emulebb-core/tests/kad_swarm.rs)
 proves that the decoder receives filename, size, and reporter provenance over
 UDP. Public Kad rating projection is remaining work on this item.
+
+
+## Shared browse metadata
+
+Coordinate the typed projection with RUST-FEAT-148 so flat and directory peer browse can carry available stock rating and verified media tags under the same metadata contract.

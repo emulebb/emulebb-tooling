@@ -145,6 +145,10 @@ and Rust repository page after integration.
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
 | [RUST-CI-059](items/RUST-CI-059.md) | Evidence | Offload pre-PR Rust builds and validation to GitHub Actions |
 | [RUST-BUG-198](items/RUST-BUG-198.md) | Bug | Preserve Kad keyword load deferrals across restarts |
+| [RUST-BUG-204](items/RUST-BUG-204.md) | Bug | Advertise the peer TCP port in Kad bootstrap replies |
+| [RUST-BUG-205](items/RUST-BUG-205.md) | Bug | Scope restrictive Kad search work to the requested keyword |
+| [RUST-BUG-206](items/RUST-BUG-206.md) | Bug | Exclude stale contacts from Kad routing replies |
+| [RUST-BUG-207](items/RUST-BUG-207.md) | Bug | Retain pre-login metadata from the winning eD2K connection |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
 | [RUST-REF-007](items/RUST-REF-007.md) | Refactor | Review Rust upload hot-path performance candidates |

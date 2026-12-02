@@ -76,3 +76,8 @@ transports have separate acceptance.
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic fixtures and
 [RUST-CI-006](RUST-CI-006.md) to retain same-revision interoperability
 evidence when the feature is in the release scope.
+
+
+## Explicit bind and route ownership
+
+Cover official aMule `3fcc36edb`'s IPv4-only bind regression. An explicit IPv4-only bind suppresses IPv6 route selection, dialing, and advertisement. Interface or VPN route withdrawal stops new IPv6 dials and withdraws stale advertised reachability. Keep the Rust feature opt-in. Reconcile the IPv6 omission entry when the negotiated peer feature ships.

@@ -117,3 +117,8 @@ the independent IP to reply, and admit the crowded address at 60,000 ms.
 The Windows Builder test passed. The workload isolates lookup admission from
 the native packets-per-second limits. Production pacing still requires
 traversal, cancellation, and STORE-train qualification.
+
+
+## Separate scheduling decisions
+
+Treat first-publication fairness and reuse of earlier contacts as distinct decisions. Keep the initial preference for a bounded new-file turn experiment and retain the neutral stable-topology and stale-fallback seed results. Under #395 exercise production pacing with actual lookup and STORE datagrams before choosing a cap.

@@ -114,3 +114,8 @@ and peak RSS on Windows and Linux. Use focused Windows checks during the day,
 hosted CI for broader builds, and the overnight window for NAT rigs and
 constrained profiles. Retain fixtures and receipts under
 [RUST-CI-031](RUST-CI-031.md) and [RUST-CI-006](RUST-CI-006.md).
+
+
+## Reference evidence and route order
+
+Current aMule reports QUIC payload delivery from its firewalled peer to eMuleAI and eMule Qt through a Kad buddy. Use that as reference evidence for the QUIC-only choice. The independent same-server fixture must prove its own introduction and payload path before the Rust/aMule runs. Use the Qt router's destination-dependent mapping case and separately verify the buddy path.

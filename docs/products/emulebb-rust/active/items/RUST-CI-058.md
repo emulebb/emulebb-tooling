@@ -32,3 +32,8 @@ Use [RUST-CI-031](RUST-CI-031.md) for deterministic fixtures.
 This evidence item follows [classic route preservation](RUST-BUG-189.md),
 [IPv6 peer discovery](RUST-FEAT-149.md) and
 [alternate-route retention](RUST-FEAT-155.md).
+
+
+## Canonical route projection
+
+Use the same peer/source identity for classic and tagged exchange. Preserve typed route kind, provenance, and transport outcome independently of file identity. The Indexer can retain observation provenance and Arr reads the shared search and transfer contract. Do not introduce adapter-owned route storage.

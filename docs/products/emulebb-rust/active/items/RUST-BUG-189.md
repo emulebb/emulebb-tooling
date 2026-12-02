@@ -71,3 +71,8 @@ against a 12-second callback budget. The other request still accepts the
 matching LowID peer HELLO and prepares the original 1,024-byte download.
 The fixture uses a scripted loopback server so it exercises the request,
 refusal, and peer preparation without a native server build.
+
+
+## Shared-address SX2 acceptance
+
+Exclude the requesting client by its admitted identity and route. Preserve a second eligible source at the same IPv4 address with a distinct TCP port and identity. Verify both the complete-share upload candidates and recorded routes, with the existing parts, ban, framing, and LowID rules.

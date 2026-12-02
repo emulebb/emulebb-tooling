@@ -666,3 +666,11 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - [ ] Map each reachable freeze/allocation path to its earliest bound.
 - [ ] Test counted vectors, compressed data and block/part limits with finite resources.
 - [ ] Do not use Rust memory safety or a closed body-limit issue as proof against OOM.
+
+
+## Additional stock transition fixtures
+
+- Compare Kad v6 and v7 TCP firewall helpers with version-appropriate packets and correlate their outcomes. Restore the legacy requester path if the supported stock cohort benefits.
+- Compare cold-start and warm-table bootstrap referral verification without weakening address verification.
+- Compare stock's first-login publication and Rust's intentional new publication epoch after genuine ID reassignment. Preserve same-ID suppression. Measure useful outcomes before changing the reassignment policy.
+- Compare one legal two-block compressed request with two separate single-block requests. Verify receiver reconstruction and headers. Qualify interoperability impact before changing stream framing.

@@ -151,3 +151,8 @@ started, and both 138,412,032-byte deliveries passed verification.
       throughput and pending memory. Keep the catalog and frame bounds, match
       replies to outstanding raw labels, and cover duplicate, unmatched and
       late replies. Adopt a window only after repeatable improvement.
+
+
+## Browse capability consistency
+
+Apply the same visibility capability to ordinary, buddy, and firewall-helper HELLO exchanges. Verify Off on each path and keep the serving authorization independent. For flat and directory replies, project available ratings and verified media through the typed metadata shared with RUST-FEAT-040. Compare with a stock reply for a rated synthetic audio file.

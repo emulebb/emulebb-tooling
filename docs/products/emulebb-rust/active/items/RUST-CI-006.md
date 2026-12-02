@@ -203,3 +203,8 @@ Priority: Major
 Milestone: post-beta-compatibility
 
 After the compatibility findings are dispositioned, rerun the full deterministic/server/peer/Kad/REST/VPN/soak matrix at one clean immutable Rust head against recorded stock eMule and current aMule builds. Reconcile the omissions registry, parity matrix, active docs, and stale upload-admission claim to the resulting manifest.
+
+
+## Additional stock proof at the selected candidate
+
+Include the approved bootstrap TCP advertisement, target-keyed restrictive search, live-grade routing referrals, winning server login metadata, and same-address SX2 requester exclusion. Run the relevant deterministic cases first through RUST-CI-031. Select the exact current stock, official aMule, and managed eD2K-server revisions for the consolidated proof.

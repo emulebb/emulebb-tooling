@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/430
 title: Consolidate accepted content identity and download lifecycle storage
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: refactor
 labels: [rust]
@@ -51,3 +51,8 @@ eD2K unit tests. The non-root package lifecycle passed in the same run
 (`reports/local-linux-ci/1c4e02688d6944579735e1bf6fdaa533/results.json`).
 The Windows fresh-profile REST campaign `20261202T010518Z` passed against
 that same Rust source. Integration remains open.
+
+
+## Absent eD2K peer identity
+
+Probe legacy upload and download credit attribution for the all-zero HELLO user hash. Compare current stock behavior and Ember's eD2K credit guard. Prevent unrelated anonymous peers from sharing a credit identity while preserving payload accounting and normal credit. Cover both directions and durable state.
