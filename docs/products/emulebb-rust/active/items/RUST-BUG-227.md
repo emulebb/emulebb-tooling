@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/458
 title: Settle Kad keyword publication using complete acknowledgement evidence
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -27,6 +27,19 @@ Keep packet/load diagnostics and separate completion from partial aggregate ACKs
 Compare an incomplete mixed-contact batch and a complete sequence. The wire ACK
 identifies the keyword target, so this must not claim per-file storage. Related to
 #388 and #395.
+
+## Branch verification
+
+Rust `978553f2` requires one contact to acknowledge each request in the
+keyword batch before advancing file success timestamps and published totals.
+The normalized ACK count, per-packet load samples, and persisted attempt
+cadence remain available. Acknowledgement identifies the keyword target.
+
+The managed Windows Kad DHT suite and 79 filtered Core tests passed. The
+DHT fixture checks that partial ACKs from different contacts cannot combine
+into completion. The Core fixture checks that partial evidence preserves the
+previous success timestamp and a complete sequence advances it. Native stock
+and official aMule qualification remains open.
 
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for current stock and official aMule
