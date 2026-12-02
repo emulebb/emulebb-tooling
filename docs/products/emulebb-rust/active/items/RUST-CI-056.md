@@ -92,3 +92,28 @@ three lookup requests before falling back and recovered all eight stores. Both
 selection changes remain experimental. The paired windows expose the new-file
 versus scheduled-republish trade-off. A production seed decision requires
 evidence across more routing topologies and the production traffic budget.
+
+## Related lookup pacing measurement
+
+[Issue #395](https://github.com/emulebb/emulebb-rust/issues/395) measures a
+separate dimension of the same Kad traffic budget. Rust commit
+[`39b2e66a`](https://github.com/emulebb/emulebb-rust/blob/39b2e66ace3fd0b5cdda51b4bbf4a5a9fb6eb36c/crates/emulebb-kad-net/src/rpc/tests/lookup_pacing.rs)
+compares three policies over the same lookup workload, using native RPC
+and encoded datagrams with `MockTransport`. The script models the shared
+receive credit just after a HELLO in
+[frozen eMule](https://github.com/emulebb/emulebb/blob/c547b7cf2b6b59d971600111e425330ec8d2944d/srchybrid/kademlia/net/PacketTracking.cpp#L100).
+[Official aMule](https://github.com/amule-org/amule/blob/0d215efa647ebf1f945188ac05b1dfc6b6e8f06b/src/kademlia/net/KademliaUDPListener.cpp#L2038)
+uses seven lookup sends per destination IP per rolling minute.
+
+| Lookup policy | REQ datagrams | Correlated replies | Timeouts | Local deferrals | Unique targets reached |
+|---|---:|---:|---:|---:|---:|
+| Unpaced | 12 | 10 | 2 | 0 | 9 |
+| Six per IP per minute | 9 | 9 | 0 | 3 | 9 |
+| Seven per IP per minute | 10 | 9 | 1 | 2 | 9 |
+
+For both caps, changing UDP port, node ID, or work class does not bypass the
+fixture's IP budget. Both caps defer the crowded address at 59,999 ms, allow
+the independent IP to reply, and admit the crowded address at 60,000 ms.
+The Windows Builder test passed. The workload isolates lookup admission from
+the native packets-per-second limits. Production pacing still requires
+traversal, cancellation, and STORE-train qualification.
