@@ -21,7 +21,7 @@ source: Operator-approved Rust development hygiene review 2026-07-11
 ## Summary
 
 Keep obsolete Rust NAT implementations retired while the capability-aware
-PCP/NAT-PMP-first stack in RUST-FEAT-037 owns provider architecture. Continue
+stack from RUST-FEAT-037 owns provider architecture. Continue
 hardening synchronous runtime state and native-code boundaries without changing
 eD2K/Kad wire behavior.
 
@@ -29,8 +29,7 @@ eD2K/Kad wire behavior.
 
 **Post-beta.** The remaining lock/lint consolidation is maintainability work,
 not a demonstrated release defect. RUST-FEAT-037 supersedes this item's former
-provider-diversity scope: PCP/NAT-PMP is preferred, MiniUPnPc is the fallback,
-and the Rust in-tree SSDP/SOAP provider is removed.
+provider-diversity scope and retired the Rust in-tree SSDP/SOAP provider.
 
 ## Scope
 

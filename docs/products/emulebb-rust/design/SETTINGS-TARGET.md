@@ -366,7 +366,7 @@ a blanket JavaScript-safe-integer limit.
 | `network.hostnameLookup.dnsServers` | `Vec<typed item>` | `[]` | bounded typed array;8 max | live |
 | `network.nat.enabled` | `bool` | `true` | boolean | restart |
 | `network.nat.requireInitialMapping` | `bool` | `false` | boolean | restart |
-| `network.nat.backendOrder` | `Vec<NatBackend>` | `["pcp-natpmp","upnp"]` | bounded typed array;2 max | restart |
+| `network.nat.backendOrder` | `Vec<NatBackend>` | `["upnp","pcp-natpmp"]` | bounded typed array;2 max | restart |
 | `network.nat.pcpServerIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.nat.igdIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.nat.externalIpOverride` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |

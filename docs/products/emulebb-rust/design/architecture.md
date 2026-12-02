@@ -76,7 +76,7 @@ graph TD
 - `emulebb-index` — local Kad keyword/source index + snoop queue.
 - `emulebb-metadata` — SQLite persistence (leaf, no internal deps).
 - `emulebb-pcpnatpmp[-sys]` — PCP v2/v1 and NAT-PMP v0 FFI;
-  `emulebb-miniupnpc[-sys]` — UPnP IGD fallback FFI; `emulebb-tools` — the
+  `emulebb-miniupnpc[-sys]` — UPnP IGD FFI; `emulebb-tools` — the
   standalone NAT diagnostic binary.
 
 ---
@@ -174,7 +174,7 @@ graph TB
 
     subgraph natstack[NAT / reachability]
         direction LR
-        n_nat[nat<br/>PCP / NAT-PMP → MiniUPnPc] ~~~ n_stun[stun] ~~~ n_reach[reachability] ~~~ n_kfw[kad_firewall]
+        n_nat[nat<br/>MiniUPnPc → PCP / NAT-PMP] ~~~ n_stun[stun] ~~~ n_reach[reachability] ~~~ n_kfw[kad_firewall]
     end
 
     natstack --> tcp
@@ -199,7 +199,7 @@ graph TB
   scheduler).
 - `ed2k_client_udp/` — UDP source reask: registry, source set, runtime/service,
   and buddy relay for firewalled peers.
-- NAT stack: `nat/` (route-filtered PCP/NAT-PMP first, MiniUPnPc fallback),
+- NAT stack: `nat/` (MiniUPnPc first by default, route-filtered PCP/NAT-PMP fallback),
   `stun`, `reachability` (the resolved public IP/ports), and `kad_firewall`
   (UDP/TCP firewall verdict). One serialized manager task owns the initial
   mapping and renewals; status exposes the negotiated mapping protocol.
