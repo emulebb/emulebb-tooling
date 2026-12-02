@@ -208,3 +208,12 @@ After the compatibility findings are dispositioned, rerun the full deterministic
 ## Additional stock proof at the selected candidate
 
 Include the approved bootstrap TCP advertisement, target-keyed restrictive search, live-grade routing referrals, winning server login metadata, and same-address SX2 requester exclusion. Run the relevant deterministic cases first through RUST-CI-031. Select the exact current stock, official aMule, and managed eD2K-server revisions for the consolidated proof.
+
+## Extended stock and official aMule campaign
+
+Qualify the current executable against stock eMule and current official
+aMule. Retain reference build flags and digests, both peer roles where
+applicable, and the observed packet and transfer outcomes. Include the
+production Kad firewall-check key path, SecureIdent and credit accounting,
+UDP reask after clear TCP, and stock legacy server offers. Register each
+focused proof under [RUST-CI-031](RUST-CI-031.md).

@@ -149,6 +149,14 @@ and Rust repository page after integration.
 | [RUST-BUG-205](items/RUST-BUG-205.md) | Bug | Scope restrictive Kad search work to the requested keyword |
 | [RUST-BUG-206](items/RUST-BUG-206.md) | Bug | Exclude stale contacts from Kad routing replies |
 | [RUST-BUG-207](items/RUST-BUG-207.md) | Bug | Retain pre-login metadata from the winning eD2K connection |
+| [RUST-BUG-208](items/RUST-BUG-208.md) | Bug | Use the helper receiver key for Kad TCP firewall checks |
+| [RUST-BUG-209](items/RUST-BUG-209.md) | Bug | Require verification before crediting a pinned eD2K identity |
+| [RUST-BUG-210](items/RUST-BUG-210.md) | Bug | Honor negotiated eD2K UDP reask version and obfuscation |
+| [RUST-BUG-211](items/RUST-BUG-211.md) | Bug | Use stock tags and UTF-8 names for eD2K server offers |
+| [RUST-BUG-212](items/RUST-BUG-212.md) | Bug | Keep canonical eD2K server identity across TCP transports |
+| [RUST-BUG-213](items/RUST-BUG-213.md) | Bug | Honor disabled obfuscation on eD2K server UDP |
+| [RUST-BUG-214](items/RUST-BUG-214.md) | Bug | Honor Kad HELLO verification and reply envelopes |
+| [RUST-BUG-215](items/RUST-BUG-215.md) | Bug | Validate Kad bootstrap responders and referred contacts |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
 | [RUST-REF-007](items/RUST-REF-007.md) | Refactor | Review Rust upload hot-path performance candidates |

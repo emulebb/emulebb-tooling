@@ -156,3 +156,9 @@ started, and both 138,412,032-byte deliveries passed verification.
 ## Browse capability consistency
 
 Apply the same visibility capability to ordinary, buddy, and firewall-helper HELLO exchanges. Verify Off on each path and keep the serving authorization independent. For flat and directory replies, project available ratings and verified media through the typed metadata shared with RUST-FEAT-040. Compare with a stock reply for a rated synthetic audio file.
+
+## Legacy directory negotiation
+
+Test Hybrid peers and legacy eMule peers whose supported INFO version enables
+directory browsing. Exercise the directory request, raw label handling, and
+stock denial response in both directions.

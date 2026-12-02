@@ -37,3 +37,10 @@ This evidence item follows [classic route preservation](RUST-BUG-189.md),
 ## Canonical route projection
 
 Use the same peer/source identity for classic and tagged exchange. Preserve typed route kind, provenance, and transport outcome independently of file identity. The Indexer can retain observation provenance and Arr reads the shared search and transfer contract. Do not introduce adapter-owned route storage.
+
+## Current aMule tagged SX2 interoperability
+
+Compare classic v2 and v4 with negotiated tagged records, all supported
+skip-tag combinations, and bounded unknown-tag behavior. Require one stable
+peer identity across advertised route kinds. The classic INFO capability
+correction belongs to [RUST-BUG-189](RUST-BUG-189.md).

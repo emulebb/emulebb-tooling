@@ -76,3 +76,9 @@ refusal, and peer preparation without a native server build.
 ## Shared-address SX2 acceptance
 
 Exclude the requesting client by its admitted identity and route. Preserve a second eligible source at the same IPv4 address with a distinct TCP port and identity. Verify both the complete-share upload candidates and recorded routes, with the existing parts, ban, framing, and LowID rules.
+
+## Legacy INFO after HELLO
+
+Prove that legacy INFO and INFOANSWER preserve SX2 negotiated in HELLO.
+The correction leaves the approved SX1 omission and classic SX2 route rules
+intact.

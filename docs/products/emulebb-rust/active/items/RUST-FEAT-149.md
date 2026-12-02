@@ -81,3 +81,11 @@ evidence when the feature is in the release scope.
 ## Explicit bind and route ownership
 
 Cover official aMule `3fcc36edb`'s IPv4-only bind regression. An explicit IPv4-only bind suppresses IPv6 route selection, dialing, and advertisement. Interface or VPN route withdrawal stops new IPv6 dials and withdraws stale advertised reachability. Keep the Rust feature opt-in. Reconcile the IPv6 omission entry when the negotiated peer feature ships.
+
+## Reference convergence
+
+Official aMule remains the reference for negotiated IPv6 peer TCP and
+IPv4 Kad discovery. Pin its exact source and build flags for both roles.
+Keep native IPv6 UDP obfuscation and server transport independently gated on
+matching wire evidence. Preserve selected-interface binding, peer address
+withdrawal, and stock IPv4 fallback.

@@ -674,3 +674,16 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - Compare cold-start and warm-table bootstrap referral verification without weakening address verification.
 - Compare stock's first-login publication and Rust's intentional new publication epoch after genuine ID reassignment. Preserve same-ID suppression. Measure useful outcomes before changing the reassignment policy.
 - Compare one legal two-block compressed request with two separate single-block requests. Verify receiver reconstruction and headers. Qualify interoperability impact before changing stream framing.
+
+## Extended protocol audit acceptance
+
+- Exercise a manually selected server closing the optional-crypt TCP
+  connection after reading login and before ID assignment. Expect one clear
+  fallback. Test a manual login timeout separately against stock behavior.
+- Verify stock's eMule hash-family gate for sending legacy INFO and the
+  peer's LargeFiles gate before issuing a wide-offset block request.
+- Keep independent peer and server endpoint identities in the fixtures.
+  Cover the connected workflow as well as packet serialization.
+- Compare clear and packed Kad frames at the compression boundary. Both
+  encoders emit decodable packets. Establish an observable compatibility or
+  performance benefit before changing the packing threshold.

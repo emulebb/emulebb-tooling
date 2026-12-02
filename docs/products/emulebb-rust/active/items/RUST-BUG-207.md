@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/437
 title: Retain pre-login metadata from the winning eD2K connection
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -23,6 +23,10 @@ Parallel login drops server identity and welcome messages before ID assignment, 
 ## Acceptance
 
 Retain bounded metadata privately and publish only the winner's observations. Test two contenders with distinct pre-login metadata, neither retransmitting after selection. Keep publication and callbacks activation-gated.
+
+Apply earlier identity fields without consuming the first post-login
+`offerfiles-v1` advertisement. Keep negotiation, early diagnostics, and
+losing-attempt state isolated.
 
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic parity coverage and
 [RUST-CI-006](RUST-CI-006.md) for candidate interoperability evidence.

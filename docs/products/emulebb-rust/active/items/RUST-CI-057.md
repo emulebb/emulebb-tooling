@@ -39,7 +39,7 @@ Kad Buddy is the next fixture slice.
   hash verification, and owned shutdown helpers. Verify that the server
   build receipt contains upstream `26829c75580f6fdad9b2010f48780bb4cc55c6f2`.
 - Pin official aMule
-  [`3ccbcf24`](https://github.com/amule-org/amule/tree/3ccbcf242e6cc67854762778cb3922683e55699d)
+  [`1428aa01f`](https://github.com/amule-org/amule/tree/1428aa01f4f7df6afbf7d83e78595b453ab93d73)
   for the first run. Build `amuled` and `amulecmd` from that revision with
   QUIC and NAT traversal explicitly enabled and uTP explicitly disabled.
   Record the build flags and executable digests. Use a separate Linux
@@ -119,3 +119,14 @@ constrained profiles. Retain fixtures and receipts under
 ## Reference evidence and route order
 
 Current aMule reports QUIC payload delivery from its firewalled peer to eMuleAI and eMule Qt through a Kad buddy. Use that as reference evidence for the QUIC-only choice. The independent same-server fixture must prove its own introduction and payload path before the Rust/aMule runs. Use the Qt router's destination-dependent mapping case and separately verify the buddy path.
+
+## Current aMule control-packet obfuscation
+
+The original fixture candidate `3ccbcf24` predates protection for punches,
+endpoint hints, and capability negotiation. Use the updated pin above to
+qualify those control packets along with the QUIC stream. Cover both
+traffic directions, split TCP/UDP egress, verified route key availability,
+strict policy, bounded policy-permitted fallback, and a separately proven
+stock TCP path. Record the outer eD2K protection independently of QUIC TLS.
+Same-server rendezvous and Kad Buddy each need their own verified payload
+receipt.

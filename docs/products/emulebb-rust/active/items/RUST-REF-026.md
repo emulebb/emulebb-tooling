@@ -56,3 +56,10 @@ that same Rust source. Integration remains open.
 ## Absent eD2K peer identity
 
 Probe legacy upload and download credit attribution for the all-zero HELLO user hash. Compare current stock behavior and Ember's eD2K credit guard. Prevent unrelated anonymous peers from sharing a credit identity while preserving payload accounting and normal credit. Cover both directions and durable state.
+
+## Credit units and pinned identity
+
+Compare clear and compressed upload and download accounting against stock
+eMule. Specify the durable credit byte units separately from verified file
+progress and the payload-limit counters. Keep key verification under
+[RUST-BUG-209](RUST-BUG-209.md).
