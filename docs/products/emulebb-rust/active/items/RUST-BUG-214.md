@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/444
 title: Honor Kad HELLO verification and reply envelopes
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -23,6 +23,23 @@ Introduce explicit reply routing when the live packet provides port and key evid
 ## Acceptance
 
 Cover HELLO and ACK, the advertised return port, verified-contact promotion, legacy and current versions, and each stock reply family using current packet evidence.
+
+## Branch verification
+
+Rust `daa987da` routes Kad replies with the admitted packet's sender key.
+HELLO_RES uses the advertised return port and the requester's node ID from
+v6 onward, with a receiver-key fallback for a zero ID. HELLO_RES_ACK uses
+the current sender key and the advertised return port. A receiver-key proof
+promotes the admitted contact and a verified contact keeps its status when
+refreshed. The v7 PING challenge uses the current key and the older lookup
+challenge uses the clear envelope. Deferred keyed replies observe key-epoch
+changes.
+
+Managed Windows passed 100 Kad transport tests, 163 DHT tests, 178 focused
+Core tests, and six local Kad swarm cases. The tests verify the live-key
+envelope, port override, legacy reply shape, and retained verification.
+Native stock and official aMule qualification and complete cross-client
+reply-family receipts remain pending.
 
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for stock and current official aMule evidence.
