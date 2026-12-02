@@ -174,16 +174,20 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 - Build output stays outside source trees. CMake uses out-of-source output below
   the output root, staged tools use `tools\<name>`, and Rust follows the
   [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md).
-- `repos\ed2k-server` supplies the sole local deterministic eD2K server, built
-  in Rust and staged under `tools\ed2k-server\bin`. The repository keeps the
-  eMuleBB fork as its integration origin and
-  `andrey23127/ed2k-server` as its upstream. At the start of current-source
-  qualification, fetch and resolve upstream's default-branch tip. Require that
-  exact commit to be an ancestor of the selected fork revision. If it is
-  missing, prepare and test a forward merge on a fork topic branch and use the
-  reviewed PR workflow after operator approval. Keep fork history and block
-  current-source qualification until the selected revision contains the
-  resolved upstream tip.
+- `repos\ed2k-server` supplies the sole local deterministic eD2K server.
+  Use `python -m emule_workspace build ed2k-server` to build for Linux, using
+  WSL on Windows. Keep Cargo output under the workspace output root and stage
+  the binary under `tools\ed2k-server\bin`. The
+  [server role](../products/ed2k-server/README.md) governs release and production use.
+- The repository keeps the eMuleBB fork as its integration origin and
+  `andrey23127/ed2k-server` as upstream. CI checks that upstream-tracked files
+  match its pinned revision and limits fork additions to CI, packaging, and
+  workspace metadata. Start current-source qualification by fetching and
+  resolving the upstream default-branch tip. Require that exact commit in
+  the selected fork revision's ancestry before qualifying it.
+- When an upstream update is needed, prepare and test a forward merge on a
+  fork topic branch and update the CI pin. Use an operator-approved PR with a
+  merge commit to preserve both histories. Synchronize on demand.
 - Local `ed2k-server` code changes are frozen by default. A local patch is
   permitted only when stock upstream demonstrably blocks a current approved
   build, validation, deterministic harness, or interoperability workflow and
