@@ -217,3 +217,11 @@ applicable, and the observed packet and transfer outcomes. Include the
 production Kad firewall-check key path, SecureIdent and credit accounting,
 UDP reask after clear TCP, and stock legacy server offers. Register each
 focused proof under [RUST-CI-031](RUST-CI-031.md).
+
+Reconcile the [modern firewall receiver](RUST-BUG-208.md), the
+[historical role inventory](https://github.com/emulebb/emulebb-rust/issues/478),
+and the new audit items beginning with [Kad source addresses](RUST-BUG-244.md)
+before choosing the immutable Rust head. Include native browse from
+[RUST-FEAT-148](RUST-FEAT-148.md). Use stock for its modern EXT2 and HASHSET2
+paths, and official aMule for classic fallback and its negotiated extensions.
+Record placement for the post-Beta 3 items without making them Beta 3 gates.

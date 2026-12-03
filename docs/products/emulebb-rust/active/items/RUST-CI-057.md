@@ -39,8 +39,9 @@ Kad Buddy is the next fixture slice.
   hash verification, and owned shutdown helpers. Verify that the server
   build receipt contains upstream `26829c75580f6fdad9b2010f48780bb4cc55c6f2`.
 - Pin official aMule
-  [`1428aa01f`](https://github.com/amule-org/amule/tree/1428aa01f4f7df6afbf7d83e78595b453ab93d73)
-  for the first run. Build `amuled` and `amulecmd` from that revision with
+  [`80fe3e6e6`](https://github.com/amule-org/amule/tree/80fe3e6e6f45dc7e816c4ed3664a5001d21e4388)
+  for new reference runs. Retain older pins in any existing receipts.
+  Build `amuled` and `amulecmd` from that revision with
   QUIC and NAT traversal explicitly enabled and uTP explicitly disabled.
   Record the build flags and executable digests. Use a separate Linux
   fixture stage under the workspace output root.
@@ -84,8 +85,9 @@ Prefer the outer eD2K obfuscation layer. Allow one bounded TLS-only attempt
 within the route deadline when local and peer policy permit it. Keep key
 announcements wrapped and reject conflicting identity evidence.
 
-Add separate uTP-only and combined-carrier cases before automatic traversal
-on any route. Prefer QUIC when both carriers are available, exercise uTP
+After the QUIC-only milestone, add separate uTP-only and combined-carrier
+cases before automatic traversal on any route. Prefer QUIC when both
+carriers are available, exercise uTP
 fallback, and bound the attempt when neither carrier can complete the route.
 Require verified payloads, ordinary NAT and destination-dependent NAT cases,
 and ordinary stock TCP operation. Both carriers use the same route admission,
@@ -96,6 +98,17 @@ callback cases. Require one usable session after simultaneous QUIC and uTP
 dials. Prove a verified transfer on the forwarded callback path and preserve
 the applicable admission and fallback evidence.
 [aMule fixture reference](https://github.com/amule-org/amule/commit/f22b34819fade19227837760e1d809022a28e299)
+
+For uTP, cover connection ID zero across a same-IP UDP port move and outgoing
+seed wrap at 65535. Test teardown with active NAT timers. For the cold
+cross-server path, qualify a valid server route and key without an active
+login. Treat transport endpoint hints as route evidence and use SecureIdent
+for its own peer verification. [Buddy Pointers](RUST-FEAT-166.md) and
+native IPv6 UDP traversal have separate acceptance.
+[uTP port remap](https://github.com/amule-org/amule/pull/2718) ·
+[uTP seed wrap](https://github.com/amule-org/amule/pull/2719) ·
+[Shutdown](https://github.com/amule-org/amule/pull/2721) ·
+[Cold cross-server route](https://github.com/amule-org/amule/pull/2626)
 
 Each route defaults to automatic after its carrier and fallback proof passes.
 Use the single typed setting `network.p2p.lowIdTraversalEnabled` through the
@@ -176,3 +189,13 @@ Add the same-hash reconnect case to the later QUIC-only proof. A replaced LowID 
 cached rendezvous association must not revive the retired session. Keep the staged
 reference path, later Rust substitution and buddy path, and bounded failure under
 destination-dependent NAT.
+
+## QUIC port rebinding
+
+After the initial same-server fixture passes, change the UDP source port at
+the same IP during a live Rust/aMule transfer. Run both client directions and
+require continuous progress and the matching payload digest. Record whether a
+connection or rendezvous was recreated and whether eD2K datagram obfuscation
+continued. Keep bounded address validation, binding and VPN Guard checks
+active. A public IP change needs independent proof.
+[aMule rebinding reference](https://github.com/amule-org/amule/commit/9b4e9d14c063a59899b06876aeede3c877a0c7ef)

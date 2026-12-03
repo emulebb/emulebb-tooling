@@ -57,6 +57,12 @@ owns the separate sender and receiver dispositions. [Kad legacy firewall
 fallback #468](https://github.com/emulebb/emulebb-rust/issues/468) owns the
 older-only requester path.
 
+[Kad source address provenance #480](https://github.com/emulebb/emulebb-rust/issues/480) leads this protocol
+intake and precedes autonomous source indexing. [Multiple Buddy serving
+#308](https://github.com/emulebb/emulebb-rust/issues/308) owns bounded relay
+capacity. [Buddy Pointers #485](https://github.com/emulebb/emulebb-rust/issues/485) follow IPv6 discovery and
+the baseline LowID rendezvous routes after Beta 3.
+
 ## ID Policy
 
 Rust item IDs use `RUST-<CLASS>-<NNN>` with `BUG`, `FEAT`, `REF`, or `CI`.

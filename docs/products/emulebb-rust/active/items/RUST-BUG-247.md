@@ -14,7 +14,7 @@ created: 2026-12-03
 source: Stock eMule and official aMule protocol audit
 ---
 
-GitHub tracks [workflow status](https://github.com/emulebb/emulebb-rust/issues/483). This document owns the engineering specification.
+> Workflow status is tracked in GitHub: https://github.com/emulebb/emulebb-rust/issues/483. This local document owns the durable engineering specification and evidence.
 
 # RUST-BUG-247 - Answer Kad UDP firewall probes consistently on established peer TCP
 

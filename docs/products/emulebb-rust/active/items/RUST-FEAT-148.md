@@ -162,3 +162,9 @@ Apply the same visibility capability to ordinary, buddy, and firewall-helper HEL
 Test Hybrid peers and legacy eMule peers whose supported INFO version enables
 directory browsing. Exercise the directory request, raw label handling, and
 stock denial response in both directions.
+
+Retain the four 9,964-row native receipts from `6ba4662f`. Repeat the four
+roles on the [current qualification head](RUST-CI-006.md) after the legacy
+directory negotiation change. Compare the exact rows, directory fallback
+and verified file transfer on the same connection. Assess bounded
+pipelining separately.

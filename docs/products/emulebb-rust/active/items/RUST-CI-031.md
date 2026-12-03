@@ -716,3 +716,11 @@ truncated requests, invalid EXT2 answers, and modern hashset requests.
 
 #460 owns the automatic encrypted login sweep. #461 owns primary keyword
 admission and #462 owns the exact BSOB file-size result.
+
+Add fixtures for [Kad source addresses](RUST-BUG-244.md),
+[Buddy route refresh](RUST-BUG-245.md), [UDP recovery](RUST-BUG-246.md),
+[firewall peer session roles](RUST-BUG-247.md) and
+[server metadata decoding](RUST-BUG-248.md). Exercise the modern keyed
+helper receiver and retain separate legacy helper and historical wire roles.
+Include independent legacy keyword and notes witnesses and below-part and
+exact-part hashset cases in the historical inventory.

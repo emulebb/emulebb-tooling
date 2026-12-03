@@ -75,10 +75,12 @@ direct IPv6 TCP HELLO and a hash-verified transfer with competing discovery
 disabled. Exercise each client as an IPv6 source across the two discovery
 fixtures.
 
-Cover wrong keys, missing or unusable `ip6`, renumbering, withdrawal, and IPv4
-fallback in deterministic tests. Check that NAT traversal hint bits leave IPv6
-TCP selection and encryption handling intact. Buddy pointers and alternate
-transports have separate acceptance.
+Cover wrong keys, missing or unusable `ip6`, renumbering, verified route
+withdrawal, and IPv4 fallback in deterministic tests. Verify dual-stack peer
+deduplication, IPv6 filters and bans, and a status change driven by the same
+advertisement decision. Check that NAT traversal hint bits leave IPv6
+TCP selection and encryption handling intact.
+[Buddy Pointers](RUST-FEAT-166.md) and alternate transports have separate acceptance.
 
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic fixtures and
 [RUST-CI-006](RUST-CI-006.md) to retain same-revision interoperability

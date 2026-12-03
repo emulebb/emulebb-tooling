@@ -48,3 +48,5 @@ correction belongs to [RUST-BUG-189](RUST-BUG-189.md).
 Require a negotiated IPv4 relay hint to lead to a verified transfer. Include
 an unreachable hint and prove classic SX2 and the existing IPv4 route remain
 usable. The later IPv6 assessment needs its own verified transfer evidence.
+Use eMuleAI as an additional witness for the shared tagged record format.
+Keep the classic SX2 v1–4 fallback and canonical route identity in both stages.

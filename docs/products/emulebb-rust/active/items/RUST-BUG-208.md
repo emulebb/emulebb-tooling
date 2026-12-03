@@ -43,3 +43,12 @@ observation without settling an open verdict.
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for stock and current official aMule evidence.
 This parallel Client item is outside the Beta 3 release gate.
+
+## Inbound modern helper role
+
+Validate receiver proof before responding to an inbound modern
+`FIREWALLED2_REQ` or attempting its TCP connect-back. Exercise keyed and
+unverified requests through production paths in both Rust/aMule directions.
+Require the matched TCP connect-back as success evidence. Keep the legacy
+requester fallback under [#468](https://github.com/emulebb/emulebb-rust/issues/468).
+[aMule receiver proof](https://github.com/amule-org/amule/pull/2536)
