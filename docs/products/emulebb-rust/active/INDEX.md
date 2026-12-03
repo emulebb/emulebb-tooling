@@ -173,6 +173,9 @@ and Rust repository page after integration.
 | [RUST-BUG-229](items/RUST-BUG-229.md) | Bug | Exhaust encrypted eD2K servers before automatic plaintext fallback |
 | [RUST-BUG-230](items/RUST-BUG-230.md) | Bug | Decode exact Kad keyword result sizes from eight-byte BSOB tags |
 | [RUST-BUG-231](items/RUST-BUG-231.md) | Bug | Require the selected Kad primary filename token in keyword results |
+| [RUST-BUG-232](items/RUST-BUG-232.md) | Bug | Keep peer TCP sessions open after an invalid packed frame |
+| [RUST-BUG-233](items/RUST-BUG-233.md) | Bug | Ignore unsupported eD2K EXT2 request identifiers without closing peer TCP |
+| [RUST-BUG-234](items/RUST-BUG-234.md) | Bug | Use stock eD2K peer credit units for compressed transfers |
 | [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |

@@ -88,6 +88,18 @@ through the existing settings and REST/OpenAPI contract. Default to enabled
 after qualification. Disabling stops new attempts and cancels pending
 rendezvous, while established transfers can finish. Attempt state is in memory.
 Cross-server rendezvous and direct Kad type-6 traversal are later increments.
+
+### Same-server stream admission
+
+Reject an unrelated QUIC Initial silently before allocating connection or
+address-proof state or issuing a Retry. A recent same-server rendezvous permits
+the named remote IP through this gate even when the NAT remaps its UDP source
+port. Verify the authorization expires and that the expected eD2K HELLO
+identity still controls attachment. Keep peer and IP admission limits active.
+
+Qualify any wider admission rules for legacy cross-server callbacks or direct
+Kad type-6 sources with the routes that need them.
+[aMule QUIC admission](https://github.com/amule-org/amule/pull/2711)
 [IPv6 peer discovery](RUST-FEAT-149.md) has its own acceptance.
 
 ## Reference and evidence

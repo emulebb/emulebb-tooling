@@ -51,3 +51,25 @@ Exercise v0/v1 HELLO suppression and a v2 clear reply. Stock clears the ACK requ
 bit on a maintenance HELLO_REQ and uses it on the eligible HELLO_RES leg. Require
 these exact leg and version combinations. Track outbound request envelope selection
 separately in #456.
+
+## Existing contact admission
+
+Stock promotes an existing referral after an accepted HELLO proves its address.
+Cover same-address promotion, an address change with and without fresh proof,
+and preservation of verification on an accepted same-address refresh.
+
+Use the current packet sender key to authorize a routing update. A missing or
+mismatched key under the current binding, an older version, or an inadmissible
+legacy endpoint change must leave the routing entry and the outbound transport
+identity, version and key unchanged. An accepted v2–v5 refresh with identical
+endpoint and version updates liveness. Distinguish a rejected update from an
+accepted refresh when deciding whether to request or act on verification.
+
+Cover both HELLO directions, including an advertised UDP return port different
+from the datagram source port. #445 retains bootstrap and referral admission.
+
+Rust `aed5e00d` applies accepted address proof to existing routing entries.
+The same IP retains prior proof and can gain it through HELLO. A changed IP
+uses the proof carried by the update. Managed Windows passed all 64 routing
+tests and 10 focused DHT routing tests. Current-packet sender-key admission,
+legacy refresh rules and native interoperability remain open.

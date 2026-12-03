@@ -14,7 +14,7 @@ created: 2026-12-03
 source: Stock eMule 0.72a and Rust protocol audit
 ---
 
-> Workflow status is tracked in [GitHub](https://github.com/emulebb/emulebb-rust/issues/460).
+> Workflow status is tracked in GitHub: https://github.com/emulebb/emulebb-rust/issues/460. This local document owns the durable engineering specification and evidence.
 
 # RUST-BUG-229 - Exhaust encrypted eD2K servers before automatic plaintext fallback
 
