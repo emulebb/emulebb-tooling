@@ -97,21 +97,34 @@ class PublicPresenceTests(unittest.TestCase):
         for reference in self.contract["compatibility_references"]:
             self.assertIn(reference["url"], rendered)
 
-    def test_profile_uses_only_the_approved_identity_image(self):
+    def test_profile_uses_only_the_approved_artwork_and_download_badge(self):
         class Images(HTMLParser):
             def __init__(self):
                 super().__init__()
                 self.sources = []
+                self.destination = None
 
             def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                if tag == "a":
+                    self.destination = values["href"]
                 if tag == "img":
-                    self.sources.append(dict(attrs)["src"])
+                    self.sources.append((values["src"], values["alt"], self.destination))
+
+            def handle_endtag(self, tag):
+                if tag == "a":
+                    self.destination = None
 
         rendered = presence.render_org_profile(self.contract)
         images = Images()
         images.feed(rendered)
         self.assertEqual(images.sources, [
-            self.contract["branding"]["readme_logo_url"],
+            (self.contract["branding"]["readme_logo_url"], "eMuleBB Rust pixel donkey identity", None),
+            (
+                "https://img.shields.io/badge/Download-Nightly-0969DA?style=for-the-badge&logo=github",
+                "Download Nightly",
+                self.contract["products"][0]["nightly_url"],
+            ),
         ])
         self.assertNotIn("<style", rendered)
         self.assertNotIn("<script", rendered)

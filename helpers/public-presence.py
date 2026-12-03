@@ -307,12 +307,18 @@ def render_org_profile(payload: dict[str, Any]) -> str:
         f'  {escape(organization["summary"])}',
         '</p>',
         '',
+        '<p align="center">',
+        f'  <a href="{escape(rust_product["nightly_url"])}">'
+        '<img src="https://img.shields.io/badge/Download-Nightly-0969DA?style=for-the-badge&amp;logo=github"'
+        ' alt="Download Nightly" /></a>',
+        '</p>',
+        '',
         f'**{rust_product["lifecycle_label"]}.** {rust_nightly["description"]}',
         '',
         '## Get started',
         '',
         f'- **{routes["use"]["label"]}** · [First launch]({routes["use"]["url"]}) · '
-        f'[Platforms]({routes["use"]["downloads_url"]}) · [Nightly downloads]({rust_product["nightly_url"]})',
+        f'[Platforms]({routes["use"]["downloads_url"]})',
         f'- **{routes["develop"]["label"]}** · [Contributor guide]({routes["develop"]["url"]}) · '
         f'[REST API]({routes["develop"]["api_url"]}) · [Roadmap]({roadmap_url})',
         '',
