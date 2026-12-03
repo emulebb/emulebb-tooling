@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/452
 title: Retain eD2K credits after successful reauthentication
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -27,3 +27,19 @@ Start with old totals and a pinned key. Authenticate the same key without exchan
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for native stock and current official aMule
 qualification. This parallel Client item is outside the Beta 3 release gate.
+
+## Branch verification
+
+Rust `146f6260` advances the stored last-seen time after a successful
+secure-ident exchange with the pinned key, even when the peer transfers
+no file bytes. The transaction preserves the first-seen time, key and
+both credit totals. A different key leaves the row untouched. An unpinned
+legacy peer keeps the existing credit-traffic and first-bind behavior.
+An unauthenticated HELLO alone supplies no new retention evidence.
+
+The managed Windows run passed 26 metadata peer-store tests and 16
+listener startup tests. The socket fixture reauthenticates a peer with
+200-day-old credits and sends no file traffic. After reopening SQLite and
+running expiry, it retains the matching key and original totals and drops
+the untouched and mismatched-key rows. Native stock eMule and official
+aMule verification remains open under #31.
