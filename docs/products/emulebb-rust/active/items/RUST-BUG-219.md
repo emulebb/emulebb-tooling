@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/450
 title: Advertise verified public endpoints consistently in Kad
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -27,3 +27,20 @@ Exercise distinct bound and public ports, both HELLO directions, source publicat
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for native stock and current official aMule
 qualification. This parallel Client item is outside the Beta 3 release gate.
+
+## Branch verification
+
+Rust `7d79b6f3` uses the existing mapped TCP endpoint authority for Kad
+HELLO requests and replies, source publication, and FINDBUDDY requests
+and replies. HELLO and source publication omit `SOURCEUPORT` when a
+fresh Kad UDP check for the current address and socket generation confirms
+a distinct external port. Internal-port operation and expired proof keep
+the explicit internal port.
+
+The managed Windows run passed 185 selected Core tests and six local
+Kad swarm cases. The protocol fixture checks distinct bound and mapped
+TCP ports, both HELLO directions, UDP proof expiry, and a TCP dial to the
+address advertised in a FINDBUDDY reply. The source-store fixture
+preserves the observed sender port in lookup and SQLite when the tag is
+absent. A native stock receiver exercising translated routing and
+callbacks remains pending under #31.
