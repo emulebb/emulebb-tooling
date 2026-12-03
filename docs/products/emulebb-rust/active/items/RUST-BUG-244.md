@@ -29,3 +29,12 @@ The Rust source cache can return both the IPv4 address observed on a Kad publish
 ## Placement
 
 Rank first in the protocol audit intake. Complete before the autonomous Indexer relies on Kad source observations.
+
+## Implementation checkpoint
+
+The source store drops declared SOURCEIP during publication and emits only the
+observed IPv4 address in a source result. The receiver rejects duplicate source
+addresses and validates port widths before selecting a route. The focused
+Windows Kad store and DHT source-result runs passed 63 and 5 tests respectively,
+including replay and Buddy routing. Independent native interoperability remains
+part of [RUST-CI-006](RUST-CI-006.md).

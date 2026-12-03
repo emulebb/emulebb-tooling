@@ -44,9 +44,10 @@ and committed-attribution regressions. The corresponding gate report is
 `reports/local-linux-ci/3329cab142a9415cbd7120377fc48482/results.json`.
 The same Rust revision passed the 81-test Windows AICH filter and all
 14 Windows salvage tests, including the cancellation and attribution cases.
-An inbound ticketed file switch and an outbound solicited recovery are
-covered separately. A combined successful recovery after an inbound
-file switch remains an evidence gap.
+The Windows ticketed-callback regression now combines both operations. It
+switches files on one inbound session, ignores an answer naming the previous
+file, admits one matching recovery proof, repairs the damaged block and
+matches the completed bytes. Retain this witness for the selected candidate.
 [Windows follow-up evidence](https://github.com/emulebb/emulebb-rust/issues/250#issuecomment-7308387910)
 
 ## Summary and Disposition
