@@ -29,6 +29,10 @@ Apply the persisted key binding within the same SQLite credit transaction.
 This includes legacy deltas parked before a separate connection pins the key.
 Keep unidentified sessions at the neutral queue score and preserve
 independent per-file accounting. An absent eD2K user hash earns no credit.
+An unpinned legacy peer that advertises no SecureIdent can accrue transfer
+totals while keeping the neutral queue multiplier. Stock eMule can use that
+legacy peer's totals for scoring. Keep Rust's verified-identity rule for queue
+bonuses and verify the accrual and scoring outcomes separately.
 
 Windows Builder passed 18 runtime credit tests and four metadata tests.
 The restart fixture preserves the binding, rejects legacy deltas for the

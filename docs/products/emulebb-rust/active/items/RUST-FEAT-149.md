@@ -44,6 +44,13 @@ dial-back verdict on the existing IPv4 connection. Require a real LowID
 source discovered through the IPv6 sentinel, a direct IPv6 TCP HELLO, and a
 hash-verified file with competing discovery paths disabled.
 
+Ship Rust-native IPv6 advertisement status in this discovery slice. Expose it
+through the network status API and WebUI. Distinguish binding that prevents
+IPv6, waiting for reachability proof, verified advertisement, and withdrawal.
+Exercise each reason using the same source of truth that controls whether
+the address is advertised.
+[aMule status reference](https://github.com/amule-org/amule/commit/f93bb07048ef6f50238cd3f0c1b742bf3c8218f8)
+
 Use deterministic tests for default-off and legacy frames, mixed clear and
 obfuscated source records, self-source rejection, failed reachability proof,
 renumbering, withdrawal, in-flight reply parsing, and reconnect reset. Verify

@@ -91,6 +91,12 @@ Require verified payloads, ordinary NAT and destination-dependent NAT cases,
 and ordinary stock TCP operation. Both carriers use the same route admission,
 binding, VPN Guard, filters, bans, and capacity controls.
 
+Include the official aMule mixed-carrier crossed-dial and forwarded NAT
+callback cases. Require one usable session after simultaneous QUIC and uTP
+dials. Prove a verified transfer on the forwarded callback path and preserve
+the applicable admission and fallback evidence.
+[aMule fixture reference](https://github.com/amule-org/amule/commit/f22b34819fade19227837760e1d809022a28e299)
+
 Each route defaults to automatic after its carrier and fallback proof passes.
 Use the single typed setting `network.p2p.lowIdTraversalEnabled` through the
 existing settings and REST/OpenAPI contract. Disabling stops new attempts and

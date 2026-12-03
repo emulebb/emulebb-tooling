@@ -52,6 +52,11 @@ their approved scope. Rust owns the
 internal async design. The machine-readable omission and extension registries
 in `repos/emulebb-rust/policy` remain authoritative for approved differences.
 
+[Historical variant inventory #478](https://github.com/emulebb/emulebb-rust/issues/478)
+owns the separate sender and receiver dispositions. [Kad legacy firewall
+fallback #468](https://github.com/emulebb/emulebb-rust/issues/468) owns the
+older-only requester path.
+
 ## ID Policy
 
 Rust item IDs use `RUST-<CLASS>-<NNN>` with `BUG`, `FEAT`, `REF`, or `CI`.
