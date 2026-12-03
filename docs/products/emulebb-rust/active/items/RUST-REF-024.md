@@ -28,9 +28,9 @@ Parallel follow-up; this item does not block Beta 3.
 
 Priority: Minor. Delivery lane: portable-hardening.
 
-## Current Findings
+## Initial Audit Findings
 
-Static source/spec review; no validation executed.
+The initial source review retained these locations.
 
 - `repos/emulebb-rust/crates/emulebb-ed2k/src/ed2k_transfer/aich_recovery.rs:136`
 - `repos/emulebb-rust/crates/emulebb-ed2k/src/ed2k_transfer/aich_recovery.rs:252`
@@ -42,8 +42,8 @@ Static source/spec review; no validation executed.
 
 ## Acceptance Criteria
 
-- [ ] Geometry conversions return an explicit error when not representable.
-- [ ] Boundary tests cover the arithmetic without huge allocations.
+- [x] Geometry conversions return an explicit error when not representable.
+- [x] Boundary tests cover the arithmetic without huge allocations.
 - [ ] An optional 32-bit compile lane is evaluated separately.
 
 ## Dependencies And Coordination
@@ -54,3 +54,24 @@ Static source/spec review; no validation executed.
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
+
+## Checked geometry and boundary evidence
+
+Rust validates one nonempty part range before reading, writing, or extracting
+an AICH proof. The same checked hash count drives both wire directions.
+Payload indexing converts both offsets to the native width and verifies the
+slice bounds. A 16-bit wire identifier must fit its field before bytes are
+written.
+
+The [cached-proof fixture](https://github.com/emulebb/emulebb-rust/blob/5eb50a580a877ac00cf403587ed3d83614c00b87/crates/emulebb-ed2k/src/ed2k_transfer/aich_cache.rs)
+verifies both the 16-bit record layout at 4,294,967,295 bytes and the 32-bit
+layout at 4,294,967,296 bytes. It verifies the returned leaves for the first
+and last data parts using cached hash metadata. Additional tests cover the
+exact EOF position, an overflowing part index, and an offset at the 32-bit
+boundary on a two-byte input.
+
+Windows x64 Builder passed all 81 AICH-focused tests, including the existing
+wire and verification fixtures. A musl x64 workspace run at Rust
+`aa5dce30` passed all four new recovery boundary fixtures.
+
+The framing reference is [stock eMule c547b7cf](https://github.com/emulebb/emulebb/blob/c547b7cf2b6b59d971600111e425330ec8d2944d/srchybrid/SHAHashSet.cpp#L574).

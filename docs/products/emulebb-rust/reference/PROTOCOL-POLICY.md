@@ -18,9 +18,14 @@ capabilities, network identity, protocol state machines, or interoperability.
   IPv6 using the aMule and eD2K-server negotiated source path.
 - Source Exchange is intentionally SX2-only. Absent `OP_REQUESTSOURCES` and
   `OP_ANSWERSOURCES` live paths are not regressions.
+- Preserve supported variants while [the historical inventory](https://github.com/emulebb/emulebb-rust/issues/478)
+  records send, receive, reply, and ignore roles. [Legacy Kad firewall fallback](https://github.com/emulebb/emulebb-rust/issues/468)
+  is a separate requester follow-up.
 - Peer chat/captcha, peer preview, and the stricter stock LAN-mode Kad
   flood distinction remain approved permanent omissions. Do not reopen them as
   incidental parity work.
+- The Kad flood-limiter exemption assumes LAN and loopback sources are trusted
+  for this limiter, including on a LAN or NAS deployment.
 - A default-on negotiated extension requires an explicit registry contract.
   `offerfiles-v1` remains in the Client gate until deterministic negotiation,
   malformed/rejected input, reconnect reset, stock fallback, current-aMule,

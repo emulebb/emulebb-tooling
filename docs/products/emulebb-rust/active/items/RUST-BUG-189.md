@@ -47,3 +47,46 @@ Verify the implementation against stock eMule `ac3d52e` and amule-org aMule `c59
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic fixtures and
 [RUST-CI-006](RUST-CI-006.md) to retain same-revision interoperability
 evidence when the feature is in the release scope.
+
+## IPv4 callback refusals
+
+Current eD2K servers can return a classic callback refusal with the
+requested LowID and a reason. Correlate that refusal to the pending request
+on the same server connection. An empty refusal can expire a single
+unambiguous request. Unknown layouts and ambiguous empty refusals leave
+other requests on their regular deadlines.
+
+Rust [`878efae8`](https://github.com/emulebb/emulebb-rust/commit/878efae8)
+implements this on the current workstream. The Windows workspace run on
+`02d77e93` passed the isolated TCP and background refusal regressions for
+matching, unrelated, duplicate, and ambiguous responses. The
+[native successful connect-back results](https://github.com/emulebb/emulebb-rust/issues/372#issuecomment-7193307974)
+cover the earlier SX2 routing path. The refusal fix is pending delivery.
+
+The Windows Core regression
+`named_server_callback_refusal_advances_only_the_matching_download`
+opens two real same-server requests. A named `0x36` refusal releases the
+matching request and Core dispatches its fallback within four seconds
+against a 12-second callback budget. The other request still accepts the
+matching LowID peer HELLO and prepares the original 1,024-byte download.
+The fixture uses a scripted loopback server so it exercises the request,
+refusal, and peer preparation without a native server build.
+
+
+## Shared-address SX2 acceptance
+
+Exclude the requesting client by its admitted identity and route. Preserve a second eligible source at the same IPv4 address with a distinct TCP port and identity. Verify both the complete-share upload candidates and recorded routes, with the existing parts, ban, framing, and LowID rules.
+
+## Legacy INFO after HELLO
+
+Prove that legacy INFO and INFOANSWER preserve SX2 negotiated in HELLO.
+The correction leaves the approved SX1 omission and classic SX2 route rules
+intact.
+
+## Legacy INFO capability merge
+
+The download INFO path clears the SX2 flag negotiated in HELLO. The listener also
+clears an omitted UDP version, retains a replaced port, and handles INFOANSWER
+differently. Exercise both directions and opcodes with omitted, changed,
+explicit-zero and unsupported-protocol fields. Verify the downstream SX2 and reask
+actually selected.

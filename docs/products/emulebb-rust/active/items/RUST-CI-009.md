@@ -332,6 +332,23 @@ Candidate invalidation and the separate operator decision to publish remain
 unchanged. Earlier six-target rehearsal results remain historical evidence,
 not the new candidate's required inventory.
 
+## Selected optional Beta 3 distributions
+
+Stage Fedora 45 RPMs for x86_64 and aarch64, a generic OCI NAS Compose bundle,
+and the x64/ARM64 Scoop manifest under [RUST-FEAT-157](RUST-FEAT-157.md).
+Qualify each lane against the selected core assembly and retain its candidate
+manifest digest, exact delivered bytes, and lifecycle evidence. Include passing
+lanes individually. Record a failing lane as deferred while the mandatory
+Windows/Linux and OCI gate continues. Appliance certification, additional
+package catalogs, and external repository submissions remain separate.
+
+Reconcile [AICH recovery](RUST-BUG-166.md), [Kad source address
+provenance](RUST-BUG-244.md), and hosted Linux/REST and persistence validation
+before candidate selection. Keep the Docker/Gluetun tunnel-down proof
+and the current-head stock, MFC and official aMule campaign in the gate.
+The operator hold remains in effect for candidate certification and
+publication.
+
 ## Soak Readiness Evidence
 
 The maintained default status check found no campaign manifest. The current

@@ -11,13 +11,13 @@ supported product, compatibility, diagnostics, and release surface. Public
 presence repositories require an explicit optional profile. Historical analysis
 sources are not materialized as workspace repositories.
 
-## Primary Product Repositories
+## Rust Product And Compatibility Worktrees
 
 | Path | Branch | Role | Validation |
 |---|---|---|---|
-| `repos/emulebb` | `main` seed | Canonical app branch-store clone. | `validate` |
-| `workspaces/workspace/app/emulebb-main` | `main` | MFC diagnostics and parity worktree. | `build app --variant main --diagnostics` |
 | `repos/emulebb-rust` | `main` | eMuleBB Rust active beta eD2K/Kad client and embedded SPA WebUI. | Cargo checks via workspace policy |
+| `repos/emulebb` | `main` seed | MFC branch store for compatibility worktrees. | `validate` |
+| `workspaces/workspace/app/emulebb-main` | `main` | MFC diagnostics and parity worktree. | `build app --variant main --diagnostics` |
 | `workspaces/workspace/app/emulebb-community-baseline` | `baseline/community-0.72a` | Frozen instrumented stock eMule v0.72a reference. | compare/live-diff |
 
 `workspaces/workspace/app/emulebb-community-tracing-harness` is retired. It is
@@ -62,13 +62,17 @@ Follow the [Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md) to
 refresh current sources and the [Harness And Live Policy](HARNESS-LIVE-POLICY.md)
 to verify run provenance. Preserve the stock eMule source pin.
 
-## Workspace Orchestration
+## Support Repositories
 
 | Path | Branch | Role | Validation |
 |---|---|---|---|
 | `repos/emulebb-build` | `main` | Workspace CLI, topology, packaging. | `pytest`; `validate` |
 | `repos/emulebb-build-tests` | `main` | Native, live, controller, campaign tests. | `test python`; selected suites |
 | `repos/emulebb-tooling` | `main` | Policies, hooks, docs, CI guards. | policy checks; MkDocs |
+
+For routine Rust work, select Builder for orchestration, the test harness for
+integration or live scenarios, and Tooling for docs and policy. Public site
+and organization-profile work selects the optional `public-presence` profile.
 
 ## Product-Family Repositories
 

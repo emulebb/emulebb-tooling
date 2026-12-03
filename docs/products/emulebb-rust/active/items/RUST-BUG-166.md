@@ -18,6 +18,38 @@ source: Operator-approved AICH and physical-drive I/O review
 
 # RUST-BUG-166 - Admit AICH recovery answers only for matching outstanding requests
 
+## Current implementation
+
+The November 30 nightly includes the matching request authority and the
+proof-before-read admission. The workstream follow-up
+[`de57f5af`](https://github.com/emulebb/emulebb-rust/commit/de57f5af)
+keeps the worker permit and job I/O guard through the payload read and
+comparison. The retained manifest publisher records the sender verdict for
+the committed bitmap even if the caller disconnects.
+
+The Windows regression reproduced the lost attribution after a SQLite
+commit. The fixed run credited 9,543,680 verified bytes and applied the
+corruption verdict. The focused suite also covers queued writes and
+verification, in-flight stop, deletion and trust changes, and permit
+retention during cancellation. The follow-up is pending delivery.
+
+The cross-session regression exercises the live request owner. A proof on
+an unrelated listener session causes zero payload reads. A wrong-file
+answer leaves the request intact on its owning session, where the valid
+answer repairs the part once. A duplicate answer leaves the result intact.
+The native Linux amd64 musl workspace suite at Rust
+`ec6618935d560419f15f73eb9b91cc970d922c6d` passed the cross-session,
+file-switch receipt, cancellation-capacity, stop/deletion/trust-change,
+and committed-attribution regressions. The corresponding gate report is
+`reports/local-linux-ci/3329cab142a9415cbd7120377fc48482/results.json`.
+The same Rust revision passed the 81-test Windows AICH filter and all
+14 Windows salvage tests, including the cancellation and attribution cases.
+The Windows ticketed-callback regression now combines both operations. It
+switches files on one inbound session, ignores an answer naming the previous
+file, admits one matching recovery proof, repairs the damaged block and
+matches the completed bytes. Retain this witness for the selected candidate.
+[Windows follow-up evidence](https://github.com/emulebb/emulebb-rust/issues/250#issuecomment-7308387910)
+
 ## Summary and Disposition
 
 Reject unsolicited, stale, or mismatched AICH recovery answers before payload
@@ -41,13 +73,9 @@ piece state and corruption attribution. Preserve valid one-read salvage, sender
 accounting and mandatory MD4 verification. Keep valid-proof storage failures as
 errors; when both proof and payload are invalid, proof validation fails first.
 
-This contribution changes no parser framing, dependencies, schema, request
-registry, deadline, generation or lifecycle architecture. In particular, it does
-not establish canonical trailing-byte rejection or the solicited-answer boundary.
-Request correlation, unsolicited valid proofs, stale-answer fencing and
-concurrent lifecycle admission remain open under this item. Source inspection
-and static hooks are not executed Rust qualification; scoped tests, two
-inspection rounds and the applicable full local/hosted gates remain required.
+This first contribution covered proof validation before payload I/O.
+The current implementation section records the later request correlation and
+cancellation work and its qualification status.
 
 ## Revalidated Findings
 
@@ -141,9 +169,9 @@ metadata-only outbound proof serving and the standard unavailable response.
 
 ## Minimum Request Authority Acceptance
 
-Rust commit [`6cb3c52a`](https://github.com/emulebb/emulebb-rust/commit/6cb3c52a)
-adds a regression proving that a recovery response stays with its requesting
-session. Include this branch evidence in closure review.
+Rust commit [`ed086e0c`](https://github.com/emulebb/emulebb-rust/commit/ed086e0c)
+adds the cross-session regression now on main. The separate attribution
+follow-up is tracked above.
 
 - [ ] One bounded owner per transfer part and at most one live request per peer
       make the part-less failure response unambiguous.
@@ -175,7 +203,8 @@ passed all six stages in the full local owner check
 (`EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/local-check/emulebb-rust/20261115T075009Z-41880a82`),
 including Windows, Linux and Android; all 30 hosted checks and four workflows
 passed. This closes the allocated proof-before-payload-I/O contribution. The
-request registry and answer correlation remain open under #250.
+current implementation section records the later request registry, answer
+correlation, and cancellation work under #250.
 
 ## Audit Reconciliation (2026-11-09)
 

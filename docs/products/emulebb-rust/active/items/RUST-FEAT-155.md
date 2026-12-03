@@ -30,3 +30,10 @@ requests and reconnect while a refusal is pending.
 This is a parallel Client follow-up. Record the exact stock eMule and
 amule-org aMule revisions and retain the relevant fixtures with
 [RUST-CI-031](RUST-CI-031.md).
+
+Preserve provenance on each independently learned route through a later
+connection that carries no discovery evidence. Prefer proven routes and
+bound the alternate set. An identity mismatch on an unproven route must
+leave the established peer identity and other valid routes intact. Keep
+route provenance separate from SecureIdent credit identity.
+[aMule discovery origin reference](https://github.com/amule-org/amule/pull/2683)

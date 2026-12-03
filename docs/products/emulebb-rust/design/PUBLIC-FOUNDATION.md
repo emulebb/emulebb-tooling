@@ -333,8 +333,21 @@ Keep `watchEnabled` default false and preserve the configured startup scan
 behavior, which defaults enabled. A successful root scan clears `scanRequired`
 only when no newer event loss occurred during that scan. The flag reports known
 incompleteness, not a guarantee that an unwatched root is always current.
-Overflow does not itself launch a full-library scan. Explicit scans and external
-REST scheduling remain available; no new periodic full-scan interval is added.
+Expose native coverage through the closed per-root `watchState` field.
+`disabled` follows root policy. `starting` awaits registration. `watching`
+indicates installed coverage. `degraded` reports unavailable coverage or
+failed recovery. `reconciling` reports an accepted recovery scan. Keep
+`accessible` for filesystem health and `scanRequired` for durable evidence
+of an observation gap.
+
+For an accessible root with degraded watcher coverage, retry native
+registration and reconcile only that root through the shared scan owner.
+Bound retry cadence and pending recovery work. Capture the scan watermark
+after the registration attempt. An incomplete walk preserves existing
+memberships and leaves the observation gap pending. A failed registration
+keeps the root in degraded coverage after any successful scan. Ordinary
+startup or shutdown observation gaps continue to follow the configured scan
+policy. Explicit scans and external REST scheduling remain available.
 
 Scan requests are fire-and-forget: return acceptance and expose current progress,
 without completion tokens or a durable job system. One coordinator runs a pass
@@ -626,9 +639,18 @@ After capturing a rare part, a progressing download keeps its slot until it
 stalls or completes, subject to later rare-opportunity displacement of ordinary
 work. Rare opportunities always take precedence: do not add an aging rule that
 guarantees ordinary downloads a protected turn during sustained rare demand.
-For ordinary admission choose **fewest remaining bytes first**, with rotating
-creation order for ties. This ranking does not itself interrupt progressing
-downloads and introduces no public download-priority control.
+For ordinary admission, rank jobs by bands of distinct peers recently observed
+offering missing data. Prefer five or more, then two to four, then one. Within
+a band, prefer fewer remaining bytes and rotate creation order on ties. Reserve
+a rotating share of preparation slots for jobs without useful observations.
+Discovery referrals and generic queue activity do not establish usefulness.
+Ordinary ranking fills available slots without interrupting progressing jobs
+and introduces no public download-priority control.
+
+Use the exact prepared peer's fresh bitmap and an unleased missing gap when
+authorizing a rare burst or yield. Carry that part to the first request window
+on the admitted socket. The normal picker handles cases where the bitmap,
+generation or claimable range has changed.
 
 Within a file, prefer scarce missing parts. Among equally scarce candidates,
 finish an already-started part so it can be verified and shared sooner. Permit
@@ -1049,14 +1071,20 @@ independently of caption reads and response-body admission.
 Use correct HTTP status codes with `data`/`meta` success wrappers and structured
 `error.code`, `message`, `details`. Never hide an error under HTTP 200. Specify
 creation/acceptance/no-content and error status/body combinations exactly in
-OpenAPI. Keep error codes stable and details typed where useful.
+OpenAPI. Keep stable native error codes in a typed catalog shared by error
+envelopes and bulk item failures. Verify the complete wire vocabulary against
+OpenAPI and check the structured details on representative failure paths.
 
 The accepted 2b/2c download cut uses `POST /downloads` with `source` equal to
 `{type: "ed2k-link", link}` or `{type: "content", hash, name, sizeBytes?}`.
-Content size is optional nullable u64; reuse the server-side eD2K parser,
-including AICH/source hints. Optional fields default to `category:null`,
-`intent:started` and `redownload:false`. A new job returns 201; an active
-duplicate returns 200 unchanged, while conflicting known sizes return 409.
+Content size is optional and nullable. Explicit sizes are 1 byte through
+256 GiB. The eD2K parser is shared across REST and platform handoff. Accept a
+case-insensitive scheme, lowercase `|file|` marker, percent-encoded filename,
+and optional AICH and source hints. Decode the filename once. Limit links to
+2048 Unicode scalar values and exclude raw whitespace and control characters.
+An empty size field means unknown size. Optional fields default to
+`category:null`, `intent:started` and `redownload:false`. A new job returns 201.
+An active duplicate returns 200 unchanged, and conflicting known sizes return 409.
 Redownload never duplicates active work. Present or unavailable local content
 requires explicit choice; confirmed absence can be downloaded normally.
 Initial source hints and filename observations commit atomically with a new
@@ -1071,6 +1099,7 @@ canonical user-visible filename `name`, nullable `sizeBytes`/`progress`, desired
 `completed`, `removing`, `failed`. A draining owned operation need not falsely
 report stopped. Use `createdAt`, `updatedAt` and nullable `completedAt` in Unix
 seconds. `PATCH /downloads/{id}` edits name/category or unknown-to-known size.
+Require at least one field per update.
 Name changes require an unfinished job before an active fixed delivery attempt;
 otherwise return 409. Category changes are metadata and never move files.
 Equal known size is a no-op; a contradictory known size returns 409. Intent is
@@ -1151,6 +1180,18 @@ optional `countTotal`. Return a data array with `meta.nextCursor` and
 returns HTTP 409 with `CONFLICT`. Pages may contain fewer than `limit` rows to
 bound memory; continuation must still make every remaining entry reachable.
 Fetch score/credit evidence from the client detail resource.
+
+The dashboard snapshot carries aggregate state. The Uploads and Network Health
+views request bounded rows directly from `GET /uploads` and
+`GET /upload-queue`. Both views reuse the list contract, and optional upload
+polling holds at most two retained requests and 4 MiB of shared admission.
+
+Transfer persistence resolves its transient budget once at daemon startup.
+Use effective RAM divided by 64, bounded to 8–64 MiB. Work units are bounded
+by effective CPU count, one unit per 2 MiB of transient budget, and a maximum
+of twelve. Unavailable resource detection falls back to 8 MiB and four units.
+Four worker slots remain the ceiling for resident-manifest work. Filesystem
+workspace and publication admission retain their separate headroom.
 
 The WebUI separates uploading clients from waiting clients. Uploading summaries
 show client, file, rate, session bytes and elapsed time. Waiting summaries show

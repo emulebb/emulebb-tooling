@@ -20,7 +20,11 @@ source: Operator-authorized audit reconciliation and Windows/Linux Beta 3 priori
 
 ## Summary
 
-Plain HTTP is unauthenticated and current guard logic accepts one allowlisted successful leg when the other fails. This contradicts the report's two-independent-success mitigation. Native VPN remains experimental; keep the fix separate from supported Docker/Gluetun Beta 3 certification unless that experimental mode is promoted.
+Plain HTTP is unauthenticated. The startup guard now requires an allowlisted
+address from each bound STUN and HTTP probe when public IPv4 CIDRs are configured.
+The two addresses may differ when the tunnel uses different TCP and UDP exits.
+An unattempted or unavailable leg keeps the guard closed. Native VPN remains
+experimental.
 
 ## Release Placement
 
@@ -28,9 +32,9 @@ Parallel follow-up; this item does not block Beta 3.
 
 Priority: Major. Delivery lane: vpn-experimental.
 
-## Current Findings
+## Original Audit Findings
 
-Current-source inspection; no tests, builds or live campaigns run
+The original audit was based on source inspection.
 
 - `repos/emulebb-rust/crates/emulebb-ed2k/src/public_ip_probe.rs:120`
 - `repos/emulebb-rust/crates/emulebb-ed2k/src/public_ip_probe.rs:153`
@@ -43,13 +47,64 @@ Current-source inspection; no tests, builds or live campaigns run
 
 ## Acceptance Criteria
 
-- [ ] A forged HTTP answer alone cannot establish a verified configured egress verdict.
-- [ ] Use authenticated pinned-interface HTTP evidence or corroboration with an independent successful leg; preserve explicit failure classification.
+- [x] A forged HTTP answer alone cannot establish a verified configured egress verdict.
+- [x] Use authenticated pinned-interface HTTP evidence or corroboration with an independent successful leg; preserve explicit failure classification.
 - [ ] Exercise STUN failure plus forged HTTP, disagreeing successes and real allowed evidence without weakening interface binding.
 
 ## Dependencies And Coordination
 
 - Parent reserves shared contracts and file ownership before assignment.
+
+## Networking startup checkpoint
+
+The daemon waits for the CIDR verdict before automatic P2P startup. Manual
+starts use the same decision. The monitor checks the binding independently of
+the external probes and discards a result from an older binding or probe.
+Focused Windows tests exercise pending, failure and recovery, both directions
+of probe disagreement, and stale completions.
+[Startup and verification](https://github.com/emulebb/emulebb-rust/commit/02f5d3604cab18ce1420dad89eae6d3888a01b59)
+
+Guard revocation cancels pending NAT startup and retires installed peer-only
+runtimes while the local daemon stays running. The Windows regression holds the
+runtime lock across route loss and verifies that the old UDP socket can no
+longer send. Routing state remains available for the final snapshot.
+[Shared runtime revocation](https://github.com/emulebb/emulebb-rust/commit/97883478a6f26b9390c04e8fcc090dd43ef1de0f)
+
+A selected adapter can be missing at startup while REST stays available. The
+hosted regression checks the same HTTP health instance after the exact selected
+route returns and proves that a manual disconnect still takes precedence.
+[Selected binding recovery](https://github.com/emulebb/emulebb-rust/commit/3275f0a7a2d96764e5b16efaa1751170290452eb)
+
+Standalone Global keyword search now takes the admitted route and a revocation
+token together, even when no shared runtime is installed. Desktop REST
+continues serving while a missing default route recovers. First-run discovery
+runs after local readiness and respects a manual disconnect.
+[Standalone Global search](https://github.com/emulebb/emulebb-rust/commit/5071a81c52ca8752365f371d79586b1d98d34a52)
+[Default route recovery](https://github.com/emulebb/emulebb-rust/commit/b874d5dd0b17133f5c8fc389e452f49c271e5047)
+
+Selected routes use bound DNS for eD2K server operations, Kad bootstrap, STUN
+and VPN Guard probes. Windows can use DNS from the admitted adapter when
+explicit servers are absent. On other platforms supply non-loopback IPv4 resolver
+endpoints in `network.hostnameLookup.dnsServers` for selected-route hostname
+lookups. This list applies independently of the optional peer reverse lookup.
+The Windows fixture proves UDP and its TCP retry use the configured resolver.
+[Bound forward DNS](https://github.com/emulebb/emulebb-rust/commit/3b0c91aab100ce88f78a054c81cbbda64862bd06)
+
+Trusted first-run discovery and operator URL imports pin each request and
+redirect to the admitted interface. Installing first-run servers publishes
+them to the active connection plan and preserves operator edits made during a
+fetch. Windows fixtures cover bound redirects, TLS rejection, response limits,
+route cancellation, and the first-run publication race.
+[Bound discovery](https://github.com/emulebb/emulebb-rust/commit/4351ed6d507247b21565a8f92b33059238feca5d)
+
+An explicit selection remains monitored with VPN Guard off. Loss revokes the
+old route while local REST continues serving. The hosted Windows regression
+covers adapter loss after initial admission in both guard modes.
+[Selected-route monitoring](https://github.com/emulebb/emulebb-rust/commit/af85e703d2dd6a0e97d92debc13ae91996b009fd)
+
+Live router and tunnel qualification still needs an exact-source staged
+daemon and the approved operator-local test inputs. The fixtures above cover
+the identified transitions without proving real gateway or tunnel behavior.
 
 ## Validation
 

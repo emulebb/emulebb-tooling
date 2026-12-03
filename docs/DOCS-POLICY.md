@@ -18,10 +18,22 @@ The canonical organization-wide lifecycle and focus document is
 `docs/active/PRODUCT-DIRECTION.md`. Other current documents link to it instead
 of restating portfolio or roadmap direction.
 
-For GitHub-primary work, Project #3 owns `Status`, `Product`, `Phase`, and
-`Priority`; the owning product issue owns discussion, ownership, and pull
-request linkage; the local item owns the durable engineering specification and
-retained evidence. Project #2 and closed MFC issues are archive provenance.
+For externally actionable work, the
+[eMuleBB Roadmap](https://github.com/orgs/emulebb/projects/3) (Project #3) owns
+`Status`, `Product`, `Phase`, and `Priority`. The owning product issue records
+discussion, ownership, and pull request linkage. The local item owns the
+durable specification, acceptance criteria, implementation notes, and evidence.
+[MFC Project #2](https://github.com/orgs/emulebb/projects/2) and the
+[MFC issue set](https://github.com/emulebb/emulebb/issues) serve as archive
+provenance unless bounded maintenance is approved.
+
+### Handoff Notes
+
+Limit `docs/RESUME.md` updates to session close or explicit requests. Keep its
+handoff title and the audit's required `not policy` notice directly below it.
+Record session context there. Move durable decisions and evidence into their
+owning documents or issues. Remove disposable root state and progress notes
+once the durable conclusions are recorded.
 
 ## Active Work Rules
 

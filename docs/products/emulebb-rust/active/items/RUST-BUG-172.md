@@ -52,3 +52,9 @@ Current-source inspection; no tests, builds or live campaigns run
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
+
+## Legacy hashset fixture
+
+Qualify the older OP_HASHSETREQUEST at subpart and exact-part sizes and with missing
+multipart hashes. Separate zero-hash success from unavailable hashes and retain the
+modern partial-section rule. Reference official aMule #2371.

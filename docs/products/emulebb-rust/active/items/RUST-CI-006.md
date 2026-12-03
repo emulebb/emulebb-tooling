@@ -203,3 +203,25 @@ Priority: Major
 Milestone: post-beta-compatibility
 
 After the compatibility findings are dispositioned, rerun the full deterministic/server/peer/Kad/REST/VPN/soak matrix at one clean immutable Rust head against recorded stock eMule and current aMule builds. Reconcile the omissions registry, parity matrix, active docs, and stale upload-admission claim to the resulting manifest.
+
+
+## Additional stock proof at the selected candidate
+
+Include the approved bootstrap TCP advertisement, target-keyed restrictive search, live-grade routing referrals, winning server login metadata, and same-address SX2 requester exclusion. Run the relevant deterministic cases first through RUST-CI-031. Select the exact current stock, official aMule, and managed eD2K-server revisions for the consolidated proof.
+
+## Extended stock and official aMule campaign
+
+Qualify the current executable against stock eMule and current official
+aMule. Retain reference build flags and digests, both peer roles where
+applicable, and the observed packet and transfer outcomes. Include the
+production Kad firewall-check key path, SecureIdent and credit accounting,
+UDP reask after clear TCP, and stock legacy server offers. Register each
+focused proof under [RUST-CI-031](RUST-CI-031.md).
+
+Reconcile the [modern firewall receiver](RUST-BUG-208.md), the
+[historical role inventory](https://github.com/emulebb/emulebb-rust/issues/478),
+and the new audit items beginning with [Kad source addresses](RUST-BUG-244.md)
+before choosing the immutable Rust head. Include native browse from
+[RUST-FEAT-148](RUST-FEAT-148.md). Use stock for its modern EXT2 and HASHSET2
+paths, and official aMule for classic fallback and its negotiated extensions.
+Record placement for the post-Beta 3 items without making them Beta 3 gates.

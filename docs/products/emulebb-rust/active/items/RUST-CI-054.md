@@ -27,4 +27,17 @@ Bounded endgame takeover lets healthy peers finish stalled final blocks. Existin
 - Retain a local current official aMule witness with exact source, binary, and
   fixture provenance.
 
+## Loopback qualification
+
+At Rust `ec6618935d560419f15f73eb9b91cc970d922c6d`, all four Windows
+`tests::download_endgame::` fixtures passed. The native Linux amd64 musl
+workspace run passed the same four fixtures
+(`reports/local-linux-ci/3329cab142a9415cbd7120377fc48482/results.json`).
+The fixtures exercise either peer winning a terminal or nonterminal part.
+They check verified bytes, accounting, request ownership, and closure of the
+other socket while it holds a partial frame.
+
+Comparative takeover timing and the two-source official aMule endgame witness
+remain open.
+
 Predecessors [#27](https://github.com/emulebb/emulebb-rust/issues/27). [Foundation contract](../../design/PUBLIC-FOUNDATION.md)

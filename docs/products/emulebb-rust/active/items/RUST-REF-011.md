@@ -27,7 +27,7 @@ or `SERVER_UDP_FLAG_*` (server-advertised bits) live beside the opcode tables
 in `ed2k_server.rs`, with a second opcode block in `ed2k_tcp.rs`, and nothing
 asserts the values against stock.
 
-## Current State
+## Intake Findings
 
 - `crates/emulebb-ed2k/src/ed2k_server.rs` lines 288-310 define `SRVCAP_*` and
   `SERVER_TCP_FLAG_*` / `SERVER_UDP_FLAG_*`.
@@ -78,3 +78,23 @@ shared table is never exercised.
 
 Found by the 2026-10-12 ED2K static audit. Related disposition:
 RUST-REF-014 records a discrepancy in the reference server's shared table.
+
+
+## Canonical Rust wire constants
+
+The eD2K crate now reads the E3, C5, and D4 frame markers, the buddy relay
+TCP opcode, and the stock port-test opcode from one internal module. Its
+UDP demultiplexer uses the existing Kad E4 and E5 constants. Client login,
+tagged UDP search, server TCP, and server UDP flags retain separate
+namespaces.
+
+At Rust `01f96ffe74244532bb5068b5abba98f1ba7c7e39`, 62 focused Windows
+Builder tests passed. They exercised both stock login samples,
+the server TCP obfuscation flag and client login flag asymmetry, buddy
+reask framing, port-test request and reply shapes, and reserved UDP
+marker classification. Scope remains within the eD2K crate. Core's
+server UDP diagnostics still hold three byte constants.
+
+Current stock comparators are
+[official aMule 0d215efa](https://github.com/amule-org/amule/tree/0d215efa647ebf1f945188ac05b1dfc6b6e8f06b)
+and the [eD2K server 26829c75](https://github.com/andrey23127/ed2k-server/tree/26829c75580f6fdad9b2010f48780bb4cc55c6f2).

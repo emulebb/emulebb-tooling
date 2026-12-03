@@ -666,3 +666,61 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - [ ] Map each reachable freeze/allocation path to its earliest bound.
 - [ ] Test counted vectors, compressed data and block/part limits with finite resources.
 - [ ] Do not use Rust memory safety or a closed body-limit issue as proof against OOM.
+
+
+## Additional stock transition fixtures
+
+- Compare Kad v6 and v7 TCP firewall helpers with version-appropriate packets and correlate their outcomes. Restore the legacy requester path if the supported stock cohort benefits.
+- Compare cold-start and warm-table bootstrap referral verification without weakening address verification.
+- Compare stock's first-login publication and Rust's intentional new publication epoch after genuine ID reassignment. Preserve same-ID suppression. Measure useful outcomes before changing the reassignment policy.
+- Compare one legal two-block compressed request with two separate single-block requests. Verify receiver reconstruction and headers. Qualify interoperability impact before changing stream framing.
+
+## Extended protocol audit acceptance
+
+- Exercise a manually selected server closing the optional-crypt TCP
+  connection after reading login and before ID assignment. Expect one clear
+  fallback. Test a manual login timeout separately against stock behavior.
+- Verify stock's eMule hash-family gate for sending legacy INFO and the
+  peer's LargeFiles gate before issuing a wide-offset block request.
+- Keep independent peer and server endpoint identities in the fixtures.
+  Cover the connected workflow as well as packet serialization.
+- Compare clear and packed Kad frames at the compression boundary. Both
+  encoders emit decodable packets. Establish an observable compatibility or
+  performance benefit before changing the packing threshold.
+- Publish conflicting duplicate string tags in Kad. Compare the first matching
+  string tag with stock for restrictive lookup. Cover reversed order and a
+  same-name tag of another type before the first string. Retain the scan and
+  comparison budgets from [RUST-BUG-205](RUST-BUG-205.md).
+- Capture runtime server login flags on an already obfuscated socket alongside
+  the encoder golden. Compare the server port-test response padding in the
+  stock and Rust paths and record any effect on the port-test verdict.
+
+## Additional stock transition witnesses
+
+Record automatic crypt versus clear pass order with both Safe Connect settings,
+including a metadata-poor first server and a later known crypt server. Add a
+FILEDESC byte/UTF-16 boundary, exact-size normal Kad 0x29 with challenge handling
+kept separate, and the 0x34 full size/offset body with a trailing extension.
+Document any supported use of the shorter 0x34 forms before changing them. Compare a
+bounded third-party note lifecycle across restart and expiry and test reopening Kad
+UDP after a closed verdict with one versus two independent confirmations.
+
+## Unsupported EXT2 request descriptors
+
+Exercise a well-framed EXT2 request with unsupported mandatory bits or
+missing MD4. Stock ignores it and retains the connection. Prove the next
+valid request succeeds on the same stream. Preserve the distinct treatment of
+truncated requests, invalid EXT2 answers, and modern hashset requests.
+
+## Dedicated implementation items
+
+#460 owns the automatic encrypted login sweep. #461 owns primary keyword
+admission and #462 owns the exact BSOB file-size result.
+
+Add fixtures for [Kad source addresses](RUST-BUG-244.md),
+[Buddy route refresh](RUST-BUG-245.md), [UDP recovery](RUST-BUG-246.md),
+[firewall peer session roles](RUST-BUG-247.md) and
+[server metadata decoding](RUST-BUG-248.md). Exercise the modern keyed
+helper receiver and retain separate legacy helper and historical wire roles.
+Include independent legacy keyword and notes witnesses and below-part and
+exact-part hashset cases in the historical inventory.

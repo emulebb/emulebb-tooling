@@ -15,19 +15,14 @@ for product and contract decisions.
 
 ## Current Operator Mandate
 
-Follow the [Delivery Policy](DELIVERY-POLICY.md) for batch approval, merge and
-Nightly. Bring material scope changes, new infrastructure and new automation
-to the operator. Keep existing harnesses and use the workspace lock for heavy
-validation.
+Bring material scope changes, new infrastructure and new automation to the
+operator. Use existing harnesses and the
+[local validation schedule](#local-validation-schedule).
 
 Use the docs-only CI path when trusted base code classifies the complete
 tested change range as docs-only. Source, workflow, dependency, package-input
 and uncertain changes retain full applicable qualification. Required aggregates,
 security checks and full Nightly coverage remain in force.
-
-When main advances, the parent may rebase a published integration branch under
-the Delivery Policy. Preserve a recovery ref, authorship and the exact-head
-lease, then refresh applicable checks.
 
 ## Parallel Workstream Exceptions
 
@@ -46,17 +41,12 @@ An independently delivered workstream requires its own batch approval.
   Keep no standing workers, observers, consultation roles
   or additional PM layer. Managed checkouts follow the existing
   [workstream lifecycle](GUIDE-PARALLEL-WORKSTREAMS.md).
-- The parent defaults to **Sol / medium runtime reasoning effort**; ordinary
-  implementation uses a capable coding model at medium. Escalate only for
-  a bounded consequential problem and return to medium afterward. Policy prose
-  does not change the runtime setting: distinguish the actual dispatched turn
-  from saved defaults. Use an exposed supported control when available;
-  otherwise give the exact user action needed and do not claim it was changed.
-- Choose the least expensive capable model and lowest sufficient reasoning
-  effort: routine work defaults to low, ordinary implementation to medium.
-  Reserve stronger models and high effort for demonstrated complexity or
-  consequential correctness risks. Escalate when evidence warrants it rather
-  than spending repeated failed attempts on an inadequate choice.
+- The parent defaults to **Sol / medium runtime reasoning effort**. Assign
+  routine work at low effort and ordinary implementation at medium. Escalate
+  a bounded task for demonstrated complexity or consequential correctness risk,
+  then return to the default. Report the actual runtime setting and any
+  separate saved default. Use a supported control when available. Otherwise,
+  give the operator the exact action required to change the setting.
 - Before each spawn, follow-up or extra review, decide internally what concrete
   result it produces, why the authorized outcome needs it, whether it saves more
   work than it introduces, and what ends it. Skip calls without clear answers;
@@ -109,11 +99,9 @@ An independently delivered workstream requires its own batch approval.
   agents doing routine work. Distinguish cached input, uncached input, output and
   reasoning; raw token totals are not actual cost. Create no observer agent,
   recurring monitoring loop or reporting system to enforce efficiency.
-- The parent owns priorities, implementation, routine decisions, validation,
-  granular commits, pushes, dependency/merge order, shared Git operations,
-  contracts and final acceptance. Preserve unfinished work during transitions;
-  consolidate existing workers' findings once and finish their assignments
-  safely before taking over the same slice.
+- Preserve unfinished work during transitions. Consolidate existing workers'
+  findings once and finish their assignments safely before taking over the
+  same slice.
 - Ask promptly when requirements or acceptance criteria materially conflict,
   choices change behavior, scope, compatibility or priorities, or progress needs
   spending, access, destructive action or authority not already granted. Also
@@ -128,11 +116,9 @@ An independently delivered workstream requires its own batch approval.
 - Keep source revisions clean and frozen during selected validation. Coordinate
   companion refreshes explicitly; a canonical main update does not update an
   existing worker companion. Preserve inherited operator environment state.
-- Use GitHub for background platform qualification and hosted provenance.
-  Schedule useful local proof through the existing owners and shared lock.
-  Preferred development hours of roughly 06:00 to midnight guide the PM; longer
-  local tests are permitted whenever needed. Overnight availability is capacity,
-  not an automatic machine schedule.
+- Use the [local validation schedule](#local-validation-schedule) for Rust
+  development. Use GitHub for background platform qualification and hosted
+  provenance.
 - Stop when the authorized outcome is complete. Report required evidence and
   material limitations; do not invent another audit or follow-up to occupy
   agents. Continue a backlog only under an actual ongoing mandate. Keep all
@@ -145,45 +131,28 @@ An independently delivered workstream requires its own batch approval.
    dependency order and validation plan before editing. Changes to shared
    schemas, lockfiles, storage ownership or shutdown contracts need one owner
    or an agreed contract; separate branches alone do not prevent conflicts.
-2. The parent owns the managed checkout, runs scoped checks, retains granular
-   commits and pushes a clean checkpoint. Reserve disjoint files before
-   parallel implementation.
-   At batch checkpoints, run the
-   [output storage policy](WORKSPACE-OPERATIONS-POLICY.md#output-storage)
-   in apply mode and include any remaining budget gap in the checkpoint.
+2. Reserve disjoint files before parallel implementation. At the delivery
+   checkpoints, report any remaining storage-budget gap under the
+   [output storage policy](WORKSPACE-OPERATIONS-POLICY.md#output-storage).
 3. The parent reviews and integrates accepted commits linearly into a managed
    integration branch, preserving authorship and contribution traceability.
-   Use cherry-picks where appropriate; Rust's rebase-only policy precludes
-   local merge commits in its proposed history. Reject unrelated additions.
+   Use cherry-picks where appropriate and reject unrelated additions. Follow
+   the [repository merge rules](DELIVERY-POLICY.md#pull-requests-and-completion).
 4. Accept implementation and source inspection after focused integration checks
    and normal hooks have passed, then freeze the combined clean tip and exact
    companion revisions.
    No known unresolved failure may be hidden by calling the batch review-ready.
-5. Finish the applicable pre-PR checks under the Delivery Policy through the
-   existing Builder and workspace lock. Release changes require a verified
-   local preflight receipt for the proposed source and exact support revisions before
-   opening any Rust PR, including a draft. Docs-only edits retain their
-   lighter checks. The parent owns this integrated proof.
-   Present the checkpoint and wait for batch approval. Open one batch PR per
-   affected repository after approval. After provider merges and green
-   exact-head checks, dispatch one full unpublished candidate on the ready
-   Rust PR and verify it through the Delivery Policy before merging.
-   Merge only after all applicable local and hosted checks pass on the final
-   selected sources. Merge providers before consumers and reconcile accepted
-   pins before final consumer proof. Required hosted checks apply to the actual
-   PR head and current base; batching never borrows passes or suppresses contexts.
+5. The parent owns integrated proof. Follow the
+   [delivery gates](DELIVERY-POLICY.md#pull-requests-and-completion) for
+   pre-PR evidence, approval, provider order, exact-head proof, and merging.
 6. While GitHub runs platform matrices and analysis, advance reserved independent
    work only when useful to the authorized outcome; otherwise wait through the
    supported monitor. Local heavy validation stays serialized;
-   fast checks use their supported independent scratch. The parent may schedule
-   useful long local tests during the day. Overnight availability is capacity,
-   not a test queue or automatic schedule.
-7. The batch approval covers merging after required checks and reviews, and
-   getting Rust Nightly green on the resulting main revision. Follow the
-   Delivery Policy for retries, further source fixes, and publication.
-   Run the output storage check in apply mode after each merge before retiring
-   the workstream.
-   Retire integrated branches, registrations, checkouts and finished agents.
+   fast checks use their supported independent scratch. The parent applies the
+   local validation schedule below.
+7. At closure, use the [delivery verification below](#delivery-verification).
+   Finish worker assignments and retire integrated workstreams through the
+   [managed lifecycle](GUIDE-PARALLEL-WORKSTREAMS.md).
 
 For pre-PR proof of a proposed Builder, qualify the exact locally built native
 images and the packages they actually produce. Production requires an attested
@@ -196,6 +165,35 @@ to qualify a later consumer without another Builder commit or image cycle.
 
 Distinguish scoped local proof, hosted qualification, merged source and verified
 public artifacts in every delivery claim.
+
+## Local Validation Schedule
+
+Use Europe/Berlin local time, including daylight saving time.
+
+- From 06:00 to 23:00, target five minutes of local validation per Rust
+  checkpoint. Run the normal hooks and the smallest Windows check that covers
+  the change. Use focused WSL checks for Linux-specific behavior when they fit
+  the same budget. Use available timing and cache state to decide before
+  starting. Defer cold builds, full suites, package builds and large-library
+  campaigns expected to exceed the budget.
+- Push clean checkpoints after their scoped checks pass. Let applicable
+  GitHub workflows qualify the pushed SHA in the background while development
+  continues. Preserve all required pre-PR, merge and release gates.
+- Keep one pending local validation queue in the workstream handoff. Record the
+  expected result, exact clean Rust and companion revisions, Builder commands,
+  prerequisites and estimated duration for each runnable entry. Mark entries
+  that need preparation as pending and resolve their inputs before admitting
+  them. Refresh an entry when its source changes.
+- An active parent starts heavy local runs from 23:00 to 06:00 using the
+  existing Builder and workspace lock. Select the smallest run that answers
+  the open question. Admit it only if the estimated runtime and teardown fit
+  before 06:00. Keep the selected sources frozen. For an overrun, let the
+  harness finish or use its supported stop procedure. Use independent fast
+  checks or hosted CI while the lock is held.
+- Report passed, failed and queued work with exact revisions and evidence in
+  the morning handoff. Reduce overnight failures to focused daytime
+  reproductions when possible and queue broader reruns for the next window.
+  An inactive session leaves the queue pending until an agent resumes it.
 
 ## Backlog Selection
 
@@ -296,10 +294,9 @@ Before declaring consolidation complete, the parent verifies:
   are released, and worker agents have finished. Preserve operator processes,
   profiles and unrelated work.
 
-GitHub Project #3 and owning issues remain backlog/status authority. This page
-owns the PM mandate, not a duplicate progress ledger. Update the mandate when the
-operator changes it, and refresh actual issue, PR, source and runtime state before
-resuming work; historical handoffs do not override current evidence.
+Follow the [Documentation Policy](../DOCS-POLICY.md#current-authority) for
+backlog and handoff authority. Update the PM mandate when the operator changes
+it. Verify actual issue, PR, source, and runtime state before resuming work.
 
 When reporting policy persistence, distinguish instructions adopted in the
 current session, committed on a feature branch, and available through canonical

@@ -27,6 +27,23 @@ class PublicPresenceTests(unittest.TestCase):
         legacy.pop("branding")
         self.assertEqual(presence.validate_contract(legacy), [])
 
+    def test_current_repository_entries_use_approved_identities(self):
+        server = next(repo for repo in self.contract["repositories"] if repo["key"] == "ed2k-server")
+        extra = {
+            **server,
+            "key": "another-server",
+            "name": "another-server",
+            "url": "https://github.com/example/another-server",
+        }
+        self.contract["repositories"].append(extra)
+        errors = presence.validate_contract(self.contract)
+        self.assertTrue(any("not a current repository" in error for error in errors))
+
+        self.contract["repositories"].pop()
+        server["url"] = extra["url"]
+        errors = presence.validate_contract(self.contract)
+        self.assertTrue(any("canonical repository name and URL" in error for error in errors))
+
     def test_unrelated_urls_assets_and_incomplete_brand_metadata_are_rejected(self):
         changes = (
             lambda value: value["branding"].update(selection="proposal-1"),
@@ -66,6 +83,8 @@ class PublicPresenceTests(unittest.TestCase):
         for route in self.contract["reader_routes"].values():
             self.assertIn(f'**{route["label"]}**', rendered)
             self.assertIn(route["url"], rendered)
+        docs_url = self.contract["products"][0]["docs_url"].rstrip("/")
+        self.assertIn(f"[Roadmap]({docs_url}/#roadmap)", rendered)
         self.assertIn('width="160" height="160" alt="eMuleBB Rust pixel donkey identity"', rendered)
         self.assertNotIn("few more weeks", rendered)
         for retired_story in ("historical", "migration", "beta.2", "uploadqueuemigration"):
@@ -78,21 +97,34 @@ class PublicPresenceTests(unittest.TestCase):
         for reference in self.contract["compatibility_references"]:
             self.assertIn(reference["url"], rendered)
 
-    def test_profile_uses_only_the_approved_identity_image(self):
+    def test_profile_uses_only_the_approved_artwork_and_download_badge(self):
         class Images(HTMLParser):
             def __init__(self):
                 super().__init__()
                 self.sources = []
+                self.destination = None
 
             def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                if tag == "a":
+                    self.destination = values["href"]
                 if tag == "img":
-                    self.sources.append(dict(attrs)["src"])
+                    self.sources.append((values["src"], values["alt"], self.destination))
+
+            def handle_endtag(self, tag):
+                if tag == "a":
+                    self.destination = None
 
         rendered = presence.render_org_profile(self.contract)
         images = Images()
         images.feed(rendered)
         self.assertEqual(images.sources, [
-            self.contract["branding"]["readme_logo_url"],
+            (self.contract["branding"]["readme_logo_url"], "eMuleBB Rust pixel donkey identity", None),
+            (
+                "https://img.shields.io/badge/Download-Nightly-0969DA?style=for-the-badge&logo=github",
+                "Download Nightly",
+                self.contract["products"][0]["nightly_url"],
+            ),
         ])
         self.assertNotIn("<style", rendered)
         self.assertNotIn("<script", rendered)

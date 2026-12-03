@@ -1,0 +1,65 @@
+---
+id: RUST-REF-026
+workflow: github
+product: emulebb-rust
+phase: Phase 0
+github_issue: https://github.com/emulebb/emulebb-rust/issues/430
+title: Consolidate accepted content identity and download lifecycle storage
+status: IN_PROGRESS
+priority: Major
+category: refactor
+labels: [rust]
+milestone: rust-v0.1.0-beta.3
+created: 2026-12-01
+source: Whole-schema review
+---
+
+# RUST-REF-026 - Consolidate accepted content identity and download lifecycle storage
+
+> Workflow status is tracked in GitHub: https://github.com/emulebb/emulebb-rust/issues/430. This document owns the engineering specification.
+
+- Store the accepted eD2K hash, size, AICH root and root provenance in
+  `known_files`. Leave network claims and provisional job size with their
+  respective owners. The eD2K hash is immutable, as are accepted size and AICH
+  root once present. Use typed AICH provenance at the metadata boundary and
+  restrict network consensus to the job.
+- Attach durable whole-payload verification to `known_file_id`. Keep scoped
+  AICH proof for download verification and local serving and recovery. Both
+  verification tables require an accepted size and a canonical root for AICH
+  proof. Use the supported eD2K download size range for job sizes and receipts.
+  Keep the durable receipt for each delivered or cancelled job, with the original
+  job ID, even after the execution row is deleted.
+- Distinguish whole-payload verification, verified delivery, and job
+  finalization. Search uses the delivery receipt, duplicate admission uses
+  verified content, and native download `completedAt` uses job finalization.
+- Store peer credits by the mandatory eD2K user hash with byte counters,
+  timestamps and the first verified secure-ident key.
+- Validate with fresh profiles. Keep native REST, OpenAPI, and settings
+  representations stable. Verify metadata identity and lifecycle behavior,
+  eD2K transfer and peer credits, and native REST contract conformance.
+
+## Branch qualification
+
+The selected branch stores accepted identities and verification evidence by
+known file, retains job receipts after runtime cleanup, and requires a user
+hash for peer credit. The Windows workspace suite at Rust `02d77e93`
+passed 382 metadata and 1,637 eD2K tests. The registered REST campaign
+`20261201T090925Z` passed against the same Rust source with a fresh profile.
+The native Linux amd64 musl run at Rust
+`46ba64a7f482c7371b99d29d29a40e74a38b0af7` passed 393 metadata and 1,644
+eD2K unit tests. The non-root package lifecycle passed in the same run
+(`reports/local-linux-ci/1c4e02688d6944579735e1bf6fdaa533/results.json`).
+The Windows fresh-profile REST campaign `20261202T010518Z` passed against
+that same Rust source. Integration remains open.
+
+
+## Absent eD2K peer identity
+
+Probe legacy upload and download credit attribution for the all-zero HELLO user hash. Compare current stock behavior and Ember's eD2K credit guard. Prevent unrelated anonymous peers from sharing a credit identity while preserving payload accounting and normal credit. Cover both directions and durable state.
+
+## Credit units and pinned identity
+
+Compare clear and compressed upload and download accounting against stock
+eMule. Specify the durable credit byte units separately from verified file
+progress and the payload-limit counters. Keep key verification under
+[RUST-BUG-209](RUST-BUG-209.md).

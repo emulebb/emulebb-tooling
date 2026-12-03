@@ -30,7 +30,11 @@ Priority: Minor. Delivery lane: protocol-hardening.
 
 ## Current Findings
 
-maps lack hard ceiling by static inspection; stress proof pending
+Rust `57329e60` has a 64K aggregate ingress tracker cap and a distinct
+`CapacityDrop` outcome. The uncapped observation predates that change.
+Churn qualification and the separate decision to escalate drops to address
+bans or routing expiry still need evidence. Compare receiver-proof
+attribution with [official aMule](https://github.com/amule-org/amule/pull/2213).
 
 - `repos/emulebb-rust/crates/emulebb-kad-net/src/tracker.rs:16`
 - `repos/emulebb-rust/crates/emulebb-core/src/kad_routing_maintenance.rs:352`
@@ -44,6 +48,8 @@ maps lack hard ceiling by static inspection; stress proof pending
 - [ ] A deterministic distinct-source churn case proves memory/work bounds across prune cadence.
 - [ ] Capacity exhaustion cannot erase active bans or cause unbounded eviction work.
 - [ ] Record existing same-tick flood-accounting behavior separately from map-population bound.
+- [ ] Prove the attribution required for address bans and routing expiry separately
+  from immediate packet drops. Preserve the recorded LAN and loopback exemption.
 
 ## Dependencies And Coordination
 
