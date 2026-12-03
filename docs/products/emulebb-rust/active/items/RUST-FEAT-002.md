@@ -82,6 +82,8 @@ Full design: [`kad-ed2k-indexer`](../../design/kad-ed2k-indexer.md) and
       explicit operator deletion.
 - [ ] Low disk and SQLite write failures pause Indexer writes/discovery without
       interrupting normal client transfers or sharing.
+- [ ] Under concurrent Indexer activity and library sharing, measure peak
+      memory, transfer progress, and query latency against a Client-only run.
 - [ ] API, WebUI, logs, and diagnostics expose Indexer state and persistent faults.
 - [ ] Packaged lifecycle coverage passes on Windows, Linux, and macOS x64/ARM64.
 

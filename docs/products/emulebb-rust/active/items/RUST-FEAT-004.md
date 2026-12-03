@@ -70,6 +70,8 @@ parallel state.
 - [ ] The Prowlarr definition discovers and queries the adapter successfully.
 - [ ] Supported Sonarr/Radarr workflows can search, grab, inspect, pause, resume,
       and remove an eD2K transfer through the Arr-required qBittorrent subset.
+- [ ] Supported workflows keep media selection and post-processing with the
+      external controllers.
 - [ ] Unsupported qBittorrent operations fail clearly and never create shadow state.
 - [ ] First-party API, WebUI, Torznab, and qBittorrent views converge on the same
       search, transfer, category, and status state.

@@ -6,11 +6,11 @@ phases that may follow it, the compatibility authority for each kind of
 behavior, and the gate that prevents later phases from diluting unfinished
 client work.
 
-eMuleBB Rust is the **universal eMule daemon** for IPv4 eD2K and Kad. It is
-designed for search, long-running downloads and seeding from large libraries,
-from small ARM systems to desktops and servers. The headless daemon is
-controlled through its embedded browser console and authenticated Rust-native
-REST API. Supported stock wire semantics remain the compatibility baseline.
+eMuleBB Rust is the **universal eMule daemon**. It is built for
+resource-efficient eD2K and Kad sharing, large libraries, and unattended
+operation. Manage the headless daemon through its embedded WebUI or
+authenticated REST API. Deploy the same daemon on qualified small ARM systems,
+desktops, and servers. The Client ships with IPv4 eD2K and Kad.
 
 The integrated suite is delivered in three hard-gated phases:
 
@@ -24,6 +24,22 @@ The integrated suite is delivered in three hard-gated phases:
 Production implementation of a later phase must not begin while the preceding
 gate is open. Forward design and deterministic fixtures may be prepared only
 when they do not add dormant production paths or distract from the active gate.
+
+## Product priorities
+
+- Admit work that improves sharing and transfer reliability, library scale
+  and resource use, deployment on a declared target, the Indexer or Arr
+  contracts, or security and reproducible qualification. State the outcome
+  and how it will be measured in the owning backlog item.
+- Keep one daemon, profile, SQLite database, and first-party control contract.
+  Use fresh profiles for pre-stable refactoring. Keep database structure,
+  settings, and REST/OpenAPI naming consistent so upgrades can preserve
+  library data and public contracts as they stabilize.
+- Tie engineering claims to evidence from exact builds. Use stock and aMule
+  interoperability, security checks, API conformance, restart tests, and
+  sustained load receipts. Keep the one-CPU, no-swap 50,000-file / 512 MiB
+  and 100,000-file / 1 GiB container targets distinct from physical-device
+  evidence. See the [qualification tiers](design/PUBLIC-FOUNDATION.md#required-proof).
 
 ## Current Operator Hold And Work Priority (2026-11-13)
 
@@ -74,12 +90,18 @@ Use this precedence instead of a general promise to reproduce another client:
 3. **Rust-native design** owns concurrency, memory use, batching, observability,
    internal algorithms, and async I/O where those choices preserve the first
    two authorities' required outcomes.
-4. **Current aMule** is interoperability evidence and a source of optimization
-   candidates. It is not an implicit behavior authority.
+4. **Official aMule** is the interoperability reference for extensions it
+   implements and a source of optimization candidates. Each extension has a
+   defined scope and qualification case.
 
 Stock wire behavior wins whenever authorities conflict. A new wire extension
 requires an explicit registry entry, negotiation and downgrade rules, and a
-tracked evidence disposition. The default-on `offerfiles-v1` extension is
+tracked evidence disposition. [IPv6 peer TCP](active/items/RUST-FEAT-149.md)
+and [LowID traversal](active/items/RUST-CI-057.md) are post-Beta 3 Client
+follow-ups. Compare QUIC and uTP within negotiated LowID traversal. Enable
+each route under the existing conditional rollout once its interoperability,
+binding, VPN Guard, resource bounds and stock TCP fallback are qualified.
+The default-on `offerfiles-v1` extension is
 governed by the completed RUST-CI-005 evidence matrix; any negotiation,
 downgrade, stock-compatibility, or scale-evidence regression reopens the Client
 gate.
@@ -356,11 +378,12 @@ implementation and its actual qualification still obey their phase gates.
 ## Cross-phase non-goals
 
 - Native desktop UI or a recreation of the MFC GUI.
+- Proprietary peer networks and general-purpose download engines.
 - Internal category-rule, scheduling, media-selection, or post-processing
   engines.
 - Coordinator or federation behavior before an explicit later product phase.
-- Proxy transports, native IPv6 Kad or eD2K server transport, uTP peer transport, collection-file import/
-  export, peer chat/captcha, peer preview, SX1, single-file sharing, or
+- Proxy transports, native IPv6 Kad or eD2K server transport, standalone uTP,
+  collection-file import/export, peer chat/captcha, peer preview, SX1, single-file sharing, or
   non-recursive shared roots.
 - Compatibility layers for retired beta API, configuration, or schema shapes.
 - Treating aMule behavior, qBittorrent behavior, or MFC implementation structure
@@ -373,3 +396,7 @@ Every target requires compile/test viability and packaged runtime smoke. Deep
 public-network and VPN evidence remains concentrated on Windows x64 and Linux
 x64; this difference is evidence depth, not permission to ship an untested
 package on another supported target.
+
+Use the [platform guide](reference/GUIDE-DOWNLOADS-PLATFORMS.md) for the
+qualified package, OS, and architecture combinations. Record emulator and
+physical Android results separately.

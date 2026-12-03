@@ -67,11 +67,12 @@ Kad Buddy is the next fixture slice.
   overnight through Ubuntu WSL Docker under the Builder lock. Keep this slice
   on the current workstream when selected.
 
-## QUIC-only milestone
+## First QUIC milestone and carrier rollout
 
 Start after Beta 3 certification and stock route preservation
-[RUST-BUG-189](RUST-BUG-189.md). Implement same-server rendezvous first, then
-Kad Buddy, and qualify both before enabling the feature by default.
+[RUST-BUG-189](RUST-BUG-189.md). Build the first same-server IPv4 slice with
+QUIC. Qualify the same-server route first, then Kad Buddy, direct Kad type-6,
+and cross-server rendezvous independently.
 Use QUIC v1 with Rustls and `quinn-proto` over the bound UDP path. Carry the
 existing eD2K session on the QUIC stream. Preserve ordinary TCP and prefer an
 existing healthy session before starting another rendezvous.
@@ -83,11 +84,18 @@ Prefer the outer eD2K obfuscation layer. Allow one bounded TLS-only attempt
 within the route deadline when local and peer policy permit it. Keep key
 announcements wrapped and reject conflicting identity evidence.
 
-The milestone adds one typed Network setting, `network.quicNatTraversalEnabled`,
-through the existing settings and REST/OpenAPI contract. Default to enabled
-after qualification. Disabling stops new attempts and cancels pending
-rendezvous, while established transfers can finish. Attempt state is in memory.
-Cross-server rendezvous and direct Kad type-6 traversal are later increments.
+Add separate uTP-only and combined-carrier cases before automatic traversal
+on any route. Prefer QUIC when both carriers are available, exercise uTP
+fallback, and bound the attempt when neither carrier can complete the route.
+Require verified payloads, ordinary NAT and destination-dependent NAT cases,
+and ordinary stock TCP operation. Both carriers use the same route admission,
+binding, VPN Guard, filters, bans, and capacity controls.
+
+Each route defaults to automatic after its carrier and fallback proof passes.
+Use the single typed setting `network.p2p.lowIdTraversalEnabled` through the
+existing settings and REST/OpenAPI contract. Disabling stops new attempts and
+cancels pending rendezvous. Established transfers can finish. Attempt state
+is in memory.
 
 ### Same-server stream admission
 
@@ -130,7 +138,11 @@ constrained profiles. Retain fixtures and receipts under
 
 ## Reference evidence and route order
 
-Current aMule reports QUIC payload delivery from its firewalled peer to eMuleAI and eMule Qt through a Kad buddy. Use that as reference evidence for the QUIC-only choice. The independent same-server fixture must prove its own introduction and payload path before the Rust/aMule runs. Use the Qt router's destination-dependent mapping case and separately verify the buddy path.
+Current aMule reports QUIC payload delivery from its firewalled peer to
+eMuleAI and eMule Qt through a Kad buddy. Use that as reference evidence for
+the first QUIC slice. The independent same-server fixture must prove its
+introduction and payload path before the Rust/aMule runs. Use the Qt router's
+destination-dependent mapping case and separately verify the buddy path.
 
 ## Current aMule control-packet obfuscation
 

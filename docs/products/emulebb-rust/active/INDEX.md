@@ -41,9 +41,14 @@ by being open. Required CI, the complete selected nightly inventory and
 publication checks remain mandatory. Priority alone never exempts core work;
 [Release Scope](../RELEASE-SCOPE.md#client-gate) owns the exact boundary.
 
+Apply the [product priorities](../RELEASE-SCOPE.md#product-priorities) when
+admitting or refining an item. Record the outcome and its evidence in the
+owning item.
+
 Stock/community eMule owns wire behavior. Maintained eMuleBB MFC owns only
 explicitly identified non-wire operational limits and disk/network I/O
-outcomes. Current aMule is evidence and optimization inspiration. Rust owns the
+outcomes. Official aMule is the reference for extensions it implements within
+their approved scope. Rust owns the
 internal async design. The machine-readable omission and extension registries
 in `repos/emulebb-rust/policy` remain authoritative for approved differences.
 

@@ -90,6 +90,10 @@ Keep native IPv6 UDP obfuscation and server transport independently gated on
 matching wire evidence. Preserve selected-interface binding, peer address
 withdrawal, and stock IPv4 fallback.
 
+Record the number of usable sources and verified IPv6 peer transfers gained
+with discovery enabled. Check the same fixture with the feature disabled and
+with an IPv4-only stock peer.
+
 Exercise a server-probed IPv6 candidate, its advertised address, and
 sentinel parsing as three distinct state transitions. Require the server
 reachability verdict before callback, preserve decoding of queued sentinel

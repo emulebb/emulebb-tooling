@@ -25,6 +25,9 @@ The foundation keeps mixed transfers, watched-library changes, bounded reads, an
 - Record the exact source bundle, isolated profile, duration, workload and resource limits before the run.
 - Use the persisted Harness to overlap verified payload progress, watched-library mutation and scans, paged REST reads, and SQLite writes.
 - Compare warm and final memory, queue latency and progress samples against the declared limits. Verify durable state after graceful stop and restart and retain one report.
+- Report constrained-container, named platform, and physical low-end results
+  with their own evidence. Identify the actual CPU, memory and swap budget for
+  every resource comparison.
 
 ## Adaptive persistence evidence
 
