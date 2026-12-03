@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/451
 title: Honor disabled obfuscation on inbound eD2K peer TCP
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
@@ -27,3 +27,16 @@ Clear HELLO succeeds in both settings. With the setting disabled the same encryp
 Use [RUST-CI-031](RUST-CI-031.md) for deterministic coverage and
 [RUST-CI-006](RUST-CI-006.md) for native stock and current official aMule
 qualification. This parallel Client item is outside the Beta 3 release gate.
+
+## Branch verification
+
+Rust `9caffd64` checks the listener's advertised crypt support before
+recognizing an incoming obfuscation prefix. With obfuscation off, the
+listener closes without sending negotiation bytes. Clear peer TCP remains
+available in both settings. Peer UDP and server UDP use their existing
+independent policies.
+
+The Windows run passed all 377 selected eD2K TCP tests. The socket fixture
+sends the same stock-shaped opening in both settings and proves disabled
+silence, enabled encrypted HELLO, and clear HELLO after each attempt.
+Native stock eMule and official aMule verification remains open under #31.
