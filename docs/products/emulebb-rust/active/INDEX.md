@@ -186,6 +186,12 @@ and Rust repository page after integration.
 | [RUST-BUG-232](items/RUST-BUG-232.md) | Bug | Keep peer TCP sessions open after an invalid packed frame |
 | [RUST-BUG-233](items/RUST-BUG-233.md) | Bug | Ignore unsupported eD2K EXT2 request identifiers without closing peer TCP |
 | [RUST-BUG-234](items/RUST-BUG-234.md) | Bug | Use stock eD2K peer credit units for compressed transfers |
+| [RUST-BUG-244](items/RUST-BUG-244.md) | Bug | Preserve observed Kad source addresses |
+| [RUST-BUG-245](items/RUST-BUG-245.md) | Bug | Refresh Kad source advertisements after a verified Buddy route change |
+| [RUST-BUG-246](items/RUST-BUG-246.md) | Bug | Confirm Kad UDP recovery with two distinct testers |
+| [RUST-BUG-247](items/RUST-BUG-247.md) | Bug | Answer Kad UDP firewall probes consistently on established peer TCP |
+| [RUST-BUG-248](items/RUST-BUG-248.md) | Bug | Decode incoming eD2K server metadata consistently |
+| [RUST-FEAT-166](items/RUST-FEAT-166.md) | Feature | Qualify negotiated Kad Buddy Pointers |
 | [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |

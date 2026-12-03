@@ -1,0 +1,31 @@
+---
+id: RUST-BUG-244
+workflow: github
+product: emulebb-rust
+phase: Phase 0
+github_issue: https://github.com/emulebb/emulebb-rust/issues/480
+title: Preserve observed Kad source addresses
+status: OPEN
+priority: Major
+category: bug
+labels: [bug]
+milestone: post-beta-compatibility
+created: 2026-12-03
+source: Stock eMule and official aMule protocol audit
+---
+
+GitHub tracks [workflow status](https://github.com/emulebb/emulebb-rust/issues/480). This document owns the engineering specification.
+
+# RUST-BUG-244 - Preserve observed Kad source addresses
+
+The Rust source cache can return both the IPv4 address observed on a Kad publish packet and an address declared by the publisher. The source result parser can accept a later copy as the route. Correct this before autonomous indexing in #2 relies on source observations. This is the first protocol audit intake item. #469 owns placeholder eD2K user hashes separately.
+
+## Acceptance
+
+- Derive stored source IPv4 from the observed publisher endpoint. Emit exactly one canonical address and do not carry declared SOURCEIP through cache replay.
+- Reject ambiguous duplicate source addresses at result ingest. Validate source singleton tags and checked source and Buddy port widths. Exercise normal direct and Buddy routes, malformed values, and existing cached records.
+- Register deterministic witnesses in #164 and independent Kad serving and receiving witnesses in #31. [aMule #2543](https://github.com/amule-org/amule/pull/2543) · [aMule #2542](https://github.com/amule-org/amule/pull/2542)
+
+## Placement
+
+Rank first in the protocol audit intake. Complete before the autonomous Indexer relies on Kad source observations.
