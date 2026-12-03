@@ -23,3 +23,10 @@ Compare stock hostname and expiry behavior with the distinct aMule crypt-option 
 This is a parallel Client follow-up. Record the exact stock eMule and
 amule-org aMule revisions and retain the relevant fixtures with
 [RUST-CI-031](RUST-CI-031.md).
+
+## IPv6 link source hints
+
+After [RUST-FEAT-149](RUST-FEAT-149.md) qualifies direct IPv6 peer TCP,
+evaluate eMule Qt's typed `s6=` source hints as an additional bounded route
+source. Prove a supplied IPv6 route can transfer a verified file and keep the
+same file and source identities as other discovery paths.

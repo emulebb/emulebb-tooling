@@ -28,6 +28,10 @@ the operator deletes them.
    searches under the same global budget.
 5. **Optional server enrichment:** results from already connected eD2K servers;
    the index never depends on server availability.
+6. **Peer browse observations:** validated rows from every completed manual or
+   automatic browse while the Indexer is enabled, with peer provenance,
+   available trust information, virtual directory, and trigger origin.
+   Failed or incomplete responses do not enter the corpus.
 
 There is no dedicated aggressive source sweep, alternate network identity, or
 parallel socket stack. Active work uses the Client domain's existing search and
@@ -45,6 +49,17 @@ Live, index-only, and hybrid queries use the canonical search/result model in
 Torznab-specific result shape.
 
 ## Storage
+
+The Client retains each peer's latest successful browse for direct viewing.
+Phase 2 consumes the same validated browse rows and owns their durable
+observation writes. Peer roster and snapshot expiration leave retained index
+provenance intact. Omission from a later browse does not delete an earlier
+observation.
+
+The Indexer switch controls observation ingestion, replay, and discovery.
+When it is off, saved data remains available through Index and Hybrid search
+and can still be explicitly deleted. The Client Auto-browse switch controls
+connection-triggered browse requests independently.
 
 - Use the product's single SQLite database and schema version.
 - Keep Indexer table writes behind an owning service; client and adapters do not

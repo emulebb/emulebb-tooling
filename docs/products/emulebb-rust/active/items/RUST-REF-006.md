@@ -21,7 +21,7 @@ source: Operator-approved Rust development hygiene review 2026-07-11
 ## Summary
 
 Keep obsolete Rust NAT implementations retired while the capability-aware
-PCP/NAT-PMP-first stack in RUST-FEAT-037 owns provider architecture. Continue
+stack from RUST-FEAT-037 owns provider architecture. Continue
 hardening synchronous runtime state and native-code boundaries without changing
 eD2K/Kad wire behavior.
 
@@ -29,8 +29,7 @@ eD2K/Kad wire behavior.
 
 **Post-beta.** The remaining lock/lint consolidation is maintainability work,
 not a demonstrated release defect. RUST-FEAT-037 supersedes this item's former
-provider-diversity scope: PCP/NAT-PMP is preferred, MiniUPnPc is the fallback,
-and the Rust in-tree SSDP/SOAP provider is removed.
+provider-diversity scope and retired the Rust in-tree SSDP/SOAP provider.
 
 ## Scope
 
@@ -67,6 +66,37 @@ and the Rust in-tree SSDP/SOAP provider is removed.
 These are backlog follow-ups, not prerequisites for the current CI/CD cleanup.
 Beta contracts may change together when necessary; no legacy implementation,
 compatibility alias, or migration is introduced to preserve the prior shape.
+
+## Networking startup safety
+
+- Reserve local TCP and UDP endpoints before the gateway can forward to them.
+  Keep protocol receive and the first server login behind the initial mapping
+  gate. Disabled NAT makes no provider calls. [Socket ordering](https://github.com/emulebb/emulebb-rust/commit/3ba0b9fe863226dadd98ffa48dd8017836d75665)
+- Keep provider operations owned through cancellation. Verify the original
+  UPnP gateway identity, ownership marker and internal endpoint before deleting
+  a grant. Preserve reused entries. The direct NAT-PMP fallback deletes only
+  its retained internal port. [Grant ownership](https://github.com/emulebb/emulebb-rust/commit/ccbe06986a6b930e894b939e75f24e550c479402)
+  [NAT-PMP deletion](https://github.com/emulebb/emulebb-rust/commit/7db0ce39eef5adebb19cf7a99bc367e4ec717256)
+- Scoped Windows proof covers the occupied listener, disabled NAT, cancellation
+  during reconciliation, startup rollback, and the exact NAT-PMP delete packet.
+  Live gateway qualification remains pending.
+- Report and cancel pending P2P startup independently of gateway I/O. A held
+  startup and retry after disconnect passed in the Windows core tests.
+  [Startup lifecycle](https://github.com/emulebb/emulebb-rust/commit/7e84b172a2f2b322549e6fbc5dc06eac4445c945)
+- Retry missing preferred PCP/NAT-PMP UDP on the existing client. Renew from
+  actual grant deadlines and withdraw TCP and UDP advertisements independently
+  at expiry. REST and OpenAPI distinguish finite, permanent and unknown leases.
+  Windows gateway fixtures, expiry tests, REST projection and WebUI checks passed.
+  [Preferred UDP recovery](https://github.com/emulebb/emulebb-rust/commit/40206c37a2da3bae626100815c99eba590a285dc) [Lease expiry](https://github.com/emulebb/emulebb-rust/commit/540a9301aadbd004c4339d4b027282632c6be54c)
+- Keep STUN conclusions scoped to the observed outbound endpoints. Its fallback
+  address expires after 15 minutes, and live server evidence has priority.
+  [STUN evidence](https://github.com/emulebb/emulebb-rust/commit/51afef18b30170e0631a3c8fbce758cd899b556f)
+- REST, OpenAPI and Settings report typed P2P readiness, the local endpoints
+  and advertised ports, and independent eD2K and STUN observations. A gateway
+  grant and the server's HighID verdict leave endpoint-specific inbound
+  reachability unknown. A current Kad helper can verify the exact UDP endpoint.
+  Scoped Windows projection, OpenAPI examples and WebUI checks passed.
+  [Network diagnostics](https://github.com/emulebb/emulebb-rust/commit/98ea974527216a31b4e89c96fa3584da37e14c46)
 
 ## Validation
 

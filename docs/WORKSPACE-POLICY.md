@@ -21,41 +21,51 @@ Directive precedence is:
 If two applicable annexes appear to conflict, stop and correct the central
 policy rather than choosing one silently.
 
-- Infer the active project from the operator's wording and named paths before
-  exploring. Explicit product names always win. When product intent remains
-  genuinely ambiguous, default to `emulebb-rust` and add harness support only
-  when the task needs it.
+- Select the project from the operator's wording and paths. If it is ambiguous,
+  default to `emulebb-rust`.
 - Check `git status --short --branch` only in the active repo and support repos
   that will be read for current-state decisions or edited.
 - Read the nearest repo-local `AGENTS.md` after this core. Do not sweep
   `repos`, `workspaces`, or dormant products after the focus is known.
-- A parent acting as PM or engineering coordinator also reads the
-  [PM Coordination Policy](reference/PM-COORDINATION-POLICY.md) before assigning
-  work. It owns the coordination mandate, decision boundaries and closure check.
-- Treat historical notes under `docs\history` as provenance, not current
-  authority. Revalidate backlog and release documents against current `main`,
-  dependency pins, and policy before implementation.
+- Revalidate backlog and release documents against current `main`, dependency
+  pins, and policy before implementation. See [document authority](DOCS-POLICY.md#current-authority).
+
+## Task Routing
+
+After this core and the nearest `AGENTS.md`, read only the matching annexes:
+
+- Rust product, daemon, embedded WebUI, REST, metadata, Cargo, or protocol work:
+  [Rust Product Policy](products/emulebb-rust/reference/AGENT-POLICY.md).
+- Harness code, baseline/tracing work, local or public live tests, soak/profile
+  operation, VPN/bind behavior, or retained live evidence:
+  [Harness And Live Policy](reference/HARNESS-LIVE-POLICY.md).
+- MFC diagnostics, parity, or supporting C++ builds:
+  [MFC Product Policy](products/emulebb-mfc/reference/AGENT-POLICY.md).
+- Materialization, topology, shared orchestration, packaging, managed forks,
+  workspace docs/policy, normalization, or automation runtime:
+  [Workspace Operations Policy](reference/WORKSPACE-OPERATIONS-POLICY.md).
+- Commits, pushes, branches, pull requests, merges, cleanup, or release tags:
+  [Delivery Policy](reference/DELIVERY-POLICY.md).
+- Parent coordination, planning, delegation, or scheduling:
+  [PM Coordination Policy](reference/PM-COORDINATION-POLICY.md). Read it before
+  assigning work.
+
+A Rust live or soak task requires both the Rust and harness/live annexes.
+Generated workspace behavior changes require the operations annex. Stay
+within the selected task scope when reading an annex.
 
 ## Project Focus
-
-- The active repositories for batch delivery are `emulebb-build`,
-  `emulebb-build-tests`, `emulebb-org-profile`, `emulebb-pages`,
-  `emulebb-rust`, and `emulebb-tooling`. Include the repositories that need
-  changes. The [Delivery Policy](reference/DELIVERY-POLICY.md) owns the standing
-  batch, branch, and approval rules.
 
 - `emulebb rust`, `rust`, or `emulebb-rust` selects
   `repos\emulebb-rust`, including its embedded SPA WebUI. Add
   `repos\emulebb-build-tests` for harness/live/profile work,
   `repos\emulebb-tooling\docs\products\emulebb-rust` for product docs, or
   `repos\emulebb-build` for orchestration only when required.
-- MFC diagnostics and parity work uses `workspaces\workspace\app\emulebb-main`.
-  `emulebb-community-baseline` is the frozen, stock-derived reference.
-  `repos\emulebb` stores their branches. Limit MFC edits to diagnostics and
-  parity support. Product evolution and MFC releases are outside the active scope.
-- `repos\ed2k-server` is the managed upstream-aligned server fork for eD2K
-  qualification. Follow the Workspace Operations Policy for upstream refresh,
-  build provenance, and the narrow exception for local server patches.
+- MFC diagnostics and parity work uses `workspaces\workspace\app\emulebb-main`
+  and the frozen `emulebb-community-baseline` reference. The
+  [MFC policy](products/emulebb-mfc/reference/AGENT-POLICY.md) owns that scope.
+- For `repos\ed2k-server`, see
+  [managed repositories](reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories).
 - Broad workspace scans are allowed only for an explicitly workspace-wide
   request, unclear dependency topology, required orchestration, or genuinely
   cross-product behavior.
@@ -69,24 +79,14 @@ policy rather than choosing one silently.
   below `EMULEBB_WORKSPACE_OUTPUT_ROOT`, which must be outside the source
   workspace. Do not create build output or scratch/lab trees below a repo or
   elsewhere under `EMULEBB_WORKSPACE_ROOT`.
-- An explicitly selected persisted-profile diagnostic soak may use an
-  operator-owned profile root outside `EMULEBB_WORKSPACE_OUTPUT_ROOT` only when
-  the Harness And Live Policy authorizes that lane. The profile path must come
-  from ignored local input or an explicit runtime argument, must never enter
-  tracked files, and remains operator state that workspace cleanup must not
-  move or delete. Campaign manifests, summaries, archived diagnostic segments,
-  and retained evidence still belong below `EMULEBB_WORKSPACE_OUTPUT_ROOT`.
+- The [Harness And Live Policy](reference/HARNESS-LIVE-POLICY.md) owns the
+  exception for an explicitly selected, operator-owned diagnostic-soak profile
+  outside the output root. Campaign outputs stay under the output root.
 - Environment variables are inherited operator state. Agents must not assign,
   repair, shadow, or guess `EMULEBB_WORKSPACE_ROOT`,
   `EMULEBB_WORKSPACE_OUTPUT_ROOT`, `CARGO_TARGET_DIR`, or `X_LOCAL_IP` inline.
   Stop and report a missing or invalid variable when the selected operation
   requires it.
-- A persisted Python Windows-to-WSL launcher may translate already-valid
-  operator paths for its child and derive a WSL-specific Cargo target below the
-  translated output root. It must not mutate the parent environment, persist
-  duplicate WSL configuration, or invent missing source values, and it must
-  record the translation. Loopback-contained WSL control traffic does not
-  require `X_LOCAL_IP`.
 - `repos\emulebb-build` owns materialization and supported build, validation,
   test, live-test, packaging, and release orchestration. Interactive operations
   use `python -m emule_workspace` and its single workspace lock; do not start
@@ -116,10 +116,9 @@ Detailed layout, environment-knob, setup, and automation rules are in the
 These rules bind source, tests, fixtures, docs, comments, commits, issues, and
 retained evidence:
 
-- Regardless of the language used in operator instructions, agents always work
-  and respond in English. Code, identifiers, comments, documentation, tests,
-  fixtures, diagnostics, logs, commits, and issue or pull-request text remain
-  English-only; do not mirror the operator's language.
+- Work and respond in English, including tracked text, diagnostics, logs,
+  commits, issues, and pull requests. Deliberate localization resources and
+  unchanged upstream text are the exceptions.
 - Never commit credentials, cookies, private host/IP values, account data,
   personal information, or machine-specific absolute paths. Use documented
   variables and obvious synthetic placeholders.
@@ -129,32 +128,8 @@ retained evidence:
   technically required.
 - Scrub operator screenshots, live logs, searches, and captures before they
   enter tracked files or messages.
-- Tracked prose, identifiers carrying prose, comments, diagnostics, logs,
-  fixtures, commits, and issue/PR text are English-only. Deliberate localization
-  resources and unchanged upstream text are the only exceptions.
 - Honor repo `.editorconfig` and `.gitattributes`. Active workspace-owned text
   uses LF; do not leave mixed-EOL edits.
-
-## Task Routing
-
-After this core and the nearest `AGENTS.md`, read only the matching annexes:
-
-- Rust product, daemon, embedded WebUI, REST, metadata, Cargo, or protocol work:
-  [Rust Product Policy](products/emulebb-rust/reference/AGENT-POLICY.md).
-- Harness code, baseline/tracing work, local or public live tests, soak/profile
-  operation, VPN/bind behavior, or retained live evidence:
-  [Harness And Live Policy](reference/HARNESS-LIVE-POLICY.md).
-- MFC diagnostics, parity, or supporting C++ builds:
-  [MFC Product Policy](products/emulebb-mfc/reference/AGENT-POLICY.md).
-- Materialization, topology, shared orchestration, packaging, managed forks,
-  workspace docs/policy, normalization, or automation runtime:
-  [Workspace Operations Policy](reference/WORKSPACE-OPERATIONS-POLICY.md).
-- Commits, pushes, branches, pull requests, merges, cleanup, or release tags:
-  [Delivery Policy](reference/DELIVERY-POLICY.md).
-
-A Rust live/soak task requires both the Rust and harness/live annexes. A tooling
-change that alters generated workspace behavior requires the operations annex.
-Reading an annex does not authorize unrelated repo exploration or edits.
 
 ## Validation And Documentation
 
@@ -164,13 +139,7 @@ Reading an annex does not authorize unrelated repo exploration or edits.
 - Product code changes follow their product annex. Policy/docs-only changes may
   use the documented lighter validation path when they do not alter a build
   contract.
-- Active Markdown belongs under `repos\emulebb-tooling\docs`.
-  `DOCS-POLICY.md` owns taxonomy, naming, navigation, and readability.
-  Workspace-wide rules belong in this core or its routed annexes; repo-local
-  `AGENTS.md` files remain thin local deltas.
-- The owning product repository issue and org Project #3 (`eMuleBB Roadmap`)
-  are the default workflow authority for externally actionable work. Local
-  Markdown owns durable specifications and evidence. MFC Project #2 and the
-  linked MFC issue set are archive/provenance unless bounded maintenance is
-  explicitly approved.
-- Refresh handoff notes only when ending a session or when explicitly asked.
+- Keep workspace rules in this policy or its owning annex. Link to those rules
+  from repo READMEs and keep repo-local `AGENTS.md` files focused on local rules.
+  The [Documentation Policy](DOCS-POLICY.md) owns document placement, issue and
+  project authority, and handoff notes.

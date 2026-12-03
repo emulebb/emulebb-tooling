@@ -6,15 +6,19 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 
 ## Commits And Branches
 
+The active batch repositories are `emulebb-rust`, `emulebb-build`,
+`emulebb-build-tests`, `emulebb-tooling`, `emulebb-pages`, and
+`emulebb-org-profile`. Include the repositories that need changes.
+
 - Every managed-repo commit represents one coherent outcome. Stage explicit
   paths; never use `git add -A` or `git add .` in a mixed tree, bundle unrelated
   existing edits, or push WIP/debug commits.
-- Default to one active batch with one branch and one substantial PR per
-  affected repository. Use the same branch name across the batch. Combine
-  bug fixes, features, WebUI changes, and refactors over one or two days, then
-  present the tested checkpoint for review. Topic branches use
-  `feature/<topic>`, `fix/<topic>`, or `chore/<topic>`. Never use `stale/*` as
-  an active target without an explicit historical-comparison request.
+- Default to one active batch with one development branch and one substantial
+  PR per affected repository. Use the same development branch name across the
+  batch. Continue combining bug fixes, features, WebUI changes, and refactors
+  until the operator calls for a PR. Topic branches use `feature/<topic>`,
+  `fix/<topic>`, or `chore/<topic>`. Never use `stale/*` as an active target
+  without an explicit historical-comparison request.
 - Parallel contributors normally feed the same batch. The PM may start an
   additional workstream when an urgent fix needs independent delivery, an
   independent outcome needs separate dependencies and qualification on a
@@ -32,13 +36,12 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
 - The parent integrates reviewed contributions and pushes clean, tested
   checkpoints. The [PM Coordination Policy](PM-COORDINATION-POLICY.md#batches-and-integration)
   owns selection, file reservations and scheduling.
-- Each batch branch has a hard cap of 100 commits ahead of its actual remote
-  target, including fixes and dependency pins. Use
-  `git rev-list --count <remote-target>..<proposed-head>` when planning remaining
-  work, before pushing or opening a PR, after a target or head change, and
-  before merging. Reserve room for final fixes and defer additional work to
-  the next batch when it would exceed the cap. Fetch the actual remote target
-  before the final PR and merge counts.
+- If `main` advances and the operator authorizes rebasing a published integration
+  branch, the parent retains a recovery ref and commit authorship, pushes with
+  an exact-head lease, and refreshes applicable checks.
+- Keep development on the batch's existing topic branches, committing and
+  pushing validated checkpoints even above 100 commits. The cap applies only
+  to [branches submitted for PRs](#prepare-squashed-pull-requests).
 - Use managed isolated checkouts as described in
   [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md). Do not switch another
   worker's branch, edit its checkout, change shared Git configuration, prune
@@ -58,9 +61,11 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   required CI and reviews. The Rust single-active-PR gate retains its existing
   bot exemptions.
 - Present the pushed checkpoint, per-repo commit counts, verification, and
-  blockers for operator review. After explicit batch approval, the parent opens
-  exactly one PR per affected repository. The same approval authorizes merges
-  after required checks and reviews pass, followed by Rust Nightly qualification.
+  blockers for operator review. When the operator explicitly calls for a PR,
+  the parent [prepares the squashed branches](#prepare-squashed-pull-requests)
+  and opens one PR per affected repository with changes. The same approval
+  authorizes merges after required checks and reviews pass, followed by Rust
+  Nightly qualification.
   Report missing proof and known failures at the checkpoint. Draft PRs also
   require batch approval and the applicable local release proof.
 - The parent reviews [delivery lessons](PM-COORDINATION-POLICY.md#delivery-lessons)
@@ -71,9 +76,9 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   Report it as a pushed checkpoint, not delivered work. Do not open a pull
   request or delete the branch merely because a session or coherent slice ends.
 - A batch is delivered only when its full
-  delivery lifecycle is finished: commit coherent changes granularly, push the
-  branch, open a pull request targeting `main`, resolve required checks and
-  reviews, merge providers before consumers, reconcile dependency pins, verify
+  delivery lifecycle is finished: commit and push granular checkpoints, archive
+  the topic history, submit the squashed branch to `main`, resolve required
+  checks and reviews, merge providers before consumers, reconcile dependency pins, verify
   the resulting main revisions and a green Rust Nightly against the resulting
   Rust main SHA, and remove integrated delivery state. Use the existing
   build-only Nightly dispatch when a matching run is unavailable. Diagnose and
@@ -87,16 +92,9 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   locally, fetch with pruning, return to `main`, fast-forward it, and verify a
   clean worktree. An explicitly active workstream branch may remain between
   checkpoints; it is not a dangling or stale branch.
-- Preserve meaningful granular commits when merging. Use a repository-allowed
-  rebase or merge-commit method for a multi-commit pull request; do not squash
-  it into one commit. Squash is acceptable only when the pull request already
-  contains one coherent commit or when the operator explicitly requests it.
-- `emulebb-rust` is rebase-merge only. Merge its pull requests with
-  `gh pr merge <number> --rebase --delete-branch`; never probe or retry that
-  repository with `--merge` because merge commits are disabled.
-- For an open Rust PR, compare the branch count with
-  `gh api repos/emulebb/emulebb-rust/pulls/<number> --jq .commits`.
-  [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
+- Use the repository's permitted merge method. Preserve review and dependency
+  fixes added after the initial squash when merging. Managed upstream forks
+  follow their own integration rules.
 - At PR intake, confirm the permitted merge method, required contexts, and
   exact cross-repository prerequisites before starting expensive validation.
 - Before opening a Rust PR, including a draft, that changes release inputs,
@@ -177,6 +175,34 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   non-waiting snapshot and inspect logs only after the compact poller reports a
   failure.
 
+### Prepare Squashed Pull Requests
+
+- Freeze the clean, pushed topic head in each affected repository. Push that
+  SHA to `refs/heads/stale/<batch>-full-history` on `origin`. Record the SHA
+  and verify the remote archive with `git ls-remote` before creating the PR
+  branch. If the archive already points to a different SHA, stop before
+  overwriting it. Preserve the verified archive after merge and leave the
+  topic history intact without a force-push.
+- Create a fresh PR branch from current `origin/main` in a separate managed
+  delivery workstream. Use the same PR branch name across the batch. Squash
+  the archived changes into one commit per repository, regardless of topic
+  commit count. Verify the committed tree against the expected merge result
+  and explicitly review any conflict resolutions and base-driven changes.
+  Skip PR creation for a repository whose changes are already on `main`.
+- Validate and push the exact proposed heads. Use the existing Rust delivery
+  preflight and release-input checks where required. Keep provider-before-consumer
+  delivery order and append review fixes or dependency pin changes as ordinary
+  commits.
+- Each submitted PR branch may be at most 100 commits ahead of its actual
+  remote target, including review fixes and dependency pins. Fetch the target
+  and count with `git rev-list --count origin/main..<proposed-head>` before
+  opening, after a base or head change, and before merging.
+  For an open PR, compare the count with
+  `gh api repos/emulebb/<repo>/pulls/<number> --jq .commits`.
+  Required CI must pass on the exact PR head. Use rebase merge only for Rust, with
+  `gh pr merge <number> --rebase --delete-branch`.
+  [GitHub repository rebase limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits#rebase-limits)
+
 ## Push And Handoff
 
 - Rust development uses targeted Windows builds and tests. Build another
@@ -199,7 +225,8 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   `smoke-rust-android-debug-apk` on an empty emulator with that ABI.
 
 - Run applicable local checks before commit and push. The shared pre-commit
-  hook runs fast staged-file checks; the shared pre-push hook runs fast
+  hook runs fast staged-file checks and requires tracked files to have no
+  unstaged edits. The shared pre-push hook runs fast
   host-only checks for outgoing changes through
   `python -m emule_workspace local-check --repo <path> --stage push`.
   These cover privacy, hygiene, applicable policy/format/workflow checks and
@@ -207,6 +234,7 @@ or pull requests, merges work, cleans delivery state, or creates release tags.
   time budget. Push checks never fall back to an entire Python suite or run
   broad Cargo builds, local platform matrices, WSL, or runtime staging. Commit
   and push checks use independent scratch without taking the heavy lock.
+  Push non-HEAD refs separately from the checked-out branch.
 - Full local validation is explicit:
   `python -m emule_workspace local-check --repo <path> --stage full`.
   It selects all tracked HEAD inputs, including clean main or already-pushed

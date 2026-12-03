@@ -63,3 +63,10 @@ Current-source inspection; no tests, builds or live campaigns run
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
+
+## Persisted Secure Ident signature-only challenge
+
+With an existing verified key, cover the stock signature-only state 1 in both
+connection directions and verify with the stored key. First contact still requests
+key and signature. Preserve V1/V2 negotiation, route-aware LowID addresses, byte
+totals and the separate retention work in #452.

@@ -23,3 +23,17 @@ After a previous HighID, prefer a bounded number of alternate attempts before al
 This is a parallel Client follow-up. Record the exact stock eMule and
 amule-org aMule revisions and retain the relevant fixtures with
 [RUST-CI-031](RUST-CI-031.md).
+
+## Smart ID acceptance
+
+Cover cold-start LowID, prior HighID followed by LowID or zero, a competing HighID
+with Safe Connect off, bounded eventual LowID acceptance, and a manually selected
+LowID. During automatic selection, zero leaves the pending login and both
+nonzero LowID deferrals intact. Accept the next valid LowID after both
+deferrals if no HighID wins. A directed valid LowID is accepted immediately.
+
+Measure whether one refresh of an existing owned UPnP mapping restores
+reachability in a controlled failure. Compare recovery with and without the
+refresh and cover the unavailable-provider case. Keep control with the
+existing NAT owner and use the results to decide whether to wire up the
+login-triggered refresh. Keep the established zero-ID case in #454.

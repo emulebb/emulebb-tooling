@@ -36,16 +36,6 @@ runtime work.
   `EMULEBB_WORKSPACE_OUTPUT_ROOT\packages\build`. Runtime tool payloads use
   `tools`, including `tools\amule`. Third-party orchestration prefers
   `builds\third_party`.
-- The core persisted-profile diagnostic-soak exception permits an explicitly
-  selected operator-owned profile outside the output root. It does not create
-  a second workspace output root: orchestration state, manifests, archived
-  diagnostic segments, summaries, and promoted evidence remain under the
-  configured output root, and generic cleanup never owns the external profile.
-- `repos\ed2k-server` is the sole local deterministic ED2K server and an
-  upstream-contribution reference. Follow upstream closely, prefer harness-side
-  adaptation, and keep server changes minimal, generic, and upstreamable. Its
-  candidate stages under `tools\ed2k-server\bin`; retired Go-server providers
-  are not selectable workspace infrastructure.
 
 Python topology in `repos\emulebb-build\emule_workspace` is the source of truth.
 `python -m emule_workspace validate` fails generated-contract drift. Setup and
@@ -127,14 +117,14 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   lock and refuses stale environments. `--reinstall` replaces only the managed
   interpreter and must run from an external bootstrap Python.
 
-- Never override an already-present `EMULEBB_*` variable. Required
-  `EMULEBB_WORKSPACE_ROOT` and `EMULEBB_WORKSPACE_OUTPUT_ROOT` are read exactly;
-  the latter remains outside the workspace.
+- Follow the [workspace environment boundaries](../WORKSPACE-POLICY.md#workspace-and-environment-boundaries).
+  Never override an already-present `EMULEBB_*` variable.
 - `EMULEBB_RELEASE_VERSION` selects release orchestration; its default is pinned
   by `emulebb-build`.
-- Windows is authoritative for WSL launches from this workspace. Persisted
-  Python launchers may translate valid roots and derive a separate
-  `builds\rust\target-wsl`, recording the mapping without changing the parent.
+- Windows owns the input paths for WSL launches. Persisted Python launchers may
+  translate valid roots for the child and derive `builds\rust\target-wsl` under
+  the translated output root. Record the mapping and leave the parent
+  environment and persisted configuration intact.
 - `X_LOCAL_IP` crosses into WSL only for LAN-bound control/probe traffic.
   Loopback-only control planes may omit it.
 - Diagnostic, package, VM-lab, and documentation environment knobs remain owned
@@ -158,12 +148,8 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 
 ## Build And Validation
 
-- Interactive build, validation, test, live-test, and packaging commands go
-  through `python -m emule_workspace`. Never run competing operations or direct
-  MSBuild from app/test worktrees.
-- Changes receive scoped validation and the smallest relevant build/test set.
-  Toolchain, dependency-pin, build-system, and broad integration changes receive
-  the relevant full matrix.
+- Use the [Builder entrypoint](../WORKSPACE-POLICY.md#workspace-and-environment-boundaries)
+  for interactive checks, including MSBuild for the app and test worktrees.
 - Routine validate runs build, branch, dependency, documentation-path,
   PowerShell-boundary, entrypoint, warning, localization, English-language, and
   normalization audits. `check-clean-worktree.py` is reserved for CI,
@@ -188,14 +174,20 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 - Build output stays outside source trees. CMake uses out-of-source output below
   the output root, staged tools use `tools\<name>`, and Rust follows the
   [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md).
-- `repos\ed2k-server` keeps the eMuleBB fork as its integration origin and
-  `andrey23127/ed2k-server` as its upstream. At the start of current-source
-  qualification, fetch and resolve upstream's default-branch tip. Require that
-  exact commit to be an ancestor of the selected fork revision. If it is
-  missing, prepare and test a forward merge on a fork topic branch and use the
-  reviewed PR workflow after operator approval. Keep fork history and block
-  current-source qualification until the selected revision contains the
-  resolved upstream tip.
+- `repos\ed2k-server` supplies the sole local deterministic eD2K server.
+  Use `python -m emule_workspace build ed2k-server` to build for Linux, using
+  WSL on Windows. Keep Cargo output under the workspace output root and stage
+  the binary under `tools\ed2k-server\bin`. The
+  [server role](../products/ed2k-server/README.md) governs release and production use.
+- The repository keeps the eMuleBB fork as its integration origin and
+  `andrey23127/ed2k-server` as upstream. CI checks that upstream-tracked files
+  match its pinned revision and limits fork additions to CI, packaging, and
+  workspace metadata. Start current-source qualification by fetching and
+  resolving the upstream default-branch tip. Require that exact commit in
+  the selected fork revision's ancestry before qualifying it.
+- When an upstream update is needed, prepare and test a forward merge on a
+  fork topic branch and update the CI pin. Use an operator-approved PR with a
+  merge commit to preserve both histories. Synchronize on demand.
 - Local `ed2k-server` code changes are frozen by default. A local patch is
   permitted only when stock upstream demonstrably blocks a current approved
   build, validation, deterministic harness, or interoperability workflow and
@@ -215,10 +207,11 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   `amule-org/amule`. Resolve its current default-branch commit at qualification
   preparation, fast-forward only a clean tracking branch, and build `amuled`
   and `amulecmd` from the same exact revision.
-- Retire `repos\amule-stable` after clean setup, builds, and live qualification
-  pass. Verify the checkout is clean and has no linked worktrees, then move it
-  intact to `EMULEBB_WORKSPACE_OUTPUT_ROOT\archives\retired-repos\amule-stable-02db0d7f`.
-  Earlier receipts retain their recorded source and executable revisions.
+- If an existing workspace still has `repos\amule-stable`, retire it after
+  setup, builds, and live qualification pass. Verify it is clean and has no
+  linked worktrees, then move it intact to
+  `EMULEBB_WORKSPACE_OUTPUT_ROOT\archives\retired-repos\amule-stable-02db0d7f`.
+  Earlier receipts keep their recorded revisions.
 - Stock eMule v0.72a under `repos\emule-stock` is the frozen clean stock source
   authority. `emulebb-community-baseline` is its frozen instrumented MFC
   counterpart; diagnostics may differ, but protocol behavior must remain tied
@@ -226,56 +219,20 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 - Shared tests are extended in `emulebb-build-tests` rather than forked into
   parallel per-client suites.
 
-## Documentation And Backlog
-
-- Active Markdown belongs under `repos\emulebb-tooling\docs`.
-  `DOCS-POLICY.md` owns taxonomy, uppercase-slug naming, navigation, and browser
-  readability.
-- Workspace-wide rules live in the core or routed annexes. Repo READMEs and
-  AGENTS point to them rather than copying them.
-- GitHub Project #3 and the owning product repo issue own workflow state for
-  externally actionable items; local items own durable specifications,
-  acceptance criteria, implementation notes, and evidence. Explicitly local,
-  historical, exploratory, and provenance-only items are exceptions.
-- GitHub Project #3 is `https://github.com/orgs/emulebb/projects/3`. MFC
-  `https://github.com/orgs/emulebb/projects/2` and
-  `https://github.com/emulebb/emulebb/issues` are archive/provenance by default.
-- Historical handoffs stay under `docs\history`. Root state/progress notes are
-  disposable after durable conclusions move into docs, history, or issues.
-
 ## Files And Automation
 
-- Honor `.editorconfig` and `.gitattributes`, normalize edited tracked files,
-  keep active text LF, and do not leave mixed EOL. Use
-  `helpers\source-normalizer.py` for uncertain, generated, or bulk edits.
+- Use `helpers\source-normalizer.py` for uncertain, generated, or bulk text edits.
 - `hooks\pre-commit` is the shared hook; workspace sync configures
   `core.hooksPath`.
-- Shared `hooks\pre-push` runs fast host-only checks before upload.
-  Use `python -m emule_workspace local-check --repo <repo-root> --stage push`
-  from the build checkout to run them manually on committed changes. Commit
-  checks require no unstaged tracked edits; push checks require a clean tree.
-  Push checks use independent scratch and no heavy lock, Cargo compilation,
-  local platform matrix, WSL or runtime staging. Direct Python test files may
-  vary in duration; unmatched owners never expand to an entire Python suite.
-  Use `local-check --repo <repo-root> --stage full` for explicit locked full
-  validation of all tracked HEAD inputs, including clean main and commits
-  already pushed. Exact participating sources must remain clean and unchanged.
-  Registered Rust build/REST validation fails before staging unless its selected
-  Builder, Rust and Harness support owned runtime bundles. The parent verifies
-  applicable GitHub workflow results before merge; Rust also enforces required
-  status contexts as described in the Delivery Policy.
-  Push non-HEAD refs separately from their checked-out branch. Required tools
-  include Python, Go for workflow lint, and the repository's pinned Rust/Node
-  tools used by the selected checks. Full Rust validation additionally requires
-  cargo-deny and the persisted REST harness dependencies. Missing tools block
-  the operation.
+- The [Delivery Policy](DELIVERY-POLICY.md#push-and-handoff) owns hook scope and
+  local validation stages. Required tools include Python, Go for workflow lint,
+  and the pinned Rust and Node tools used by the selected checks. Full Rust
+  validation also requires cargo-deny and the persisted REST harness
+  dependencies. Missing tools block the operation.
 - Rust check definitions live in `emulebb-rust/tools/rust_quality_gate.py`;
   `ci-toolchain.json`, `requirements-ci.txt`, and `rust-toolchain.toml` own
-  tool pins. Hooks select fast push checks; `--stage full` selects complete
-  applicable local validation. Preserve the parent-reviewed GitHub merge gates;
-  do not cache prior passes or
-  retry unexplained failures into green results. Source-input differences are
-  recorded explicitly rather than repairing operator checkouts or environment.
+  tool pins. Record source-input differences explicitly and preserve operator
+  checkouts and environment.
 - Repeatable workspace automation is persisted Python in the owning repo.
   Search existing modules first and extend the closest owner before adding a
   file.

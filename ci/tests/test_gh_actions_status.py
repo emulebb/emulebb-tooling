@@ -1,6 +1,7 @@
 import json
 import runpy
 import unittest
+from argparse import Namespace
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -72,6 +73,121 @@ class TestRecovery(unittest.TestCase):
         self.assertEqual(receipt["rerunJobs"], ["APK runtime"])
         self.assertEqual(receipt["earlierFailures"][0]["attempt"], 1)
         self.assertEqual(receipt["earlierFailures"][0]["failedSteps"], ["Validate APK"])
+
+
+class TestValidationDispatch(unittest.TestCase):
+    repo = "emulebb/emulebb-rust"
+    sha = "a" * 40
+    ref = "fix/topic"
+
+    def options(self, **overrides):
+        return Namespace(**({"ref": self.ref, "source_sha": self.sha, "dispatch_ci": "linux-rest",
+                             "dispatch_rest_replay": None, "dispatch_soak": None, "producer_source_sha": None,
+                             "input": []} | overrides))
+
+    def branch(self, sha=None):
+        return {"ref": f"refs/heads/{self.ref}", "object": {"sha": sha or self.sha}}
+
+    def run_record(self, **overrides):
+        return {"id": 42, "head_sha": self.sha, "head_branch": self.ref, "event": "workflow_dispatch",
+                "path": ".github/workflows/ci.yml", "head_repository": {"full_name": self.repo}} | overrides
+
+    def test_ci_records_the_verified_run_returned_by_the_dispatch_endpoint(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        gh = Mock(side_effect=[self.branch(), {"workflow_run_id": 42}, self.run_record()])
+        with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}):
+            receipt = Path(directory) / "dispatch.json"
+            dispatch(self.repo, self.options(), receipt)
+            evidence = json.loads(receipt.read_bytes())
+        preflight, submit, read = [call.args[0] for call in gh.call_args_list]
+        self.assertEqual(preflight, ["api", f"repos/{self.repo}/git/ref/heads/{self.ref}"])
+        self.assertIn(f"repos/{self.repo}/actions/workflows/ci.yml/dispatches", submit)
+        self.assertIn(f"inputs[expected_source_sha]={self.sha}", submit)
+        self.assertIn("inputs[lane]=linux-rest", submit)
+        self.assertEqual(read, ["api", f"repos/{self.repo}/actions/runs/42"])
+        self.assertEqual(evidence["status"], "verified")
+        self.assertEqual(evidence["runId"], 42)
+        self.assertEqual(evidence["sourceSha"], self.sha)
+        self.assertEqual(evidence["observedSourceSha"], self.sha)
+
+    def test_changed_remote_head_prevents_dispatch(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        gh = Mock(return_value=self.branch("b" * 40))
+        with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}):
+            receipt = Path(directory) / "dispatch.json"
+            with self.assertRaisesRegex(RuntimeError, "no dispatch was sent"):
+                dispatch(self.repo, self.options(), receipt)
+            self.assertFalse(receipt.exists())
+        gh.assert_called_once()
+
+    def test_branch_race_after_dispatch_retains_unaccepted_run_identity(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        wrong_sha = "b" * 40
+        gh = Mock(side_effect=[self.branch(), {"workflow_run_id": 42}, self.run_record(head_sha=wrong_sha)])
+        with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}):
+            receipt = Path(directory) / "dispatch.json"
+            with self.assertRaisesRegex(RuntimeError, "identity did not match"):
+                dispatch(self.repo, self.options(), receipt)
+            evidence = json.loads(receipt.read_bytes())
+        self.assertEqual(evidence["status"], "identity-mismatch")
+        self.assertEqual(evidence["runId"], 42)
+        self.assertEqual(evidence["observedSourceSha"], wrong_sha)
+
+    def test_ambiguous_dispatch_preserves_receipt_and_custom_path_prevents_duplicate(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        gh = Mock(side_effect=[self.branch(), RuntimeError("HTTP 500"), self.branch()])
+        with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}):
+            receipt = Path(directory) / "dispatch.json"
+            with self.assertRaisesRegex(RuntimeError, "acceptance is unresolved"):
+                dispatch(self.repo, self.options(), receipt)
+            with self.assertRaisesRegex(RuntimeError, "receipt already exists"):
+                dispatch(self.repo, self.options(), receipt)
+            evidence = json.loads(receipt.read_bytes())
+        self.assertEqual(evidence["status"], "acceptance-unresolved")
+        self.assertEqual(sum("POST" in call.args[0] for call in gh.call_args_list), 1)
+
+    def test_replay_accepts_an_exact_producer_record(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        arguments = ["producer_run_id=10", "producer_attempt=2", "producer_artifact_id=17",
+                     f"producer_artifact_sha256={'c' * 64}"]
+        for producer_sha in (None, "b" * 40):
+            with self.subTest(producer_sha=producer_sha):
+                gh = Mock(side_effect=[self.branch(), {"workflow_run_id": 42}, self.run_record()])
+                with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}):
+                    receipt = Path(directory) / "dispatch.json"
+                    dispatch(self.repo, self.options(dispatch_ci=None, dispatch_rest_replay="category-reopen",
+                                                     input=arguments, producer_source_sha=producer_sha), receipt)
+                    evidence = json.loads(receipt.read_bytes())
+                submit = gh.call_args_list[1].args[0]
+                self.assertIn(f"repos/{self.repo}/actions/workflows/ci.yml/dispatches", submit)
+                self.assertIn("inputs[lane]=rest-replay", submit)
+                self.assertIn("inputs[scope]=category-reopen", submit)
+                self.assertIn(f"inputs[source_sha]={producer_sha or self.sha}", submit)
+                self.assertIn(f"inputs[expected_source_sha]={self.sha}", submit)
+                self.assertIn("inputs[producer_artifact_id]=17", submit)
+                self.assertEqual(evidence["status"], "verified")
+                self.assertEqual(evidence["observedSourceSha"], self.sha)
+                self.assertEqual(evidence["inputs"]["source_sha"], producer_sha or self.sha)
+
+    def test_replay_rejects_short_producer_sha_before_network_requests(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        gh = Mock()
+        with patch.dict(dispatch.__globals__, {"run_gh": gh}):
+            with self.assertRaisesRegex(RuntimeError, "--producer-source-sha requires a full lowercase SHA"):
+                dispatch(self.repo, self.options(dispatch_ci=None, dispatch_rest_replay="category-reopen",
+                                                 producer_source_sha="b" * 8), None)
+        gh.assert_not_called()
+
+    def test_soak_dispatch_passes_only_the_allowlisted_tier_and_source(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        gh = Mock(side_effect=[self.branch(), {"workflow_run_id": 42}, self.run_record()])
+        with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}):
+            dispatch(self.repo, self.options(dispatch_ci=None, dispatch_soak="50000"), Path(directory) / "dispatch.json")
+        submit = gh.call_args_list[1].args[0]
+        self.assertIn(f"repos/{self.repo}/actions/workflows/ci.yml/dispatches", submit)
+        self.assertEqual([arg for arg in submit if arg.startswith("inputs[")],
+                         ["inputs[lane]=persistence-qualification", "inputs[library_files]=50000",
+                          f"inputs[expected_source_sha]={self.sha}"])
 
 
 class TestNightlyPhases(unittest.TestCase):

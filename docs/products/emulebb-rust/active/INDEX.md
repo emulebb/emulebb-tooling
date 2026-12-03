@@ -41,11 +41,27 @@ by being open. Required CI, the complete selected nightly inventory and
 publication checks remain mandatory. Priority alone never exempts core work;
 [Release Scope](../RELEASE-SCOPE.md#client-gate) owns the exact boundary.
 
+Apply the [product priorities](../RELEASE-SCOPE.md#product-priorities) when
+admitting or refining an item. Record the outcome and its evidence in the
+owning item.
+
 Stock/community eMule owns wire behavior. Maintained eMuleBB MFC owns only
 explicitly identified non-wire operational limits and disk/network I/O
-outcomes. Current aMule is evidence and optimization inspiration. Rust owns the
+outcomes. Official aMule is the reference for extensions it implements within
+their approved scope. Rust owns the
 internal async design. The machine-readable omission and extension registries
 in `repos/emulebb-rust/policy` remain authoritative for approved differences.
+
+[Historical variant inventory #478](https://github.com/emulebb/emulebb-rust/issues/478)
+owns the separate sender and receiver dispositions. [Kad legacy firewall
+fallback #468](https://github.com/emulebb/emulebb-rust/issues/468) owns the
+older-only requester path.
+
+[Kad source address provenance #480](https://github.com/emulebb/emulebb-rust/issues/480) leads this protocol
+intake and precedes autonomous source indexing. [Multiple Buddy serving
+#308](https://github.com/emulebb/emulebb-rust/issues/308) owns bounded relay
+capacity. [Buddy Pointers #485](https://github.com/emulebb/emulebb-rust/issues/485) follow IPv6 discovery and
+the baseline LowID rendezvous routes after Beta 3.
 
 ## ID Policy
 
@@ -71,14 +87,9 @@ inventory and required checks remain enforced; this intake changes neither.
 | ID | Class | Title |
 |---|---|---|
 | [CI-054](items/CI-054.md) | Evidence | Add native Windows Rust/MFC protocol-parity diagnostics campaign |
-| [RUST-BUG-117](items/RUST-BUG-117.md) | Bug | Expire silent Kad buddy links from received activity |
-| [RUST-BUG-128](items/RUST-BUG-128.md) | Bug | Preserve incremental ED2K offer publication |
-| [RUST-BUG-154](items/RUST-BUG-154.md) | Bug | Admit Kad datagrams before learning sender state |
-| [RUST-BUG-165](items/RUST-BUG-165.md) | Bug | Require trusted AICH and MD4 agreement during download verification |
 | [RUST-BUG-166](items/RUST-BUG-166.md) | Bug | Admit AICH recovery answers only for matching outstanding requests |
 | [RUST-CI-006](items/RUST-CI-006.md) | Evidence | Refresh current-head stock parity evidence and reconcile docs |
 | [RUST-CI-009](items/RUST-CI-009.md) | Evidence | Certify a Beta 3 candidate without publishing |
-| [RUST-CI-033](items/RUST-CI-033.md) | Evidence | Preserve native build scripts in Dependabot fuzz updates |
 
 ## Parallel Client Work — Non-gating for Beta 3
 
@@ -93,7 +104,6 @@ and Rust repository page after integration.
 | [RUST-CI-046](items/RUST-CI-046.md) | Evidence | Complete coordinated public presence and release download guidance |
 | [RUST-CI-049](items/RUST-CI-049.md) | Evidence | Review the Linux daemon service and ownership contract |
 | [RUST-CI-052](items/RUST-CI-052.md) | Evidence | Qualify the Rust foundation under sustained mixed load |
-| [RUST-CI-053](items/RUST-CI-053.md) | Evidence | Qualify live upload and REST during SQLite writer contention |
 | [RUST-CI-054](items/RUST-CI-054.md) | Evidence | Qualify final-block takeover latency and aMule interoperation |
 | [RUST-CI-055](items/RUST-CI-055.md) | Evidence | Qualify Kad checkpoint cadence and import-only lifecycle |
 | [RUST-FEAT-147](items/RUST-FEAT-147.md) | Feature | Distribute verified Windows daemon packages through Scoop |
@@ -121,7 +131,6 @@ and Rust repository page after integration.
 | [RUST-FEAT-040](items/RUST-FEAT-040.md) | Feature | Carry ED2K and Kad search metadata end to end |
 | [RUST-FEAT-048](items/RUST-FEAT-048.md) | Feature | Use sparse part files without weakening capacity reservations |
 | [RUST-FEAT-056](items/RUST-FEAT-056.md) | Feature | Deliver supported Android and Fire OS APKs with device harnesses |
-| [RUST-FEAT-057](items/RUST-FEAT-057.md) | Feature | Publish portable Linux musl builds for x64 and ARM64 |
 | [RUST-FEAT-058](items/RUST-FEAT-058.md) | Feature | Certify NAS deployments across supported appliance systems |
 | [RUST-FEAT-059](items/RUST-FEAT-059.md) | Feature | Support FreeBSD on x64 and ARM64 |
 | [RUST-FEAT-060](items/RUST-FEAT-060.md) | Feature | Support ChromeOS through Android and Crostini lanes |
@@ -132,9 +141,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-066](items/RUST-FEAT-066.md) | Feature | Weight Kad user estimates by observed firewall and version ratios |
 | [RUST-FEAT-067](items/RUST-FEAT-067.md) | Feature | Define supported search text syntax and rating criteria |
 | [RUST-FEAT-068](items/RUST-FEAT-068.md) | Feature | Make non-Windows legacy encoding policy explicit |
-| [RUST-BUG-188](items/RUST-BUG-188.md) | Bug | Honor negotiated eD2K extended filename requests |
 | [RUST-BUG-189](items/RUST-BUG-189.md) | Bug | Preserve eD2K SX2 hybrid IDs and callback routes |
-| [RUST-BUG-191](items/RUST-BUG-191.md) | Bug | Return stock eD2K metadata replies for partial and unknown files |
 | [RUST-FEAT-148](items/RUST-FEAT-148.md) | Feature | Serve and browse eD2K peer shared-file lists |
 | [RUST-FEAT-149](items/RUST-FEAT-149.md) | Feature | Add opt-in IPv6 peer TCP through eD2K server discovery |
 | [RUST-FEAT-150](items/RUST-FEAT-150.md) | Feature | Learn eligible eD2K requesters as passive sources |
@@ -145,12 +152,53 @@ and Rust repository page after integration.
 | [RUST-FEAT-155](items/RUST-FEAT-155.md) | Feature | Retain bounded alternate eD2K routes for one known peer |
 | [RUST-FEAT-156](items/RUST-FEAT-156.md) | Feature | Evaluate verified release discovery and opt-in updates |
 | [RUST-FEAT-157](items/RUST-FEAT-157.md) | Feature | Prepare optional platform packages through GitHub builds |
+| [RUST-FEAT-158](items/RUST-FEAT-158.md) | Feature | Surface local file and download evidence in search |
+| [RUST-FEAT-159](items/RUST-FEAT-159.md) | Feature | Queue selected search results together |
+| [RUST-FEAT-160](items/RUST-FEAT-160.md) | Feature | Explain corroborated filename disagreement in search |
+| [RUST-FEAT-161](items/RUST-FEAT-161.md) | Feature | Accept eD2K links with unknown size |
 | [RUST-CI-056](items/RUST-CI-056.md) | Evidence | Measure aMule-inspired Kad republish seed reuse |
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
+| [RUST-CI-059](items/RUST-CI-059.md) | Evidence | Offload pre-PR Rust builds and validation to GitHub Actions |
 | [RUST-BUG-198](items/RUST-BUG-198.md) | Bug | Preserve Kad keyword load deferrals across restarts |
-| [RUST-BUG-201](items/RUST-BUG-201.md) | Bug | Use inbound Kad TCP evidence for direct callback eligibility |
-| [RUST-BUG-203](items/RUST-BUG-203.md) | Bug | Exclude the connected hostname server from global eD2K keyword search |
+| [RUST-BUG-204](items/RUST-BUG-204.md) | Bug | Advertise the peer TCP port in Kad bootstrap replies |
+| [RUST-BUG-205](items/RUST-BUG-205.md) | Bug | Scope restrictive Kad search work to the requested keyword |
+| [RUST-BUG-206](items/RUST-BUG-206.md) | Bug | Exclude stale contacts from Kad routing replies |
+| [RUST-BUG-207](items/RUST-BUG-207.md) | Bug | Retain pre-login metadata from the winning eD2K connection |
+| [RUST-BUG-208](items/RUST-BUG-208.md) | Bug | Use the helper receiver key for Kad TCP firewall checks |
+| [RUST-BUG-209](items/RUST-BUG-209.md) | Bug | Require verification before crediting a pinned eD2K identity |
+| [RUST-BUG-210](items/RUST-BUG-210.md) | Bug | Honor negotiated eD2K UDP reask version and obfuscation |
+| [RUST-BUG-211](items/RUST-BUG-211.md) | Bug | Use stock tags and UTF-8 names for eD2K server offers |
+| [RUST-BUG-212](items/RUST-BUG-212.md) | Bug | Keep canonical eD2K server identity across TCP transports |
+| [RUST-BUG-213](items/RUST-BUG-213.md) | Bug | Honor disabled obfuscation on eD2K server UDP |
+| [RUST-BUG-214](items/RUST-BUG-214.md) | Bug | Honor Kad HELLO verification and reply envelopes |
+| [RUST-BUG-215](items/RUST-BUG-215.md) | Bug | Validate Kad bootstrap responders and referred contacts |
+| [RUST-BUG-216](items/RUST-BUG-216.md) | Bug | Preserve stock buddy ID order in eD2K UDP reasks |
+| [RUST-BUG-217](items/RUST-BUG-217.md) | Bug | Refuse mismatched extended filename part counts without disconnecting |
+| [RUST-BUG-218](items/RUST-BUG-218.md) | Bug | Enforce the live IP filter and shared bans at Kad UDP ingress |
+| [RUST-BUG-219](items/RUST-BUG-219.md) | Bug | Advertise verified public endpoints consistently in Kad |
+| [RUST-BUG-220](items/RUST-BUG-220.md) | Bug | Honor disabled obfuscation on inbound eD2K peer TCP |
+| [RUST-BUG-221](items/RUST-BUG-221.md) | Bug | Retain eD2K credits after successful reauthentication |
+| [RUST-BUG-222](items/RUST-BUG-222.md) | Bug | Keep distinct eD2K peers behind shared NAT from banning each other |
+| [RUST-BUG-223](items/RUST-BUG-223.md) | Bug | Preserve an established eD2K server session on zero IDCHANGE |
+| [RUST-BUG-224](items/RUST-BUG-224.md) | Bug | Use stock part geometry in version-4 eD2K UDP reasks |
+| [RUST-BUG-225](items/RUST-BUG-225.md) | Bug | Select Kad request encryption from the route and negotiated version |
+| [RUST-BUG-226](items/RUST-BUG-226.md) | Bug | Activate an eD2K login while another server awaits DNS |
+| [RUST-BUG-227](items/RUST-BUG-227.md) | Bug | Settle Kad keyword publication using complete acknowledgement evidence |
+| [RUST-BUG-228](items/RUST-BUG-228.md) | Bug | Apply the sharing gate to standalone legacy AICH root requests |
+| [RUST-BUG-229](items/RUST-BUG-229.md) | Bug | Exhaust encrypted eD2K servers before automatic plaintext fallback |
+| [RUST-BUG-230](items/RUST-BUG-230.md) | Bug | Decode exact Kad keyword result sizes from eight-byte BSOB tags |
+| [RUST-BUG-231](items/RUST-BUG-231.md) | Bug | Require the selected Kad primary filename token in keyword results |
+| [RUST-BUG-232](items/RUST-BUG-232.md) | Bug | Keep peer TCP sessions open after an invalid packed frame |
+| [RUST-BUG-233](items/RUST-BUG-233.md) | Bug | Ignore unsupported eD2K EXT2 request identifiers without closing peer TCP |
+| [RUST-BUG-234](items/RUST-BUG-234.md) | Bug | Use stock eD2K peer credit units for compressed transfers |
+| [RUST-BUG-244](items/RUST-BUG-244.md) | Bug | Preserve observed Kad source addresses |
+| [RUST-BUG-245](items/RUST-BUG-245.md) | Bug | Refresh Kad source advertisements after a verified Buddy route change |
+| [RUST-BUG-246](items/RUST-BUG-246.md) | Bug | Confirm Kad UDP recovery with two distinct testers |
+| [RUST-BUG-247](items/RUST-BUG-247.md) | Bug | Answer Kad UDP firewall probes consistently on established peer TCP |
+| [RUST-BUG-248](items/RUST-BUG-248.md) | Bug | Decode incoming eD2K server metadata consistently |
+| [RUST-FEAT-166](items/RUST-FEAT-166.md) | Feature | Qualify negotiated Kad Buddy Pointers |
+| [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
 | [RUST-REF-007](items/RUST-REF-007.md) | Refactor | Review Rust upload hot-path performance candidates |
@@ -166,6 +214,8 @@ and Rust repository page after integration.
 | [RUST-REF-023](items/RUST-REF-023.md) | Refactor | Move fork-only PCP ownership and route integration into consumers |
 | [RUST-REF-024](items/RUST-REF-024.md) | Refactor | Replace unchecked AICH geometry narrowing with bounded conversions |
 | [RUST-REF-025](items/RUST-REF-025.md) | Refactor | Replace Chrono with time |
+| [RUST-REF-026](items/RUST-REF-026.md) | Refactor | Consolidate accepted content identity and download lifecycle storage |
+| [RUST-REF-027](items/RUST-REF-027.md) | Refactor | Unify native contract tokens and persisted state |
 
 ## Indexer Gate
 

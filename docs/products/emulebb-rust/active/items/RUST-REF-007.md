@@ -62,6 +62,13 @@ not protocol gaps.
 
 Review these candidates before implementation:
 
+- Measure established TCP upload behavior with a slow reader, a reader that
+  pauses and resumes, and a peer that never reads. Verify that readers making
+  progress complete and that a stalled peer releases capacity. Rust already
+  protects in-flight writes. Require evidence of a Rust failure before
+  considering platform-specific send-queue observation.
+  [aMule slow-reader fixture](https://github.com/amule-org/amule/pull/2685)
+
 - Borrow cached verified bytes from the read-ahead cache instead of cloning the
   range into a temporary `Vec` before packet construction.
 - If diagnostics or profiling show compression CPU stalls upload serving, move

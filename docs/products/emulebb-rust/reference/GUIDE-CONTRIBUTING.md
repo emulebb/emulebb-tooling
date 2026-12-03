@@ -1,9 +1,8 @@
 # Contribute To eMuleBB Rust
 
-Start with a bounded issue on the [public roadmap](https://github.com/orgs/emulebb/projects/3),
-then use managed isolated checkouts and normal review/checks. The active product
-is the headless eD2K/Kad daemon, native REST API and embedded browser console.
-Future autonomous Indexer/Arr phases remain gated designs.
+Start in `emulebb-rust` with a bounded Client issue from the
+[Rust roadmap](../README.md#roadmap). Use managed isolated checkouts and the
+checks for the surface you change.
 
 ## Find The Owning Repository
 
@@ -15,9 +14,12 @@ Future autonomous Indexer/Arr phases remain gated designs.
 | [emulebb-build-tests](https://github.com/emulebb/emulebb-build-tests) | Persisted integration/live/profile harnesses |
 
 Read the [workspace policy](../../../WORKSPACE-POLICY.md), nearest repo `AGENTS.md`
-and only the task-routed annexes. Stock/community eMule owns observable wire
-behavior; MFC owns only explicitly assigned non-wire outcomes. Current aMule is
-interop evidence, not an automatic behavior authority.
+and only the task-routed annexes. Pull in the support repositories when the
+task needs their surfaces. In the default workspace, stock eMule supplies the
+wire baseline, MFC supplies parity diagnostics and explicitly assigned
+non-wire outcomes, official aMule is an interoperability witness, and the
+Rust eD2K server provides deterministic local tests. Pages and the GitHub
+organization profile belong to the optional `public-presence` profile.
 
 ## Set Up Once, Keep Operator State Explicit
 

@@ -47,6 +47,7 @@ tags:
 - name: Kad
 - name: Searches
 - name: Friends
+- name: Peers
 - name: IpFilter
 - name: VpnGuard
 - name: Logs
@@ -190,7 +191,10 @@ paths:
         `set` supplies typed partial values; `reset` supplies canonical dotted keys.
         An explicit successful write advances the revision, including an unchanged set.
         A stale revision returns HTTP 409 with code SETTINGS_CONFLICT and details.actualRevision.
-        Values marked default resolve to the installed defaults at startup without a write.
+        Setting a leaf to its current product default saves it in default mode. Setting
+        any other value saves it in custom mode. Reset selects default mode. This rule also
+        applies to explicit null on nullable leaves. Omitted leaves keep their saved mode.
+        At startup, default-mode values resolve to the installed defaults without a write.
         Restart-bound changes remain pending. If a mixed live/restart update cannot form a
         valid running configuration, the entire update waits for restart. There is no hidden
         application retry. Requests are bounded to 262144 serialized UTF-8 bytes.
@@ -1063,7 +1067,7 @@ paths:
         '200':
           $ref: '#/components/responses/DownloadResponse'
         '201':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadCreatedResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -1399,8 +1403,11 @@ paths:
     post:
       tags:
       - Downloads
-      summary: Request the shared-file list from a connected download source.
-      description: Starts a peer browse or returns the identifier of its pending request.
+      summary: Request the shared-file list from a known download source.
+      description: >-
+        Starts a peer browse or returns the identifier of its pending request.
+        Reuses the source's live session or connects to a remembered, directly
+        reachable IPv4 source. Browsing leaves the download's intent unchanged.
       operationId: browseDownloadSource
       responses:
         '200':
@@ -1432,8 +1439,10 @@ paths:
       summary: Read peer browse progress and results for a download source.
       operationId: getDownloadSourceBrowse
       parameters:
-      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/PeerBrowseOffset'
       - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/PeerBrowseFilter'
+      - $ref: '#/components/parameters/PeerBrowseDirectory'
       responses:
         '200':
           $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
@@ -2477,10 +2486,8 @@ paths:
             uncertain-commit failure; do not assume the entire request left
             state unchanged. PERSISTENCE_COMMITTED requires
             details.committed=true for a recovered durable/publication outcome.
-            The server record may already be saved before an optional
-            connect=true action reaches this persistence boundary. Connection
-            failure does not roll back server creation; absence of a committed
-            marker does not prove unchanged state. Re-read before retrying.
+            Absence of a committed marker does not prove unchanged state.
+            Re-read before retrying.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /servers/operations/connect:
@@ -3126,7 +3133,118 @@ paths:
         default:
           $ref: '#/components/responses/ErrorResponse'
         '201':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadCreatedResponse'
+  /peers:
+    get:
+      tags: [Peers]
+      summary: List known eD2K peer connections.
+      operationId: listKnownPeers
+      description: Newest discovered peer IDs first. The cursor is scoped to userHash when supplied.
+        A reconnect updates lastSeenAt in place. A deleted boundary can still be used to continue paging.
+      parameters:
+      - $ref: '#/components/parameters/KnownPeerCursor'
+      - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/KnownPeerUserHash'
+      responses:
+        '200':
+          $ref: '#/components/responses/KnownPeersResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /peers/{peerId}/operations/browse:
+    parameters:
+    - $ref: '#/components/parameters/KnownPeerId'
+    post:
+      tags: [Peers]
+      summary: Browse files shared by a known eD2K peer.
+      operationId: browseKnownPeer
+      responses:
+        '200':
+          $ref: '#/components/responses/DownloadSourceBrowseResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /peers/{peerId}/operations/browse/{searchId}:
+    parameters:
+    - $ref: '#/components/parameters/KnownPeerId'
+    - $ref: '#/components/parameters/DownloadSourceBrowseId'
+    get:
+      tags: [Peers]
+      summary: Read a known peer browse.
+      operationId: getKnownPeerBrowse
+      parameters:
+      - $ref: '#/components/parameters/PeerBrowseOffset'
+      - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/PeerBrowseFilter'
+      - $ref: '#/components/parameters/PeerBrowseDirectory'
+      responses:
+        '200':
+          $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /peers/{peerId}/browse-snapshot:
+    parameters:
+    - $ref: '#/components/parameters/KnownPeerId'
+    get:
+      tags: [Peers]
+      summary: Read the latest saved successful browse of a peer.
+      operationId: getKnownPeerBrowseSnapshot
+      parameters:
+      - $ref: '#/components/parameters/PeerBrowseOffset'
+      - $ref: '#/components/parameters/DownloadLimit'
+      - $ref: '#/components/parameters/PeerBrowseFilter'
+      - $ref: '#/components/parameters/PeerBrowseDirectory'
+      responses:
+        '200':
+          $ref: '#/components/responses/PeerBrowseSnapshotResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedResponse'
+        '500':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /friends:
     get:
       tags: [Friends]
@@ -3852,6 +3970,39 @@ components:
         minimum: 1
         maximum: 200
         default: 100
+    KnownPeerId:
+      name: peerId
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+    KnownPeerUserHash:
+      name: userHash
+      in: query
+      required: false
+      schema: {type: string, pattern: '^[0-9a-fA-F]{32}$'}
+    KnownPeerCursor:
+      name: cursor
+      in: query
+      required: false
+      description: Continuation from the prior known peer page using the same userHash filter.
+      schema: {type: string, minLength: 1, maxLength: 512}
+    PeerBrowseOffset:
+      name: offset
+      in: query
+      required: false
+      schema: {type: integer, minimum: 0, maximum: 100000, default: 0}
+    PeerBrowseFilter:
+      name: filter
+      in: query
+      required: false
+      schema: {type: string, maxLength: 256}
+      description: Match normalized filenames and virtual directories. Limited to 256 UTF-8 bytes.
+    PeerBrowseDirectory:
+      name: directory
+      in: query
+      required: false
+      schema: {type: string, maxLength: 4096}
+      description: Exact virtual directory. Limited to 4096 UTF-8 bytes.
     DownloadSourceBrowseId:
       name: searchId
       in: path
@@ -4519,6 +4670,18 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DownloadEnvelope'
+    DownloadCreatedResponse:
+      description: Newly created download and its canonical resource URI.
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+        Location:
+          description: API URI of the new job.
+          schema: {type: string, pattern: '^/api/v1/downloads/[1-9][0-9]*$'}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DownloadEnvelope'
     DownloadPageResponse:
       description: DownloadPage envelope.
       headers:
@@ -4564,6 +4727,47 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DownloadSourceEnvelope'
+    KnownPeersResponse:
+      description: Known peer page
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, meta]
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KnownPeer'
+              meta:
+                $ref: '#/components/schemas/CursorPageMeta'
+    PeerBrowseSnapshotResponse:
+      description: Saved peer file page
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, meta]
+            properties:
+              data:
+                type: object
+                required: [savedAt, total, offset, files]
+                properties:
+                  savedAt: {type: integer, minimum: 0}
+                  total: {type: integer, minimum: 0}
+                  offset: {type: integer, minimum: 0}
+                  files:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DownloadSourceBrowseFile'
+              meta:
+                $ref: '#/components/schemas/EnvelopeMeta'
     DownloadSourceBrowseResponse:
       description: Peer browse started or already pending.
       headers:
@@ -4616,6 +4820,21 @@ components:
       maxLength: 19
       pattern: ^[1-9][0-9]{0,18}(?![\s\S])
       description: Never-reused positive decimal i64 identity; at most 9223372036854775807.
+    LibraryRootWatchState:
+      type: string
+      enum:
+      - disabled
+      - starting
+      - watching
+      - degraded
+      - reconciling
+      description: >-
+        Native watcher coverage for this root. Disabled follows the root policy.
+        Starting means registration is pending. Watching means recursive
+        coverage is installed. Degraded means coverage is unavailable or a
+        recovery attempt failed. Reconciling means the root has an accepted
+        recovery scan. Use accessible for filesystem health and scanRequired
+        for durable evidence of an observation gap.
     LibraryRoot:
       type: object
       additionalProperties: false
@@ -4623,6 +4842,7 @@ components:
       - path
       - shareable
       - watchEnabled
+      - watchState
       - scanRequired
       - accessible
       - id
@@ -4639,10 +4859,12 @@ components:
           type: boolean
           description: Whether native file-event watching is enabled for this recursive root; independent
             of sharing eligibility.
+        watchState:
+          $ref: '#/components/schemas/LibraryRootWatchState'
         scanRequired:
           type: boolean
-          description: Known watcher loss or an observation gap requires an explicit library scan.
-            A successful scan clears only loss known before that scan began; no automatic overflow scan is scheduled.
+          description: A known watcher loss or an observation gap still requires reconciliation.
+            A successful scan clears only loss known before that scan began.
         accessible:
           type: boolean
           description: Last observed accessibility; false until verified, without a fresh probe on GET.
@@ -5493,11 +5715,18 @@ components:
               - NOT_FOUND
               - INVALID_STATE
               - CONFLICT
+              - CURSOR_EXPIRED
               - DOWNLOAD_CONFLICT
+              - DOWNLOAD_COMPLETED
+              - DOWNLOAD_UNAVAILABLE
+              - DOWNLOAD_FAILED
+              - OUTPUT_MISSING
+              - OUTPUT_DAMAGED
               - LOCAL_CONTENT_CHOICE_REQUIRED
               - ROOT_CONFLICT
               - ROOT_MANAGED
               - INTERNAL_ERROR
+              - SERVER_EXISTS
               - CATEGORY_NAME_CONFLICT
               - TAG_NAME_CONFLICT
               - SERVICE_BUSY
@@ -5713,8 +5942,6 @@ components:
       properties:
         fields:
           type: array
-          minItems: 61
-          maxItems: 61
           items:
             $ref: '#/components/schemas/SettingSpec'
         schemas:
@@ -5729,6 +5956,7 @@ components:
           - SettingsPatch
           - SettingsReadData
           - SettingsRevision
+          - SettingsValidationIssue
           - SettingsValues
           properties:
             SavedSettings:
@@ -5746,6 +5974,8 @@ components:
             SettingsReadData:
               type: object
             SettingsRevision:
+              type: object
+            SettingsValidationIssue:
               type: object
             SettingsValues:
               type: object
@@ -6052,6 +6282,44 @@ components:
               required:
               - mode
               - value
+              type: object
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                autoBrowseIntervalDays:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - mode
+                  - value
+                  type: object
+              required:
+              - autoBrowseEnabled
+              - autoBrowseIntervalDays
               type: object
             hostnameLookup:
               additionalProperties: false
@@ -6522,6 +6790,7 @@ components:
           - servers
           - hostnameLookup
           - nat
+          - peerBrowsing
           type: object
         security:
           additionalProperties: false
@@ -6553,8 +6822,8 @@ components:
                       type: string
                     value:
                       anyOf:
-                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                          environment or tilde expansion.
+                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                          or tilde expansion.
                         minLength: 1
                         pattern: ^[^\u0000]+$
                         type: string
@@ -6668,7 +6937,7 @@ components:
                       type: string
                     value:
                       items:
-                        description: Canonical IPv4 CIDR with no host bits set.
+                        description: Canonical public IPv4 CIDR with no host bits set.
                         type: string
                       maxItems: 256
                       minItems: 0
@@ -6752,8 +7021,8 @@ components:
                   - custom
                   type: string
                 value:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -6821,8 +7090,8 @@ components:
                   - custom
                   type: string
                 value:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -7131,6 +7400,8 @@ components:
           - network.nat.pcpServerIp
           - network.nat.igdIp
           - network.nat.externalIpOverride
+          - network.peerBrowsing.autoBrowseEnabled
+          - network.peerBrowsing.autoBrowseIntervalDays
           - transfers.uploadLimitBytesPerSecond
           - transfers.downloadLimitBytesPerSecond
           - transfers.maxConcurrentDownloads
@@ -7207,6 +7478,8 @@ components:
       - network.nat.pcpServerIp
       - network.nat.igdIp
       - network.nat.externalIpOverride
+      - network.peerBrowsing.autoBrowseEnabled
+      - network.peerBrowsing.autoBrowseIntervalDays
       - transfers.uploadLimitBytesPerSecond
       - transfers.downloadLimitBytesPerSecond
       - transfers.maxConcurrentDownloads
@@ -7282,6 +7555,8 @@ components:
                 - network.nat.pcpServerIp
                 - network.nat.igdIp
                 - network.nat.externalIpOverride
+                - network.peerBrowsing.autoBrowseEnabled
+                - network.peerBrowsing.autoBrowseIntervalDays
                 - transfers.uploadLimitBytesPerSecond
                 - transfers.downloadLimitBytesPerSecond
                 - transfers.maxConcurrentDownloads
@@ -7324,7 +7599,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 61
+          maxItems: 63
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -7362,6 +7637,8 @@ components:
             - network.nat.pcpServerIp
             - network.nat.igdIp
             - network.nat.externalIpOverride
+            - network.peerBrowsing.autoBrowseEnabled
+            - network.peerBrowsing.autoBrowseIntervalDays
             - transfers.uploadLimitBytesPerSecond
             - transfers.downloadLimitBytesPerSecond
             - transfers.maxConcurrentDownloads
@@ -7392,7 +7669,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 61
+          maxItems: 63
           type: array
           uniqueItems: true
       required:
@@ -7438,6 +7715,17 @@ components:
               type: object
             ed2kEnabled:
               type: boolean
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  type: boolean
+                autoBrowseIntervalDays:
+                  maximum: 30
+                  minimum: 1
+                  multipleOf: 1
+                  type: integer
+              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -7581,8 +7869,8 @@ components:
                   type: boolean
                 filePath:
                   anyOf:
-                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                      or tilde expansion.
+                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or
+                      tilde expansion.
                     minLength: 1
                     pattern: ^[^\u0000]+$
                     type: string
@@ -7616,7 +7904,7 @@ components:
               properties:
                 allowedPublicIpCidrs:
                   items:
-                    description: Canonical IPv4 CIDR with no host bits set.
+                    description: Canonical public IPv4 CIDR with no host bits set.
                     type: string
                   maxItems: 256
                   minItems: 0
@@ -7641,8 +7929,8 @@ components:
           additionalProperties: false
           properties:
             incomingDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -7662,8 +7950,8 @@ components:
               multipleOf: 1
               type: integer
             tempDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -7744,8 +8032,8 @@ components:
       type: object
     SettingsPatch:
       additionalProperties: false
-      description: Atomic settings edit. At least one leaf must be set or reset. Set/reset must not overlap.
-        The complete edited candidate must validate; any failure saves nothing.
+      description: Atomic settings edit. At least one leaf must be set or reset. Set/reset must not overlap. The complete
+        edited candidate must validate; any failure saves nothing.
       properties:
         expectedRevision:
           description: Opaque positive decimal-string CAS token, at most 9223372036854775807. No leading zero.
@@ -7789,6 +8077,8 @@ components:
             - network.nat.pcpServerIp
             - network.nat.igdIp
             - network.nat.externalIpOverride
+            - network.peerBrowsing.autoBrowseEnabled
+            - network.peerBrowsing.autoBrowseIntervalDays
             - transfers.uploadLimitBytesPerSecond
             - transfers.downloadLimitBytesPerSecond
             - transfers.maxConcurrentDownloads
@@ -7819,7 +8109,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 61
+          maxItems: 63
           type: array
           uniqueItems: true
         set:
@@ -7861,6 +8151,17 @@ components:
                   type: object
                 ed2kEnabled:
                   type: boolean
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      type: boolean
+                    autoBrowseIntervalDays:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  type: object
                 hostnameLookup:
                   additionalProperties: false
                   properties:
@@ -8004,8 +8305,8 @@ components:
                       type: boolean
                     filePath:
                       anyOf:
-                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                          environment or tilde expansion.
+                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                          or tilde expansion.
                         minLength: 1
                         pattern: ^[^\u0000]+$
                         type: string
@@ -8039,7 +8340,7 @@ components:
                   properties:
                     allowedPublicIpCidrs:
                       items:
-                        description: Canonical IPv4 CIDR with no host bits set.
+                        description: Canonical public IPv4 CIDR with no host bits set.
                         type: string
                       maxItems: 256
                       minItems: 0
@@ -8064,8 +8365,8 @@ components:
               additionalProperties: false
               properties:
                 incomingDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -8085,8 +8386,8 @@ components:
                   multipleOf: 1
                   type: integer
                 tempDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -8219,6 +8520,8 @@ components:
                     - network.nat.pcpServerIp
                     - network.nat.igdIp
                     - network.nat.externalIpOverride
+                    - network.peerBrowsing.autoBrowseEnabled
+                    - network.peerBrowsing.autoBrowseIntervalDays
                     - transfers.uploadLimitBytesPerSecond
                     - transfers.downloadLimitBytesPerSecond
                     - transfers.maxConcurrentDownloads
@@ -8261,7 +8564,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 61
+              maxItems: 63
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -8299,6 +8602,8 @@ components:
                 - network.nat.pcpServerIp
                 - network.nat.igdIp
                 - network.nat.externalIpOverride
+                - network.peerBrowsing.autoBrowseEnabled
+                - network.peerBrowsing.autoBrowseIntervalDays
                 - transfers.uploadLimitBytesPerSecond
                 - transfers.downloadLimitBytesPerSecond
                 - transfers.maxConcurrentDownloads
@@ -8329,7 +8634,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 61
+              maxItems: 63
               type: array
               uniqueItems: true
           required:
@@ -8381,6 +8686,20 @@ components:
                   type: object
                 ed2kEnabled:
                   type: boolean
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      type: boolean
+                    autoBrowseIntervalDays:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - autoBrowseEnabled
+                  - autoBrowseIntervalDays
+                  type: object
                 hostnameLookup:
                   additionalProperties: false
                   properties:
@@ -8550,6 +8869,7 @@ components:
               - servers
               - hostnameLookup
               - nat
+              - peerBrowsing
               type: object
             security:
               additionalProperties: false
@@ -8561,8 +8881,8 @@ components:
                       type: boolean
                     filePath:
                       anyOf:
-                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                          environment or tilde expansion.
+                      - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                          or tilde expansion.
                         minLength: 1
                         pattern: ^[^\u0000]+$
                         type: string
@@ -8604,7 +8924,7 @@ components:
                   properties:
                     allowedPublicIpCidrs:
                       items:
-                        description: Canonical IPv4 CIDR with no host bits set.
+                        description: Canonical public IPv4 CIDR with no host bits set.
                         type: string
                       maxItems: 256
                       minItems: 0
@@ -8640,8 +8960,8 @@ components:
               additionalProperties: false
               properties:
                 incomingDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -8661,8 +8981,8 @@ components:
                   multipleOf: 1
                   type: integer
                 tempDirectory:
-                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                    or tilde expansion.
+                  description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                    expansion.
                   minLength: 1
                   pattern: ^[^\u0000]+$
                   type: string
@@ -8897,6 +9217,44 @@ components:
                   required:
                   - mode
                   - value
+                  type: object
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      additionalProperties: false
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - custom
+                          type: string
+                        value:
+                          type: boolean
+                      required:
+                      - mode
+                      - value
+                      type: object
+                    autoBrowseIntervalDays:
+                      additionalProperties: false
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - custom
+                          type: string
+                        value:
+                          maximum: 30
+                          minimum: 1
+                          multipleOf: 1
+                          type: integer
+                      required:
+                      - mode
+                      - value
+                      type: object
+                  required:
+                  - autoBrowseEnabled
+                  - autoBrowseIntervalDays
                   type: object
                 hostnameLookup:
                   additionalProperties: false
@@ -9367,6 +9725,7 @@ components:
               - servers
               - hostnameLookup
               - nat
+              - peerBrowsing
               type: object
             security:
               additionalProperties: false
@@ -9398,8 +9757,8 @@ components:
                           type: string
                         value:
                           anyOf:
-                          - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No
-                              shell, environment or tilde expansion.
+                          - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                              or tilde expansion.
                             minLength: 1
                             pattern: ^[^\u0000]+$
                             type: string
@@ -9513,7 +9872,7 @@ components:
                           type: string
                         value:
                           items:
-                            description: Canonical IPv4 CIDR with no host bits set.
+                            description: Canonical public IPv4 CIDR with no host bits set.
                             type: string
                           maxItems: 256
                           minItems: 0
@@ -9597,8 +9956,8 @@ components:
                       - custom
                       type: string
                     value:
-                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                        environment or tilde expansion.
+                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                        or tilde expansion.
                       minLength: 1
                       pattern: ^[^\u0000]+$
                       type: string
@@ -9666,8 +10025,8 @@ components:
                       - custom
                       type: string
                     value:
-                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell,
-                        environment or tilde expansion.
+                      description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
+                        or tilde expansion.
                       minLength: 1
                       pattern: ^[^\u0000]+$
                       type: string
@@ -9942,24 +10301,88 @@ components:
       type: object
       x-maxSerializedBytes: 524288
     SettingsValidationIssue:
-      type: object
       additionalProperties: false
-      required:
-      - key
-      - code
-      - message
       properties:
-        key:
-          $ref: '#/components/schemas/SettingKey'
         code:
-          type: string
           enum:
           - invalid-type
           - invalid-value
           - dependency
           - required
+          type: string
+        key:
+          enum:
+          - network.ed2kEnabled
+          - network.kadEnabled
+          - network.autoConnect
+          - network.nickname
+          - network.wireIdentity
+          - network.p2p.bindIp
+          - network.p2p.bindInterface
+          - network.p2p.tcpPort
+          - network.p2p.udpPort
+          - network.connections.maxConnections
+          - network.connections.maxNewConnectionsPerFiveSeconds
+          - network.connections.maxHalfOpenConnections
+          - network.connections.connectTimeoutSeconds
+          - network.connections.callbackTimeoutSeconds
+          - network.servers.autoReconnect
+          - network.servers.safeConnect
+          - network.servers.usePriorities
+          - network.servers.staticOnly
+          - network.servers.acceptServerListUpdates
+          - network.servers.connectTimeoutSeconds
+          - network.servers.reconnectIntervalSeconds
+          - network.servers.keepaliveMinutes
+          - network.servers.sessionRotationSeconds
+          - network.servers.deadServerRetries
+          - network.hostnameLookup.enabled
+          - network.hostnameLookup.dnsServers
+          - network.nat.enabled
+          - network.nat.requireInitialMapping
+          - network.nat.backendOrder
+          - network.nat.pcpServerIp
+          - network.nat.igdIp
+          - network.nat.externalIpOverride
+          - network.peerBrowsing.autoBrowseEnabled
+          - network.peerBrowsing.autoBrowseIntervalDays
+          - transfers.uploadLimitBytesPerSecond
+          - transfers.downloadLimitBytesPerSecond
+          - transfers.maxConcurrentDownloads
+          - transfers.maxSourcesPerFile
+          - transfers.maxParallelDownloadPeers
+          - transfers.upload.targetClientRateBytesPerSecond
+          - transfers.upload.baseSlots
+          - transfers.upload.elasticPercent
+          - transfers.upload.queueCapacity
+          - transfers.upload.sessionTransferPercent
+          - transfers.upload.sessionTimeLimitSeconds
+          - transfers.upload.creditSystemEnabled
+          - transfers.upload.sharedFilesVisibility
+          - storage.incomingDirectory
+          - storage.tempDirectory
+          - storage.minFreeProfileBytes
+          - storage.minFreeTempBytes
+          - storage.minFreeIncomingBytes
+          - sharing.scanOnStartup
+          - sharing.kadPublishingEnabled
+          - security.obfuscationEnabled
+          - security.vpnGuard.mode
+          - security.vpnGuard.allowedPublicIpCidrs
+          - security.ipFilter.enabled
+          - security.ipFilter.filePath
+          - security.ipFilter.level
+          - security.tcpErrorFloodDetection.enabled
+          - security.tcpErrorFloodDetection.intervalSeconds
+          - security.tcpErrorFloodDetection.threshold
+          type: string
         message:
           type: string
+      required:
+      - key
+      - code
+      - message
+      type: object
     SettingsRevision:
       description: Opaque positive decimal-string CAS token, at most 9223372036854775807. No leading zero.
       maxLength: 19
@@ -10012,6 +10435,20 @@ components:
               type: object
             ed2kEnabled:
               type: boolean
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  type: boolean
+                autoBrowseIntervalDays:
+                  maximum: 30
+                  minimum: 1
+                  multipleOf: 1
+                  type: integer
+              required:
+              - autoBrowseEnabled
+              - autoBrowseIntervalDays
+              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -10181,6 +10618,7 @@ components:
           - servers
           - hostnameLookup
           - nat
+          - peerBrowsing
           type: object
         security:
           additionalProperties: false
@@ -10192,8 +10630,8 @@ components:
                   type: boolean
                 filePath:
                   anyOf:
-                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                      or tilde expansion.
+                  - description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or
+                      tilde expansion.
                     minLength: 1
                     pattern: ^[^\u0000]+$
                     type: string
@@ -10235,7 +10673,7 @@ components:
               properties:
                 allowedPublicIpCidrs:
                   items:
-                    description: Canonical IPv4 CIDR with no host bits set.
+                    description: Canonical public IPv4 CIDR with no host bits set.
                     type: string
                   maxItems: 256
                   minItems: 0
@@ -10271,8 +10709,8 @@ components:
           additionalProperties: false
           properties:
             incomingDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -10292,8 +10730,8 @@ components:
               multipleOf: 1
               type: integer
             tempDirectory:
-              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment
-                or tilde expansion.
+              description: Profile-relative or absolute UTF-8 filesystem path without NUL. No shell, environment or tilde
+                expansion.
               minLength: 1
               pattern: ^[^\u0000]+$
               type: string
@@ -10417,6 +10855,10 @@ components:
         rangeCount:
           type: integer
           minimum: 0
+    NatBackend:
+      type: string
+      enum: [pcp-natpmp, upnp]
+      description: Stable NAT backend identifier used in settings and status.
     NatStatus:
       type: object
       additionalProperties: false
@@ -10427,7 +10869,9 @@ components:
         gatewayDiscovered:
           type: boolean
         backend:
-          type: [string, "null"]
+          anyOf:
+            - $ref: "#/components/schemas/NatBackend"
+            - type: "null"
         protocol:
           type: [string, "null"]
           enum: [pcp_v2, pcp_v1, nat_pmp_v0, upnp_igd, null]
@@ -10473,7 +10917,7 @@ components:
       required: [backend, controlUrl, localIp, gatewayIp, externalIp]
       properties:
         backend:
-          type: string
+          $ref: "#/components/schemas/NatBackend"
         controlUrl:
           type: string
         localIp:
@@ -10485,7 +10929,19 @@ components:
     NatMapping:
       type: object
       additionalProperties: false
-      required: [name, protocol, localAddr, externalAddr, leaseExpiresInSecs, backend]
+      if:
+        properties:
+          leaseKind:
+            const: finite
+      then:
+        properties:
+          leaseExpiresInSecs:
+            type: integer
+      else:
+        properties:
+          leaseExpiresInSecs:
+            type: "null"
+      required: [name, protocol, localAddr, externalAddr, leaseKind, leaseExpiresInSecs, backend]
       properties:
         name:
           type: string
@@ -10496,11 +10952,16 @@ components:
           type: string
         externalAddr:
           type: string
-        leaseExpiresInSecs:
-          type: integer
-          minimum: 0
-        backend:
+        leaseKind:
           type: string
+          enum: [finite, permanent, unknown]
+          description: Lifetime reported by the selected gateway or established by a successful mapping request.
+        leaseExpiresInSecs:
+          type: [integer, "null"]
+          minimum: 0
+          description: Remaining whole seconds for a finite grant. Permanent and unknown lifetimes use null.
+        backend:
+          $ref: "#/components/schemas/NatBackend"
     StatusEnvelope:
       unevaluatedProperties: false
       allOf:
@@ -11218,7 +11679,7 @@ components:
     NetworkStatus:
       type: object
       additionalProperties: false
-      required: [ports, binding, vpnGuard]
+      required: [ports, binding, vpnGuard, diagnostics]
       properties:
         ports:
           type: object
@@ -11261,9 +11722,112 @@ components:
             resolveResult:
               type: string
               description: Stable bind-resolution outcome token.
-              enum: [default, resolved, interfacenotfound, interfacenameambiguous, interfacehasnoaddress, addressnotfoundoninterface, addressnotfound, unknown]
+              enum: [default, resolved, waiting, interfacenotfound, interfacenameambiguous, interfacehasnoaddress, addressnotfoundoninterface, addressnotfound, unknown]
         vpnGuard:
           $ref: "#/components/schemas/VpnGuardStatus"
+        diagnostics:
+          $ref: "#/components/schemas/NetworkDiagnostics"
+    NetworkDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [readiness, egress, ed2kServerVerdict, endpoints]
+      properties:
+        readiness:
+          type: string
+          enum: [disabled, waiting_for_binding, blocked_by_vpn_guard, starting, stopped, ready]
+          description: Readiness of the local P2P listeners. Reachability is reported separately.
+        egress:
+          type: object
+          additionalProperties: false
+          required: [ed2kServer, stun]
+          properties:
+            ed2kServer:
+              oneOf:
+                - $ref: "#/components/schemas/NetworkEgressObservation"
+                - type: "null"
+            stun:
+              oneOf:
+                - $ref: "#/components/schemas/NetworkEgressObservation"
+                - type: "null"
+        ed2kServerVerdict:
+          type: string
+          enum: [unknown, high_id, low_id]
+          description: Verdict from the current eD2K server session.
+        endpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkEndpointDiagnostics"
+    NetworkEgressObservation:
+      type: object
+      additionalProperties: false
+      required: [source, publicIp, observedAtUnixSecs]
+      properties:
+        source:
+          type: string
+          enum: [ed2k_server, stun]
+        publicIp:
+          type: string
+          format: ipv4
+        observedAtUnixSecs:
+          type: [integer, "null"]
+          minimum: 0
+    NetworkEndpointDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [role, localAddress, advertisedPort, gatewayGrant, inbound]
+      properties:
+        role:
+          type: string
+          enum: [ed2k_peer_tcp, kad_udp]
+        localAddress:
+          type: string
+          description: Actual local listener endpoint for this runtime.
+        advertisedPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        gatewayGrant:
+          oneOf:
+            - $ref: "#/components/schemas/NetworkGatewayGrant"
+            - type: "null"
+        inbound:
+          $ref: "#/components/schemas/NetworkInboundEvidence"
+    NetworkGatewayGrant:
+      type: object
+      additionalProperties: false
+      required: [backend, externalAddress, leaseKind, leaseExpiresInSecs]
+      properties:
+        backend:
+          $ref: "#/components/schemas/NatBackend"
+        externalAddress:
+          type: string
+          description: Endpoint reported by the gateway mapping provider.
+        leaseKind:
+          type: string
+          enum: [finite, permanent, unknown]
+        leaseExpiresInSecs:
+          type: [integer, "null"]
+          minimum: 0
+    NetworkInboundEvidence:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status:
+              const: unknown
+        - type: object
+          additionalProperties: false
+          required: [status, externalAddress, observedAtUnixSecs]
+          properties:
+            status:
+              const: peer_verified
+            externalAddress:
+              type: string
+              description: Exact external endpoint verified by a peer.
+            observedAtUnixSecs:
+              type: integer
+              minimum: 0
     VpnGuardStatus:
       type: object
       additionalProperties: false
@@ -11275,8 +11839,12 @@ components:
           type: string
           enum: ["off", "block"]
         allowedPublicIpCidrs:
-          type: string
-          description: Whitespace, comma, or semicolon separated public IPv4 CIDRs or host addresses; empty means no CIDR gate.
+          type: array
+          items:
+            type: string
+          maxItems: 256
+          uniqueItems: true
+          description: Allowed public IPv4 CIDRs. An empty array disables the CIDR gate.
         startupBlocked:
           type: boolean
         startupBlockReason:
@@ -11285,7 +11853,7 @@ components:
           type:
             - string
             - "null"
-          description: Probe-confirmed public egress IPv4 (from the bound STUN/HTTP probes), when known.
+          description: IPv4 reported by a bound probe or learned from the current P2P runtime, when available.
         egressVerified:
           type: boolean
           description: Whether both bound egress probes resolved an allowlisted public IP.
@@ -11359,8 +11927,6 @@ components:
             - app
             - status
             - downloads
-            - uploads
-            - uploadQueue
             - kad
             - network
             - logs
@@ -11371,14 +11937,6 @@ components:
                 $ref: '#/components/schemas/Status'
               downloads:
                 $ref: '#/components/schemas/DownloadCounts'
-              uploads:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Upload'
-              uploadQueue:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Upload'
               kad:
                 $ref: '#/components/schemas/Kad'
               network:
@@ -12599,7 +13157,7 @@ components:
           - integer
           - 'null'
           minimum: 0
-          description: Unix seconds.
+          description: Unix seconds when the search completed. Null for every other status.
         parentSearchId:
           anyOf:
           - $ref: '#/components/schemas/SearchId'
@@ -12682,11 +13240,10 @@ components:
           - string
           - 'null'
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          minimum: 0
-          maximum: 18446744073709551615
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Observed file size. Null means unknown and '0' means a known empty file.
         sources:
           type:
           - integer
@@ -12811,6 +13368,12 @@ components:
       pattern: ^[1-9][0-9]{0,18}(?![\s\S])
       description: Immutable never-reused search session ID, canonical positive decimal in 1..9223372036854775807. The parser enforces the numeric bound.
       example: '1'
+    SearchSizeBytes:
+      type: string
+      pattern: '^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)(?![\s\S])'
+      x-maximumDecimalValue: '18446744073709551615'
+      description: Exact unsigned byte count from 0 through 18446744073709551615, in decimal without leading zeros.
+      example: '9007199254740993'
     SearchCriteria:
       type: object
       additionalProperties: false
@@ -12819,11 +13382,15 @@ components:
         extension:
           type: string
         minSizeBytes:
-          type: [integer, "null"]
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive minimum. Null leaves the minimum unset.
         maxSizeBytes:
-          type: [integer, "null"]
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive maximum. Null leaves the maximum unset.
         minAvailability:
           type: [integer, "null"]
           minimum: 0
@@ -12868,8 +13435,10 @@ components:
         query:
           type: string
           minLength: 1
-          maxLength: 160
-          pattern: ^(?=.*\S)[^\x00-\x08\x0E-\x1F\x7F-\x9F]*$
+          description: >-
+            Spaces, tabs, line feeds, form feeds and carriage returns are trimmed
+            and collapsed to single spaces. The normalized query must be nonempty,
+            contain no control characters and occupy at most 160 UTF-16 code units.
         method:
           type: string
           description: 'Requested native search method. automatic resolves from live network state: connected
@@ -12894,11 +13463,15 @@ components:
           - doc
           - emulecollection
         minSizeBytes:
-          type: integer
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive minimum. Null leaves the minimum unset.
         maxSizeBytes:
-          type: integer
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Inclusive maximum. Null leaves the maximum unset.
         minAvailability:
           type: integer
           minimum: 0
@@ -12945,6 +13518,10 @@ components:
     SearchResult:
       type: object
       additionalProperties: false
+      description: >-
+        Search presentation for a content claim. Summary fields select evidence
+        independently. Read the result's observations for each reporter's
+        original values and provenance.
       required:
       - id
       - searchId
@@ -12953,6 +13530,7 @@ components:
       - sizeBytes
       - sources
       - completeSources
+      - reportedSourceCounts
       - fileType
       - media
       - extension
@@ -12960,6 +13538,7 @@ components:
       - directory
       - rating
       - aichHash
+      - local
       properties:
         id:
           $ref: '#/components/schemas/ContentClaimId'
@@ -12970,24 +13549,27 @@ components:
         displayName:
           type: string
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          description: Reported size; null means unknown, distinct from a known empty
-            file.
-          minimum: 0
+          anyOf:
+          - $ref: '#/components/schemas/SearchSizeBytes'
+          - type: 'null'
+          description: Reported file size. Null means unknown and '0' means a known empty file.
         sources:
           type: integer
           minimum: 0
         completeSources:
           type: integer
           minimum: 0
+        reportedSourceCounts:
+          description: Complete and partial estimates from a single source report in the bounded search evidence. Null means the evidence considered contains no valid pair.
+          oneOf:
+          - $ref: '#/components/schemas/SourceCounts'
+          - type: 'null'
         fileType:
           type: string
-          description: 'Raw native file-type tag reported by the search result row. This
-            is not constrained to the search request type enum and is not remapped.
-
-            '
+          description: >-
+            Presentation type derived from a recognized native tag or the
+            display filename. An unclassified reported label can be preserved.
+            Observations expose the raw type tag.
         media:
           $ref: '#/components/schemas/SearchResultMedia'
         extension:
@@ -13003,9 +13585,57 @@ components:
           type:
           - string
           - 'null'
+          pattern: ^[A-Z2-7]{32}(?![\s\S])
+          description: Reported AICH candidate encoded as unpadded Base32. Null means no candidate.
+        local:
+          $ref: '#/components/schemas/SearchLocalEvidence'
+    SearchLocalEvidence:
+      type: object
+      additionalProperties: false
+      description: Local evidence for the exact content claim, from current catalog
+        state and durable download history. A catalog read performs no new file verification.
+      required: [inLibrary, onDisk, shared, downloadId, lastCompletedAt, lastCancellation]
+      properties:
+        inLibrary:
+          type: boolean
+          description: Retained membership in the client library.
+        onDisk:
+          type: boolean
+          description: At least one copy verified in this daemon session.
+        shared:
+          type: boolean
+          description: At least one verified copy currently eligible for sharing.
+        downloadId:
+          oneOf:
+          - $ref: '#/components/schemas/DownloadId'
+          - type: 'null'
+          description: Current unfinished job, including stopped jobs.
+        lastCompletedAt:
+          type: [integer, 'null']
+          minimum: 0
+          description: Most recent verified delivery in Unix seconds.
+        lastCancellation:
+          oneOf:
+          - $ref: '#/components/schemas/DownloadCancellation'
+          - type: 'null'
+    DownloadCancellation:
+      type: object
+      additionalProperties: false
+      required: [downloadId, cancelledAt]
+      properties:
+        downloadId:
+          $ref: '#/components/schemas/DownloadId'
+        cancelledAt:
+          type: integer
+          minimum: 0
+          description: Time of explicit unfinished job removal in Unix seconds.
     SearchResultMedia:
       type: object
       additionalProperties: false
+      description: >-
+        Presentation media fields can use independent reports. An empty string
+        or zero is the default when a summary field has no evidence. Read
+        observations for nullable reported fields and their origin.
       required: [artist, album, title, lengthSeconds, bitrateKbps, codec]
       properties:
         artist:
@@ -13318,6 +13948,21 @@ components:
           properties:
             nextCursor:
               type: string
+    SourceCounts:
+      type: object
+      additionalProperties: false
+      required:
+      - completeSources
+      - partialSources
+      properties:
+        completeSources:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        partialSources:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
     DownloadSummary:
       type: object
       additionalProperties: false
@@ -13331,6 +13976,7 @@ components:
       - sizeBytes
       - progress
       - downloadRateBytesPerSecond
+      - observedSourceCounts
       - intent
       - state
       - waitingReason
@@ -13351,17 +13997,20 @@ components:
         category:
           $ref: '#/components/schemas/NullableCategory'
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          minimum: 0
-          maximum: 18446744073709551615
+          anyOf:
+          - $ref: '#/components/schemas/DownloadSizeBytes'
+          - type: 'null'
         progress:
           type:
           - number
           - 'null'
           minimum: 0
           maximum: 1
+        observedSourceCounts:
+          description: Distinct sources with fresh status for this download generation. Null means no valid bitmap is available.
+          oneOf:
+          - $ref: '#/components/schemas/SourceCounts'
+          - type: 'null'
         downloadRateBytesPerSecond:
           type: integer
           minimum: 0
@@ -13423,6 +14072,7 @@ components:
       - sizeBytes
       - progress
       - downloadRateBytesPerSecond
+      - observedSourceCounts
       - intent
       - state
       - waitingReason
@@ -13446,17 +14096,20 @@ components:
         category:
           $ref: '#/components/schemas/NullableCategory'
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          minimum: 0
-          maximum: 18446744073709551615
+          anyOf:
+          - $ref: '#/components/schemas/DownloadSizeBytes'
+          - type: 'null'
         progress:
           type:
           - number
           - 'null'
           minimum: 0
           maximum: 1
+        observedSourceCounts:
+          description: Distinct sources with fresh status for this download generation. Null means no valid bitmap is available.
+          oneOf:
+          - $ref: '#/components/schemas/SourceCounts'
+          - type: 'null'
         downloadRateBytesPerSecond:
           type: integer
           minimum: 0
@@ -13531,7 +14184,22 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
-          pattern: ^[eE][dD]2[kK]://[^\s\x00-\x1F\x7F-\x9F]+(?![\s\S])
+          pattern: '^[eE][dD]2[kK]://\|file\|[^\x00-\x20\x7F-\x9F\u00A0\u1680\u2000-\u200A\u2028-\u2029\u202F\u205F\u3000\uFEFF]+\|/(?![\s\S])'
+          description: >-
+            eD2K file link in ed2k://|file|name|size|hash|/ form with optional
+            AICH and source fields. The scheme is case-insensitive and the
+            |file| marker is lowercase. The link is limited to 2048 Unicode
+            scalar values and cannot contain whitespace or control characters.
+            Percent-encode the filename once. An empty size field means unknown
+            size. A started download can wait for size discovery or an explicit
+            size update. A supplied size must be 1 through 274877906944 bytes.
+          examples:
+          - 'ed2k://|file|Sample.bin||00112233445566778899aabbccddeeff|/'
+    DownloadSizeBytes:
+      type: integer
+      minimum: 1
+      maximum: 274877906944
+      description: Size of an executable eD2K download, in bytes.
     ContentDownloadSource:
       type: object
       additionalProperties: false
@@ -13552,11 +14220,10 @@ components:
           minLength: 1
           pattern: \S
         sizeBytes:
-          type:
-          - integer
-          - 'null'
-          minimum: 0
-          maximum: 18446744073709551615
+          anyOf:
+          - $ref: '#/components/schemas/DownloadSizeBytes'
+          - type: 'null'
+          description: Omit or use null when the size is unknown.
     DownloadSourceInput:
       oneOf:
       - $ref: '#/components/schemas/Ed2kLinkDownloadSource'
@@ -13595,9 +14262,7 @@ components:
         category:
           $ref: '#/components/schemas/NullableCategory'
         sizeBytes:
-          type: integer
-          minimum: 0
-          maximum: 18446744073709551615
+          $ref: '#/components/schemas/DownloadSizeBytes'
       minProperties: 1
     DownloadIds:
       type: array
@@ -13915,6 +14580,22 @@ components:
           $ref: '#/components/schemas/DownloadSource'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
+    KnownPeer:
+      type: object
+      additionalProperties: false
+      required: [id, userHash, endpoint, friendName, connected, browseAvailable, lastSeenAt, lastAttemptAt, lastAttemptStatus, lastSuccessfulAt]
+      properties:
+        id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+        userHash: {type: string, pattern: '^[0-9a-f]{32}$'}
+        endpoint: {type: string}
+        friendName: {type: [string, 'null']}
+        connected: {type: boolean}
+        browseAvailable: {type: boolean}
+        lastSeenAt: {type: integer, minimum: 0}
+        lastAttemptAt: {type: [integer, 'null'], minimum: 0}
+        lastAttemptStatus:
+          enum: [pending, complete, denied, timeout, disconnected, malformed, limit, null]
+        lastSuccessfulAt: {type: [integer, 'null'], minimum: 0}
     DownloadSourceBrowseResult:
       type: object
       additionalProperties: false

@@ -69,3 +69,37 @@ exists for these additional targets yet.
 Keep Flatpak, Homebrew, Nix, AUR, Snap and signed APT as separate decisions.
 Existing platform owners cover NAS #228, FreeBSD #229, ChromeOS #230, and other
 Unix targets #231.
+
+## Nightly and Beta 3 staged inputs
+
+From Builder, use `python -m emule_workspace prepare-rust-release-distribution`
+with `--release-dir`, `--candidate-sha256` and `--lane`. Select `fedora`
+with `--architecture x86_64` or `--architecture aarch64` on the matching
+Fedora 45 host. Select `nas` and `scoop` separately. The command reads the
+verified Nightly or Beta 3 assembly, verifies the selected bytes, and records the
+source SHA, candidate manifest digest and output checksums in a staging receipt.
+
+- Fedora uses the selected GNU DEB payload and its SBOM. Qualify DNF install,
+  daemon startup, authenticated WebUI, verified local transfer, clean shutdown,
+  uninstall and profile retention on both architectures.
+- NAS uses the selected Alpine OCI digest. Qualify the generic Compose
+  configuration on amd64 and arm64, including non-root ownership, persistent
+  config and data, a read-only share, authenticated WebUI, verified local
+  transfer and clean restart. Appliance-specific claims remain under #228.
+- Scoop uses the selected x64 and ARM64 ZIP checksums. Qualify native installation,
+  launch with an explicit external profile, compatible update, explicit rollback
+  and removal with the profile and payloads retained.
+
+Staging produces candidate files. For future Nightlies and Beta 3, use the
+optional distribution admission step to bind passing lanes, their native
+lifecycle evidence and exact bytes to the release manifest. Failed lanes
+remain in Actions while the core release proceeds.
+
+The Fedora rehearsal is opt-in through `rehearse_optional_distributions` on
+an unpublished release workflow run that passes exact-source qualification.
+It uses native Fedora x86_64 and aarch64 package lifecycle reports. The
+candidate verifier covers a missing or mismatched optional architecture
+receipt alongside passing lanes. Enable publication only after the hosted
+rehearsal and native lane evidence pass. Automatic NAS and Scoop lifecycle
+jobs remain outstanding. The generic NAS bundle and Scoop manifest were
+staged locally from the verified `gab3ba9ae` Nightly inventory.

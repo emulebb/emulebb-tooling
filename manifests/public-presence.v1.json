@@ -2,7 +2,7 @@
   "schema_version": 1,
   "organization": {
     "name": "eMuleBB",
-    "summary": "Search eD2K and Kad, manage downloads in your browser, keep large libraries seeding, and automate through the authenticated REST API. Run the eD2K/Kad client on a small ARM machine, a desktop, a server or Android.",
+    "summary": "A headless eD2K/Kad client built for resource-efficient sharing, large libraries, and unattended operation. Manage it through its embedded WebUI or authenticated REST API.",
     "development_posture": "The MFC Windows client is a reference for protocol parity and diagnostics.",
     "website_url": "https://emulebb.github.io/",
     "docs_url": "https://emulebb.github.io/emulebb-tooling/",

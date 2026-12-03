@@ -67,6 +67,25 @@ making informed choices without starting a download.
 - Evolve the Rust-native OpenAPI/REST model to the clean canonical search-result
   shape with absence represented explicitly and no MFC API-shape constraint.
 
+### Numeric search evidence
+
+Support the full unsigned size tag and the separate 32-bit low and high
+words carried by eD2K. Current official aMule `b78299be` reads both forms,
+and eD2K Server `26829c7` emits the split form for the relevant client
+capability. A high word outside the 32-bit range must leave the split size
+unknown. Otherwise an invalid report can alias a different durable claim.
+
+Preserve reported zero values in observations. Unsupported or
+unrepresentable optional numeric fields remain absent while valid results
+in the same page continue to the caller. Kad keyword availability has its
+own bounded reported count. Complete-source counts remain absent on
+keyword replies that carry total counts only.
+
+Prove decoder output, persisted observation membership after reopen, and
+the native summary and observation responses. Summary media selects
+individual fields across reports. Use the observations resource for
+original reported fields and their provenance.
+
 ## Scope Constraints
 
 - Bound string/tag sizes and reject malformed numeric encodings safely.
@@ -141,3 +160,36 @@ Priority: Minor
 Milestone: post-beta-compatibility
 
 Carry standard media, type, note/rating, and provenance-bearing AICH metadata from ED2K server/Kad decoders through storage and the Rust-native API. Bound malformed data, define merge rules, and keep API consumers/migrations synchronized.
+
+## Kad note admission and retained evidence
+
+The [stock eMule filter](https://github.com/emulebb/emulebb/blob/c547b7cf2b6b59d971600111e425330ec8d2944d/srchybrid/kademlia/kademlia/Search.cpp#L979)
+checks the original filename and description before accepting the note.
+[Official aMule 0d215efa](https://github.com/amule-org/amule/blob/0d215efa647ebf1f945188ac05b1dfc6b6e8f06b/src/KnownFile.cpp#L246)
+applies its optional comment filter when building the rating list. Rust uses
+the stock default substrings for admission. Every matching original tag
+rejects the entire note, including its rating. Accepted descriptions are
+capped at 128 UTF-16 units on a Unicode scalar boundary and ratings are checked
+in the range zero through five.
+
+The note's reported size determines its claim. A nonzero requested size
+screens conflicting reported sizes before publisher deduplication. Notes with
+missing or zero reported size use the unresolved claim. The same claimed
+publisher can independently contribute an unresolved and an exact-size
+observation. The filename, publisher, responding endpoint, and rating are
+recorded as remote evidence in the existing observation store.
+
+The [native fixtures](https://github.com/emulebb/emulebb-rust/blob/a13778e210fa256200c2ed97fa0bc9b76613cf58/crates/emulebb-kad-dht/src/search.rs)
+cover duplicate-publisher admission after a filtered or mismatched reply,
+UTF-16 limits and malformed tags. The
+[passive persistence fixture](https://github.com/emulebb/emulebb-rust/blob/a13778e210fa256200c2ed97fa0bc9b76613cf58/crates/emulebb-core/src/kad_passive_replay/tests.rs)
+covers the exact and unresolved claims, repeated receipts, and isolation from
+operator ratings and search membership. The
+[local Kad swarm](https://github.com/emulebb/emulebb-rust/blob/a13778e210fa256200c2ed97fa0bc9b76613cf58/crates/emulebb-core/tests/kad_swarm.rs)
+proves that the decoder receives filename, size, and reporter provenance over
+UDP. Public Kad rating projection is remaining work on this item.
+
+
+## Shared browse metadata
+
+Coordinate the typed projection with RUST-FEAT-148 so flat and directory peer browse can carry available stock rating and verified media tags under the same metadata contract.
