@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Poll one pull request, exact commit, or workflow run compactly."""
+"""Dispatch approved validation or monitor exact GitHub Actions runs."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
+from uuid import uuid4
 
 
 CHECK_FAILURE_STATES = {
@@ -33,6 +35,14 @@ RUN_FAILURE_CONCLUSIONS = {
     "stale",
     "startup_failure",
     "timed_out",
+}
+RUST_REPO = "emulebb/emulebb-rust"
+RUST_CI_WORKFLOW = "ci.yml"
+RUST_CI_LANES = ("full", "preflight", "linux-rest", "windows", "musl")
+REST_REPLAY_SCOPES = ("full", "category-reopen")
+PERSISTENCE_SOAK_SIZES = ("50000", "100000")
+REST_REPLAY_INPUTS = {
+    "producer_run_id", "producer_attempt", "producer_artifact_id", "producer_artifact_sha256",
 }
 
 
@@ -405,14 +415,20 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
     print(f"Verified unpublished release candidate for PR #{number} at {head['sha']} {run['html_url']}")
 
 
-def dispatch_diagnostic(repo: str, request_id: str, inputs: list[str]) -> None:
-    """Send each correlated ARM64 diagnostic dispatch at most once locally."""
-    if repo != "emulebb/emulebb-rust" or not re.fullmatch(r"[a-f0-9]{32}", request_id):
-        raise RuntimeError("Select emulebb/emulebb-rust and a 32-character lowercase hexadecimal request ID")
-    required = {"run_id", "attempt", "source_sha", "artifact_name", "artifact_sha256", "harness_sha"}
+def read_dispatch_inputs(inputs: list[str], required: set[str]) -> dict[str, str]:
+    """Parse exactly one value for each allowed workflow input."""
     pairs = dict(item.split("=", 1) for item in inputs)
     if set(pairs) != required or len(pairs) != len(inputs) or not all(pairs.values()):
-        raise RuntimeError(f"Supply each diagnostic input exactly once: {', '.join(sorted(required))}")
+        raise RuntimeError(f"Supply each workflow input exactly once: {', '.join(sorted(required))}")
+    return pairs
+
+
+def dispatch_diagnostic(repo: str, request_id: str, inputs: list[str]) -> None:
+    """Send each correlated ARM64 diagnostic dispatch at most once locally."""
+    if repo != RUST_REPO or not re.fullmatch(r"[a-f0-9]{32}", request_id):
+        raise RuntimeError("Select emulebb/emulebb-rust and a 32-character lowercase hexadecimal request ID")
+    required = {"run_id", "attempt", "source_sha", "artifact_name", "artifact_sha256", "harness_sha"}
+    pairs = read_dispatch_inputs(inputs, required)
     endpoint = f"repos/{repo}/actions/workflows/arm64-package-replay.yml"
     title = f"ARM64 package replay {request_id}"
     receipt = resolve_snapshot(Path("reports/actions-dispatch") / f"{request_id}.json")
@@ -444,6 +460,87 @@ def dispatch_diagnostic(repo: str, request_id: str, inputs: list[str]) -> None:
         if not found:
             raise RuntimeError("Dispatch acceptance is unresolved. Observe Actions using the same request ID") from exc
     print(found["html_url"] if found else f"Dispatched {title}")
+
+
+def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: Path | None) -> None:
+    """Submit one allowlisted run and verify its identity without waiting for jobs."""
+    if repo != RUST_REPO:
+        raise RuntimeError(f"Select {RUST_REPO} for Rust validation dispatch")
+    ref, sha = args.ref, args.source_sha
+    if not ref or not re.fullmatch(r"[a-f0-9]{40}", sha or ""):
+        raise RuntimeError("Supply --ref with a pushed branch name and --source-sha with its full lowercase SHA")
+
+    if args.dispatch_ci is not None:
+        inputs = {"lane": args.dispatch_ci}
+    elif args.dispatch_soak is not None:
+        inputs = {"lane": "persistence-qualification", "library_files": args.dispatch_soak}
+    else:
+        producer_sha = sha if args.producer_source_sha is None else args.producer_source_sha
+        if not re.fullmatch(r"[a-f0-9]{40}", producer_sha):
+            raise RuntimeError("--producer-source-sha requires a full lowercase SHA")
+        inputs = read_dispatch_inputs(args.input, REST_REPLAY_INPUTS)
+        for name in ("producer_run_id", "producer_attempt", "producer_artifact_id"):
+            if not re.fullmatch(r"[1-9][0-9]*", inputs[name]):
+                raise RuntimeError(f"{name} must be a positive integer")
+        if not re.fullmatch(r"(?:sha256:)?[a-f0-9]{64}", inputs["producer_artifact_sha256"]):
+            raise RuntimeError("producer_artifact_sha256 must be a SHA-256 digest")
+        inputs.update(lane="rest-replay", scope=args.dispatch_rest_replay, source_sha=producer_sha)
+    inputs["expected_source_sha"] = sha
+
+    branch = run_gh(["api", f"repos/{repo}/git/ref/heads/{quote(ref, safe='/')}"])
+    if (not isinstance(branch, dict) or branch.get("ref") != f"refs/heads/{ref}"
+            or (branch.get("object") or {}).get("sha") != sha):
+        raise RuntimeError(f"{repo} branch {ref} does not point to {sha}; no dispatch was sent")
+
+    request_id = uuid4().hex
+    receipt = destination or resolve_snapshot(Path("reports/actions-dispatch") / f"{request_id}.json")
+    assert receipt is not None
+    receipt.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "repository": repo, "requestId": request_id, "workflow": RUST_CI_WORKFLOW, "ref": ref,
+        "sourceSha": sha, "inputs": inputs, "status": "attempted",
+        "requestedAt": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        with receipt.open("x", encoding="utf-8") as stream:
+            json.dump(payload, stream)
+    except FileExistsError as exc:
+        raise RuntimeError(f"Dispatch receipt already exists at {receipt}; no dispatch was sent") from exc
+
+    endpoint = f"repos/{repo}/actions/workflows/{RUST_CI_WORKFLOW}/dispatches"
+    arguments = ["api", "--method", "POST", endpoint, "-H", "X-GitHub-Api-Version: 2026-03-10", "-f", f"ref={ref}"]
+    for name, value in inputs.items():
+        arguments.extend(["-f", f"inputs[{name}]={value}"])
+    try:
+        response = run_gh(arguments)
+        run_id = response.get("workflow_run_id") if isinstance(response, dict) else None
+        if type(run_id) is not int or run_id < 1:
+            raise RuntimeError("GitHub did not return a valid run ID")
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+        payload.update(status="acceptance-unresolved")
+        write_snapshot(receipt, payload)
+        raise RuntimeError(
+            f"Dispatch acceptance is unresolved; check Actions before repeating. Receipt: {receipt}. {exc}"
+        ) from exc
+
+    url = f"https://github.com/{repo}/actions/runs/{run_id}"
+    payload.update(runId=run_id, url=url, status="submitted")
+    write_snapshot(receipt, payload)
+    try:
+        run = read_run(repo, run_id)
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"Dispatched {url}; run identity is unverified. Receipt: {receipt}. {exc}") from exc
+    payload.update(observedSourceSha=run.get("head_sha"), observedRef=run.get("head_branch"),
+                   observedAt=datetime.now(timezone.utc).isoformat())
+    if (run.get("id") != run_id or run.get("head_sha") != sha or run.get("head_branch") != ref
+            or run.get("event") != "workflow_dispatch" or run.get("path") != f".github/workflows/{RUST_CI_WORKFLOW}"
+            or (run.get("head_repository") or {}).get("full_name") != repo):
+        payload.update(status="identity-mismatch")
+        write_snapshot(receipt, payload)
+        raise RuntimeError(f"Dispatched run identity did not match the request: {url}. Receipt: {receipt}")
+    payload.update(status="verified")
+    write_snapshot(receipt, payload)
+    print(f"Dispatched {RUST_CI_WORKFLOW} lane {inputs['lane']} at {sha} {url}\nReceipt: {receipt}", flush=True)
 
 
 def check_bucket(check: dict[str, Any]) -> str:
@@ -554,10 +651,18 @@ def parse_args() -> argparse.Namespace:
     target.add_argument("--commit", help="Exact commit or commit-ish to monitor.")
     target.add_argument("--run", type=int, help="Exact workflow run ID to monitor.")
     target.add_argument("--dispatch-arm64", metavar="REQUEST_ID", help="Dispatch one correlated ARM64 diagnostic.")
-    parser.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="ARM64 diagnostic workflow input.")
-    parser.add_argument("--repo", help="Optional OWNER/REPO override. Defaults to the current checkout.")
+    target.add_argument("--dispatch-ci", choices=RUST_CI_LANES, help="Dispatch a Rust CI lane without waiting.")
+    target.add_argument("--dispatch-rest-replay", choices=REST_REPLAY_SCOPES,
+                        help="Dispatch Rust REST replay using a retained producer artifact.")
+    target.add_argument("--dispatch-soak", choices=PERSISTENCE_SOAK_SIZES, nargs="?", const="50000",
+                        help="Dispatch the hosted Rust persistence comparison for this library size.")
+    parser.add_argument("--ref", help="Pushed Rust branch for validation dispatch.")
+    parser.add_argument("--source-sha", help="Full SHA expected at the dispatched Rust branch.")
+    parser.add_argument("--producer-source-sha", help="REST replay daemon SHA. Defaults to --source-sha.")
+    parser.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="Diagnostic or replay workflow input.")
+    parser.add_argument("--repo", help="OWNER/REPO. Defaults to emulebb/emulebb-rust for Rust dispatch, otherwise the current checkout.")
     parser.add_argument("--once", action="store_true", help="Print one snapshot without waiting.")
-    parser.add_argument("--snapshot", type=Path, help="Save JSON under the inherited output root.")
+    parser.add_argument("--snapshot", type=Path, help="Save status or a dispatch receipt under the inherited output root.")
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
@@ -567,6 +672,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--settle-seconds", type=float, default=30.0)
     parser.add_argument("--timeout-seconds", type=float, default=1200.0)
     return parser.parse_args()
+
+
+def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
+    """Identify one of the Rust validation dispatch modes."""
+    return any(mode is not None for mode in (args.dispatch_ci, args.dispatch_rest_replay, args.dispatch_soak))
 
 
 def validate_timing(args: argparse.Namespace) -> None:
@@ -591,8 +701,15 @@ def validate_timing(args: argparse.Namespace) -> None:
     if args.dispatch_arm64 is not None:
         if args.once or args.snapshot:
             raise RuntimeError("Diagnostic dispatch does not accept monitoring options")
-    elif args.input:
-        raise RuntimeError("--input requires --dispatch-arm64")
+    elif args.dispatch_rest_replay is None and args.input:
+        raise RuntimeError("--input requires --dispatch-arm64 or --dispatch-rest-replay")
+    rust_dispatch = is_rust_validation_dispatch(args)
+    if rust_dispatch and args.once:
+        raise RuntimeError("Rust validation dispatch does not accept --once")
+    if not rust_dispatch and (args.ref is not None or args.source_sha is not None):
+        raise RuntimeError("--ref and --source-sha require Rust validation dispatch")
+    if args.producer_source_sha is not None and args.dispatch_rest_replay is None:
+        raise RuntimeError("--producer-source-sha requires --dispatch-rest-replay")
 
 
 def resolve_snapshot(destination: Path | None) -> Path | None:
@@ -616,6 +733,9 @@ def main() -> int:
     try:
         validate_timing(args)
         destination = resolve_snapshot(args.snapshot)
+        if is_rust_validation_dispatch(args):
+            dispatch_rust_validation(args.repo or RUST_REPO, args, destination)
+            return 0
         repo = resolve_repo(args.repo)
         if args.dispatch_arm64 is not None:
             dispatch_diagnostic(repo, args.dispatch_arm64, args.input)
