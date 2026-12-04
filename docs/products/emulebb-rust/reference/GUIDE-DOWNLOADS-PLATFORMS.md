@@ -235,6 +235,10 @@ using a schema-compatible retained Nightly profile. Retail ARM runtime and
 profile upgrades from the last public APK require separate evidence.
 [Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
 
+The same debug APK passed TV launcher resolution, D-pad Start and Stop,
+authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV
+36 emulator. [Android TV smoke](https://github.com/emulebb/emulebb-build/actions/runs/47328985692)
+
 | Device | Expected ABI | Current evidence |
 | --- | --- | --- |
 | SHIELD TV and Pro (2015 and 2017) on Android 9 or later | `arm64-v8a` | Runtime pending on each model |
@@ -435,6 +439,7 @@ The Phase 1 package rehearsals used both released and retained Nightly assets.
 | Arch x64 and Alpine x64 and ARM64 candidates from `ab3ba9ae` | Native package-manager install and authenticated runtime in matching QEMU guests, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326762322) |
 | Fedora 45 RPM candidates from `66932609` | DNF lifecycle passed on native x64 and ARM64 with the original Nightly GNU payloads. The workflow retained the RPMs and reports. [Run](https://github.com/emulebb/emulebb-rust/actions/runs/47328367625) |
 | Universal2 candidate DMG from `ab3ba9ae` | One identical DMG ran natively on macOS 15.7.9 Intel and 15.8.2 Apple Silicon. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47321033270) |
+| Generic NAS Compose from `ab3ba9ae` | Both `amd64` and `arm64` passed mount ownership, read-only share access, authenticated WebUI, TCP and UDP peer checks, restart, replacement, and mounted file retention. Vendor-specific deployments need separate evidence. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47329634458) |
 
 Published nightly
 [`0.1.0-beta.2.nightly.20261110.g78f74541`](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261110.g78f74541)
