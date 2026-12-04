@@ -100,6 +100,67 @@ an unpublished release workflow run that passes exact-source qualification.
 It uses native Fedora x86_64 and aarch64 package lifecycle reports. The
 candidate verifier covers a missing or mismatched optional architecture
 receipt alongside passing lanes. Enable publication only after the hosted
-rehearsal and native lane evidence pass. Automatic NAS and Scoop lifecycle
-jobs remain outstanding. The generic NAS bundle and Scoop manifest were
-staged locally from the verified `gab3ba9ae` Nightly inventory.
+rehearsal and native lane evidence pass. The generic NAS bundle and Scoop
+manifest were staged locally from the verified `gab3ba9ae` Nightly inventory.
+
+## Phase 2 catalog readiness
+
+Use the exact public `rust-v0.1.0-beta.2.nightly.20261130.gab3ba9ae` release
+as a generator input. Its SHA256SUMS SHA-256 is
+`46f8e7f59d52d75a021a96a4fecfd59b2027543dbe186bcef8a4f190f9faa2b7`.
+Bind the verified assembly or release manifest, Rust source, package manifest,
+SBOM and asset hash before staging. Qualify each new catalog against the
+exact bytes that it selects. [Public release](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261130.gab3ba9ae)
+
+| Channel | Current evidence | Candidate gate |
+| --- | --- | --- |
+| Scoop | Verified Nightly assembly intake stages the x64/ARM64 manifest and supports optional admission. The hosted job checked its version and both architecture hashes. | Install from a local bucket on clean Windows x64 and ARM64. Prove the complete ZIP layout, explicit external profile, authenticated transfer and restart, compatible update, explicit rollback, and removal with data preserved. See [#324](RUST-FEAT-147.md) and [#342](https://github.com/emulebb/emulebb-rust/issues/342). |
+| WinGet | Builder emitted three manifests with ZIP portable entries for both CPUs. Hosted `winget validate --manifest` passed. | Check App Installer and local-manifest support on both guests, install the validated manifest, and verify native PE, adjacent WebUI, update and removal with external state retained. |
+| Chocolatey | Builder packed the local recipe. Its installer selects the CPU and checksum-verifies the ZIP. | Install the exact local `.nupkg` on each matching guest and verify payload layout, startup, update, rollback, and removal. |
+| Homebrew | No cask generator or Homebrew lifecycle result. Source-matched thin public DMGs and [Phase 1 Universal2 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) are available. | Generate a local tap cask with the exact public thin Intel and Apple Silicon DMG URLs and hashes, preserving app layout. Check `brew --version` and `brew --prefix`, verify the local cask with `brew audit --cask --strict`, then install, start, stop, and uninstall on `macos-15-intel` and `macos-15` with separate profiles. A Universal2 cask requires a durable URL for the exact validated DMG. |
+| AUR | Local Builder PKGBUILDs exist per CPU. [x86_64 full-system smoke passed](https://github.com/emulebb/emulebb-build/actions/runs/47326762322). [Arch Linux ARM passed native container smoke](https://github.com/emulebb/emulebb-build/actions/runs/47329634458/artifacts/15838232977) and still needs a coherent signed guest dependency transaction. | Generate a local `emulebb-rust-bin` recipe and `.SRCINFO` with exact public static musl URLs and per-CPU hashes. Check `makepkg --printsrcinfo` and `makepkg --verifysource`, build with an unprivileged user on each native distro or matching guest, audit the package, and test removal with profile retention. Track AUR intake separately from Arch Linux ARM guest qualification. |
+| Flatpak, Nix, Snap, signed APT, F-Droid | No new channel qualified in this increment. | Keep each under its own owner and native acceptance gate. F-Droid retains its signer, reproducibility, and profile-compatibility conditions under [#226](RUST-FEAT-056.md). |
+
+The [Windows catalog receipt](https://github.com/emulebb/emulebb-build/actions/runs/47164586765/artifacts/15754492844)
+binds public ZIP SHA-256
+`613825fcd88a08114e7a9316ed56d6dfd78e6b52522f6b6e31f1a47ab306fe5b` (x64) and
+`82854f9c0ca0572f8690df9e915ae702f365123fcd66dae30e1f056174b0ce3c` (ARM64).
+It covers staging. Later Phase 1 ZIPs require their own catalog receipt.
+Clean desktop startup remains open on both CPUs. [Windows #342](https://github.com/emulebb/emulebb-rust/issues/342)
+
+The next independent implementation belongs in Builder. Reuse
+`prepare_release_distribution` for verified assembly intake and receipt
+binding. For Homebrew, reuse macOS asset verification in the Universal2 path
+and add a cask renderer. For AUR, reuse `prepare_musl_recipes` layout and
+add remote CPU-specific source declarations and `.SRCINFO` parity.
+Add generator tests for missing or mismatched inputs, source/CPU/manifest/SBOM
+and hash binding, deterministic output, and package layout. Use the existing
+native smoke owners for execution.
+[Builder distribution code](https://github.com/emulebb/emulebb-build/blob/c47a7b410eee60f2de32b8a4b7df31229f4db1cf/emule_workspace/rust_distribution.py)
+· [Generator tests](https://github.com/emulebb/emulebb-build/blob/c47a7b410eee60f2de32b8a4b7df31229f4db1cf/tests/test_rust_distribution.py)
+
+## Phase 2 target and guest preflight
+
+Compare `rustc +1.98.1 --print target-list` with
+`rustup target list --toolchain 1.98.1`. Verify installed Rust std, a
+matching C linker and sysroot, and emitted ABI independently.
+
+| Target | Matching toolchain and guest screen |
+| --- | --- |
+| Linux RISC-V 64, ARMv7 hard float, x86 | Check the selected GNU or musl sysroot and ELF ABI. Probe `qemu-system-riscv64 -machine virt`, `qemu-system-arm -machine virt` with a declared Cortex-A CPU, or `qemu-system-i386` against a vendor image for the selected ABI. |
+| Linux ppc64le, s390x, loong64 | Check little-endian PowerPC, big-endian S/390, and LoongArch linker/sysroots separately. Probe `qemu-system-ppc64 -machine pseries`, `qemu-system-s390x -machine s390-ccw-virtio`, and `qemu-system-loongarch64 -machine virt` against selected images and firmware. Rust lists s390x musl without a rustup std component. Start with GNU or admit a separate std build. |
+| Windows x86 | Check `i686-pc-windows-msvc`, the MSVC x86 toolset and Windows SDK. Audit PE32 and imports, then use a clean supported x86 guest. Record any WOW64 result separately. |
+| Android x86 32-bit | Check the pinned NDK's x86 API 28 linker, `i686-linux-android` std, and a matching signed image or device. Inspect `ro.product.cpu.abilist32`, JNI ELF and actual process bitness. Existing x86_64 guest receipts leave 32-bit execution open. |
+| FreeBSD x64 and ARM64 | Select a supported release and vendor-verifiable image for each CPU. Check `x86_64-unknown-freebsd` or `aarch64-unknown-freebsd` std and native compiler and dependencies. Qualify each VM or board and package/service path under [#229](RUST-FEAT-059.md). |
+| illumos, NetBSD, OpenBSD | Screen x64 first with separate vendor images and `x86_64-unknown-{illumos,netbsd,openbsd}` link/runtime checks. Rust lists OpenBSD without downloadable rustup std. Keep distinct results and service qualification under [#231](RUST-FEAT-061.md). |
+
+Before reserving a guest, check the emulator version, `-machine help`,
+`-cpu help` or the matching Hyper-V/board management path. Verify the
+vendor image signature, firmware, serial console and scratch capacity.
+Check `/dev/kvm` access before recording KVM. A cross-CPU guest needs
+full-system boot evidence. Retain the actual OS release, CPU/ABI,
+dependency inventory, and authenticated startup and stop. Hosted jobs have
+executed macOS Intel and Apple Silicon, Windows x64 and ARM64, and Linux
+amd64 and arm64. This local check found no full-system QEMU or accessible
+KVM in WSL and no Hyper-V management service. The new targets still need
+verified guest access.
