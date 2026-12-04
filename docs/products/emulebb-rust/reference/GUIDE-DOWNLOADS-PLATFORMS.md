@@ -245,7 +245,9 @@ profile upgrades from the last public APK require separate evidence.
 
 The stock SHIELD Tablet, Tablet K1, and Portable are below the candidate's
 Android 9 floor. Chromebook Linux container testing uses the matching Debian
-package and a separate profile. [NVIDIA ABI notes](https://nvidia.custhelp.com/app/answers/detail/a_id/4911) · [NVIDIA firmware](https://www.nvidia.com/en-us/shield/software-update/) · [Amazon device specifications](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
+package and a separate profile. The tested DEBs declare `libc6 >= 2.38`.
+For a Debian 12 Linux container with glibc 2.36, the matching static musl archive
+is the candidate. [NVIDIA ABI notes](https://nvidia.custhelp.com/app/answers/detail/a_id/4911) · [NVIDIA firmware](https://www.nvidia.com/en-us/shield/software-update/) · [Amazon device specifications](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices) · [Debian 12 libc6](https://packages.debian.org/bookworm/libc6)
 
 ### Android Application
 
@@ -431,6 +433,7 @@ The Phase 1 package rehearsals used both released and retained Nightly assets.
 | Debian packages from `ab3ba9ae` | Debian 13 and Ubuntu 24.04, both x64 and ARM64. Native package-manager install, authenticated runtime, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) |
 | AppImage and static musl archives from `66932609` | Ubuntu 24.04 on x64 and ARM64. AppImage FUSE mount and unmount, authenticated runtime, and platform CA validation for static musl. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326263569) |
 | Arch x64 and Alpine x64 and ARM64 candidates from `ab3ba9ae` | Native package-manager install and authenticated runtime in matching QEMU guests, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326762322) |
+| Fedora 45 RPM candidates from `66932609` | DNF lifecycle passed on native x64 and ARM64 with the original Nightly GNU payloads. The workflow retained the RPMs and reports. [Run](https://github.com/emulebb/emulebb-rust/actions/runs/47328367625) |
 | Universal2 candidate DMG from `ab3ba9ae` | One identical DMG ran natively on macOS 15.7.9 Intel and 15.8.2 Apple Silicon. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47321033270) |
 
 Published nightly
