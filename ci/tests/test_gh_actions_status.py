@@ -206,8 +206,13 @@ class TestNightlyPhases(unittest.TestCase):
         publish = [{"name": name, "status": "completed", "conclusion": "skipped"}
                    for name in WATCHER["NIGHTLY_PUBLICATION_JOBS"]]
         asset = {"name": "emulebb-rust-release-candidate", "expired": False, "digest": "sha256:" + "b" * 64}
+        base_asset = {**asset, "name": "emulebb-rust-base-candidate"}
+        seal = {**assembly, "name": WATCHER["NIGHTLY_SEAL_JOB"]}
         cases = [
             (run, [assembly, *publish], [asset], None),
+            (run, [assembly, seal, *publish], [base_asset, asset], None),
+            (run, [assembly, {**seal, "conclusion": "skipped"}, *publish], [base_asset, asset], "publication skipped"),
+            (run, [assembly, *publish], [base_asset, asset], "same-run candidate seal"),
             ({**run, "head_sha": "c" * 40}, [assembly, *publish], [asset], "exact same-repository head"),
             (run, [assembly, *publish[1:]], [asset], "publication skipped"),
             (run, [assembly, *[{**job, "conclusion": "success"} for job in publish]], [asset], "publication skipped"),
@@ -238,4 +243,8 @@ class TestNightlyPhases(unittest.TestCase):
                         "steps": [{"name": "Validate package", "conclusion": "failure"}]}
         self.assertEqual(observe(run, [assemble, *publish, distribution]), {
             "qualification": "success", "publication": "jobs-passed", "distribution": "failed",
+        })
+        seal = {**assemble, "name": WATCHER["NIGHTLY_SEAL_JOB"]}
+        self.assertEqual(observe(run, [assemble, seal, *publish]), {
+            "qualification": "success", "publication": "jobs-passed", "distribution": "passed",
         })

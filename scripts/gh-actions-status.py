@@ -253,6 +253,7 @@ NIGHTLY_PUBLICATION_JOBS = {
     "Publish verified native release assets",
     "Advance both verified nightly image channels",
 }
+NIGHTLY_SEAL_JOB = "Seal base candidate and qualified optional packages"
 
 
 def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str, str]:
@@ -275,16 +276,25 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
         publication = "pending"
     else:
         publication = "not-run"
-    candidates = [job_state(job) for job in jobs if job["name"].startswith("Build optional distribution candidates / ")]
-    states = {state for state, _ in candidates}
-    if states & RUN_FAILURE_CONCLUSIONS or any(steps for _, steps in candidates):
-        distribution = "failed"
-    elif states & {"queued", "in_progress", "waiting", "pending", "requested"}:
-        distribution = "pending"
-    elif "success" in states:
-        distribution = "passed"
+    seal = statuses.get(NIGHTLY_SEAL_JOB)
+    if seal is not None:
+        if seal == "success":
+            distribution = "passed"
+        elif seal in RUN_FAILURE_CONCLUSIONS:
+            distribution = "failed"
+        else:
+            distribution = "not-run" if seal == "skipped" else "pending"
     else:
-        distribution = "not-run"
+        candidates = [job_state(job) for job in jobs if job["name"].startswith("Build optional distribution candidates / ")]
+        states = {state for state, _ in candidates}
+        if states & RUN_FAILURE_CONCLUSIONS or any(steps for _, steps in candidates):
+            distribution = "failed"
+        elif states & {"queued", "in_progress", "waiting", "pending", "requested"}:
+            distribution = "pending"
+        elif "success" in states:
+            distribution = "passed"
+        else:
+            distribution = "not-run"
     return {"qualification": assembly, "publication": publication, "distribution": distribution}
 
 
@@ -376,6 +386,9 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
     if not NIGHTLY_PUBLICATION_JOBS <= executed:
         print("Publication skipped or incomplete. Expected publication jobs did not all pass.")
         return False
+    if any(job["name"].rsplit(" / ", 1)[-1] == NIGHTLY_SEAL_JOB for job in jobs) and NIGHTLY_SEAL_JOB not in executed:
+        print("Publication verification requires a successful same-attempt candidate seal.")
+        return False
     release = run_gh(["api", f"repos/{repo}/releases/tags/{tag}"])
     commit = run_gh(["api", f"repos/{repo}/commits/{tag}"])
     assets = release["assets"]
@@ -401,13 +414,18 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
     if comparison["merge_base_commit"]["sha"] != base["sha"]:
         raise RuntimeError("PR candidate head must contain the current base")
     phases = nightly_phases(run, jobs)
+    seal_required = any(job["name"].rsplit(" / ", 1)[-1] == NIGHTLY_SEAL_JOB for job in jobs)
+    distribution = "passed" if seal_required else "not-run"
     publishing = [job for job in jobs if job["name"].rsplit(" / ", 1)[-1] in NIGHTLY_PUBLICATION_JOBS]
     if (phases.get("qualification") != "success"
             or {job["name"].rsplit(" / ", 1)[-1] for job in publishing} != NIGHTLY_PUBLICATION_JOBS
             or any(job.get("conclusion") != "skipped" for job in publishing)
-            or phases.get("publication") != "not-run" or phases.get("distribution") != "not-run"):
+            or phases.get("publication") != "not-run" or phases.get("distribution") != distribution):
         raise RuntimeError("PR requires the verified full candidate assembly with publication skipped")
     artifacts = run_gh(["api", "--paginate", "--slurp", f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100"])
+    if not seal_required and any(asset["name"] == "emulebb-rust-base-candidate"
+                                 for page in artifacts for asset in page["artifacts"]):
+        raise RuntimeError("PR requires the completed same-run candidate seal")
     candidates = [asset for page in artifacts for asset in page["artifacts"]
                   if asset["name"] == "emulebb-rust-release-candidate" and asset["expired"] is False]
     if len(candidates) != 1 or not re.fullmatch(r"sha256:[0-9a-f]{64}", candidates[0].get("digest") or ""):
