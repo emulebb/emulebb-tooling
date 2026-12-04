@@ -37,8 +37,10 @@ the operator approves each submission.
 | F-Droid | Use the production app ID and upstream signer. Keep catalog metadata disabled while independently reproducing the unsigned build and qualifying a same-signer profile upgrade under #226. |
 
 The Builder workflow **Rust distribution candidates** accepts an exact published
-release version. Its jobs upload build artifacts for inspection. The NAS job
-resolves that release's multi-architecture Alpine image to its registry digest.
+release version for standalone replay. For prepublication qualification, Rust
+passes the same-run base candidate artifact ID, source SHA and manifest digest.
+The NAS replay resolves the published release's multi-architecture Alpine image
+to its registry digest.
 The installed Linux harness also exercises REST, WebUI, transfers, restart and
 profile preservation after package removal in a disposable guest.
 
@@ -90,18 +92,22 @@ source SHA, candidate manifest digest and output checksums in a staging receipt.
   launch with an explicit external profile, compatible update, explicit rollback
   and removal with the profile and payloads retained.
 
-Staging produces candidate files. For future Nightlies and Beta 3, use the
-optional distribution admission step to bind passing lanes, their native
-lifecycle evidence and exact bytes to the release manifest. Failed lanes
-remain in Actions while the core release proceeds.
+On the Phase 1 branch, Nightly assembles and verifies the base candidate before
+optional package qualification. Fedora uses native lifecycle reports. Arch,
+Alpine and OpenWrt use full-system guest receipts. Universal2 requires the same
+DMG to pass on Intel and Apple Silicon. Each Alpine APK includes the public key
+that signed its repository package. The sealing job independently verifies the
+passing packages and regenerates the single release manifest and checksums.
+An optional lane that fails qualification is omitted and its logs remain in
+Actions.
 
-The Fedora rehearsal is opt-in through `rehearse_optional_distributions` on
-an unpublished release workflow run that passes exact-source qualification.
-It uses native Fedora x86_64 and aarch64 package lifecycle reports. The
-candidate verifier covers a missing or mismatched optional architecture
-receipt alongside passing lanes. Enable publication only after the hosted
-rehearsal and native lane evidence pass. The generic NAS bundle and Scoop
-manifest were staged locally from the verified `gab3ba9ae` Nightly inventory.
+Use a full unpublished Nightly with `rehearse_optional_distributions` after
+exact-source CI and CodeQL pass. The first integrated run must demonstrate that
+the sealed manifest includes the passing optional assets and that the
+publishers bind to that manifest. The generic NAS bundle and Scoop manifest
+were staged from the verified `gab3ba9ae` Nightly. NAS still needs qualification
+against the exact images before the GitHub Release is created. Scoop still
+needs the clean x64 and ARM64 install, update and rollback results.
 
 ## Phase 2 catalog readiness
 
