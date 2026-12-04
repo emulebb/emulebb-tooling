@@ -26,7 +26,7 @@ the operator approves each submission.
 
 | Target | Candidate and qualification needed |
 | --- | --- |
-| Windows | Generate a Scoop manifest, WinGet manifests and Chocolatey package against the complete x64 and ARM64 ZIPs. Qualify Scoop first under #324 and verify clean startup under #342. Exercise install, upgrade, rollback and profile retention on both CPUs. |
+| Windows | Generate a Scoop manifest, WinGet manifests and Chocolatey package against the complete x64 and ARM64 ZIPs. Qualify Scoop clean install and lifecycle on both CPUs before admitting it to Nightly. Track catalog and clean startup work under #324 and #342. |
 | DEB | Use the existing assets. Verify Debian 13 and Ubuntu 24.04 on x64 and ARM64. |
 | Fedora | Build Fedora 45 RPMs on x64 and ARM64. Retain generated runtime dependencies, verify DNF install and remove, then run the installed daemon smoke. |
 | Arch | Validate the x86_64 PKGBUILD and pacman lifecycle first. Qualify Arch Linux ARM separately. |
@@ -88,9 +88,10 @@ source SHA, candidate manifest digest and output checksums in a staging receipt.
   configuration on amd64 and arm64, including non-root ownership, persistent
   config and data, a read-only share, authenticated WebUI, verified local
   transfer and clean restart. Appliance-specific claims remain under #228.
-- Scoop uses the selected x64 and ARM64 ZIP checksums. Qualify native installation,
-  launch with an explicit external profile, compatible update, explicit rollback
-  and removal with the profile and payloads retained.
+- Scoop uses the selected x64 and ARM64 ZIP checksums. Nightly qualification
+  covers native install, authenticated WebUI with an explicit external profile,
+  clean shutdown, and removal with the profile and payloads retained. The
+  catalog gate tracks compatible update and rollback separately.
 
 On the Phase 1 branch, Nightly assembles and verifies the base candidate before
 optional package qualification. Fedora uses native lifecycle reports. Arch,
@@ -105,9 +106,12 @@ Use a full unpublished Nightly with `rehearse_optional_distributions` after
 exact-source CI and CodeQL pass. The first integrated run must demonstrate that
 the sealed manifest includes the passing optional assets and that the
 publishers bind to that manifest. The generic NAS bundle and Scoop manifest
-were staged from the verified `gab3ba9ae` Nightly. NAS still needs qualification
-against the exact images before the GitHub Release is created. Scoop still
-needs the clean x64 and ARM64 install, update and rollback results.
+were staged from the verified `gab3ba9ae` Nightly. Their Nightly admission
+requires both CPU receipts from the same run. NAS tests the unchanged Compose
+bundle against a local mirror of the exact Alpine index and images. Scoop tests
+the published manifest's installation logic using the exact ZIPs served from
+a disposable endpoint. The release notes identify the tested platform and CPU,
+and the Actions summary records omitted lanes with reasons.
 
 ## Phase 2 catalog readiness
 

@@ -282,11 +282,12 @@ For a native Android shell, choose the archive matching your CPU.
 
 | Alternative | CPU | Filename suffix |
 | --- | --- | --- |
-| Signed Android app, Android 12+ | ARM64 and x86_64 in one APK | `-android-universal.apk` |
+| Signed Android app, Android version shown in the release notes | CPU slices shown in the release notes | `-android-universal.apk` |
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-Published APK runtime evidence covers x86_64 emulators on Android API 31–37.
+The existing Android 12+ release has ARM64 and x86_64 slices. Its published APK
+runtime evidence covers x86_64 emulators on Android API 31–37.
 The earlier 13-case API 31 ARM64 phone smoke applies to the signed local APK
 from Rust source `20a07429`. Broader physical-device and 24-hour endurance
 qualification remain open.
@@ -296,11 +297,12 @@ ELF alignment. Published archive evidence covers cross-compilation and ELF
 checks. Termux and Fire OS runtime qualification remain open.
 [Android feature and evidence](../active/items/RUST-FEAT-056.md)
 
-### Android 9 and TV candidate
+### Android 9 and TV
 
-Phase 1 builds an unpublished APK for Android 9 or later with `arm64-v8a`,
-`armeabi-v7a`, and `x86_64` in the same file. The device installer selects the
-ABI. The same three-slice debug APK passed authenticated startup and shutdown on
+For a Nightly that lists Android 9+, the single APK includes `arm64-v8a`,
+`armeabi-v7a`, and `x86_64`. The device installer selects the ABI. The Nightly's
+qualification covers fresh profiles and lists the ABI that executed in the
+emulators. The three-slice debug APK passed authenticated startup and shutdown on
 x86_64 phone emulators for Android 9, 10, and 11 in Actions. The unpublished
 production-signed candidate passed the basic lifecycle on those three versions
 in local x86_64 emulators. The same candidate passed an in-place update from a
