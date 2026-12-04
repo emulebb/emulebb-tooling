@@ -229,10 +229,12 @@ checks. Termux and Fire OS runtime qualification remain open.
 Phase 1 builds an unpublished APK for Android 9 or later with `arm64-v8a`,
 `armeabi-v7a`, and `x86_64` in the same file. The device installer selects the
 ABI. The same three-slice debug APK passed authenticated startup and shutdown on
-x86_64 phone emulators for Android 9, 10, and 11. The production-signed candidate
-passed a same-signer upgrade on an x86_64 Android 17 emulator with 16 KiB pages
-using a schema-compatible retained Nightly profile. Retail ARM runtime and
-profile upgrades from the last public APK require separate evidence.
+x86_64 phone emulators for Android 9, 10, and 11 in Actions. The unpublished
+production-signed candidate passed the basic lifecycle on those three versions
+in local x86_64 emulators. The same candidate passed an in-place update from a
+schema-compatible retained Nightly and a separate fresh-profile return to the
+last public APK on an x86_64 Android 17 emulator with 16 KiB pages. Retail ARM
+runtime and profile upgrades from the last public APK require separate evidence.
 [Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
 
 The same debug APK passed TV launcher resolution, D-pad Start and Stop,
