@@ -34,6 +34,19 @@ owns the common configuration and client workflow. The APK generates its own
 key instead. Verify checksums using the [supporting-file instructions](#what-each-supporting-file-does)
 before installing or launching any package.
 
+## Verify Unattended Operation
+
+1. Start eMuleBB with its intended profile and writable storage. Allow room for
+   the temporary payload, the delivered copy, and the configured free-space
+   reserve. When temporary and incoming folders share a volume, the reservation
+   counts both copies on that volume.
+2. Turn off the display as you normally would and wait past the previous idle
+   sleep timeout. Open the WebUI from another device on the LAN, authenticate,
+   and verify that a download with reachable sources still makes progress.
+3. Run the same check overnight. For a deployment configured to start
+   automatically, also reboot the host and verify that the expected profile
+   and storage are available and that a partial transfer resumes.
+
 ## Windows x64 And ARM64
 
 Choose `-windows-x64.zip` for Intel/AMD x64 or `-windows-arm64.zip` for native
@@ -56,6 +69,17 @@ described above. Keep the daemon process running while using the client; use
 WebUI shutdown or Ctrl+C in its console to stop gracefully. The ZIP does not
 install a Windows service. The hosted runner version is not an established
 oldest supported Windows version.
+
+### Keep a Windows host running
+
+On Windows 11, open **Settings → System → Power & battery → Screen, sleep,
+& hibernate timeouts**. Set plugged-in sleep to **Never** and check that
+hibernate and lid-close settings suit how you use the PC. The display can
+turn off while the PC stays awake. [Windows power settings](https://support.microsoft.com/en-gb/windows/experience/power-battery/power-settings-in-windows-11)
+
+Keep the daemon's console open. You can close the browser and reconnect
+later. For the ZIP setup above, launch the executable again after Windows
+restarts and use the same writable profile.
 
 ## Linux
 
@@ -124,6 +148,17 @@ when launched from a terminal. These packages do not install a system service.
 The DEB/AppImage browser opener uses port 20017; if you override the REST port,
 open the matching URL manually.
 
+### Keep a native Linux host running
+
+Set the desktop or laptop power policy to keep the host awake on AC, and
+check what closing the lid does. Keep the DEB executable, AppImage file, or
+extracted musl archive at a stable path with a persistent, writable profile.
+The browser can close while the daemon runs. For a launch over SSH, use a
+persistent terminal session or the host's supervisor so disconnecting your
+session does not end the daemon. Relaunch after reboot unless you have
+configured the host to start the daemon under the intended account.
+[systemd service documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+
 ## macOS Intel And Apple Silicon
 
 Choose `-macos-x64.dmg` for Intel or `-macos-arm64.dmg` for Apple Silicon. Open
@@ -142,6 +177,17 @@ Directly running `Contents/MacOS/emulebb-rust` instead uses the executable
 directory unless `--profile` is supplied; use an explicit writable profile for
 that CLI mode. The package declares macOS 12.0, while the retained native smoke
 below ran on macOS 15. Treat those as different facts.
+
+### Keep a Mac running
+
+On a desktop Mac, check **System Settings → Energy**. On a Mac laptop, check
+**Battery → Options** and enable prevention of automatic sleep on the power
+adapter when the display is off, where offered. Check lid-close behavior
+before using a laptop as an unattended host. [Apple sleep and wake settings](https://support.apple.com/guide/mac-help/set-sleep-and-wake-settings-mchle41a6ccd/mac)
+
+Leave the launcher running when you close the browser. Reopen the app after a
+reboot. If you launch the daemon directly, use the same persistent
+`--profile` directory each time.
 
 ## Containers
 
@@ -188,9 +234,8 @@ stores the packaged incoming and temporary paths through the canonical settings
 service; interrupted owned staging resumes automatically. Existing final
 profiles and staged custom settings are preserved. The TOML bootstrap selects
 the REST listener; SQLite settings select storage and P2P binding.
-Stop with `docker stop emulebb-rust`;
-restart with `docker start emulebb-rust`. Preserve both volumes when replacing
-the image and select restart policy through your container engine if desired.
+Stop with `docker stop emulebb-rust` and restart with
+`docker start emulebb-rust`. Preserve both volumes when replacing the image.
 
 The daemon serves plain HTTP; remote TLS belongs at a reverse proxy. P2P TCP/UDP
 routing and reachability need deliberate host/router configuration in addition
@@ -202,11 +247,38 @@ general VPN-safety proof. Configure the saved `network.p2p.bindInterface` as
 `tun0` and `security.vpnGuard.mode` as `block` for this topology, then restart
 the daemon to apply them.
 
+### Keep Docker, Podman, or NAS Compose running
+
+- **Docker and Docker Compose.** Keep the host awake and arrange for the Docker
+  engine to start after a host reboot. Set `--restart unless-stopped` on
+  `docker run`, or put `restart: unless-stopped` under the Compose service.
+  A container you deliberately stop stays stopped until you start it again.
+  [Docker restart policies](https://docs.docker.com/engine/containers/start-containers-automatically/)
+- **Podman.** Configure boot startup through `podman-restart.service` or your
+  existing Quadlet setup. Check that the service starts in the same user
+  context that owns the container and can access its mounts.
+  [Podman restart behavior](https://docs.podman.io/en/latest/markdown/podman-run.1.html)
+- **NAS Compose.** Use the appliance's project startup controls and confirm
+  that its volumes are mounted before eMuleBB starts. Reuse writable
+  `/config` and `/data` mounts with the same `PUID` and `PGID` when the
+  container is replaced. After a NAS reboot, check that the existing profile
+  is loaded and a partial transfer resumes.
+
+## OpenWrt
+
+The tested OpenWrt 25.12.6 candidate uses writable persistent storage.
+Keep the profile, temporary files, and delivered files on the intended
+mounted volume. After a router reboot, confirm the volume and network are
+ready before starting the daemon again. The firmware smoke used a manual
+launch after each boot. If you configure your own supervisor, start the
+daemon after storage and networking are ready and pass the same profile and
+storage paths on every start.
+
 ## Android: APK Or Native Shell
 
 Download the signed APK for the Android app. Tap **Start** to run the daemon as
-a foreground service, including after reboot. For a native Android shell,
-choose the archive matching your CPU.
+a foreground service. After a reboot, open eMuleBB and tap **Start** again.
+For a native Android shell, choose the archive matching your CPU.
 
 | Alternative | CPU | Filename suffix |
 | --- | --- | --- |
@@ -233,8 +305,9 @@ x86_64 phone emulators for Android 9, 10, and 11 in Actions. The unpublished
 production-signed candidate passed the basic lifecycle on those three versions
 in local x86_64 emulators. The same candidate passed an in-place update from a
 schema-compatible retained Nightly and a separate fresh-profile return to the
-last public APK on an x86_64 Android 17 emulator with 16 KiB pages. Retail ARM
-runtime and profile upgrades from the last public APK require separate evidence.
+last public APK on an x86_64 Android 17 emulator with 16 KiB pages. Signed retail
+ARM runtime and profile upgrades from the last public APK require separate
+evidence.
 [Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
 
 The same debug APK passed TV launcher resolution, D-pad Start and Stop,
@@ -244,8 +317,9 @@ authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV
 | Device | Expected ABI | Current evidence |
 | --- | --- | --- |
 | SHIELD TV and Pro (2015 and 2017) on Android 9 or later | `arm64-v8a` | Runtime pending on each model |
-| SHIELD TV Pro (2019) | `arm64-v8a` | Runtime pending on the retail device |
+| SHIELD TV Pro (2019) | `arm64-v8a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) passed on Android 11 (API 30) |
 | SHIELD TV tube (2019) | `armeabi-v7a` | Retail runtime and microSD pending |
+| Fire TV Stick 4K Max (2nd gen, AFTKRT, Fire OS 8) | `armeabi-v7a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) passed with app storage |
 | Fire TV Stick HD (2024, AFTSS, Fire OS 7) | `armeabi-v7a` | Runtime pending on the retail device |
 | Chromebook with the Android runtime | `x86_64` or `arm64-v8a` | Runtime and policy pending on Chromebook hardware |
 
@@ -260,24 +334,49 @@ is the candidate. [NVIDIA ABI notes](https://nvidia.custhelp.com/app/answers/det
 Verify the APK checksum from the same release, then open the APK and allow
 installation from that download source when Android asks. Open eMuleBB and:
 
-1. Select **Grant all-files access** and enable the Android special access.
-   Start requires it. On Android API 37, also select **Allow local network**;
-   Android 12-16 do not require that newer prompt.
+1. On a fresh setup with the two-mode APK, select **Grant all-files access**
+   on Android 11 or later, including SHIELD, and confirm the grant in Android
+   Settings. Return to eMuleBB. Select **Use app storage** before the first
+   Start if you prefer it or if the grant is unavailable or stays off, as on
+   the tested Fire TV 4K Max. Android 9–10 uses app storage directly. On
+   Android API 37, select **Allow local network** when prompted.
 2. Select **Allow notifications** for the running-service notification and its
    Stop action. Android 12/12L opens app notification settings; Android 13+
-   requests the notification permission. Select **Allow continuous background operation** for the Doze
-   exemption, then review **App battery settings** and allow unrestricted
-   operation. Notifications and battery exemption are recommended; their denial
-   is shown in the shell and does not itself block Start.
+   requests the notification permission. Select **Allow continuous background
+   operation** for the Doze exemption, then review **App battery settings**
+   and allow unrestricted operation where offered. Start stays available if
+   you decline the notification or battery exemption.
 3. Review the displayed folders, press **Start**, and wait for **Running**.
-   A fresh profile uses `Download/eMuleBB/Incoming` for completed files and
-   `Download/eMuleBB/Shared` as its additional shared folder. Incoming files are
-   shared automatically. Incomplete files stay in app-managed storage. Change
-   folders in WebUI Settings and Sharing; later starts preserve those choices.
-4. Select **Copy API key**, then **Open WebUI** and enter that key. The APK
-   generates its own first-run key. Its listener defaults to
-   `0.0.0.0:20017`; the same phone's browser opens `http://127.0.0.1:20017/`.
-   Client settings, search, sharing and transfers belong to this browser console.
+   The initial storage choice is used when the daemon creates the profile.
+   WebUI Settings and Sharing show and manage the live folders.
+4. Select **Copy API key**, then **Open WebUI** and enter that key. On a TV,
+   use **Show API key** and open the WebUI from another device on the LAN
+   using the TV's LAN address and port 20017. The default listener is
+   `0.0.0.0:20017`, and a browser on the same device can open
+   `http://127.0.0.1:20017/`. The APK generates its own first-run key.
+   Use the WebUI for client settings, search, sharing and transfers.
+
+#### Why the shared folders are under Download
+
+- **`Download/eMuleBB/Incoming`** holds verified, completed downloads.
+  It is under public Downloads so you can find those files from a file
+  manager and open compatible media in a separate player with access to
+  the folder. eMuleBB automatically shares files in Incoming.
+- **`Download/eMuleBB/Shared`** is a separate folder for files you already
+  have and deliberately want to share. Adding it as the default extra
+  sharing folder limits that scan to eMuleBB's folder. The rest of public
+  Downloads stays outside the default sharing roots.
+
+The daemon profile and incomplete transfers stay in app-managed storage
+in both modes. In app storage mode, completed downloads and the extra
+sharing folder also stay inside the app's storage. Access from file managers
+and players depends on the device. Uninstalling removes app-managed files.
+Save anything you want to keep in shared storage before uninstalling.
+
+If Android revokes all-files access during a shared-storage session, eMuleBB
+stops. Restore the grant and open eMuleBB to start the same profile again.
+Select a different storage mode during fresh setup. USB folders still need
+device-specific read and write qualification.
 
 The native shell follows Android's system light/dark setting. The browser
 console separately offers **System**, **Light** and **Dark** appearance.
@@ -292,11 +391,9 @@ qualification remain unproved. See the
 [evidence record](../active/items/RUST-FEAT-056.md#api-31-route-repair-smoke).
 
 After Start, a dedicated foreground service and partial wake lock keep the
-daemon running independently of the shell and browser. This consumes battery
-and network traffic; Android and device battery policies still control process
-survival. Use the app's **Stop**, the notification's Stop action, or WebUI
-shutdown to stop cleanly. After reboot, open the app and press Start again.
-Automatic boot resume is deferred; there is no reboot-resume setting.
+daemon running independently of the shell and browser. Android still applies
+its background process and network policies. Use the app's **Stop daemon**,
+the notification's Stop action, or WebUI shutdown to stop cleanly.
 
 Completed-file name collisions preserve the existing file. For example,
 `abc.mp3` becomes `abc_01.mp3`, up to `_99`, then `_001` through `_999` and
@@ -311,6 +408,45 @@ The storage repair changes this beta's database schema. An older profile fails
 with a fresh-profile instruction; no migration or automatic reset is performed.
 Preserve any required data before clearing an old APK test profile. Native
 shell users can select a new writable directory with `--profile`.
+
+### Keep an Android phone or tablet running
+
+For sustained use, keep the device on power and use **Allow continuous
+background operation**. In **App battery settings**, select unrestricted
+background operation if your Android version and device offer it. After
+**Start**, lock the screen and check reachability from another device after
+the normal idle period.
+
+### Keep a SHIELD or other TV device running
+
+- **NVIDIA SHIELD.** Under **Settings → Device Preferences**, open **Energy
+  saver** or **Screen saver**, depending on the firmware, and set the device
+  sleep timeout to **Never**. Under **Display & Sound → Power control**,
+  disable the HDMI-CEC options that put the SHIELD to sleep when the TV turns
+  off or changes input. Use **Allow continuous background operation**, then
+  **Start** in eMuleBB. Turn off the TV with its own remote and check the
+  WebUI after the old SHIELD sleep timeout. Press **Start** again after a
+  SHIELD reboot.
+  [SHIELD Pro user guide](https://www.nvidia.com/en-us/shield/support/shield-tv-pro/)
+  · [NVIDIA power controls](https://nvidia.custhelp.com/app/answers/detail/a_id/4888)
+- **Fire TV and other Android TV devices.** Power a streaming stick with its
+  supplied adapter so it stays powered when the TV turns off. Check the
+  model's idle sleep and HDMI-CEC settings. Use eMuleBB's background operation
+  control where the firmware supports it. Check reachability with the TV off
+  and manually start eMuleBB after a reboot. Fire TV standby and endurance
+  qualification are pending.
+
+### Keep a Chromebook running
+
+For plugged-in use, check the Chromebook's idle and lid-close settings.
+Choose the Android app or the Linux environment and keep separate profiles
+for the two runtimes. In the Android app, use background permission controls
+where offered and press **Start** after reboot. In Crostini, keep the Linux
+environment running and use a persistent terminal session or supervisor if
+the terminal window needs to close. Start Linux and relaunch the daemon
+after reboot. Check LAN forwarding, sleep and background behavior on the
+actual Chromebook before relying on them for sustained use.
+[Chromebook sleep settings](https://support.google.com/chromebook/answer/3420029)
 
 ### Termux Native Shell
 
@@ -381,11 +517,15 @@ does not expand shell `$HOME` or `~` in WebUI fields. Granting storage access
 does not move a profile or automatically configure these folders. Review the
 contents before sharing; the incoming directory is shared automatically.
 
+#### Keep Termux running
+
 Keep the Termux session running and allow unrestricted battery use in Android's
-Termux app settings. `termux-wake-lock` prevents CPU sleep while held; it does not
-guarantee process survival or network availability. Stop gracefully with
-**Ctrl+C** and wait for the daemon to exit, then run `termux-wake-unlock`.
-Android 12+ can still kill Termux child processes; see the official
+Termux app settings where available. `termux-wake-lock` keeps the CPU awake
+while held. Android still controls process survival and network availability.
+After reboot, open Termux, take the wake lock again, and relaunch the daemon
+with the same profile. Stop gracefully with **Ctrl+C**, wait for the daemon
+to exit, and run `termux-wake-unlock`. Android 12+ can end Termux child
+processes. See the official
 [Termux process notice](https://github.com/termux/termux-app#termux-application)
 and [execution/storage restrictions](https://github.com/termux/termux-packages/wiki/Termux-execution-environment).
 
@@ -464,3 +604,49 @@ Later main revisions need their own publication evidence. Deep public-network
 evidence is concentrated on Windows/Linux x64. None of this proves current-head
 100k-file performance, long-soak reliability, universal minimum-OS support or
 universal Android device operation or Termux runtime support.
+
+### Retail smoke on 2026-12-04
+
+- **NVIDIA SHIELD TV Pro (2019), Android TV 11 (API 30).** The installer
+  selected `arm64-v8a` from the three-ABI debug APK. TV launcher discovery,
+  D-pad Start and Stop, and authenticated LAN WebUI passed. The daemon
+  verified and delivered a 3.22 MiB download to app-managed Incoming.
+  A separate manual all-files test passed sharing from public Downloads,
+  verified delivery to public Downloads, and playback in a separate player.
+- **Fire TV Stick 4K Max (2nd gen), Fire OS 8.1.8.6 (API 30).** The same
+  debug APK selected `armeabi-v7a`. D-pad control, authenticated LAN WebUI,
+  and app-managed delivery verified by the daemon passed. The completed
+  job was retained after restart. In a separate shared-storage test, the
+  Settings screen offered all-files access but the grant did not take
+  effect. The daemon saved a verified file to public Downloads but could
+  not share a pre-existing file from there. Playback remains unverified.
+- **Samsung Galaxy A41 (Android 12, API 31) and Galaxy S22+ (Android 16,
+  API 36).** Both selected `arm64-v8a` from the same debug APK. Each served
+  authenticated REST and WebUI over the LAN, rejected unauthenticated API
+  requests with HTTP 401, and delivered a verified 3.22 MiB download with
+  the display dozing. Both WebUI listeners closed after shutdown.
+- **Raspberry Pi, Debian 13 ARM64.** The published static musl archive passed
+  authenticated REST and WebUI, graceful shutdown, and restart with the same
+  profile. A direct LAN transfer delivered a verified 3.22 MiB file. A
+  separate two-daemon test timed out waiting for a verified partial transfer.
+  Partial-transfer resume on this Pi remains unverified.
+
+Each phone returned HTTP 200 on all 100 authenticated status requests at
+concurrency four. These are short, client-observed LAN latency samples.
+
+| Device | Median | p95 |
+| --- | ---: | ---: |
+| Galaxy A41 | 26.4 ms | 77.0 ms |
+| Galaxy S22+ | 24.0 ms | 36.5 ms |
+
+The Android runs used the debug APK from Rust
+`f0159e0c24b388cf23689bd1aed2ac15f1a17274` with package SHA-256
+`009dbd8bfc840a043d357336eec8b3da6fe491b3b9f30aa09d9b79b11cf50f28`.
+The three-ABI build's production-signed retail smoke, SHIELD standby,
+Fire TV Stick HD and SHIELD tube runtime, and 24-hour operation remain pending.
+[Debug APK artifact](https://github.com/emulebb/emulebb-build/actions/runs/47318529664/artifacts/15835290329)
+
+The Pi ran the ARM64 musl archive from Rust
+`ab3ba9aee8b34e9bcfcb3bb9d210ff8386cf67f5` with package SHA-256
+`d840364f2a30aef1146d3f56c2b1381b6d9b6759cd2e80d14683287dc0c74aa8`.
+[Published Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261130.gab3ba9ae)

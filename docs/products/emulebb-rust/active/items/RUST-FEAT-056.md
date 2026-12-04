@@ -511,6 +511,14 @@ remain only in local output evidence.
 
 ### Current Android 12 and Android 16 Phone Smoke
 
+The Phase 1 three-ABI debug APK also passed retail smoke on the two phones,
+the 2019 SHIELD TV Pro, and the second-generation Fire TV Stick 4K Max. See the
+[2026-12-04 retail evidence](../../reference/GUIDE-DOWNLOADS-PLATFORMS.md#retail-smoke-on-2026-12-04)
+for the exact build, device outcomes, and qualification still pending.
+The [storage setup guide](../../reference/GUIDE-DOWNLOADS-PLATFORMS.md#why-the-shared-folders-are-under-download)
+describes the shared Downloads folders and the app-managed fallback for
+fresh profiles.
+
 The signed ARM64 APK from Rust `a2059cc3` passed hardware startup,
 authenticated REST, graceful stop and stop-and-exit, and the diagnostics share
 chooser on API 31 and API 36. The Android 12 local transfer verified 262,144
