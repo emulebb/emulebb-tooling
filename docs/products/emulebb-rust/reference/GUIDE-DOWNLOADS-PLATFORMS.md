@@ -224,6 +224,29 @@ ELF alignment. Published archive evidence covers cross-compilation and ELF
 checks. Termux and Fire OS runtime qualification remain open.
 [Android feature and evidence](../active/items/RUST-FEAT-056.md)
 
+### Android 9 and TV candidate
+
+Phase 1 builds an unpublished APK for Android 9 or later with `arm64-v8a`,
+`armeabi-v7a`, and `x86_64` in the same file. The device installer selects the
+ABI. The same three-slice debug APK passed authenticated startup and shutdown on
+x86_64 phone emulators for Android 9, 10, and 11. The production-signed candidate
+passed a same-signer upgrade on an x86_64 Android 17 emulator with 16 KiB pages
+using a schema-compatible retained Nightly profile. Retail ARM runtime and
+profile upgrades from the last public APK require separate evidence.
+[Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
+
+| Device | Expected ABI | Current evidence |
+| --- | --- | --- |
+| SHIELD TV and Pro (2015 and 2017) on Android 9 or later | `arm64-v8a` | Runtime pending on each model |
+| SHIELD TV Pro (2019) | `arm64-v8a` | Runtime pending on the retail device |
+| SHIELD TV tube (2019) | `armeabi-v7a` | Retail runtime and microSD pending |
+| Fire TV Stick HD (2024, AFTSS, Fire OS 7) | `armeabi-v7a` | Runtime pending on the retail device |
+| Chromebook with the Android runtime | `x86_64` or `arm64-v8a` | Runtime and policy pending on Chromebook hardware |
+
+The stock SHIELD Tablet, Tablet K1, and Portable are below the candidate's
+Android 9 floor. Chromebook Linux container testing uses the matching Debian
+package and a separate profile. [NVIDIA ABI notes](https://nvidia.custhelp.com/app/answers/detail/a_id/4911) · [NVIDIA firmware](https://www.nvidia.com/en-us/shield/software-update/) · [Amazon device specifications](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
+
 ### Android Application
 
 Verify the APK checksum from the same release, then open the APK and allow
@@ -400,6 +423,15 @@ Do not launch a file whose hash differs. Advanced users can verify published
 attestations with `gh attestation verify <downloaded-file> --repo emulebb/emulebb-rust`.
 
 ## Dated Proof, Not A Blanket Support Claim
+
+The Phase 1 package rehearsals used both released and retained Nightly assets.
+
+| Artifact | Exact package rehearsal |
+| --- | --- |
+| Debian packages from `ab3ba9ae` | Debian 13 and Ubuntu 24.04, both x64 and ARM64. Native package-manager install, authenticated runtime, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) |
+| AppImage and static musl archives from `66932609` | Ubuntu 24.04 on x64 and ARM64. AppImage FUSE mount and unmount, authenticated runtime, and platform CA validation for static musl. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326263569) |
+| Arch x64 and Alpine x64 and ARM64 candidates from `ab3ba9ae` | Native package-manager install and authenticated runtime in matching QEMU guests, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326762322) |
+| Universal2 candidate DMG from `ab3ba9ae` | One identical DMG ran natively on macOS 15.7.9 Intel and 15.8.2 Apple Silicon. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47321033270) |
 
 Published nightly
 [`0.1.0-beta.2.nightly.20261110.g78f74541`](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261110.g78f74541)
