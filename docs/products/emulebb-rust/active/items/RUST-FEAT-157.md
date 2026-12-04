@@ -117,8 +117,8 @@ exact bytes that it selects. [Public release](https://github.com/emulebb/emulebb
 | Scoop | Verified Nightly assembly intake stages the x64/ARM64 manifest and supports optional admission. The hosted job checked its version and both architecture hashes. | Install from a local bucket on clean Windows x64 and ARM64. Prove the complete ZIP layout, explicit external profile, authenticated transfer and restart, compatible update, explicit rollback, and removal with data preserved. See [#324](RUST-FEAT-147.md) and [#342](https://github.com/emulebb/emulebb-rust/issues/342). |
 | WinGet | Builder emitted three manifests with ZIP portable entries for both CPUs. Hosted `winget validate --manifest` passed. | Check App Installer and local-manifest support on both guests, install the validated manifest, and verify native PE, adjacent WebUI, update and removal with external state retained. |
 | Chocolatey | Builder packed the local recipe. Its installer selects the CPU and checksum-verifies the ZIP. | Install the exact local `.nupkg` on each matching guest and verify payload layout, startup, update, rollback, and removal. |
-| Homebrew | No cask generator or Homebrew lifecycle result. Source-matched thin public DMGs and [Phase 1 Universal2 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) are available. | Generate a local tap cask with the exact public thin Intel and Apple Silicon DMG URLs and hashes, preserving app layout. Check `brew --version` and `brew --prefix`, verify the local cask with `brew audit --cask --strict`, then install, start, stop, and uninstall on `macos-15-intel` and `macos-15` with separate profiles. A Universal2 cask requires a durable URL for the exact validated DMG. |
-| AUR | Local Builder PKGBUILDs exist per CPU. [x86_64 full-system smoke passed](https://github.com/emulebb/emulebb-build/actions/runs/47326762322). [Arch Linux ARM passed native container smoke](https://github.com/emulebb/emulebb-build/actions/runs/47329634458/artifacts/15838232977) and still needs a coherent signed guest dependency transaction. | Generate a local `emulebb-rust-bin` recipe and `.SRCINFO` with exact public static musl URLs and per-CPU hashes. Check `makepkg --printsrcinfo` and `makepkg --verifysource`, build with an unprivileged user on each native distro or matching guest, audit the package, and test removal with profile retention. Track AUR intake separately from Arch Linux ARM guest qualification. |
+| Homebrew | Local staging generated a cask and provenance receipt for both exact public thin DMGs. The inputs are unsigned and unnotarized. [Phase 1 Universal2 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) covers a separate DMG. | Check `brew --version` and `brew --prefix`, run `brew audit --cask --strict`, then install, start, stop, and uninstall on `macos-15-intel` and `macos-15` with separate profiles. A Universal2 cask requires a durable URL for the exact validated DMG. |
+| AUR | Local staging generated a single `emulebb-rust-bin` PKGBUILD, `.SRCINFO`, and provenance receipt with per-CPU public musl inputs. Shell staging preserved daemon, settings, WebUI, and license bytes for both CPUs. [Arch x86_64 guest smoke](https://github.com/emulebb/emulebb-build/actions/runs/47326762322) and [Arch Linux ARM native container smoke](https://github.com/emulebb/emulebb-build/actions/runs/47329634458/artifacts/15838232977) cover the separate native recipes. | Run `makepkg --printsrcinfo` and `makepkg --verifysource`, build as an unprivileged user on each native distro or matching guest, audit the package, and test removal with profile retention. Arch Linux ARM guest qualification still needs a coherent signed dependency transaction. |
 | Flatpak, Nix, Snap, signed APT, F-Droid | No new channel qualified in this increment. | Keep each under its own owner and native acceptance gate. F-Droid retains its signer, reproducibility, and profile-compatibility conditions under [#226](RUST-FEAT-056.md). |
 
 The [Windows catalog receipt](https://github.com/emulebb/emulebb-build/actions/runs/47164586765/artifacts/15754492844)
@@ -128,16 +128,11 @@ binds public ZIP SHA-256
 It covers staging. Later Phase 1 ZIPs require their own catalog receipt.
 Clean desktop startup remains open on both CPUs. [Windows #342](https://github.com/emulebb/emulebb-rust/issues/342)
 
-The next independent implementation belongs in Builder. Reuse
-`prepare_release_distribution` for verified assembly intake and receipt
-binding. For Homebrew, reuse macOS asset verification in the Universal2 path
-and add a cask renderer. For AUR, reuse `prepare_musl_recipes` layout and
-add remote CPU-specific source declarations and `.SRCINFO` parity.
-Add generator tests for missing or mismatched inputs, source/CPU/manifest/SBOM
-and hash binding, deterministic output, and package layout. Use the existing
-native smoke owners for execution.
-[Builder distribution code](https://github.com/emulebb/emulebb-build/blob/c47a7b410eee60f2de32b8a4b7df31229f4db1cf/emule_workspace/rust_distribution.py)
-· [Generator tests](https://github.com/emulebb/emulebb-build/blob/c47a7b410eee60f2de32b8a4b7df31229f4db1cf/tests/test_rust_distribution.py)
+On the Phase 2 Builder branch, use `prepare-rust-release-distribution` with
+`--release-dir`, `--candidate-sha256`, and either `--lane homebrew` or
+`--lane aur`. The local staging run verified the manifest, SHA256SUMS,
+four public payloads, and their manifests and SBOMs. Native Homebrew and
+`makepkg` lifecycle checks are pending review and execution.
 
 ## Phase 2 target and guest preflight
 
