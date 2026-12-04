@@ -605,6 +605,17 @@ evidence is concentrated on Windows/Linux x64. None of this proves current-head
 100k-file performance, long-soak reliability, universal minimum-OS support or
 universal Android device operation or Termux runtime support.
 
+### Storage-mode emulator qualification
+
+The three-ABI debug APK from Rust `4f60ccc3c8412c644ecf092d0ab7249bd54cb58e`
+passed hosted x86_64 smoke on Android 9, 10, and 11 and on Android TV API 36.
+Android 9–10 used app-managed folders. Android 11 used the public
+`Download/eMuleBB` exchange folders with the grant. The TV guest used
+app-managed folders and passed D-pad Start and Stop. All four ran the APK
+with SHA-256 `be17309d531bf35ec9492e05eb260841ad4831a1c217729857131711161c1a2c`.
+The retail results below are from an earlier debug build.
+[Hosted smoke](https://github.com/emulebb/emulebb-build/actions/runs/47375458245)
+
 ### Retail smoke on 2026-12-04
 
 - **NVIDIA SHIELD TV Pro (2019), Android TV 11 (API 30).** The installer
