@@ -50,6 +50,13 @@ before installing or launching any package.
    automatically, also reboot the host and verify that the expected profile
    and storage are available and that a partial transfer resumes.
 
+Open **Diagnostics > Storage** in the WebUI to see the path, role, total
+capacity and available space for each location. The daemon measures the
+filesystem behind each path, using the space available to its own account.
+Paths on the same filesystem can show the same numbers. Count that capacity
+once. An unavailable measurement leaves the path listed so you can check the
+mount and permissions.
+
 ## Windows x64 And ARM64
 
 Choose `-windows-x64.zip` for Intel/AMD x64 or `-windows-arm64.zip` for native

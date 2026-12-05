@@ -325,6 +325,34 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /storage:
+    get:
+      tags: [Diagnostics]
+      summary: Return filesystem space for eMuleBB storage locations.
+      description: |
+        Lists the storage paths used by the daemon. A location can have
+        multiple roles when they use the same path. Space is measured on the
+        filesystem that backs the path. Available bytes reflect the daemon's
+        access. Both byte values are null when a filesystem measurement is
+        unavailable. Paths on the same filesystem can report the same capacity.
+        This operation accepts no query parameters.
+      operationId: getStorage
+      responses:
+        "200":
+          $ref: "#/components/responses/StorageResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: |
+            `EMULE_ERROR` when a scan is already in progress, has timed out,
+            or the storage inventory is temporarily unavailable.
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /diagnostics/bundles:
     post:
       tags: [Diagnostics]
@@ -4615,6 +4643,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/RuntimeDiagnosticsEnvelope"
+    StorageResponse:
+      description: Storage locations and filesystem space envelope.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/StorageEnvelope"
     UploadListResponse:
       description: Upload collection envelope.
       headers:
@@ -11010,6 +11047,53 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/RuntimeDiagnostics"
+    StorageEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              type: object
+              additionalProperties: false
+              required: [locations]
+              properties:
+                locations:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/StorageLocation"
+    StorageLocation:
+      type: object
+      additionalProperties: false
+      required: [path, roles, totalBytes, availableBytes]
+      properties:
+        path:
+          type: string
+          description: Path as configured or selected by the daemon.
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/StorageRole"
+        totalBytes:
+          type: [integer, "null"]
+          minimum: 0
+          description: Total capacity in bytes, or null when unavailable.
+        availableBytes:
+          type: [integer, "null"]
+          minimum: 0
+          description: Bytes available to the daemon's account, or null when unavailable.
+    StorageRole:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [profile, temp, incoming, shared, categoryTemp, categoryIncoming, webUi, diagnostics]
+        name:
+          type: string
+          description: Optional category name for a category storage role.
     DownloadEventDiagnosticsEnvelope:
       unevaluatedProperties: false
       allOf:
