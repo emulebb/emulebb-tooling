@@ -49,6 +49,24 @@ use the narrowest `#[expect(..., reason = "...")]` on the affected item.
 Permanent broad `#[allow(clippy::...)]`, dead-code, or unused-code suppressions
 are not accepted.
 
+## Memory Safety And System Calls
+
+- Use safe Rust by default. Use a maintained safe binding when it provides
+  the required operating-system semantics.
+- A narrowly scoped `unsafe` system call is appropriate when it supplies a
+  required guarantee or a significant, demonstrated benefit. Atomic
+  no-replace file operations are an example when a filesystem workflow
+  requires that guarantee.
+- Confine raw calls and their argument validation to a small platform
+  boundary. Expose a safe interface where the implementation can enforce all
+  of its preconditions. Use a `SAFETY` comment at each call to explain the
+  relevant ABI, buffer, ownership, lifetime, or concurrency invariants.
+- Gate native calls on the platforms that provide them. Test the required
+  semantics and failure paths, including unsupported systems or filesystems.
+  Preserve the operation's atomicity and durability requirements in any
+  fallback. Keep the existing unsafe-operation and safety-documentation
+  lints in force.
+
 ## Policy Maintenance
 
 Machine-readable policy records describe current enforceable state only. Keep
