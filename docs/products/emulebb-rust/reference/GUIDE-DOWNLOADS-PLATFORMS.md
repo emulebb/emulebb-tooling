@@ -37,9 +37,12 @@ before installing or launching any package.
 ## Verify Unattended Operation
 
 1. Start eMuleBB with its intended profile and writable storage. Allow room for
-   the temporary payload, the delivered copy, and the configured free-space
-   reserve. When temporary and incoming folders share a volume, the reservation
-   counts both copies on that volume.
+   the temporary payload, the delivered copy, and the free-space reserve. The
+   default `0` means automatic and reserves 1% of each destination filesystem's
+   total capacity, from 64 MiB to 1 GiB. An 8 GiB filesystem reserves about 82 MiB.
+   Positive settings reserve a fixed number of bytes. On a shared volume, the
+   check counts both copies and applies the largest applicable reserve once.
+   Check the space available to the daemon's account.
 2. Turn off the display as you normally would and wait past the previous idle
    sleep timeout. Open the WebUI from another device on the LAN, authenticate,
    and verify that a download with reachable sources still makes progress.

@@ -1308,16 +1308,16 @@
       "path": "storage.minFreeProfileBytes",
       "type": "integer",
       "unit": "bytes",
-      "default": 1073741824,
+      "default": 0,
       "validation": {
         "kind": "integer",
-        "minimum": 1073741824,
+        "minimum": 0,
         "maximum": 5497558138880
       },
       "runtimeOwner": "emulebb-ed2k::Ed2kTransferRuntime",
       "acceptance": "accepted round-one target; not yet implemented or qualified",
-      "definitionSource": "crates/emulebb-settings/src/lib.rs",
-      "boundsEvidence": "source validate_free_space_floor: configured floor cannot fall below1GiB profile or5GiB payload floors and maximum5TiB",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "0 uses 1% of the destination filesystem capacity, clamped to 64 MiB–1 GiB. Positive values reserve fixed bytes up to 5 TiB.",
       "rustType": "u64",
       "consumerSource": "crates/emulebb-core/src/disk_guard.rs: settings reread for reservations"
     },
@@ -1333,16 +1333,16 @@
       "path": "storage.minFreeTempBytes",
       "type": "integer",
       "unit": "bytes",
-      "default": 5368709120,
+      "default": 0,
       "validation": {
         "kind": "integer",
-        "minimum": 5368709120,
+        "minimum": 0,
         "maximum": 5497558138880
       },
       "runtimeOwner": "emulebb-ed2k::Ed2kTransferRuntime",
       "acceptance": "accepted round-one target; not yet implemented or qualified",
-      "definitionSource": "crates/emulebb-settings/src/lib.rs",
-      "boundsEvidence": "source validate_free_space_floor: configured floor cannot fall below1GiB profile or5GiB payload floors and maximum5TiB",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "0 uses 1% of the destination filesystem capacity, clamped to 64 MiB–1 GiB. Positive values reserve fixed bytes up to 5 TiB.",
       "rustType": "u64",
       "consumerSource": "crates/emulebb-core/src/disk_guard.rs: settings reread for reservations"
     },
@@ -1358,16 +1358,16 @@
       "path": "storage.minFreeIncomingBytes",
       "type": "integer",
       "unit": "bytes",
-      "default": 5368709120,
+      "default": 0,
       "validation": {
         "kind": "integer",
-        "minimum": 5368709120,
+        "minimum": 0,
         "maximum": 5497558138880
       },
       "runtimeOwner": "emulebb-ed2k::Ed2kTransferRuntime",
       "acceptance": "accepted round-one target; not yet implemented or qualified",
-      "definitionSource": "crates/emulebb-settings/src/lib.rs",
-      "boundsEvidence": "source validate_free_space_floor: configured floor cannot fall below1GiB profile or5GiB payload floors and maximum5TiB",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "0 uses 1% of the destination filesystem capacity, clamped to 64 MiB–1 GiB. Positive values reserve fixed bytes up to 5 TiB.",
       "rustType": "u64",
       "consumerSource": "crates/emulebb-core/src/disk_guard.rs: settings reread for reservations"
     },

@@ -195,6 +195,14 @@ paths:
         any other value saves it in custom mode. Reset selects default mode. This rule also
         applies to explicit null on nullable leaves. Omitted leaves keep their saved mode.
         At startup, default-mode values resolve to the installed defaults without a write.
+
+        `storage.minFreeProfileBytes`, `storage.minFreeTempBytes`, and
+        `storage.minFreeIncomingBytes` default to `0` (automatic). The automatic reserve
+        is 1% of the destination filesystem's total capacity, with a minimum of 64 MiB
+        and a maximum of 1 GiB. Positive values reserve a fixed number of bytes.
+        Windows and Unix checks use space available to the daemon's account. Directories
+        on one filesystem share its largest applicable reserve and aggregate payload bytes.
+
         Restart-bound changes remain pending. If a mixed live/restart update cannot form a
         valid running configuration, the entire update waits for restart. There is no hidden
         application retry. Requests are bounded to 262144 serialized UTF-8 bytes.
@@ -7040,7 +7048,7 @@ components:
                   type: string
                 value:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
               required:
@@ -7057,7 +7065,7 @@ components:
                   type: string
                 value:
                   maximum: 5497558138880
-                  minimum: 1073741824
+                  minimum: 0
                   multipleOf: 1
                   type: integer
               required:
@@ -7074,7 +7082,7 @@ components:
                   type: string
                 value:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
               required:
@@ -7936,17 +7944,17 @@ components:
               type: string
             minFreeIncomingBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeProfileBytes:
               maximum: 5497558138880
-              minimum: 1073741824
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeTempBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             tempDirectory:
@@ -8372,17 +8380,17 @@ components:
                   type: string
                 minFreeIncomingBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeProfileBytes:
                   maximum: 5497558138880
-                  minimum: 1073741824
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeTempBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 tempDirectory:
@@ -8967,17 +8975,17 @@ components:
                   type: string
                 minFreeIncomingBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeProfileBytes:
                   maximum: 5497558138880
-                  minimum: 1073741824
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeTempBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 tempDirectory:
@@ -9975,7 +9983,7 @@ components:
                       type: string
                     value:
                       maximum: 5497558138880
-                      minimum: 5368709120
+                      minimum: 0
                       multipleOf: 1
                       type: integer
                   required:
@@ -9992,7 +10000,7 @@ components:
                       type: string
                     value:
                       maximum: 5497558138880
-                      minimum: 1073741824
+                      minimum: 0
                       multipleOf: 1
                       type: integer
                   required:
@@ -10009,7 +10017,7 @@ components:
                       type: string
                     value:
                       maximum: 5497558138880
-                      minimum: 5368709120
+                      minimum: 0
                       multipleOf: 1
                       type: integer
                   required:
@@ -10716,17 +10724,17 @@ components:
               type: string
             minFreeIncomingBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeProfileBytes:
               maximum: 5497558138880
-              minimum: 1073741824
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeTempBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             tempDirectory:

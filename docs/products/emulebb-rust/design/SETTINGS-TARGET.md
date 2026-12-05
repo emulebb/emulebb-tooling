@@ -386,9 +386,9 @@ a blanket JavaScript-safe-integer limit.
 | `transfers.upload.sharedFilesVisibility` | `SharedFilesVisibility` | `"everyone"` | everyone / friends / off | live |
 | `storage.incomingDirectory` | `PathBuf` | `"incoming"` | profile-relative or absolute; no expansion | restart |
 | `storage.tempDirectory` | `PathBuf` | `"temp"` | profile-relative or absolute; no expansion | restart |
-| `storage.minFreeProfileBytes` | `u64` | `1073741824` | 1073741824..5497558138880 | live |
-| `storage.minFreeTempBytes` | `u64` | `5368709120` | 5368709120..5497558138880 | live |
-| `storage.minFreeIncomingBytes` | `u64` | `5368709120` | 5368709120..5497558138880 | live |
+| `storage.minFreeProfileBytes` | `u64` | `0` | 0..5497558138880, `0` = automatic | live |
+| `storage.minFreeTempBytes` | `u64` | `0` | 0..5497558138880, `0` = automatic | live |
+| `storage.minFreeIncomingBytes` | `u64` | `0` | 0..5497558138880, `0` = automatic | live |
 | `sharing.scanOnStartup` | `bool` | `true` | boolean | restart |
 | `sharing.kadPublishingEnabled` | `bool` | `true` | boolean | restart |
 | `security.obfuscationEnabled` | `bool` | `true` | boolean | restart |
@@ -400,6 +400,15 @@ a blanket JavaScript-safe-integer limit.
 | `security.tcpErrorFloodDetection.enabled` | `bool` | `true` | boolean | restart |
 | `security.tcpErrorFloodDetection.intervalSeconds` | `u32` | `3600` | 60..86400 step60 | restart |
 | `security.tcpErrorFloodDetection.threshold` | `u32` | `10` | 1..1000 | restart |
+
+### Free-space reservation
+
+Automatic reserves are 1% of each destination filesystem's total capacity, with
+a minimum of 64 MiB and a maximum of 1 GiB. An 8 GiB filesystem reserves about
+82 MiB. Positive settings reserve a fixed number of bytes. Existing explicit
+values stay in effect. Shared filesystems use the largest applicable reserve
+and add the payload requirements for their destinations. The disk check uses
+bytes available to the daemon's account.
 
 ## Delivered implementation
 
