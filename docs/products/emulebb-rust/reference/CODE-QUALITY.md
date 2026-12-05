@@ -51,8 +51,10 @@ are not accepted.
 
 ## Memory Safety And System Calls
 
-- Use safe Rust by default. Use a maintained safe binding when it provides
-  the required operating-system semantics.
+- Use safe Rust by default. Prefer a safe wrapper from a reputable, actively
+  maintained crate such as Rustix when it preserves the required system-call
+  semantics, target coverage, and failure behavior. Reuse an existing suitable
+  dependency when available.
 - A narrowly scoped `unsafe` system call is appropriate when it supplies a
   required guarantee or a significant, demonstrated benefit. Atomic
   no-replace file operations are an example when a filesystem workflow
