@@ -36,3 +36,19 @@ Follow the Search and Queue workflow proof. Use [#432](RUST-REF-027.md)
 for contract coordination, [#469](https://github.com/emulebb/emulebb-rust/issues/469)
 for source identity, and [#387](RUST-FEAT-155.md) and [#389](RUST-CI-057.md)
 for route semantics. Keep this in post-beta Client follow-up scope.
+
+## Discovery checkpoint
+
+Rust `06ba2f12` uses schema 137 to store the first known discovery mechanism
+on each job's source row. Later endpoint and callback information can update the source while
+its discovery record stays fixed. The source list and detail expose the
+required nullable `discoverySource` field. Desktop and phone display it
+through the same paged source resource.
+
+The aMule design change is on official master after release 3.2.0.
+[Upstream merge](https://github.com/amule-org/amule/commit/aeaa01cfbe2c717bf21e7e249620815e1d071213)
+
+Thirteen focused Windows tests, TypeScript checking, and the OpenAPI enum
+check passed. The SQLite reopen case covers a shared peer with distinct
+origins on two jobs and a later route update. Reporting the route actually
+used by a live session and qualifying fallback remain open.

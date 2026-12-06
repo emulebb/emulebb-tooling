@@ -14560,6 +14560,7 @@ components:
       additionalProperties: false
       required:
       - clientId
+      - discoverySource
       - userName
       - userHash
       - address
@@ -14580,6 +14581,12 @@ components:
       properties:
         clientId:
           type: string
+        discoverySource:
+          type:
+          - string
+          - 'null'
+          enum: [serverTcp, serverUdp, kad, sourceExchange, searchResult, fileLink, null]
+          description: First known discovery mechanism for this source in the selected download. Null means unknown.
         userName:
           type: string
         userHash:
