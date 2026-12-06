@@ -296,3 +296,9 @@ output `reports/audit-consolidation/px01-reference-readback.json`. Bind the
 stock and MFC digests to matching build evidence before accepting those
 artifacts. The Builder readiness plan also requires staging the regular and
 diagnostics Rust executables. This is source and artifact inventory evidence.
+
+Builder `00eebfe` checks the local fork and upstream references and validates
+the managed server receipt against the binary digest. The previous staged
+server fails that check. The ordered queue can stage the managed server
+before either native lane and requires the diagnostics flavor for both
+SX2 and peer browse. REST replay still uses the regular artifact.

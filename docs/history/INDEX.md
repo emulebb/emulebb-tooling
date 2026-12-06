@@ -36,6 +36,7 @@ location. Raw operator notes remain in their original storage.
 | Intake reference | Verified canonical disposition |
 | --- | --- |
 | `SRC-0019` · `FND-0078` | [#273](https://github.com/emulebb/emulebb-rust/issues/273) closed with [merged PR #408](https://github.com/emulebb/emulebb-rust/pull/408) and the archived RUST-BUG-171 record in the [closed-item index](../products/emulebb-rust/history/items/INDEX.md). |
+| `SRC-0033` · `FND-0198` | The archived changelog finding points to the [Rust release helper](https://github.com/emulebb/emulebb-rust/blob/27d5902a29c125005b27e3b5771d05ce88454a55/tools/nightly_release.py#L496) and [published December 5 notes](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a). |
 | `SRC-0048` · Phase 2 and Phase 3 selection | [RUST-FEAT-157](../products/emulebb-rust/active/items/RUST-FEAT-157.md) owns the confirmed distribution split and evidence requirements. Individual target proofs retain their own owners. |
 | `PX-02`, `PX-03`, `PX-04` | [RUST-CI-006](../products/emulebb-rust/active/items/RUST-CI-006.md) records incorporation, exact source identity and the first missing proof. |
 | `ARCH-01` | [Architecture](../products/emulebb-rust/design/architecture.md) records the crate dependency graph and SQLite schema verified at Rust `89866fb6`. |
