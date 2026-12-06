@@ -51,10 +51,9 @@ operator data remains outside package ownership.
 
 ## Portable target screen
 
-The pinned Rust 1.98.1 compiler lists the targets below. The next check for
-each Linux CPU is a portable archive build with a matching linker and sysroot,
-then SQLite, crypto and NAT checks on a matching runtime. No runtime evidence
-exists for these additional targets yet.
+The pinned Rust 1.98.1 compiler lists the targets below. This screen defines
+the toolchain and guest prerequisites. The Phase 2 checkpoint records the GNU
+rows that now have exact-package runtime evidence.
 
 | Candidate | Compiler target or target family | Next evidence |
 | --- | --- | --- |
@@ -144,6 +143,41 @@ On the Phase 2 Builder branch, use `prepare-rust-release-distribution` with
 four public payloads, and their manifests and SBOMs. Native Homebrew and
 `makepkg` lifecycle checks are pending review and execution.
 
+## Phase 2 rehearsal and Distribution Phase 3 hold
+
+The operator selected Debian OCI and plain Compose on x64 and ARM64, and the
+existing Arch ARM64 lane, as the Phase 2 rehearsal candidates. The PR scope
+still requires operator selection. The distribution hold is independent of
+the Client, Indexer and Arr gates and the Beta 3 certification hold.
+
+| Candidate | Local evidence | First missing hosted proof |
+| --- | --- | --- |
+| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | Use a Debian-capable OCI producer. The current producer pin `4e8d551` recognizes Ubuntu and Alpine. Keep the prepared native image paired with its Builder. Qualify Debian and Alpine and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
+| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | Select the reviewed Builder full-lifecycle changes from `48d77591` or a reviewed descendant. Require a same-run receipt for the hosted package. |
+
+The following work returns in Distribution Phase 3 after operator selection.
+Retain the current implementation and local proof for each lane.
+
+| Held lane | Retained evidence and re-entry |
+| --- | --- |
+| GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. IBM Z reached systemd power-off and passed its cold disk check while the outer collector missed its shutdown marker. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
+| Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
+| FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
+| Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. Resume with hosted controlled evidence on both CPUs and a separately authorized real Hide.me proof. |
+| Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
+| Chocolatey | Exact Windows x64 installation passed locally. Resume native ARM64 after an authorized licensed guest is available, and qualify update and rollback with a compatible version pair. |
+| Further target screening | Return to the first missing verified toolchain or runtime for each candidate. Preserve independent appliance [#228](RUST-FEAT-058.md), Chromebook [#230](RUST-FEAT-060.md) and other Unix [#231](RUST-FEAT-061.md) qualification. |
+
+The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
+Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
+`02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
+`4488fcc6f231185b93cfdce07081f203b0ea8ac5` where the receipt identifies those
+inputs. The constituent hashes and exact exceptions are recorded in the
+workspace output `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json`.
+The hosted branch check tested Rust `c46a494f`.
+[Hosted baseline](https://github.com/emulebb/emulebb-rust/actions/runs/47536125293) ·
+[Published December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
+
 ## Phase 2 target and guest preflight
 
 Compare `rustc +1.98.1 --print target-list` with
@@ -166,6 +200,6 @@ Check `/dev/kvm` access before recording KVM. A cross-CPU guest needs
 full-system boot evidence. Retain the actual OS release, CPU/ABI,
 dependency inventory, and authenticated startup and stop. Hosted jobs have
 executed macOS Intel and Apple Silicon, Windows x64 and ARM64, and Linux
-amd64 and arm64. This local check found no full-system QEMU or accessible
-KVM in WSL and no Hyper-V management service. The new targets still need
-verified guest access.
+amd64 and arm64. The earlier host preflight found no full-system QEMU or
+accessible KVM in WSL and no Hyper-V management service. The later local
+full-system QEMU evidence is recorded at the Phase 2 checkpoint above.
