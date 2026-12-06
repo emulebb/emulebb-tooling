@@ -361,7 +361,7 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `network.servers.sessionRotationSeconds` | `u64` | `0` | 0..86400 | restart |
 | `network.servers.deadServerRetries` | `u64` | `1` | 1..10 | restart |
 | `network.hostnameLookup.enabled` | `bool` | `false` | boolean | live |
-| `network.hostnameLookup.dnsServers` | `Vec<typed item>` | `[]` | bounded typed array;8 max | live |
+| `network.hostnameLookup.dnsServers` | `Vec<typed item>` | `[]` | Up to eight distinct non-loopback unicast IPv4 endpoints with nonzero ports | live |
 | `network.nat.enabled` | `bool` | `true` | boolean | restart |
 | `network.nat.requireInitialMapping` | `bool` | `false` | boolean | restart |
 | `network.nat.backendOrder` | `Vec<NatBackend>` | `["upnp","pcp-natpmp"]` | bounded typed array;2 max | restart |

@@ -6416,7 +6416,7 @@ components:
                       type: string
                     value:
                       items:
-                        description: Unicast IPv4 socket address with a nonzero port.
+                        description: Non-loopback unicast IPv4 socket address with a nonzero port.
                         type: string
                       maxItems: 8
                       minItems: 0
@@ -7813,7 +7813,7 @@ components:
               properties:
                 dnsServers:
                   items:
-                    description: Unicast IPv4 socket address with a nonzero port.
+                    description: Non-loopback unicast IPv4 socket address with a nonzero port.
                     type: string
                   maxItems: 8
                   minItems: 0
@@ -8249,7 +8249,7 @@ components:
                   properties:
                     dnsServers:
                       items:
-                        description: Unicast IPv4 socket address with a nonzero port.
+                        description: Non-loopback unicast IPv4 socket address with a nonzero port.
                         type: string
                       maxItems: 8
                       minItems: 0
@@ -8787,7 +8787,7 @@ components:
                   properties:
                     dnsServers:
                       items:
-                        description: Unicast IPv4 socket address with a nonzero port.
+                        description: Non-loopback unicast IPv4 socket address with a nonzero port.
                         type: string
                       maxItems: 8
                       minItems: 0
@@ -9351,7 +9351,7 @@ components:
                           type: string
                         value:
                           items:
-                            description: Unicast IPv4 socket address with a nonzero port.
+                            description: Non-loopback unicast IPv4 socket address with a nonzero port.
                             type: string
                           maxItems: 8
                           minItems: 0
@@ -10536,7 +10536,7 @@ components:
               properties:
                 dnsServers:
                   items:
-                    description: Unicast IPv4 socket address with a nonzero port.
+                    description: Non-loopback unicast IPv4 socket address with a nonzero port.
                     type: string
                   maxItems: 8
                   minItems: 0
