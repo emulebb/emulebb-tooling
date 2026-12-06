@@ -91,8 +91,14 @@ typed 413 when the saved candidate exceeds 128 KiB while leaving the saved
 revision and effective values intact. Test executable SHA-256 was
 `27ddd7ece0cd6c73b2d49bbbacad62aa93d8a75d8fd33cd8367c904281c609dc`.
 
-Complete the explicit OpenAPI responses and exercise the registered staged
-daemon with the existing REST/OpenAPI harness under
+The updated [OpenAPI contract](../../api/REST-API-OPENAPI.yaml) declares the
+shared 413 error envelope on all 31 body-bearing operations. It documents
+the authenticated transport limits, the saved settings limit and the
+separate persistence budget code. The existing release and CI pins still
+select the older bytes. Advance their pins through the normal delivery flow
+after the updated Tooling commit is available remotely.
+
+Exercise the registered staged daemon with the existing REST/OpenAPI harness under
 [RUST-CI-059](RUST-CI-059.md). Include a bodyless operation with unexpected
 body data, both size boundaries, and ordinary success and validation controls.
 The Windows x64 regular staging and REST lane budget is approximately

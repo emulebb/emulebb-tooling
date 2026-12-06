@@ -18,6 +18,14 @@ info:
     `emulebb-tooling/docs/active/API-V1-COMPATIBILITY.md`.
     The API uses `X-API-Key` authentication only; adapter compatibility
     (`/api/v2` qBit-compat, Torznab) must not weaken the native route shape.
+
+    After authentication, native requests may include at most 1,048,576 bytes
+    of body data, or 262,144 bytes on `/settings`. A larger request returns
+    HTTP 413 with `error.code: PAYLOAD_TOO_LARGE`. This limit also applies
+    when an operation declares no request body. Bodies within the limit
+    still go through the operation's normal validation.
+    `PERSISTENCE_TOO_LARGE` identifies a separate persistence budget failure,
+    such as an upload row that exceeds the read allowance.
 servers:
   - url: http://{host}:{port}/api/v1
     variables:
@@ -228,6 +236,9 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "413":
           $ref: "#/components/responses/ErrorResponse"
+          description: >-
+            PAYLOAD_TOO_LARGE when the request exceeds 262,144 bytes or
+            the candidate saved settings exceed the 131,072-byte document limit.
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -289,6 +300,8 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
           $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
@@ -385,6 +398,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -419,6 +434,8 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
           $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
@@ -688,6 +705,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -747,6 +766,8 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -1919,6 +1940,8 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         default:
@@ -1968,6 +1991,8 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         default:
@@ -2618,6 +2643,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -2672,6 +2699,8 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
           $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
@@ -2933,6 +2962,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -3016,6 +3047,8 @@ paths:
           $ref: '#/components/responses/MethodNotAllowedResponse'
         '409':
           $ref: '#/components/responses/ErrorResponse'
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         '500':
           $ref: '#/components/responses/ErrorResponse'
         '503':
@@ -3162,6 +3195,8 @@ paths:
           $ref: '#/components/responses/MethodNotAllowedResponse'
         '409':
           $ref: '#/components/responses/ErrorResponse'
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         '500':
           $ref: '#/components/responses/ErrorResponse'
         '503':
@@ -3486,6 +3521,8 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
           $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
