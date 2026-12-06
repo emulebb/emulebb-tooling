@@ -51,6 +51,7 @@ class BrandValidationTests(unittest.TestCase):
         errors = []
         parsed = self.parsed("../assets/brand/emulebb-logo-256.png", social_card=True)
         site.validate_images(Path("faq/index.html"), parsed, errors, self.brand)
+        site.validate_images(Path("android/index.html"), parsed, errors, self.brand)
         self.assertEqual(errors, [])
         site.validate_images(Path("fr/faq/index.html"), self.parsed(social_card=True), errors, self.brand)
         self.assertTrue(any("localized" in error for error in errors))
@@ -89,3 +90,39 @@ class BrandValidationTests(unittest.TestCase):
             site.validate_prohibited_assets(root, errors, brand)
             self.assertTrue(any("SHA-256" in error for error in errors))
             self.assertTrue(any("unexpected raster" in error for error in errors))
+
+    def test_android_page_requires_its_own_canonical_metadata_and_sitemap_entry(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("EMULEBB_WORKSPACE_OUTPUT_ROOT")) as directory:
+            root = Path(directory)
+            sitemap = root / "sitemap.xml"
+            sitemap.write_text(site.render_sitemap("2026-12-06"), encoding="utf-8")
+            errors = []
+            site.validate_android_page(root, errors)
+            site.validate_sitemap(root, errors)
+            self.assertEqual(errors, [])
+
+            page = root / "android/index.html"
+            page.parent.mkdir()
+            android_url = site.ANDROID_PAGE.url
+            document = f"""<html lang="en">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="{android_url}">
+<meta property="og:url" content="{android_url}">
+<link rel="sitemap" href="{site.SITE_BASE_URL}/sitemap.xml">
+<link rel="alternate" hreflang="en" href="{android_url}">
+<link rel="alternate" hreflang="x-default" href="{android_url}">
+"""
+            page.write_text(document, encoding="utf-8")
+            site.validate_android_page(root, errors)
+            self.assertEqual(errors, [])
+            site.validate_sitemap(root, errors)
+            self.assertTrue(any("loc list" in error for error in errors))
+
+            sitemap.write_text(site.render_sitemap("2026-12-06", include_android=True), encoding="utf-8")
+            errors.clear()
+            site.validate_sitemap(root, errors)
+            self.assertEqual(errors, [])
+            page.write_text(document.replace(android_url, "https://emulebb.org/"), encoding="utf-8")
+            site.validate_android_page(root, errors)
+            self.assertTrue(any("canonical" in error for error in errors))
+            self.assertTrue(any("English alternates" in error for error in errors))
