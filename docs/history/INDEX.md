@@ -38,6 +38,7 @@ location. Raw operator notes remain in their original storage.
 | `SRC-0019` · `FND-0078` | [#273](https://github.com/emulebb/emulebb-rust/issues/273) closed with [merged PR #408](https://github.com/emulebb/emulebb-rust/pull/408) and the archived RUST-BUG-171 record in the [closed-item index](../products/emulebb-rust/history/items/INDEX.md). |
 | `SRC-0048` · Phase 2 and Phase 3 selection | [RUST-FEAT-157](../products/emulebb-rust/active/items/RUST-FEAT-157.md) owns the confirmed distribution split and evidence requirements. Individual target proofs retain their own owners. |
 | `PX-02`, `PX-03`, `PX-04` | [RUST-CI-006](../products/emulebb-rust/active/items/RUST-CI-006.md) records incorporation, exact source identity and the first missing proof. |
+| `ARCH-01` | [Architecture](../products/emulebb-rust/design/architecture.md) records the crate dependency graph and SQLite schema verified at Rust `89866fb6`. |
 | `BOARD-480`, `BOARD-481`, `BOARD-482`, `BOARD-483`, `BOARD-485` | [Project #3](https://github.com/orgs/emulebb/projects/3) contains the five open Rust protocol issues, each as Todo in Phase 0. |
 | `DB-03` | [Public Foundation](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md) distinguishes a reported zero in search evidence from supported download geometry. [RUST-REF-026](../products/emulebb-rust/active/items/RUST-REF-026.md) owns content and job identity. |
 | `DEP-01` | [RUST-CI-032](../products/emulebb-rust/active/items/RUST-CI-032.md) records the standalone fuzz lock correction and evidence. |

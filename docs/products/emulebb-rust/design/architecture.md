@@ -2,10 +2,8 @@
 
 `emulebb-rust` is the forward Rust eD2K/Kad client: an eD2K + Kademlia peer that
 runs as a headless daemon and exposes its entire control surface over a REST API
-(`/api/v1/*`). It is built as a Cargo workspace of focused crates layered
-**daemon → core → protocol/transfer subsystems → persistence**, with the
-protocol leaf crates (`emulebb-kad-proto`, `emulebb-metadata`) carrying no
-internal dependencies.
+(`/api/v1/*`). The daemon assembles the core, protocol and transfer subsystems,
+and SQLite persistence. Shared settings and diagnostics are separate crates.
 
 A guiding principle is **REST as the control plane**: the daemon owns the live
 network state, and operator or external-controller actions are expressed as
@@ -21,37 +19,53 @@ runtime composition → eD2k internals → Kad DHT stack → persistence.
 
 ## 1. Workspace crate dependency graph
 
-How the 16 workspace crates depend on each other (edges = a `[dependencies]`
-entry in that crate's `Cargo.toml`).
+Direct `[dependencies]` edges among the 18 workspace crates, verified at Rust
+`89866fb6`. Test-only dependencies are outside the graph.
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 55, 'rankSpacing': 70}}}%%
 graph TD
-    daemon[emulebb-daemon<br/>bin: emulebb-rust] --> core[emulebb-core]
-    daemon --> rest[emulebb-rest]
+    android[emulebb-android] --> daemon[emulebb-daemon<br/>bin: emulebb-rust]
+    daemon --> core[emulebb-core]
+    daemon --> diagnostics[emulebb-diagnostics]
     daemon --> ed2k[emulebb-ed2k]
     daemon --> index[emulebb-index]
+    daemon --> kaddht[emulebb-kad-dht]
     daemon --> meta[emulebb-metadata]
+    daemon --> rest[emulebb-rest]
+    daemon --> settings[emulebb-settings]
 
     rest --> core
+    rest --> diagnostics
+    rest --> meta
+    rest --> settings
+
+    core --> diagnostics
     core --> ed2k
     core --> index
-    core --> kaddht[emulebb-kad-dht]
+    core --> kaddht
     core --> kadproto[emulebb-kad-proto]
+    core --> kadrouting[emulebb-kad-routing]
     core --> meta
+    core --> settings
 
+    ed2k --> diagnostics
     ed2k --> kaddht
+    ed2k --> kadnet[emulebb-kad-net]
     ed2k --> kadproto
     ed2k --> meta
     ed2k --> upnp[emulebb-miniupnpc]
     ed2k --> pcp[emulebb-pcpnatpmp]
+    ed2k --> settings
 
     index --> kadproto
     index --> meta
+    meta --> settings
 
     kaddht --> kadproto
-    kaddht --> kadrouting[emulebb-kad-routing]
-    kaddht --> kadnet[emulebb-kad-net]
+    kaddht --> kadrouting
+    kaddht --> kadnet
+    kadnet --> diagnostics
     kadnet --> kadproto
     kadrouting --> kadproto
 
@@ -60,13 +74,14 @@ graph TD
     tools[emulebb-tools<br/>bin: nat-diagnostic] --> ed2k
 
     classDef leaf fill:#e8f0fe,stroke:#4285f4;
-    class kadproto,meta,upnpsys,pcpsys leaf;
+    class diagnostics,kadproto,settings,upnpsys,pcpsys leaf;
 ```
 
 **Legend**
 
 - `emulebb-daemon` — the binary (`bin/emulebb-rust.rs`); wires profile bootstrap
   settings → stores → core → axum router. See `crates/emulebb-daemon/src/lib.rs`.
+- `emulebb-android` — Android JNI host for the shared daemon.
 - `emulebb-core` — orchestration brain (`EmulebbCore`); owns live session state
   and drives the subsystems. `crates/emulebb-core/src/lib.rs`.
 - `emulebb-rest` — axum router + handlers/DTOs over the core.
@@ -74,7 +89,9 @@ graph TD
 - `emulebb-kad-*` — the Kademlia stack, split into `proto` (wire), `routing`
   (k-buckets), `net` (UDP RPC), `dht` (the node).
 - `emulebb-index` — local Kad keyword/source index + snoop queue.
-- `emulebb-metadata` — SQLite persistence (leaf, no internal deps).
+- `emulebb-metadata` — SQLite persistence for typed product state.
+- `emulebb-settings` — typed product settings and declaration-derived public metadata.
+- `emulebb-diagnostics` — bounded JSONL diagnostics shared across the process.
 - `emulebb-pcpnatpmp[-sys]` — PCP v2/v1 and NAT-PMP v0 FFI;
   `emulebb-miniupnpc[-sys]` — UPnP IGD FFI; `emulebb-tools` — the
   standalone NAT diagnostic binary.
@@ -84,9 +101,8 @@ graph TD
 ## 2. Runtime composition & request data flow
 
 How the process is assembled at boot and how a REST request flows into the live
-network subsystems. Node names match the `EmulebbCore` struct
-(`crates/emulebb-core/src/lib.rs:297`) and the per-session `Ed2kRuntime`
-(`:239`).
+network subsystems. `EmulebbCore` and the per-session `Ed2kRuntime` are
+defined in `crates/emulebb-core/src/lib.rs`.
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 45, 'rankSpacing': 80}}}%%
@@ -309,7 +325,7 @@ graph TD
   connection; `schema.sql` is the exact current development schema. An
   incompatible database fails startup and requires an entirely fresh profile;
   product code never migrates, repairs, or resets it.
-  Schema 67 uses the stable family identifier `emulebb.metadata`, a singleton
+  Schema 136 at Rust `89866fb6` uses the stable family identifier `emulebb.metadata`, a singleton
   version marker, strict ordinary tables, and checked Rust numeric mappings.
   Startup compares SQLite structural descriptors against the current schema
   before accepting a marked profile. Composite-key hash and association tables

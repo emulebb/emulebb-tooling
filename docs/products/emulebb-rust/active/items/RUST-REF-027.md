@@ -104,6 +104,27 @@ body data, both size boundaries, and ordinary success and validation controls.
 The Windows x64 regular staging and REST lane budget is approximately
 45 minutes before any focused scenario changes. Exact daemon evidence is open.
 
+### Ordinary Library paging candidate
+
+At Rust `89866fb6`, the embedded Library view sends `countTotal=true` on
+initial load, navigation, query changes and refresh after a write. The native
+route defaults the flag to false. With the flag enabled, SQLite counts every
+match before reading the keyset page in the same admitted read. The
+[100,000-file campaign](RUST-CI-052.md) already exercises a separate exact
+count. Its historic 10.031-second cold timeout includes admission, projection
+work and page construction.
+
+Keep ordinary page requests free of the total flag. Use a separate explicit
+count request with `limit=1&countTotal=true` and the same committed membership
+filters, without a cursor. Reuse the WebUI's coalescing and cancellation
+helper. Keep last-good pages, age and retry within the same query scope, and
+reconcile selection when the query or cursor changes.
+
+Estimate three to five hours for the WebUI slice and focused checks. In the
+separate Windows campaign, time first and deep pages while verified serving
+and hashing continue. Keep the exact-count result and its 10-second limit
+separate. PR inclusion still needs the Phase 2 scope decision.
+
 - **Request limits.** Thirteen operations with `requestBody` omit an
   explicit 413 response. Preserve `PAYLOAD_TOO_LARGE` for transport body
   limits, including 1 MiB generally and 256 KiB on `/settings`. Keep
