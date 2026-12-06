@@ -56,3 +56,35 @@ Windows REST campaign `20261202T022228Z` exercised 94 routes at Rust
 It verified that a continuation follows the same saved category across
 case aliases, and returns `INVALID_ARGUMENT` after the category is
 deleted or recreated under the same name. Integration remains open.
+
+## Phase 2 candidate scope
+
+Rust `7da3b9d2` and the selected OpenAPI bytes at Tooling `19df3066` matched
+the maintained static route check across 120 operation and path pairs on
+98 paths, including `GET /storage`. The same OpenAPI bytes are on the
+managed Tooling branch. This is static conformance evidence.
+
+- **Request limits.** Thirteen operations with `requestBody` omit an
+  explicit 413 response. Preserve `PAYLOAD_TOO_LARGE` for transport body
+  limits, including 1 MiB generally and 256 KiB on `/settings`. Keep
+  persistence payload and oversized read-result errors distinguishable.
+  Qualify the pinned contract on an authorized disposable daemon at the
+  boundary and above it, with an unexpected body on a bodyless operation,
+  normal requests and typed errors. Use the maintained #15 harness and
+  #433 for exact-artifact CI proof.
+- **Ordinary Library pages.** The current WebUI requests an exact count on
+  every page. Native keyset paging already supports omitting that count.
+  Separate the active-filter exact count from ordinary pages. Keep
+  last-good evidence for the same query with age and retry, coalesce
+  superseded reads, and reconcile actions when the selected scope changes.
+  Measure first and late pages while verified serving progresses. Preserve
+  the separate 100,000-file and 10-second cold-count check under
+  [#351](RUST-CI-052.md).
+- **Delayed Library save.** Current callbacks clear the shared dirty flag
+  after PATCH and can refresh an editor that has changed in the meantime.
+  Bind acknowledgement to the submitted hash and draft revision. Verify
+  that an A response preserves a newer A draft or edits to B, with focus,
+  accurate feedback, retry and logout covered by the browser fixture.
+
+The operator selects the PR scope at the delivery checkpoint. Browser and
+native runtime qualification remain open for the selected changes.
