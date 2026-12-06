@@ -205,6 +205,24 @@ plus the passive-note isolation test. Fourteen focused WebUI tests and
 TypeScript passed. The WebUI tests cover scoped pagination and a late
 membership response during a switch to notes.
 
+### Summary ratings and indexed order
+
+Search summaries retain the highest reported result rating in the range
+zero through five. The REST field is null when no result observation carries
+a rating. Notes and operator ratings have their own evidence. An unreported
+result rating retains the same name-selection rank as zero.
+
+SQLite schema 139 indexes a generated rating key. Unreported ratings sort
+first ascending and last descending, with the claim ID breaking ties.
+The desktop results table renders a reported zero as `0/5`.
+
+Rust `ca452d81` passed 50 Windows search-store checks, including late
+indexed seeks over 100,000 ties. The Windows REST check covers null, zero,
+and both sort directions. Fourteen focused WebUI tests and TypeScript passed.
+The updated Build Tests fixture stages an unrated result. Its SQLite fixture
+test passed, and the staged-daemon assertion is ready for candidate
+qualification.
+
 ## Shared browse metadata
 
 Coordinate the typed projection with RUST-FEAT-148 so flat and directory peer browse can carry available stock rating and verified media tags under the same metadata contract.

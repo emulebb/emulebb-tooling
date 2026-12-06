@@ -84,6 +84,8 @@ start empty; configured searches can queue while their backend connects.
 with `GET /searches/{searchId}` and cursor-paged summaries with
 `GET /searches/{searchId}/results`. Results default to sources descending; all
 twelve documented sorts support both directions with claim ID as tie-breaker.
+Unknown sizes and ratings sort first ascending and last descending. The
+summary rating is the highest reported value, or null when unreported.
 Use the returned opaque cursor with the same session/sort/direction. Pages are
 limited to 1..200 rows and a byte budget, so `hasMore` controls continuation.
 If the API returns HTTP 409 with `CURSOR_EXPIRED`, request the first page of

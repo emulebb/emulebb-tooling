@@ -3970,8 +3970,8 @@ components:
         - codec
         default: sources
       description: Global indexed ordering. Claim ID breaks ties in the same direction.
-        Text uses binary ordering; unknown size sorts before known size ascending and
-        after it descending.
+        Text uses binary ordering. For size or rating, unknown values sort first
+        ascending and last descending.
     SearchSortOrder:
       name: order
       in: query
@@ -13751,8 +13751,10 @@ components:
         directory:
           type: string
         rating:
-          type: integer
+          type: [integer, 'null']
           minimum: 0
+          maximum: 5
+          description: Highest reported result rating. Null means the result observations did not report a rating.
         aichHash:
           type:
           - string
