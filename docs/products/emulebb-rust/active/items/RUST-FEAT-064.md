@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, api, paths, unicode, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-06
 source: Operator-approved Rust async I/O and path portability review
 ---

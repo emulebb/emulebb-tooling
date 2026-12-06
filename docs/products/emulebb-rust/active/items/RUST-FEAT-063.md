@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: feature
 labels: [rust, profile, export, import, sqlite, docker, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-05
 source: operator-approved profile continuity design 2026-11-05
 ---

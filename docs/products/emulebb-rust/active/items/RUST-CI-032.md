@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: ci
 labels: [rust, ci, tests, workflow]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-07
 source: Operator-approved local and GitHub CI parity follow-up
 ---

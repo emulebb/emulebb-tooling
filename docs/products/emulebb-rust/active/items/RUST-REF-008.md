@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, sharing, performance, io, sqlite, storage]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: 100k SSD campaign, interrupted multi-HDD campaign, and 2026-10-03 I/O review
 ---

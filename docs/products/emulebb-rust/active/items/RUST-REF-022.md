@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: refactor
 labels: [rust, downloads, io, hashing, integrity]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-07
 source: Operator-approved AICH and physical-drive I/O review
 ---

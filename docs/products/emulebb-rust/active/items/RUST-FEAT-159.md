@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, enhancement]
-milestone: client-usability
+milestone: ""
 created: 2026-12-01
 source: eMuleAI search review and operator scope
 ---

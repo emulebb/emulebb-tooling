@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, ed2k, kad, search, metadata, interoperability]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: Stock compatibility review against eMule 0.72a and current aMule 3.1
 ---

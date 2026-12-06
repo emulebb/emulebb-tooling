@@ -76,6 +76,11 @@ through their actual gates. Intake does not authorize a new release tag,
 external package channel, community submission, signing, hosting or spending.
 GitHub issues and Project #3 own status, priority and phase placement.
 
+Open post-beta compatibility and polish work shares the
+[`post-beta-follow-ups` milestone](https://github.com/emulebb/emulebb-rust/milestone/6).
+The original milestones retain their closed issues. The Beta 3 and
+post-beta suite milestones track their existing scopes separately.
+
 ## Behavior authority
 
 Use this precedence instead of a general promise to reproduce another client:

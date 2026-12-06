@@ -9,7 +9,7 @@ status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-12-02
 source: Stock eMule 0.72a protocol review
 ---

@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, sharing, watcher, io, concurrency, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: 2026-10-03 large-library I/O and portability review
 ---

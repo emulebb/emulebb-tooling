@@ -23,8 +23,10 @@ MFC Project #2 is never reactivated for forward work.
 
 ## Update Active Work
 
-- GitHub owns workflow status, product, phase, priority, milestone, discussion,
-  and pull request linkage.
+- GitHub owns issue type, workflow status, product, phase, priority, milestone,
+  discussion, and pull request linkage.
+- Set the native GitHub Issue Type to Bug for defects, Feature for new product
+  functionality, or Task for CI, investigation, and other engineering work.
 - The local item mirrors required metadata and owns durable implementation
   detail and evidence.
 - Keep acceptance criteria and evidence in the owning item. Delete temporary

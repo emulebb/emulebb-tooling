@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: ci
 labels: []
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-10
 source: Operator-approved public-presence refresh
 ---

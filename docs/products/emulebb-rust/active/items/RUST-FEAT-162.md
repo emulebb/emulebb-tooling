@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [enhancement, rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-02
 source: Stock eMule 0.72a and eMule-Rust source review
 ---

@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: ci
 labels: [rust]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-11-23
 source: Public Foundation Round One backlog cutover
 ---

@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: ci
 labels: [rust, ffi, abi, safety, portability, native-dependencies]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-23
 source: 2026-10-23 Rust best-practices and safety audit
 ---

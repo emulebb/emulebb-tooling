@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, freebsd, bsd, packaging, portability, arm64, distribution-expansion]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-04
 source: operator-approved universal-platform expansion 2026-11-04
 ---

@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: ci
 labels: [rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-11-25
 source: Stock eMule and amule-org aMule protocol review
 ---

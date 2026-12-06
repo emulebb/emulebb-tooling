@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: ci
 labels: [rust, sharing, harness, unicode, long-path, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: 2026-10-03 large-library I/O and portability review
 ---

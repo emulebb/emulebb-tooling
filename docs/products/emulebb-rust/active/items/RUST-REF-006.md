@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, nat, safety, concurrency, maintainability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-07-11
 source: Operator-approved Rust development hygiene review 2026-07-11
 ---

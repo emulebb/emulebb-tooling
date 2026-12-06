@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: ci
 labels: [rust, parallel-non-gating]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-12-02
 source: Operator-requested daytime workstation availability
 ---

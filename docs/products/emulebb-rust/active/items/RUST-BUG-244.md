@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: bug
 labels: [bug]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit
 ---

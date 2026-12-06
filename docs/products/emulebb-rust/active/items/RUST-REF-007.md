@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: refactor
 labels: [rust, upload, performance, io, parity]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-07-14
 source: Operator upload performance review 2026-07-14
 ---

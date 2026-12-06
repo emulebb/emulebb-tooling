@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: refactor
 labels: [rust, async, hashing, performance, sharing]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-06
 source: Operator-approved Rust async I/O and path portability review
 ---

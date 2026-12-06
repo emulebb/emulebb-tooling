@@ -9,7 +9,7 @@ status: IN_PROGRESS
 priority: Major
 category: feature
 labels: [rust, android, fire-os, mobile, packaging, webui, harness, portability, distribution-expansion]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-04
 source: operator-approved universal-platform expansion 2026-11-04
 ---

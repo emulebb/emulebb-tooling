@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: ci
 labels: [rust, tests, harness, diagnostics, protocol, ed2k, kad, vpn, soak, beta]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-10-24
 source: 2026-10-24 operator request for long-running persisted eD2K and Kad parity diagnostics
 ---

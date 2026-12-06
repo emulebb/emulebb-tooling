@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: bug
 labels: [rust, audit]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-09
 source: Operator-authorized audit reconciliation and Windows/Linux Beta 3 prioritization
 ---
