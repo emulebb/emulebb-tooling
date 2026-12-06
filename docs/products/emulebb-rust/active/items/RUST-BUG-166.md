@@ -233,3 +233,13 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-BUG-166.md
+
+## Current checkpoint
+
+The managed Phase 2 source contains the retained request-session regression,
+caller-loss attribution and inbound ticketed file-switch proof. Use retained
+commits `de57f5af` and `694e8992` as evidence locators for the last two.
+Repeat the existing deterministic controls on the reviewed revision, then
+independently qualify the native recovery witness under
+[PX-02 and #31](RUST-CI-006.md). A startup hashset witness covers a different
+part of the lifecycle.

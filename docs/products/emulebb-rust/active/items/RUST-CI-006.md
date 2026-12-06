@@ -225,3 +225,25 @@ before choosing the immutable Rust head. Include native browse from
 [RUST-FEAT-148](RUST-FEAT-148.md). Use stock for its modern EXT2 and HASHSET2
 paths, and official aMule for classic fallback and its negotiated extensions.
 Record placement for the post-Beta 3 items without making them Beta 3 gates.
+
+## Phase 2 source selection for PX-02 through PX-04
+
+Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d` contains main commit
+`615b6ecf0408f2166395d5149af05da4d5ec32ce`, whose complete Git tree matches
+retained topic `a8c28b335bb3bfcf53a5a2595410fe5653a17db2`. Build Tests
+`02e871c3f84d1e840b7f4e5aa430931fc3151299` contains
+`1c7518b771d8447d29ce190b2c552ee0dd36857d`, whose tree matches retained topic
+`0d6c629ae36c98b507f2567f101d447fa8dc55db`.
+The retained changes are incorporated. Select exact current artifacts for
+execution and preserve older receipts at their demonstrated source scope.
+
+| Case and owner | First missing evidence |
+| --- | --- |
+| PX-02 · [AICH #250](RUST-BUG-166.md) | Match one solicited recovery proof to the same request and caller, verified repair and final part verification. Reuse the request-session and file-switch fixtures. Keep the applicable stock and official aMule witnesses distinct. |
+| PX-03 · [SX2 #372](RUST-BUG-189.md) | Join independent wire decoding to the negotiated route, correlated callback and original-file verified transfer. Retain refusal and ordinary rejected-answer controls. |
+| PX-04 · [Peer browse #376](RUST-FEAT-148.md) | Repeat the connected four-role stock and current official aMule campaign. Verify visibility, withdrawal, Unicode, bounded pagination and concurrent verified serving. Preserve the separate 100,000-row Rust capacity result. |
+
+Use PX-01 to bind the native executables, topology and reference provenance
+before capture. [RUST-CI-031](RUST-CI-031.md) owns deterministic case admission.
+[CI-054](CI-054.md) owns native Windows campaign receipts. This item owns the
+combined same-revision conclusion and retains the certification hold.

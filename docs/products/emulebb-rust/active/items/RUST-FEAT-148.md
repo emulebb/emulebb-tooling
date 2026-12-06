@@ -168,3 +168,12 @@ roles on the [current qualification head](RUST-CI-006.md) after the legacy
 directory negotiation change. Compare the exact rows, directory fallback
 and verified file transfer on the same connection. Assess bounded
 pipelining separately.
+
+## Current checkpoint
+
+The managed Phase 2 source incorporates bidirectional browse, bounded
+pagination tests and the retained legacy directory negotiation. The
+maintained harness includes stock and official aMule reverse observers.
+Register the connected four-role case and repeat it on the selected native
+artifacts under [PX-04 and #31](RUST-CI-006.md). Preserve distinct receipts for
+the disconnected and automatic paths and the Rust capacity test.
