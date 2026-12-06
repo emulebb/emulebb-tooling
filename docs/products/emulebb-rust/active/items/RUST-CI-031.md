@@ -735,3 +735,15 @@ Admit the local publication, independent discovery and receiver-verified
 serving stages used by the [unattended seeding witness](RUST-CI-052.md#unattended-seeding-witness)
 on their exact artifacts. Keep reconnect and process-restart cases distinct,
 and reuse a shared receipt where it supplies the required proof.
+
+## Direct peer comment witness
+
+WORK-0014 proposes a stock comparison for the file-description opportunity
+at upload startup. Use matching visible files and capable peers. Compare
+standalone and multipacket startup, repeated requests, and a dirty file or
+comment change. Preserve existing queue behavior and visibility rules.
+Keep the witness distinct from search metadata and rating filtering under
+[#29](https://github.com/emulebb/emulebb-rust/issues/29) and
+[#285](https://github.com/emulebb/emulebb-rust/issues/285).
+Select the implementation owner after a source-pinned stock comparison shows
+which paths differ.

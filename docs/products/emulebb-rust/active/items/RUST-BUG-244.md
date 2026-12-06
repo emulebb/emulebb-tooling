@@ -20,6 +20,16 @@ source: Stock eMule and official aMule protocol audit
 
 The Rust source cache can return both the IPv4 address observed on a Kad publish packet and an address declared by the publisher. The source result parser can accept a later copy as the route. Correct this before autonomous indexing in #2 relies on source observations. This is the first protocol audit intake item. #469 owns placeholder eD2K user hashes separately.
 
+### Related source-type decision
+
+The audit's WORK-0013 proposal concerns IPv4 transfer-route admission.
+Reproduce supported, missing and reserved source-type behavior while
+preserving tolerant observations. Retain the observed-address and port
+checks above. Use the [deterministic catalog](RUST-CI-031.md) for the matrix
+and keep negotiated IPv6 under [#377](https://github.com/emulebb/emulebb-rust/issues/377).
+Use that reproduction to decide whether the transition shares this owner
+or needs a linked issue.
+
 ## Acceptance
 
 - Derive stored source IPv4 from the observed publisher endpoint. Emit exactly one canonical address and do not carry declared SOURCEIP through cache replay.
