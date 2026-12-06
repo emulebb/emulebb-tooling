@@ -80,11 +80,14 @@ managed Tooling branch. This is static conformance evidence.
   Measure first and late pages while verified serving progresses. Preserve
   the separate 100,000-file and 10-second cold-count check under
   [#351](RUST-CI-052.md).
-- **Delayed Library save.** Current callbacks clear the shared dirty flag
-  after PATCH and can refresh an editor that has changed in the meantime.
-  Bind acknowledgement to the submitted hash and draft revision. Verify
-  that an A response preserves a newer A draft or edits to B, with focus,
-  accurate feedback, retry and logout covered by the browser fixture.
+- **Delayed Library save.** Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed`
+  binds acknowledgement to the submitted hash and draft revision. A held
+  response preserved a newer draft on the same file and edits after a file
+  switch. Tests checked focus, file-specific feedback, duplicate submission,
+  retry and logout. The local WebUI gate passed 128 unit and 55 browser tests,
+  type-checking and the production build. The evidence is
+  `reports/audit-consolidation/library-save-webui-test.json` under the
+  workspace output root.
 
-The operator selects the PR scope at the delivery checkpoint. Browser and
-native runtime qualification remain open for the selected changes.
+The operator selects the PR scope at the delivery checkpoint. Combined
+candidate and native runtime qualification remain open.
