@@ -3594,10 +3594,12 @@ paths:
       tags:
       - Searches
       summary: Page globally sorted result summaries.
-      description: 'Rows and owned bytes are bounded. Cursors use a retained claim as
-        anchor, scoped to this session/sort/direction. Traversal is weakly consistent
-        while summaries change: rows can move across the boundary. No per-client snapshots
-        or observation expansion.'
+      description: >-
+        Rows and owned bytes are bounded. Cursors identify a claim in this session
+        and are bound to the selected sort and direction. If the claim is absent
+        from the session, restart from the first page using the same sort and
+        direction without a cursor. Summaries can change between requests and rows
+        can move across the page boundary.
       operationId: listSearchResults
       parameters:
       - $ref: '#/components/parameters/SearchPageLimit'
@@ -3615,6 +3617,9 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '405':
           $ref: '#/components/responses/MethodNotAllowedResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+          description: CURSOR_EXPIRED. The cursor names a claim absent from the existing search session.
         '500':
           $ref: '#/components/responses/ErrorResponse'
         '503':

@@ -177,5 +177,17 @@ publication. Focused Windows checks covered restart persistence, bounded
 rollback and cleanup, and a committed edit whose caller disconnected before
 the scanner ran. The maintained OpenAPI route check passed.
 
+### Sorted Search cursor recovery
+
+Rust `afedcb9b` returns HTTP 409 with `CURSOR_EXPIRED` when a valid
+continuation names a claim absent from an existing search session. A client
+can resume by requesting the first page with the same sort and direction.
+An existing final anchor yields an empty success page. A missing session
+returns HTTP 404. Desktop Search enables First page after a failed
+continuation, matching the existing phone recovery control.
+
+Five focused Windows Metadata tests and seven WebUI unit tests passed.
+TypeScript and the maintained OpenAPI route check passed.
+
 The operator selects the PR scope at the delivery checkpoint. Combined
 candidate and native runtime qualification remain open.

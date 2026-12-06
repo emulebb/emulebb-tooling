@@ -55,7 +55,7 @@ envelope. Unknown/retired request fields are errors, not compatibility aliases.
 | 401 | Missing or incorrect key |
 | 400 | Invalid fields, values or request shape |
 | 404 | Requested resource does not exist |
-| 409 | State conflict or download conflict |
+| 409 | State conflict or expired cursor |
 | 503 | Service unavailable/busy for the requested operation |
 
 Use documented machine-readable error codes and details, rather than parsing
@@ -86,6 +86,8 @@ with `GET /searches/{searchId}` and cursor-paged summaries with
 twelve documented sorts support both directions with claim ID as tie-breaker.
 Use the returned opaque cursor with the same session/sort/direction. Pages are
 limited to 1..200 rows and a byte budget, so `hasMore` controls continuation.
+If the API returns HTTP 409 with `CURSOR_EXPIRED`, request the first page of
+that session with the same sort and direction and omit `cursor`.
 
 To link a new session, send optional `parentSearchId` with the ordinary
 `POST /searches` body and your chosen criteria. It is an exact decimal ID string;
@@ -124,8 +126,11 @@ Root management uses the bounded `/library/roots` collection and immutable
 paths; deletion preserves payload files. Patch `watchEnabled` to opt in to
 native monitoring; it defaults off, including managed roots. Managed roots
 cannot be deleted. Use `/library/scan` for explicit scans and cached progress,
-and `/library/ignores` for ignore rules. Settings use
-`/app/settings`; bootstrap TOML has a different, minimal responsibility.
+and `/library/ignores` for ignore rules. A changed rule schedules a scan after
+it is saved. If an error returns `PERSISTENCE_COMMITTED` with
+`error.details.committed` set to `true`, the edit was saved. Read the current
+rules or scan status before retrying. Settings use `/app/settings`; bootstrap
+TOML has a different, minimal responsibility.
 
 For SSE, use a header-capable HTTP/fetch streaming client with `X-API-Key`.
 Browser `EventSource` does not provide a custom-header parameter; never solve
