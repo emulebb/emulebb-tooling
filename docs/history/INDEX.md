@@ -17,6 +17,27 @@ workflow state.
   lineage evidence.
 - [Rust closed-item index](../products/emulebb-rust/history/items/INDEX.md)
   leads to detailed records retained for the active product.
+- [Rust audit provenance](#rust-audit-provenance) records the source archive
+  and canonical destinations verified during the audit handoff.
+
+## Rust audit provenance
+
+Intake revision `574b44386f32e0d73ab561034d59042011cd4646` recorded 55
+original sources and 435 findings. The archive validator matched all 48
+archived originals and seven originals retained in place.
+
+The separately retained audit archive contains
+`AUDIT-SOURCE-LINEAGE-574b4438.json`, with SHA-256
+`f8c5710c79a87c374f0b4a2fb5ec0172004c1df080498b9cebabf5c6847d373b`.
+It maps every `SRC` ID and its `FND` IDs to the exact original digest and
+location. Raw operator notes remain in their original storage.
+[Earlier audit reconciliation](https://github.com/emulebb/emulebb-rust/issues/268)
+
+| Intake reference | Verified canonical disposition |
+| --- | --- |
+| `SRC-0019` · `FND-0078` | [#273](https://github.com/emulebb/emulebb-rust/issues/273) closed with [merged PR #408](https://github.com/emulebb/emulebb-rust/pull/408) and the archived RUST-BUG-171 record in the [closed-item index](../products/emulebb-rust/history/items/INDEX.md). |
+| `SRC-0048` · Phase 2 and Phase 3 selection | [RUST-FEAT-157](../products/emulebb-rust/active/items/RUST-FEAT-157.md) owns the confirmed distribution split and evidence requirements. Individual target proofs retain their own owners. |
+| `PX-02`, `PX-03`, `PX-04` | [RUST-CI-006](../products/emulebb-rust/active/items/RUST-CI-006.md) records incorporation, exact source identity and the first missing proof. |
 
 ## Removed Detail
 
