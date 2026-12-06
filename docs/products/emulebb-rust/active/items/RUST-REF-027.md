@@ -157,5 +157,25 @@ production build. The evidence is
 `reports/audit-consolidation/library-save-webui-test.json` under the
 workspace output root.
 
+### Sharing ignore policies
+
+Read the custom globs and built-in rule states as one SQLite snapshot through
+the bounded persistence owner. A mutation reserves scanner admission before
+SQL, then schedules the scan after a changed transaction commits. Caller
+cancellation leaves both steps with the owner. Duplicate additions, absent
+removals, and unchanged override states skip the scan. Error responses use the
+same persistence codes as the other Library mutations.
+
+Adding a custom pattern or disabling a built-in rule rolls back if the
+resulting snapshot would exceed the Library reply budget. A smaller rule set
+can still be saved. If a reduction commits while the remaining reply is
+oversized, the API reports the committed outcome and the scanner uses the
+saved state.
+
+Rust `6c43142f` retains the SQLite edit and the scanner request through
+publication. Focused Windows checks covered restart persistence, bounded
+rollback and cleanup, and a committed edit whose caller disconnected before
+the scanner ran. The maintained OpenAPI route check passed.
+
 The operator selects the PR scope at the delivery checkpoint. Combined
 candidate and native runtime qualification remain open.

@@ -1903,6 +1903,7 @@ paths:
     get:
       tags: [Library]
       summary: List custom file-name glob patterns and configurable default ignore rules.
+      description: Both rule lists come from one persisted snapshot.
       operationId: listSharedFileIgnores
       responses:
         "200":
@@ -1915,13 +1916,19 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The rule snapshot exceeds the bounded Library response budget.
         "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
           $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
     post:
       tags: [Library]
       summary: Ignore matching file names across shared trees.
+      description: The change and its returned snapshot are committed together. Changes schedule a background scan. Duplicate patterns leave the existing rules intact.
       operationId: addSharedFileIgnorePattern
       requestBody:
         required: true
@@ -1942,13 +1949,18 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "413":
           $ref: "#/components/responses/ErrorResponse"
+          description: The request body or resulting rule snapshot exceeds its budget. A rule added to an oversized snapshot is rolled back.
         "500":
           $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: Persistence is unavailable or the change committed but its scan could not be scheduled. The committed response includes error.details.committed.
         default:
           $ref: "#/components/responses/ErrorResponse"
     delete:
       tags: [Library]
       summary: Remove one custom file-name ignore pattern.
+      description: Changes schedule a background scan. Removing an absent pattern leaves the existing rules intact.
       operationId: removeSharedFileIgnorePattern
       parameters:
         - $ref: "#/components/parameters/SharedFileIgnorePattern"
@@ -1963,14 +1975,21 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The rule snapshot exceeds the bounded Library response budget.
         "500":
           $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: Persistence is unavailable or the change committed but its scan could not be scheduled or its snapshot could not be returned. The committed response includes error.details.committed.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /library/ignores/defaults/{ruleKey}:
     patch:
       tags: [Library]
       summary: Enable or disable one built-in shared-file ignore rule.
+      description: Changes schedule a background scan. An unchanged enabled state leaves the existing rules intact.
       operationId: updateSharedFileIgnoreRule
       parameters:
         - $ref: "#/components/parameters/SharedFileIgnoreRuleKey"
@@ -1993,8 +2012,12 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "413":
           $ref: "#/components/responses/ErrorResponse"
+          description: The request body or resulting rule snapshot exceeds its budget. A change that would grow an oversized snapshot is rolled back.
         "500":
           $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: Persistence is unavailable or the change committed but its scan could not be scheduled or its snapshot could not be returned. The committed response includes error.details.committed.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /uploads:
