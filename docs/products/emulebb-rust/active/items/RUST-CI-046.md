@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/305
 title: Complete coordinated public presence and release download guidance
-status: IN_PROGRESS
+status: OPEN
 priority: Major
 category: ci
 labels: []
@@ -49,3 +49,8 @@ published 81 assets from `78f74541ad9985ccc5cfe6987e1c2e3b41134249`. This
 historical baseline covered native packages, musl, OCI and Android shell asset
 publication. APK and later package evidence belongs to the respective nightly
 and platform guide.
+
+The remaining social-preview update needs a maintainer repository settings
+action. Source PRs have landed and the public preview still resolves to the
+previous image. Resume when a maintainer is ready to apply and verify the
+approved asset. [Setting evidence](https://github.com/emulebb/emulebb-rust/issues/305#issuecomment-6797146069)

@@ -724,3 +724,9 @@ Add fixtures for [Kad source addresses](RUST-BUG-244.md),
 helper receiver and retain separate legacy helper and historical wire roles.
 Include independent legacy keyword and notes witnesses and below-part and
 exact-part hashset cases in the historical inventory.
+
+For [legacy Kad TCP helpers #468](https://github.com/emulebb/emulebb-rust/issues/468),
+retain the controlled inbound compatibility fixture from `c83b9219` and the
+separate modern requester control. Resume a legacy outbound requester only
+after evidence of a useful legacy-only population and a route with independent
+TCP proof. Keep any native conclusion under [RUST-CI-006](RUST-CI-006.md).
