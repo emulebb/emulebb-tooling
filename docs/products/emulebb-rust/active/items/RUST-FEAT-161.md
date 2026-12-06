@@ -26,3 +26,14 @@ source: File identity and link input review
   range. Preserve content identity, conflict checks and payload verification.
 - Verify browser handoff, fresh-profile restart, later size resolution and
   native REST/OpenAPI conformance.
+
+## Current checkpoint
+
+[PR #486](https://github.com/emulebb/emulebb-rust/pull/486) landed blank-size
+admission, sized exports, browser handoff, durable job identity, later
+resolution and conflict controls. The retained native REST receipt covers
+ordinary error responses for create and PATCH. Complete the success sequence
+against the pinned OpenAPI by creating a blank-size job, reopening the same
+profile and resolving size on the same job. Keep parser, router and browser
+fixtures as separate evidence.
+[REST receipt](https://github.com/emulebb/emulebb-rust/actions/runs/47262419350/artifacts/15808134851)

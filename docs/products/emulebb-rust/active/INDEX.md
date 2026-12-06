@@ -151,9 +151,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-155](items/RUST-FEAT-155.md) | Feature | Retain bounded alternate eD2K routes for one known peer |
 | [RUST-FEAT-156](items/RUST-FEAT-156.md) | Feature | Evaluate verified release discovery and opt-in updates |
 | [RUST-FEAT-157](items/RUST-FEAT-157.md) | Feature | Prepare optional platform packages through GitHub builds |
-| [RUST-FEAT-158](items/RUST-FEAT-158.md) | Feature | Surface local file and download evidence in search |
 | [RUST-FEAT-159](items/RUST-FEAT-159.md) | Feature | Queue selected search results together |
-| [RUST-FEAT-160](items/RUST-FEAT-160.md) | Feature | Explain corroborated filename disagreement in search |
 | [RUST-FEAT-161](items/RUST-FEAT-161.md) | Feature | Accept eD2K links with unknown size |
 | [RUST-CI-056](items/RUST-CI-056.md) | Evidence | Measure aMule-inspired Kad republish seed reuse |
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
