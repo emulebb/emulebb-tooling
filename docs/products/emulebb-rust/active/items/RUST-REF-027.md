@@ -98,9 +98,15 @@ revision and effective values intact. Test executable SHA-256 was
 The updated [OpenAPI contract](../../api/REST-API-OPENAPI.yaml) declares the
 shared 413 error envelope on all 31 body-bearing operations. It documents
 the authenticated transport limits, the saved settings limit and the
-separate persistence budget code. The existing release and CI pins still
-select the older bytes. Advance their pins through the normal delivery flow
-after the updated Tooling commit is available remotely.
+separate persistence budget code.
+
+Rust `99e5024f` binds CI, release, Fedora, optional-platform and persistence
+workflows to the immutable Tooling revision `4fe34227`. Its remote OpenAPI
+bytes matched the release checksum and the maintained route metadata check.
+The same contract includes the current DNS rules and Download source
+discovery and connection-route fields. Live conformance uses the same
+workflow pins as the Linux producer. Seven focused tests covered the
+workflow and manifest agreement, including mismatched and separate pins.
 
 Exercise the registered staged daemon with the existing REST/OpenAPI harness under
 [RUST-CI-059](RUST-CI-059.md). Include a bodyless operation with unexpected
