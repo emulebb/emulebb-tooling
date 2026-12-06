@@ -178,6 +178,15 @@ The hosted branch check tested Rust `c46a494f`.
 [Hosted baseline](https://github.com/emulebb/emulebb-rust/actions/runs/47536125293) ·
 [Published December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
 
+The published candidate at Rust `27d5902a` binds ten passing native package
+cases to the release asset and report digests. These cover Windows x64 and
+ARM64 ZIPs, Linux x64 and ARM64 DEBs, AppImages and musl archives, and Intel
+and Apple Silicon DMGs. Each case passed REST startup, WebUI asset serving,
+local transfer and graceful shutdown. The two Universal2 receipts also match
+the same DMG and its manifest and prove the native slice on each CPU. The
+rendered-browser result in these receipts is specific to the Windows x64 ZIP.
+[Producer run](https://github.com/emulebb/emulebb-rust/actions/runs/47514050155)
+
 The local release-input plan for Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed`
 is `reports/audit-consolidation/release-input-plan-fc648818.json` in the
 workspace output. Hosted OCI production requires the native package manifest's

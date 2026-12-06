@@ -111,3 +111,17 @@ either workload arm ran. The prior Linux/REST run failed Clippy before its
 replay. Resume at those failing gates for the selected revision and carry
 matching scoped receipts forward. [Private GNU archive](https://github.com/emulebb/emulebb-rust/actions/runs/47105707110/job/144250846179) ·
 [Linux/REST preflight](https://github.com/emulebb/emulebb-rust/actions/runs/47105706858/job/144251289239)
+
+The newer [50,000-file run](https://github.com/emulebb/emulebb-rust/actions/runs/47602515424)
+at Rust `27d5902a29c125005b27e3b5771d05ce88454a55` produced the GNU amd64
+archive. Its downloaded SHA-256 matches both arm reports at
+`abdfe74a7fe97c5dcd094f151c4e26df8dcddc589619d405fd6d7680faa69d56`.
+Both arms verified one CPU, 512 MiB, zero swap and no OOM events. Each
+stopped in the empty-library negative control. The start command was
+accepted, but all eight observations remained queued for sources with zero
+bytes present or verified. The two daemon processes shut down cleanly in
+each arm. The failure occurred before the populated library workload and
+provides no fixed-versus-adaptive result.
+Resume with that preflight on a source-matched archive for the selected
+revision. Check whether the current eD2K admission retry changes restore
+source progress before starting the full workload.
