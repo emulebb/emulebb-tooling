@@ -102,6 +102,16 @@ For a local Arch ARM64 replay in WSL, the harness builds the ext4 filesystems
 in RAM and converts them to QCOW2 in the VM directory. A raw sparse copy can
 allocate its full logical size on a Windows-mounted drive.
 
+Pass arguments directly to WSL or use shell scripts with LF line endings.
+An embedded carriage return can become part of an ISO or VM directory path.
+Forward the existing workspace paths with process-local `WSLENV` entries
+using `/p` for path translation when a WSL harness needs them.
+
+For the full Linux package smoke, use a runtime that supports
+`SO_BINDTOIFINDEX`. QEMU user-mode can start an ARM64 binary and still reject
+this socket option. Use a native ARM64 runner or a full-system ARM64 guest
+for the lifecycle in that case.
+
 ## Orient In The Source
 
 - `crates/emulebb-daemon`: CLI, bootstrap, logging and process startup.
