@@ -730,3 +730,8 @@ retain the controlled inbound compatibility fixture from `c83b9219` and the
 separate modern requester control. Resume a legacy outbound requester only
 after evidence of a useful legacy-only population and a route with independent
 TCP proof. Keep any native conclusion under [RUST-CI-006](RUST-CI-006.md).
+
+Admit the local publication, independent discovery and receiver-verified
+serving stages used by the [unattended seeding witness](RUST-CI-052.md#unattended-seeding-witness)
+on their exact artifacts. Keep reconnect and process-restart cases distinct,
+and reuse a shared receipt where it supplies the required proof.

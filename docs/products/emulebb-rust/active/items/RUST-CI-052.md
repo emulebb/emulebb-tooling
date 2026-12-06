@@ -75,3 +75,39 @@ The report is
 `reports/workstreams/ipv4-callback-refusal/shared-library-io/rust-mixed-transfer-20261202T042425Z-13880.json`.
 
 Predecessors [#155](https://github.com/emulebb/emulebb-rust/issues/155), [#298](https://github.com/emulebb/emulebb-rust/issues/298). [Foundation contract](../../design/PUBLIC-FOUNDATION.md)
+
+## Unattended seeding witness
+
+The joined witness from audit intake `WORK-0022` belongs here. It follows the
+current checkpoint and precedes the combined Search and Queue delivery.
+Select one exact source and package set with fresh isolated profiles.
+[RUST-CI-031](RUST-CI-031.md) owns independent case admission and
+[RUST-CI-006](RUST-CI-006.md) owns combined interoperability.
+
+1. Start with a small local topology, a verified rare item, and an ordinary
+   comparison cohort. Reuse the maintained Rust/MFC cross-client source
+   lifecycle fixture for the eD2K publication, withdrawal and reconnect
+   stages. Retain applicable stock and official aMule counterpart identities.
+2. Join eligibility, send or acknowledgement where supported, discovery by
+   a fresh independent peer, inbound request, upload queue admission, and
+   receiver-verified completion. Record separate results for eD2K and Kad.
+   Repeat independently after a reconnect and after a process restart.
+   Retain the first unavailable transition and its owner when a chain stops.
+3. Include a controlled withdrawal and bounded queue pressure. Show that an
+   unrelated transfer progresses and ordinary REST reads remain responsive.
+   Record first discovery latency, resource budgets, refusal and recovery,
+   graceful exit, and the verified data retained at restart.
+4. Run the Windows 100,000-file workload with the cold exact count retaining
+   its 10-second benchmark. Record ordinary first and late keyset page cost
+   during active verified transfers separately. Attribute a recurring exact
+   count timeout to database admission, projection refresh or count where
+   measured. Use the existing Harness rather than replacing its benchmark.
+5. Replay one CPU and no swap on Linux with 512 MiB and 50,000 files, then
+   1 GiB and 100,000 files. Record package and receiver identities before
+   comparing resource modes. Keep physical low-end evidence separate.
+
+The prior private GNU comparison failed during archive production before
+either workload arm ran. The prior Linux/REST run failed Clippy before its
+replay. Resume at those failing gates for the selected revision and carry
+matching scoped receipts forward. [Private GNU archive](https://github.com/emulebb/emulebb-rust/actions/runs/47105707110/job/144250846179) ·
+[Linux/REST preflight](https://github.com/emulebb/emulebb-rust/actions/runs/47105706858/job/144251289239)
