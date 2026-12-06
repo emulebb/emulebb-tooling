@@ -52,6 +52,10 @@ same exact job ID, with stable selection and clear next action. Use the
 [content/job identity](RUST-REF-026.md) and [blank-size link](RUST-FEAT-161.md)
 owners for their respective native behavior and restart proof.
 
+The post-beta source-detail follow-up is tracked under
+[#497](RUST-FEAT-169.md). Coordinate its typed fields with the current
+contract and reuse the same selected-job UI.
+
 ## Branch qualification
 
 Rust `02d77e93` passed 185 REST unit tests. The registered Windows daemon

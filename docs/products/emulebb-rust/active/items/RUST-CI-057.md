@@ -38,9 +38,9 @@ Kad Buddy is the next fixture slice.
   scenario. Reuse the Linux/WSL Docker runner, aMule profile and EC control,
   hash verification, and owned shutdown helpers. Verify that the server
   build receipt contains upstream `26829c75580f6fdad9b2010f48780bb4cc55c6f2`.
-- Pin official aMule
-  [`80fe3e6e6`](https://github.com/amule-org/amule/tree/80fe3e6e6f45dc7e816c4ed3664a5001d21e4388)
-  for new reference runs. Retain older pins in any existing receipts.
+- Resolve and pin official aMule master at qualification time. The
+  [December 6 review baseline](https://github.com/amule-org/amule/tree/f95b28756d01c0b592c4bc15759da1642eb7eb20)
+  includes the first-HELLO correction. Retain each existing receipt's pin.
   Build `amuled` and `amulecmd` from that revision with
   QUIC and NAT traversal explicitly enabled and uTP explicitly disabled.
   Record the build flags and executable digests. Use a separate Linux
@@ -207,3 +207,17 @@ checkout contains it at `f95b28756d01c0b592c4bc15759da1642eb7eb20`. Include
 the first peer HELLO on an outbound dial in the next crossed-dial comparison.
 Record which session owns it and verify payload delivery with the selected
 native binaries. [Upstream aMule change](https://github.com/amule-org/amule/pull/2755)
+
+### Strict obfuscation and later carriers
+
+Qualify the pending cross-server route, protected keepalive and eligible
+Kad Buddy as separate states under required obfuscation. Prove a bounded
+retry after a failed round and preserve the ordinary stock TCP fallback
+under its existing policy. In the later uTP slice, verify session-local
+reset handling and continued verified transfer on a sibling stream.
+Keep same-server QUIC as the first selected fixture.
+[Pending cross-server route](https://github.com/amule-org/amule/pull/2732) ·
+[Protected keepalive](https://github.com/amule-org/amule/pull/2724) ·
+[Buddy eligibility](https://github.com/amule-org/amule/pull/2729) ·
+[Retries](https://github.com/amule-org/amule/pull/2727) ·
+[uTP reset](https://github.com/amule-org/amule/pull/2739)

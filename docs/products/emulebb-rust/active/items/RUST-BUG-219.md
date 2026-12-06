@@ -44,3 +44,13 @@ address advertised in a FINDBUDDY reply. The source-store fixture
 preserves the observed sender port in lookup and SQLite when the tag is
 absent. A native stock receiver exercising translated routing and
 callbacks remains pending under #31.
+
+### Quiet NAT mapping refresh
+
+Compare a quiet peer whose public UDP mapping changes or expires without a
+socket restart. Verify that a fresh observation belongs to the current
+address and socket generation, and that expiry withdraws stale publication.
+Use the same proven endpoint under [the negotiated rendezvous owner](RUST-CI-057.md).
+Buddy port publication refresh remains under [#481](RUST-BUG-245.md).
+[aMule mapping refresh](https://github.com/amule-org/amule/pull/2749) ·
+[aMule rendezvous consumer](https://github.com/amule-org/amule/pull/2700)

@@ -302,3 +302,39 @@ the managed server receipt against the binary digest. The previous staged
 server fails that check. The ordered queue can stage the managed server
 before either native lane and requires the diagnostics flavor for both
 SX2 and peer browse. REST replay still uses the regular artifact.
+
+### Official aMule backlog review
+
+The December 6 intake compared the published 3.2.0 release
+(`0db738ed`) with official master `f95b28756`. It screened the 573
+post-release commits, 26 open issues, 90 issues closed since release,
+the official branch list and three open PR heads. The development branch
+and the released binary remain separate interop witnesses.
+[Released baseline](https://github.com/amule-org/amule/releases/tag/3.2.0) ·
+[Development comparison](https://github.com/amule-org/amule/compare/3.2.0...f95b28756)
+
+Use the same-build-path `amuled` and `amulecmd` from the selected
+revision. Start a fresh isolated profile and prove authenticated status
+and graceful shutdown before interpreting wire results. Record whether the
+fixture provisioned credentials via native stdin or exercised explicit
+legacy migration. [Current EC authentication](https://github.com/amule-org/amule/pull/2035) ·
+[Stdin provisioning](https://github.com/amule-org/amule/pull/2531) ·
+[One-shot command behavior](https://github.com/amule-org/amule/pull/2547)
+
+Follow-up work lives with [rendezvous](RUST-CI-057.md), [UDP endpoint evidence](RUST-BUG-219.md),
+[opt-in IPv6](RUST-FEAT-149.md), [deterministic fixtures](RUST-CI-031.md),
+[watcher recovery](RUST-REF-010.md), [mixed-load serving](RUST-CI-052.md),
+[upload measurements](RUST-REF-007.md), [phone Overview](RUST-FEAT-167.md) and
+[Downloads route evidence](RUST-FEAT-169.md). Track the fork integration head
+`ab483654` as development context for [aMule's NAT and IPv6 tracking issue](https://github.com/amule-org/amule/issues/1177).
+The [draft capacity branch](https://github.com/amule-org/amule/pull/1870)
+at `13cb57eb` supplies a measurement hypothesis under the mixed-load owner.
+
+For open proposals, keep [HTTP(S) source mirrors](https://github.com/emulebb/emulebb-rust/issues/472)
+at their existing opt-in scope. The upstream Magnet web-seed request is
+broader. Treat the upstream metrics discussion as a reference for bounded
+telemetry in the existing control plane. The desktop details draft belongs
+to aMule's wx interface.
+[Web seeds](https://github.com/amule-org/amule/issues/2557) ·
+[Metrics discussion](https://github.com/amule-org/amule/issues/1662) ·
+[Desktop draft](https://github.com/amule-org/amule/pull/2346)

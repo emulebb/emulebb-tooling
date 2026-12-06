@@ -125,3 +125,31 @@ provides no fixed-versus-adaptive result.
 Resume with that preflight on a source-matched archive for the selected
 revision. Check whether the current eD2K admission retry changes restore
 source progress before starting the full workload.
+
+### Shared-root reload under active serving
+
+During verified serving, time bounded authenticated reads and ordinary
+mutations through recursive root expansion, one large directory, a
+superseding reload, and graceful stop. Record queue and scan progress
+independently and link the [watcher recovery cases](RUST-REF-010.md) for
+filesystem-specific proof. Keep the existing 100,000-file count benchmark.
+The aMule control-channel change supplies a comparison case.
+[aMule reload responsiveness](https://github.com/amule-org/amule/pull/2731)
+
+Treat the draft aMule keyword-store capacity expansion as a separate
+scaling hypothesis. If measured inbound capacity pressure warrants it,
+compare real memory, admission and eviction at the current limit before
+proposing a change. Keep outbound publication scheduling separate.
+[Draft aMule capacity proposal](https://github.com/amule-org/amule/pull/1870)
+
+### Interrupted download recovery
+
+Under [the durable content and job contract](RUST-REF-026.md), qualify
+eligible source retention through a corrupt completion recheck and idle
+disconnect. Measure retry timing and verify eventual progress before
+adjusting either retry scheduler. Separately fill and recover the target
+filesystem during a write. Verify retained good bytes, release of
+provisional work, resumption on the same job and preservation of an
+operator pause. Keep final-delivery disk exhaustion as its own witness.
+[Source continuity](https://github.com/amule-org/amule/pull/2551) ·
+[Mid-write space recovery](https://github.com/amule-org/amule/pull/2659)

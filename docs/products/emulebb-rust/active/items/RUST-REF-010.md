@@ -137,3 +137,16 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - [ ] Use bounded representative benchmarks and latency evidence.
 - [ ] Reuse existing 100k fixture and cross-platform owners.
 - [ ] Required Beta 3 Windows/Linux evidence is selected under #142; optional platforms remain parallel.
+
+### aMule watcher and availability follow-up
+
+Prove three cases on native watchers: a root missing at startup, a
+top-level directory move or disappearance with stale descendant watches,
+and a real mount that returns. Check withdrawal and republication,
+re-registration of descendant events, and sibling roots remaining intact.
+Measure targeted recovery and unchanged-file reads. Cover macOS nested
+watch registration in the native platform lane. Use
+[the coupled workload](RUST-CI-052.md) for serving and REST responsiveness.
+[Missing roots](https://github.com/amule-org/amule/pull/2737) ·
+[Nested watcher recovery](https://github.com/amule-org/amule/pull/2735) ·
+[macOS watch registration](https://github.com/amule-org/amule/pull/2733)

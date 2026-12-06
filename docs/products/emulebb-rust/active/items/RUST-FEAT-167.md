@@ -54,3 +54,13 @@ mutation state and authorization with desktop.
 | Sharing | Change roots, watching, ignore rules and tag definitions. Queue a scan, see progress, and reopen the affected root. Exercise mount loss and scan recovery, and verify unrelated roots stay intact. |
 | Library | Filter and page, then open a known hash for its locations and publication. Edit metadata and tags and run a bounded sharing batch. Retain same-query stale rows and newer drafts. Verify mixed per-file outcomes and ordinary paging without exact counts. |
 | Uploads | Page active uploads and waiting peers, open exact file detail, and exercise supported peer and slot controls. Identify current-page scope. If a live row expires, keep feedback tied to its lane and ID. |
+
+At 320 and 390 CSS pixels, exercise distinct long filenames with a common
+prefix and confirm users can inspect and act on the intended item. Reuse the
+case in the existing Downloads and Search qualification. After a healthy
+overview read, interrupt the next refresh and verify that last-good rows
+remain identifiable as stale. Check recovery without false removal or
+duplicate failure feedback, using the current REST and status surfaces.
+[Narrow filename layout](https://github.com/amule-org/amule/pull/2706) ·
+[Refresh failure](https://github.com/amule-org/amule/pull/2414) ·
+[Repeated refresh failure](https://github.com/amule-org/amule/pull/2416)

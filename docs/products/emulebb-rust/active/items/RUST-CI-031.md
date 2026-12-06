@@ -747,3 +747,13 @@ Keep the witness distinct from search metadata and rating filtering under
 [#285](https://github.com/emulebb/emulebb-rust/issues/285).
 Select the implementation owner after a source-pinned stock comparison shows
 which paths differ.
+
+## Global search login-readiness fixture
+
+Exercise a delayed eD2K login acknowledgement and a silent secondary
+server separately. Record when the client accepts the server session,
+then verify that a rejected early search produces no wire request and one
+accepted search asks each eligible server once. Keep a responsive server
+productive while the silent server runs out its budget. Coordinate the login
+case with [#457](RUST-BUG-226.md).
+[aMule test correction](https://github.com/amule-org/amule/pull/2750)

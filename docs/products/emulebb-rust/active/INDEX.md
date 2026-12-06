@@ -200,6 +200,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-166](items/RUST-FEAT-166.md) | Feature | Qualify negotiated Kad Buddy Pointers |
 | [RUST-FEAT-167](items/RUST-FEAT-167.md) | Feature | Complete Overview and sharing operations in the phone WebUI |
 | [RUST-FEAT-168](items/RUST-FEAT-168.md) | Feature | Complete network and administrative operations in the phone WebUI |
+| [RUST-FEAT-169](items/RUST-FEAT-169.md) | Feature | Show connection route and discovery source in Downloads |
 | [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
