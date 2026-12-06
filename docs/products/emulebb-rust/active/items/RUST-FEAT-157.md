@@ -163,7 +163,7 @@ Retain the current implementation and local proof for each lane.
 | GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. IBM Z reached systemd power-off and passed its cold disk check while the outer collector missed its shutdown marker. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
 | Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
 | FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
-| Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. Resume with hosted controlled evidence on both CPUs and a separately authorized real Hide.me proof. |
+| Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. A [real Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart after a tunnel reset. Hosted evidence on both CPUs and automatic recovery on the real tunnel remain open. |
 | Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
 | Chocolatey | Exact Windows x64 installation passed locally. Resume native ARM64 after an authorized licensed guest is available, and qualify update and rollback with a compatible version pair. |
 | Further target screening | Return to the first missing verified toolchain or runtime for each candidate. Preserve independent appliance [#228](RUST-FEAT-058.md), Chromebook [#230](RUST-FEAT-060.md) and other Unix [#231](RUST-FEAT-061.md) qualification. |
@@ -187,6 +187,10 @@ the same DMG and its manifest and prove the native slice on each CPU. The
 rendered-browser result in these receipts is specific to the Windows x64 ZIP.
 [Producer run](https://github.com/emulebb/emulebb-rust/actions/runs/47514050155)
 
+The published signed Android APK also passed a
+[physical SHIELD uptime checkpoint](RUST-FEAT-056.md#shield-tv-pro-standby-on-2026-12-06)
+of 26 h 16 m 40 s with a reachable WebUI during the sampled standby.
+
 The local release-input plan for Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed`
 is `reports/audit-consolidation/release-input-plan-fc648818.json` in the
 workspace output. Hosted OCI production requires the native package manifest's
@@ -194,6 +198,25 @@ Builder commit to equal the OCI Builder checkout. Advancing only the OCI
 checkout would fail that identity check. Select the approved provider and its
 matching prepared image, then verify package and OCI producer identity on the
 combined inputs before the unpublished rehearsal.
+
+### Raspberry Pi with Gluetun on 2026-12-06
+
+Operator observation at approximately 16:30 UTC on a **Raspberry Pi 3 Model B
+Rev 1.2**, Debian 13 ARM64. The published Alpine Nightly from Rust
+`27d5902a` ran behind Gluetun v3.41.3 and Hide.me OpenVPN.
+[December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
+
+- eMuleBB had been healthy for 17 h since its restart. Gluetun had been
+  healthy for 42 h. Authenticated REST showed eD2K High ID, Kad open, VPN
+  Guard clear, and two eMuleBB-managed NAT-PMP leases covering TCP and UDP.
+  Session upload was 2,984,619,911 bytes (2.8 GiB). The service was idle at
+  the final check.
+- The host sample showed 66.6 °C, 580 MiB available RAM, and 92 GiB free.
+  Firmware flag `0x20000` recorded an earlier CPU frequency cap. The cap was
+  inactive at the time sampled.
+- After a Hide.me reset, Gluetun recovered while eMuleBB remained blocked
+  waiting to rebind. Restarting only eMuleBB restored both peer networks
+  and both leases. Automatic rebind on the real tunnel remains unverified.
 
 ## Phase 2 target and guest preflight
 

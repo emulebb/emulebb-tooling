@@ -292,6 +292,11 @@ resolver. The example defaults to `1.1.1.1:53`. The Hide.me configuration uses
 `9.9.9.9:53`. Follow the setup guide for an existing profile and check the
 release's provider-specific qualification. [Direct and Gluetun Compose setup](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md)
 
+On the December 5 Nightly, a Raspberry Pi behind Hide.me remained waiting
+to rebind after Gluetun recovered from a tunnel reset. Restarting the eMuleBB
+service restored its peer networks and port leases in that run.
+[Physical Pi evidence](../active/items/RUST-FEAT-157.md#raspberry-pi-with-gluetun-on-2026-12-06)
+
 ### Keep Docker, Podman, or NAS Compose running
 
 - **Docker and Docker Compose.** Keep the host awake and arrange for the Docker
@@ -336,8 +341,9 @@ runtime evidence covers x86_64 emulators on Android 9 through 17 (API 28–37).
 Use the release's lifecycle receipt for the exact test scope. [December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
 
 The earlier 13-case API 31 ARM64 phone smoke applies to the signed local APK
-from Rust source `20a07429`. Broader physical-device and 24-hour endurance
-qualification remain open.
+from Rust source `20a07429`. The published December 5 APK also passed a
+[24-hour daemon-uptime check on the 2019 SHIELD TV Pro](../active/items/RUST-FEAT-056.md#shield-tv-pro-standby-on-2026-12-06).
+Broader physical-device and transfer endurance qualification remain open.
 
 Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
@@ -356,7 +362,7 @@ in local x86_64 emulators. The same candidate passed an in-place update from a
 schema-compatible retained Nightly and a separate fresh-profile return to the
 last public APK on an x86_64 Android 17 emulator with 16 KiB pages. Signed retail
 ARM runtime and profile upgrades from the last public APK require separate
-evidence.
+evidence. The SHIELD standby result below used a retained profile.
 [Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
 
 The same debug APK passed TV launcher resolution, D-pad Start and Stop,
@@ -366,7 +372,7 @@ authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV
 | Device | Expected ABI | Current evidence |
 | --- | --- | --- |
 | SHIELD TV and Pro (2015 and 2017) on Android 9 or later | `arm64-v8a` | Runtime pending on each model |
-| SHIELD TV Pro (2019) | `arm64-v8a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) passed on Android 11 (API 30) |
+| SHIELD TV Pro (2019) | `arm64-v8a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) and [signed Nightly uptime and standby](../active/items/RUST-FEAT-056.md#shield-tv-pro-standby-on-2026-12-06) on Android TV 11 (API 30) |
 | SHIELD TV tube (2019) | `armeabi-v7a` | Retail runtime and microSD pending |
 | Fire TV Stick 4K Max (2nd gen, AFTKRT, Fire OS 8) | `armeabi-v7a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) passed with app storage |
 | Fire TV Stick HD (2024, AFTSS, Fire OS 7) | `armeabi-v7a` | Runtime pending on the retail device |
@@ -704,8 +710,9 @@ concurrency four. These are short, client-observed LAN latency samples.
 The Android runs used the debug APK from Rust
 `f0159e0c24b388cf23689bd1aed2ac15f1a17274` with package SHA-256
 `009dbd8bfc840a043d357336eec8b3da6fe491b3b9f30aa09d9b79b11cf50f28`.
-The three-ABI build's production-signed retail smoke, SHIELD standby,
-Fire TV Stick HD and SHIELD tube runtime, and 24-hour operation remain pending.
+The later [signed SHIELD standby check](../active/items/RUST-FEAT-056.md#shield-tv-pro-standby-on-2026-12-06)
+used the December 5 Nightly. Fresh-profile signed lifecycle coverage, Fire TV
+Stick HD and SHIELD tube runtime, and transfer endurance remain pending.
 [Debug APK artifact](https://github.com/emulebb/emulebb-build/actions/runs/47318529664/artifacts/15835290329)
 
 The Pi ran the ARM64 musl archive from Rust

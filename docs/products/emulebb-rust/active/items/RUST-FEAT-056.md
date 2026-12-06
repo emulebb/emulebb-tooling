@@ -781,7 +781,8 @@ satisfy those acceptance criteria.
 Automatic boot resume is deferred, including its optional setting, receiver,
 permission and resume-on/off qualification. Revisit it only as a separately
 selected follow-up; it is not an acceptance condition for the manual-start APK.
-The physical 24-hour, Fire OS and remaining runtime criteria above stay open.
+The physical uptime checkpoint below covers continuous service on one SHIELD.
+The wider Doze, network-transition and Fire OS criteria above stay open.
 
 ## Validation
 
@@ -823,7 +824,8 @@ qualifications below. [Published APK](https://github.com/emulebb/emulebb-rust/re
   Verify a transfer, restart with the same profile, and the signer before
   considering a universal APK change.
 - **SHIELD TV Pro 2019 and Fire OS.** Retain the signed SHIELD installation
-  readback and supplemental physical observations. For SHIELD, resume once
+  readback and [physical standby evidence](#shield-tv-pro-standby-on-2026-12-06).
+  For SHIELD, resume once
   an isolated fresh profile is authorized. Verify remote start and stop,
   LAN WebUI, a hash-verified transfer, USB behavior, and restart. Preserve
   the operator profile. Tie any Fire TV claim to the tested device, firmware
@@ -836,6 +838,26 @@ qualifications below. [Published APK](https://github.com/emulebb/emulebb-rust/re
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.
+
+### SHIELD TV Pro standby on 2026-12-06
+
+Operator observation at approximately 16:30 UTC on a **SHIELD TV Pro (2019)**
+running Android TV 11 (API 30). The production-signed Nightly from Rust
+`27d5902a` executed as `arm64-v8a`. Its APK SHA-256 was
+`0bfcf83fe9bb6cc26f22abb5d9d3010a1e5594fcae7e1944030fe998a9f2b486`,
+matching the published asset digest.
+[December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
+
+- The same daemon process had run for 26 h 16 m 40 s and was still an Android
+  foreground service. Android reported standby with the display off. The LAN
+  WebUI returned HTTP 200 at the final check. Authenticated LAN REST passed
+  at setup.
+- The final sample showed about 1% daemon CPU, no Android thermal warning,
+  about 860 MiB of available RAM, and 7.0 GB free on internal storage.
+- This passes the 24-hour daemon-uptime check on the retained profile and
+  confirms WebUI reachability in standby at the time sampled. Transfers over
+  the full run and USB storage remain unverified. Android showed no mounted
+  USB volume.
 
 ## Audit Release Placement
 
