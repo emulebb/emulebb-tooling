@@ -17,8 +17,9 @@ Read the [workspace policy](../../../WORKSPACE-POLICY.md), nearest repo `AGENTS.
 and only the task-routed annexes. Pull in the support repositories when the
 task needs their surfaces. In the default workspace, stock eMule supplies the
 wire baseline, MFC supplies parity diagnostics and explicitly assigned
-non-wire outcomes, official aMule is an interoperability witness, and the
-Rust eD2K server provides deterministic local tests. Pages and the GitHub
+non-wire outcomes, and official aMule leads interoperability and direction
+for shared extensions under the [Protocol Policy](PROTOCOL-POLICY.md#reference-clients).
+The Rust eD2K server provides deterministic local tests. Pages and the GitHub
 organization profile belong to the optional `public-presence` profile.
 
 ## Set Up Once, Keep Operator State Explicit

@@ -46,13 +46,16 @@ operational lessons where they fit the Rust Client scope. Stock/community
 eMule remains authoritative for stock wire behavior. Rust owns its internal
 implementation and its headless product scope.
 
-At each refresh, compare the latest aMule release with the official default
-branch and check related GitHub issues, feature requests, and open or recently
-merged pull requests. Review relevant unreleased branch and fork PR heads,
-including draft work where it could affect a shared protocol. Record
-actionable changes in the owning Rust item with the upstream link, exact
-revision, release status and missing proof. Keep feature-branch observations
-distinct from released interoperation. The
+Review upstream when starting or resuming shared protocol work and when
+prioritizing the Rust interoperability backlog. At each review, compare the
+latest aMule release with the official default branch. If the owning Rust
+item records a prior review revision, also inspect what landed since then.
+Check related GitHub issues, feature proposals, and open or recently merged
+pull requests. Review relevant unreleased branch and fork PR heads, including
+draft work where it could affect a shared protocol. Record actionable changes
+in the owning Rust item with the upstream link, exact revision when available,
+release status and missing proof. Keep feature-branch observations distinct
+from released interoperation. The
 [workspace operations policy](../../../reference/WORKSPACE-OPERATIONS-POLICY.md)
 owns the clean fast-forward cadence and build pin.
 [Official releases](https://github.com/amule-org/amule/releases) ·
@@ -60,7 +63,8 @@ owns the clean fast-forward cadence and build pin.
 [Pull requests](https://github.com/amule-org/amule/pulls)
 
 Use eMuleAI as a soft reference for specific techniques or corroboration.
-Check the age and relevance of its evidence before relying on it. Use
-eMule Qt as a selective interoperability reference for shared eD2K and Kad
-behavior. Its broader application scope and private protocol extensions are
-outside the Rust product roadmap.
+Check the age and relevance of its evidence and confirm protocol behavior
+against the applicable stock or aMule reference. Consult eMule Qt selectively
+for shared eD2K and Kad interoperability. Keep the Rust roadmap centered on
+its headless daemon scope, with broader application features and private
+protocol extensions outside that scope.
