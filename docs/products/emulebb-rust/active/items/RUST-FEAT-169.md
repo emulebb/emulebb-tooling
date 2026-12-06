@@ -50,5 +50,24 @@ The aMule design change is on official master after release 3.2.0.
 
 Thirteen focused Windows tests, TypeScript checking, and the OpenAPI enum
 check passed. The SQLite reopen case covers a shared peer with distinct
-origins on two jobs and a later route update. Reporting the route actually
-used by a live session and qualifying fallback remain open.
+origins on two jobs and a later route update.
+
+## Live route checkpoint
+
+Rust `b44e0344` adds the required `connectionRoute` field to the
+existing Downloads source resource alongside `discoverySource`.
+Both WebUI layouts show the route held by the admitted session for the
+exact job and remembered source.
+A socket shared across files retains its connection route while the active
+source row follows the file being used. Pending or retired work reads as
+`idle`. A session whose dispatch evidence is missing or ambiguous reads as
+`unknown`. eD2K callbacks through the server share one route value across
+TCP and UDP dispatch.
+
+The local Windows run passed 134 eD2K tests and the REST serialization
+fixture. The socket fixture checks the server callback route after a file
+switch. The ownership test checks that closing an older session preserves
+the replacement route. TypeScript and the OpenAPI enum check passed.
+
+End-to-end qualification of a failed route followed by a successful fallback
+with unchanged discovery provenance remains open.

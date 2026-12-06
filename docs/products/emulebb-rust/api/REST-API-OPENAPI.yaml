@@ -14561,6 +14561,7 @@ components:
       required:
       - clientId
       - discoverySource
+      - connectionRoute
       - userName
       - userHash
       - address
@@ -14587,6 +14588,10 @@ components:
           - 'null'
           enum: [serverTcp, serverUdp, kad, sourceExchange, searchResult, fileLink, null]
           description: First known discovery mechanism for this source in the selected download. Null means unknown.
+        connectionRoute:
+          type: string
+          enum: [idle, unknown, directTcp, serverCallback, kadBuddyCallback, directUdpCallback]
+          description: Route attributed to the admitted download session. Idle means no current session. Unknown means the route evidence is missing or ambiguous.
         userName:
           type: string
         userHash:
