@@ -189,5 +189,18 @@ continuation, matching the existing phone recovery control.
 Five focused Windows Metadata tests and seven WebUI unit tests passed.
 TypeScript and the maintained OpenAPI route check passed.
 
+### Search response byte retention
+
+Search session, result and observation reads reserve the exact encoded HTTP
+body size against the same persistence byte limit while the database reply
+is still live. List projection processes one row at a time. The HTTP body
+holds its reservation until its final copy is released, so a slow reader
+continues to count toward the existing limit after the handler returns.
+Capacity exhaustion uses the existing `PERSISTENCE_BUSY` response.
+
+Rust `6b658775` passed a focused Core check for output admission and the
+last body clone or slice. The 22 Search REST checks and 14 shared encoder
+checks passed on Windows.
+
 The operator selects the PR scope at the delivery checkpoint. Combined
 candidate and native runtime qualification remain open.

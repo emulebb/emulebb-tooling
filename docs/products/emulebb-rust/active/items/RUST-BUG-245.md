@@ -18,7 +18,10 @@ source: Stock eMule and official aMule protocol audit
 
 # RUST-BUG-245 - Refresh Kad source advertisements after a verified Buddy route change
 
-Rust can make a source advertisement due early when the Buddy IPv4 changes. Start with the same-IP UDP port change that official aMule handles. #450 owns endpoint choice and #388 owns publication fairness.
+Rust compares the full verified Buddy UDP endpoint when deciding whether a
+source advertisement is due. A port change at the same IPv4 address can
+refresh source listings through the existing paced scheduler. #450 owns
+endpoint choice and #388 owns publication fairness.
 
 ## Acceptance
 
@@ -29,3 +32,24 @@ Rust can make a source advertisement due early when the Buddy IPv4 changes. Star
 ## Placement
 
 Parallel Client follow-up outside the Beta 3 release gate.
+
+## Source-attempt ownership
+
+Each source publish admission records the selected Buddy endpoint and a
+runtime attempt ID. Only the current attempt can update publication status
+or roll back the persisted clock. A retired Buddy lease invalidates its
+queued outcome before it can record a successful publication.
+
+Restoring a persisted source timestamp starts without an admitted relay
+endpoint. The first verified Buddy makes that source due on the regular scan.
+Keyword and note intervals remain independent.
+
+Official aMule compares both the current Buddy IP and port against the
+previous route. [aMule source](https://github.com/amule-org/amule/blob/f95b28756d01c0b592c4bc15759da1642eb7eb20/src/KnownFile.cpp#L1529)
+
+Rust `d43c0511` passed 50 focused Windows Core checks. They cover
+repeated same-address port changes, stale acknowledgements and busy replies,
+and an acknowledgement queued before a relay was retired. The replacement
+retains its SQLite timestamp and publication state under stale replies.
+Independent stock and aMule discovery and the 100,000-file publication
+workload remain candidate qualification.
