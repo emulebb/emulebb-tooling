@@ -1,6 +1,7 @@
 # Configuration and settings target
 
-The 59-leaf settings contract landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349). The
+The initial 59-leaf settings contract landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349).
+The current compiled catalog exposes 63 leaves. The
 [Public Foundation](PUBLIC-FOUNDATION.md) defines the shared behavior, and
 [SETTINGS-INVENTORY.json](SETTINGS-INVENTORY.json) records the accepted leaf catalog.
 The typed Rust definitions own the current field metadata.
@@ -304,12 +305,11 @@ new fixtures; no ad-hoc setup or parallel testing framework.
 
 ## Accepted leaf catalog
 
-The machine-readable inventory owns exact types, bounds, defaults, application
-modes and source evidence for these leaves. Source review is at Rust
-`70e595a2`; field consumers are inspected in the existing settings, daemon, core
-and ED2K modules. Source defaults do not prove every current runtime wire is
-correct. In particular, the existing connection coordinator cap is not an
-active-job cap, and configured half-open limits must reach the admitted runtime.
+The typed Rust declaration owns the current types, bounds, defaults and apply
+modes. The machine-readable inventory mirrors the public keys and records the
+initial review provenance at Rust `70e595a2`. Runtime proof remains scoped to
+the qualifications below. The connection coordinator cap and active-job cap
+have separate owners. Verify configured half-open limits at runtime admission.
 
 `transfers.maxConcurrentDownloads` defaults to `null` for adaptive automatic
 concurrency. A positive integer sets the ordinary ceiling with a fixed,
@@ -330,12 +330,9 @@ hostname enabled/resolvers already have rereading consumers. IP-filter explicit
 reload rereads its admitted source file; changing its configured source remains
 restart-bound in this round.
 
-Bounds marked engineering target in the inventory must become central validation;
-several current source fields have only integer types/runtime clamps. Defaults
-and existing enforced floor/core/keepalive/flood bounds are source-backed. This
-catalog is not a claim that current code implements all bounds or application
-modes. Native counters remain JSON numbers; the settings catalog does not adopt
-a blanket JavaScript-safe-integer limit.
+Use declaration-derived bounds for settings input and preserve the distinction
+between configuration validation and runtime admission. Native counters remain
+JSON numbers. The settings revision uses an exact decimal string.
 
 | Key | Rust type | Default | Bounds/shape | Apply |
 | --- | --- | --- | --- | --- |
@@ -371,6 +368,8 @@ a blanket JavaScript-safe-integer limit.
 | `network.nat.pcpServerIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.nat.igdIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.nat.externalIpOverride` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
+| `network.peerBrowsing.autoBrowseEnabled` | `bool` | `false` | boolean | live |
+| `network.peerBrowsing.autoBrowseIntervalDays` | `u32` | `7` | 1..30 days | live |
 | `transfers.uploadLimitBytesPerSecond` | `u64` | `6348800` | 1..4398046509056 | live |
 | `transfers.downloadLimitBytesPerSecond` | `u64` | `12499968` | 1..4398046509056 | live |
 | `transfers.maxConcurrentDownloads` | `Option<u32>` | `null` | null=auto; 1..2147483647 | live |

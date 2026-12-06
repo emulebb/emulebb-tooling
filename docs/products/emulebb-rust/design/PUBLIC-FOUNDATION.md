@@ -159,8 +159,8 @@ SQLite exclusively owns mutable application settings, organized by purpose:
 network, transfers, storage, sharing and security. Curate supported controls;
 remove duplicate controls and unsupported implementation tuning. Every supported
 key needs one typed definition of its units, bounds, cross-field constraints,
-default, owner, platform applicability and application mode. The accepted 59-leaf
-catalog is defined by [SETTINGS-TARGET](SETTINGS-TARGET.md) and
+default, owner, platform applicability and application mode. The current 63-leaf
+catalog is described by [SETTINGS-TARGET](SETTINGS-TARGET.md) and
 [SETTINGS-INVENTORY](SETTINGS-INVENTORY.json). Derive consumers, metadata and
 OpenAPI JSON Schemas from the compiled product declaration instead of maintaining
 independent defaults or a second handwritten field catalog.
@@ -169,8 +169,10 @@ Each saved setting has default/custom state. At startup a default-marked value
 resolves directly to the running release's default. A custom value stays saved.
 Writing a value equal to today's default marks it default. Reset marks default.
 There is no previous-default comparison, intent tracking or startup CAS check.
-Record a complete settings structure, including the default markers, rather
-than ambiguous sparse overrides.
+Store only typed custom overrides and the checked revision in SQLite. An
+omitted leaf uses the compiled default, and a present nullable leaf can store
+a custom null. Resolve the full saved view with mode and value per leaf in
+memory for validation and REST.
 
 REST writes require the current settings revision and validate the whole
 candidate atomically. Conflict or validation failure saves nothing. Keep
