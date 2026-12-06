@@ -108,7 +108,6 @@ and Rust repository page after integration.
 | [RUST-CI-055](items/RUST-CI-055.md) | Evidence | Qualify Kad checkpoint cadence and import-only lifecycle |
 | [RUST-FEAT-147](items/RUST-FEAT-147.md) | Feature | Distribute verified Windows daemon packages through Scoop |
 | [RUST-BUG-169](items/RUST-BUG-169.md) | Bug | Honor negotiated secure-ident V2 support and LowID challenge addressing |
-| [RUST-BUG-171](items/RUST-BUG-171.md) | Bug | Reject degenerate server Diffie-Hellman public values |
 | [RUST-BUG-172](items/RUST-BUG-172.md) | Bug | Omit unavailable MD4 sections from modern hashset answers |
 | [RUST-BUG-173](items/RUST-BUG-173.md) | Bug | Reject file sizes outside representable ED2K hashset geometry |
 | [RUST-BUG-174](items/RUST-BUG-174.md) | Bug | Require authenticated or corroborated public-IP evidence for VPN Guard |
