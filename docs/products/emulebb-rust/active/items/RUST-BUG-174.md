@@ -102,6 +102,22 @@ old route while local REST continues serving. The hosted Windows regression
 covers adapter loss after initial admission in both guard modes.
 [Selected-route monitoring](https://github.com/emulebb/emulebb-rust/commit/af85e703d2dd6a0e97d92debc13ae91996b009fd)
 
+### Renewed tunnel address
+
+On the [December 6 Raspberry Pi](RUST-FEAT-157.md#raspberry-pi-with-gluetun-on-2026-12-06),
+Gluetun recovered from a provider reset while eMuleBB stayed waiting to rebind.
+Source review found that the monitor turned the first observed address into an
+implicit fixed address, even for a profile that selected only the interface.
+Rust `b71ecedf` retains the exact native adapter key and resolves an
+unambiguous current IPv4 on it. A configured IPv4 remains an explicit
+constraint. A same-name adapter with a different native key is rejected.
+
+Three focused Windows tests passed. They cover a renewed address and route
+index, rejection of a different adapter, continued enforcement of an explicit
+address, the running REST instance, and the manual disconnect fence. The
+fixture covers route admission. Restoring retired peer sessions and port
+leases on the real provider path still needs qualification.
+
 Live router and tunnel qualification still needs an exact-source staged
 daemon and the approved operator-local test inputs. The fixtures above cover
 the identified transitions without proving real gateway or tunnel behavior.
