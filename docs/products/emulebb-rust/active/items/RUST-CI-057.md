@@ -199,3 +199,11 @@ connection or rendezvous was recreated and whether eD2K datagram obfuscation
 continued. Keep bounded address validation, binding and VPN Guard checks
 active. A public IP change needs independent proof.
 [aMule rebinding reference](https://github.com/amule-org/amule/commit/9b4e9d14c063a59899b06876aeede3c877a0c7ef)
+
+## First HELLO on an outbound NAT-T dial
+
+Official aMule merged this correction after the 3.2.0 release. The reference
+checkout contains it at `f95b28756d01c0b592c4bc15759da1642eb7eb20`. Include
+the first peer HELLO on an outbound dial in the next crossed-dial comparison.
+Record which session owns it and verify payload delivery with the selected
+native binaries. [Upstream aMule change](https://github.com/amule-org/amule/pull/2755)
