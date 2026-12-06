@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://emulebb.org/emulebb-tooling/sitemap.xml

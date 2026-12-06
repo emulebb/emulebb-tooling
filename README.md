@@ -17,4 +17,4 @@ for eD2K and Kad.
 - [Maintain the docs](docs/DOCS-POLICY.md) and [public presence](docs/reference/PUBLIC-PRESENCE-CONTRACT.md)
   for publishing commands and repository ownership.
 
-Browse the [published documentation](https://emulebb.github.io/emulebb-tooling/).
+Browse the [published documentation](https://emulebb.org/emulebb-tooling/).

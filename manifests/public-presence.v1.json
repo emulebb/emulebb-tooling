@@ -4,8 +4,8 @@
     "name": "eMuleBB",
     "summary": "A headless eD2K/Kad client built for resource-efficient sharing, large libraries, and unattended operation. Manage it through its embedded WebUI or authenticated REST API.",
     "development_posture": "The MFC Windows client is a reference for protocol parity and diagnostics.",
-    "website_url": "https://emulebb.github.io/",
-    "docs_url": "https://emulebb.github.io/emulebb-tooling/",
+    "website_url": "https://emulebb.org/",
+    "docs_url": "https://emulebb.org/emulebb-tooling/",
     "roadmap_url": "https://github.com/orgs/emulebb/projects/3"
   },
   "products": [
@@ -20,7 +20,7 @@
       "testing_summary": "See the platform guide for available builds, supported configurations, and the evidence for each package.",
       "nightly_url": "https://github.com/emulebb/emulebb-rust/releases",
       "release_url": "https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2",
-      "docs_url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/",
+      "docs_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/",
       "issues_url": "https://github.com/emulebb/emulebb-rust/issues"
     }
   ],
@@ -105,7 +105,7 @@
     {
       "key": "root-site",
       "repository": "emulebb/emulebb.github.io",
-      "url": "https://emulebb.github.io/",
+      "url": "https://emulebb.org/",
       "role": "Root organization product website; it also owns the stable MFC installer entrypoint."
     },
     {
@@ -117,27 +117,27 @@
     {
       "key": "docs-site",
       "repository": "emulebb/emulebb-tooling",
-      "url": "https://emulebb.github.io/emulebb-tooling/",
+      "url": "https://emulebb.org/emulebb-tooling/",
       "role": "Long-form product and engineering documentation."
     }
   ],
   "installer": {
     "owner_surface_key": "root-site",
-    "stable_url": "https://emulebb.github.io/install.ps1",
-    "checksum_url": "https://emulebb.github.io/install.ps1.sha256",
+    "stable_url": "https://emulebb.org/install.ps1",
+    "checksum_url": "https://emulebb.org/install.ps1.sha256",
     "release_channel_key": "mfc-stable"
   },
   "historical_bundle_note": "The MFC 0.7.3 release preserves the historical Suite installer and matching aMuTorrent artifact. Suite is a shipped bundle name, not an active cross-client roadmap.",
   "reader_routes": {
     "use": {
       "label": "Use eMuleBB Rust",
-      "url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/reference/GUIDE-GETTING-STARTED/",
-      "downloads_url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS/"
+      "url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-GETTING-STARTED/",
+      "downloads_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS/"
     },
     "develop": {
       "label": "Develop with eMuleBB Rust",
-      "url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/reference/GUIDE-CONTRIBUTING/",
-      "api_url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/api/GUIDE-API-CONSUMERS/"
+      "url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-CONTRIBUTING/",
+      "api_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/api/GUIDE-API-CONSUMERS/"
     }
   },
   "branding": {
@@ -146,7 +146,7 @@
     "logo_path": "assets/brand/emulebb-logo-256.png",
     "social_path": "assets/brand/rust-social-preview.png",
     "social_alt": "eMuleBB Rust: eD2K and Kad with browser control on Windows, Linux and macOS",
-    "readme_logo_url": "https://emulebb.github.io/assets/brand/emulebb-logo-256.png",
+    "readme_logo_url": "https://emulebb.org/assets/brand/emulebb-logo-256.png",
     "assets": [
       {
         "path": "assets/brand/emulebb-logo-256.png",

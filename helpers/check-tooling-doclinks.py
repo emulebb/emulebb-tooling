@@ -3,7 +3,7 @@
 
 Public surfaces such as the org profile README (``emulebb-org-profile``) and the
 marketing site (``emulebb-pages``) link into the rendered MkDocs documentation at
-``https://emulebb.github.io/emulebb-tooling/<path>/``. Each rendered URL maps back
+``https://emulebb.org/emulebb-tooling/<path>/``. Each rendered URL maps back
 to a Markdown (or static) source under ``emulebb-tooling/docs/<path>``. When a doc
 is renamed, moved, or archived, those links silently 404. This checker re-derives
 every source path and fails when one is missing, so the cross-repo links can be
@@ -22,11 +22,11 @@ import re
 import sys
 from pathlib import Path
 
-SITE_DOCS_BASE = "https://emulebb.github.io/emulebb-tooling/"
+SITE_DOCS_BASE = "https://emulebb.org/emulebb-tooling/"
 # Capture the path segment after the rendered-docs base. The path charset is
 # restricted to URL-path-safe characters so URL fragments embedded in prose,
 # backtick spans, or regex/code samples do not produce spurious matches.
-LINK_RE = re.compile(r"https://emulebb\.github\.io/emulebb-tooling/([A-Za-z0-9._/\-]*)")
+LINK_RE = re.compile(r"https://(?:emulebb\.org|emulebb\.github\.io)/emulebb-tooling/([A-Za-z0-9._/\-]*)")
 SCAN_SUFFIXES = (".html", ".md")
 # Suffixes that denote a literal static asset served as-is (not a rendered page).
 # Anything else - including version-dotted page names like RELEASE-0.7.3 - is a

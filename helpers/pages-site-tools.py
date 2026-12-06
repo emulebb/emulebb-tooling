@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 
-SITE_BASE_URL = "https://emulebb.github.io"
+SITE_BASE_URL = "https://emulebb.org"
 PICO_CDN = "https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.classless.min.css"
 PROHIBITED_ASSET_PATTERN = re.compile(
     r"emule-logo|Logo\.jpg|screenshot",

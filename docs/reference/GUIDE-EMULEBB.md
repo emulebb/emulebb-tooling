@@ -181,7 +181,7 @@ For an existing profile:
 
 The product guide is maintained as Markdown in `emulebb-tooling` and published as
 browser-readable HTML through the MkDocs documentation site at
-`https://emulebb.github.io/emulebb-tooling/`. The Markdown guide remains the
+`https://emulebb.org/emulebb-tooling/`. The Markdown guide remains the
 source of truth for product behavior, release evidence, and operator workflows.
 
 The repeatable publishing workflow is:

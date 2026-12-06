@@ -72,7 +72,7 @@ build when they do not alter the build contract.
 
 Markdown in `repos\emulebb-tooling\docs` is the maintained source for the public
 documentation site. MkDocs Material renders that Markdown to HTML at
-`https://emulebb.github.io/emulebb-tooling/`.
+`https://emulebb.org/emulebb-tooling/`.
 
 Use this repeatable path when product, reference, release, REST, or policy docs
 need to be published as formatted HTML:

@@ -22,11 +22,11 @@ REQUIRED_PRODUCT_KEYS = frozenset({"emulebb-rust"})
 REQUIRED_REFERENCE_URLS = frozenset({"https://github.com/amule-org/amule", "https://github.com/irwir/eMule"})
 READER_ROUTES = {
     "use": {"label": "Use eMuleBB Rust",
-            "url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/reference/GUIDE-GETTING-STARTED/",
-            "downloads_url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS/"},
+            "url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-GETTING-STARTED/",
+            "downloads_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS/"},
     "develop": {"label": "Develop with eMuleBB Rust",
-                "url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/reference/GUIDE-CONTRIBUTING/",
-                "api_url": "https://emulebb.github.io/emulebb-tooling/products/emulebb-rust/api/GUIDE-API-CONSUMERS/"},
+                "url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-CONTRIBUTING/",
+                "api_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/api/GUIDE-API-CONSUMERS/"},
 }
 BRAND_ASSETS = {
     "assets/brand/emulebb-logo-256.png": ("logo", 256, 256),
@@ -64,7 +64,7 @@ def validate_public_extensions(payload: dict[str, Any], errors: list[str]) -> No
         errors.append("branding logo/social paths must identify the approved assets")
     require_text(errors, brand, "social_alt", "branding")
     logo_url = brand.get("readme_logo_url", "")
-    if (logo_url != "https://emulebb.github.io/assets/brand/emulebb-logo-256.png"
+    if (logo_url != "https://emulebb.org/assets/brand/emulebb-logo-256.png"
             and (not isinstance(logo_url, str) or re.fullmatch(
                 r"https://raw\.githubusercontent\.com/emulebb/emulebb\.github\.io/[0-9a-f]{40}/assets/brand/emulebb-logo-256\.png", logo_url) is None)):
         errors.append("branding.readme_logo_url must use the approved public origin or an actual immutable Pages commit")
