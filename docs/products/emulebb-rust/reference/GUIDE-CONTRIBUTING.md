@@ -95,6 +95,13 @@ directory. Run one heavy guest at a time on shared mechanical storage. Keep
 logs and receipts below the workspace output root. During Nightly qualification,
 bind each guest receipt to the package produced in that Actions run.
 
+For a local Windows x86 build, check `nasm -v` in the shell that starts Builder.
+The `i686-pc-windows-msvc` build needs NASM on that process's `PATH` for AWS-LC.
+
+For a local Arch ARM64 replay in WSL, the harness builds the ext4 filesystems
+in RAM and converts them to QCOW2 in the VM directory. A raw sparse copy can
+allocate its full logical size on a Windows-mounted drive.
+
 ## Orient In The Source
 
 - `crates/emulebb-daemon`: CLI, bootstrap, logging and process startup.
