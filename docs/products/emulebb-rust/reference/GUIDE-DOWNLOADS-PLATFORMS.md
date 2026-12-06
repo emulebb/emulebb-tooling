@@ -20,6 +20,7 @@ which can differ from the computer displaying its browser console.
 | System | CPU | Runnable package |
 | --- | --- | --- |
 | Windows | x64 / ARM64 | `-windows-x64.zip` / `-windows-arm64.zip` |
+| Windows 10 (32-bit) | x86 | `-windows-x86.zip` when listed in the Nightly release notes |
 | Linux, package-managed | x64 / ARM64 | `-linux-amd64.deb` / `-linux-arm64.deb` |
 | Linux, portable GNU | x64 / ARM64 | `-linux-x86_64.AppImage` / `-linux-aarch64.AppImage` |
 | Linux, static musl | x64 / ARM64 | `-linux-amd64-musl.tar.zst` / `-linux-arm64-musl.tar.zst` |
@@ -57,12 +58,18 @@ Paths on the same filesystem can show the same numbers. Count that capacity
 once. An unavailable measurement leaves the path listed so you can check the
 mount and permissions.
 
-## Windows x64 And ARM64
+## Windows
 
-Choose `-windows-x64.zip` for Intel/AMD x64 or `-windows-arm64.zip` for native
-Windows ARM64. Extract the complete ZIP into a writable application directory.
-Keep `webui` and the packaged runtime files beside `emulebb-rust.exe`, then
-double-click the executable or run this in that directory:
+Check **Settings → System → About → System type** on the PC that will run
+eMuleBB. Choose `-windows-x64.zip` for 64-bit Windows on Intel or AMD, or
+`-windows-arm64.zip` for Windows ARM64. On Windows 10, if System type reports
+a 32-bit operating system, choose `-windows-x86.zip` from a Nightly that lists
+it. A 32-bit Windows installation needs the x86 ZIP even on an x64-capable
+processor.
+
+Extract the complete ZIP into a writable application directory. Keep `webui`
+and the packaged runtime files beside `emulebb-rust.exe`, then double-click
+the executable or run the following command in that directory.
 
 ```powershell
 .\emulebb-rust.exe
@@ -71,6 +78,11 @@ double-click the executable or run this in that directory:
 If an older Windows ZIP reports that `VCRUNTIME140.dll` is missing, install the
 current [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
 for the ZIP's architecture and launch the executable again.
+
+If Windows Defender Firewall prompts on first launch, allow inbound access
+on the network profile you use for peer traffic or remote WebUI access. On
+a trusted home LAN, select **Private networks**. Keep the browser console on
+loopback if you only use it from the daemon PC.
 
 The default profile and `emulebb-rust-settings.toml` are beside the executable.
 For a separate writable profile, run
@@ -81,6 +93,10 @@ install a Windows service. The hosted runner version is not an established
 oldest supported Windows version.
 
 ### Keep a Windows host running
+
+On Windows 10, open **Control Panel → Hardware and Sound → Power Options →
+Change plan settings** and set **Put the computer to sleep** to **Never**
+for plugged-in operation. The screen can still turn off.
 
 On Windows 11, open **Settings → System → Power & battery → Screen, sleep,
 & hibernate timeouts**. Set plugged-in sleep to **Never** and check that
