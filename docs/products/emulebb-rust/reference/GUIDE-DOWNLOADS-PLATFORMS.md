@@ -20,7 +20,10 @@ which can differ from the computer displaying its browser console.
 | System | CPU | Runnable package |
 | --- | --- | --- |
 | Windows | x64 / ARM64 | `-windows-x64.zip` / `-windows-arm64.zip` |
-| Linux, package-managed | x64 / ARM64 | `-linux-amd64.deb` / `-linux-arm64.deb` |
+| Debian and Ubuntu | x64 / ARM64 | `-linux-amd64.deb` / `-linux-arm64.deb` |
+| Fedora | x64 / ARM64 | `-linux-x86_64.rpm` / `-linux-aarch64.rpm` |
+| Alpine Linux | x64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` |
+| Arch Linux | x64 | `-linux-x86_64-arch.pkg.tar.zst` |
 | Linux, portable GNU | x64 / ARM64 | `-linux-x86_64.AppImage` / `-linux-aarch64.AppImage` |
 | Linux, static musl | x64 / ARM64 | `-linux-amd64-musl.tar.zst` / `-linux-arm64-musl.tar.zst` |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg` / `-macos-arm64.dmg` |
@@ -286,11 +289,11 @@ For a native Android shell, choose the archive matching your CPU.
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-The existing Android 12+ release has ARM64 and x86_64 slices. Its published APK
-runtime evidence covers x86_64 emulators on Android API 31–37.
-The earlier 13-case API 31 ARM64 phone smoke applies to the signed local APK
-from Rust source `20a07429`. Broader physical-device and 24-hour endurance
-qualification remain open.
+Use a signed Nightly that lists Android 9 or newer (API 28+). It includes
+ARM64, ARMv7 and x86_64. The release's lifecycle receipt identifies the CPU
+and Android releases exercised by that package.
+[Rust releases](https://github.com/emulebb/emulebb-rust/releases) ·
+[Android installation](https://emulebb.org/android/)
 
 Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
@@ -319,7 +322,7 @@ authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV
 | Device | Expected ABI | Current evidence |
 | --- | --- | --- |
 | SHIELD TV and Pro (2015 and 2017) on Android 9 or later | `arm64-v8a` | Runtime pending on each model |
-| SHIELD TV Pro (2019) | `arm64-v8a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) passed on Android 11 (API 30) |
+| SHIELD TV Pro (2019) | `arm64-v8a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) and [signed standby check](#signed-shield-standby) on Android TV 11 (API 30) |
 | SHIELD TV tube (2019) | `armeabi-v7a` | Retail runtime and microSD pending |
 | Fire TV Stick 4K Max (2nd gen, AFTKRT, Fire OS 8) | `armeabi-v7a` | [Retail debug smoke](#retail-smoke-on-2026-12-04) passed with app storage |
 | Fire TV Stick HD (2024, AFTSS, Fire OS 7) | `armeabi-v7a` | Runtime pending on the retail device |
@@ -655,11 +658,21 @@ concurrency four. These are short, client-observed LAN latency samples.
 The Android runs used the debug APK from Rust
 `f0159e0c24b388cf23689bd1aed2ac15f1a17274` with package SHA-256
 `009dbd8bfc840a043d357336eec8b3da6fe491b3b9f30aa09d9b79b11cf50f28`.
-The three-ABI build's production-signed retail smoke, SHIELD standby,
-Fire TV Stick HD and SHIELD tube runtime, and 24-hour operation remain pending.
+The signed SHIELD standby check below used a retained profile. Fresh-profile
+signed lifecycle coverage, Fire TV Stick HD and SHIELD tube runtime, and
+full-run transfer endurance remain pending.
 [Debug APK artifact](https://github.com/emulebb/emulebb-build/actions/runs/47318529664/artifacts/15835290329)
 
 The Pi ran the ARM64 musl archive from Rust
 `ab3ba9aee8b34e9bcfcb3bb9d210ff8386cf67f5` with package SHA-256
 `d840364f2a30aef1146d3f56c2b1381b6d9b6759cd2e80d14683287dc0c74aa8`.
 [Published Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261130.gab3ba9ae)
+
+### Signed SHIELD standby
+
+On December 6, 2026, a 2019 NVIDIA SHIELD TV Pro with Android TV 11 (API 30)
+ran the published signed APK as ARM64. At the final check the same daemon
+had been running in the foreground service for 26 h 16 m 40 s. The LAN WebUI
+returned HTTP 200 in standby with the display off. Transfer completion
+throughout the run, USB storage and fresh-profile lifecycle remain unverified.
+[Signed Android downloads](https://github.com/emulebb/emulebb-rust/releases)
