@@ -248,6 +248,33 @@ before capture. [RUST-CI-031](RUST-CI-031.md) owns deterministic case admission.
 [CI-054](CI-054.md) owns native Windows campaign receipts. This item owns the
 combined same-revision conclusion and retains the certification hold.
 
+### Retained protocol audit source reconciliation
+
+Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed` contains main squash
+`615b6ecf0408f2166395d5149af05da4d5ec32ce`. Its tree matches the retained
+topic `a8c28b335bb3bfcf53a5a2595410fe5653a17db2` at
+`9f06bc09f6b8adafaf6846ad4dfe719ac06c7909`. The nine commits below are
+ancestors of that topic. This establishes source incorporation on the
+selected branch. Qualify the remaining behavior against exact artifacts.
+
+| Owning issue | Retained commit | Remaining witness |
+| --- | --- | --- |
+| [#466](https://github.com/emulebb/emulebb-rust/issues/466) | `3fe793f8` | Durable peer identity excludes placeholder hashes. |
+| [#467](https://github.com/emulebb/emulebb-rust/issues/467) | `a263a8f3` | Correlated peer reask after a UDP source-port change. |
+| [#469](https://github.com/emulebb/emulebb-rust/issues/469) | `719dcda1` | Download source provenance excludes placeholder hashes. |
+| [#470](https://github.com/emulebb/emulebb-rust/issues/470) | `68413dcc` | Paced source walks preserve separate unknown-size and sized runs. |
+| [#471](https://github.com/emulebb/emulebb-rust/issues/471) | `0f8484e9` | Server UDP poll cadence and response address binding. |
+| [#473](https://github.com/emulebb/emulebb-rust/issues/473) | `0b78c29f` | Reuse the instrumentation in the coupled GNU [#351 workload](RUST-CI-052.md). |
+| [#474](https://github.com/emulebb/emulebb-rust/issues/474) | `1b680d29` | Replay publisher observation restore across restart with bounded journal deltas. |
+| [#476](https://github.com/emulebb/emulebb-rust/issues/476) | `dd4c091b` | Independent inbound search-opcode and sender-IP budgets, with port changes. |
+| [#477](https://github.com/emulebb/emulebb-rust/issues/477) | `bb5fffa7` | Grade-specific contact lifetimes on successful refresh with stale-referral control. |
+
+The selected tree contains the focused tests
+`search_request_budgets_are_independent_per_opcode_and_sender_ip` and
+`refresh_lifetime_matches_stock_at_grade_boundaries`. Record their fresh
+results and applicable normal-path evidence through
+[the deterministic catalog owner #164](RUST-CI-031.md).
+
 ### PX-01 reference readiness
 
 The selected official aMule checkout is `f95b28756d01c0b592c4bc15759da1642eb7eb20`.
