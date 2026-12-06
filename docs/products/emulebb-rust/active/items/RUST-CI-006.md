@@ -266,8 +266,8 @@ selected branch. Qualify the remaining behavior against exact artifacts.
 | [#471](https://github.com/emulebb/emulebb-rust/issues/471) | `0f8484e9` | Server UDP poll cadence and response address binding. |
 | [#473](https://github.com/emulebb/emulebb-rust/issues/473) | `0b78c29f` | Reuse the instrumentation in the coupled GNU [#351 workload](RUST-CI-052.md). |
 | [#474](https://github.com/emulebb/emulebb-rust/issues/474) | `1b680d29` | Replay publisher observation restore across restart with bounded journal deltas. |
-| [#476](https://github.com/emulebb/emulebb-rust/issues/476) | `dd4c091b` | Independent inbound search-opcode and sender-IP budgets, with port changes. |
-| [#477](https://github.com/emulebb/emulebb-rust/issues/477) | `bb5fffa7` | Grade-specific contact lifetimes on successful refresh with stale-referral control. |
+| [#476](RUST-BUG-242.md) | `dd4c091b` | Independent inbound search-opcode and sender-IP budgets, with port changes. |
+| [#477](RUST-BUG-243.md) | `bb5fffa7` | Grade-specific contact lifetimes on successful refresh with stale-referral control. |
 
 Windows Rust source tests passed on the clean `fc648818` head on 2026-12-06:
 `cargo test --locked -p emulebb-kad-net --lib` passed all 102 tests and

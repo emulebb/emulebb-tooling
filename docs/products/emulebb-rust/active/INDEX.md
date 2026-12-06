@@ -88,6 +88,8 @@ inventory and required checks remain enforced; this intake changes neither.
 |---|---|---|
 | [CI-054](items/CI-054.md) | Evidence | Add native Windows Rust/MFC protocol-parity diagnostics campaign |
 | [RUST-BUG-166](items/RUST-BUG-166.md) | Bug | Admit AICH recovery answers only for matching outstanding requests |
+| [RUST-BUG-242](items/RUST-BUG-242.md) | Bug | Give inbound Kad search opcodes independent rate budgets |
+| [RUST-BUG-243](items/RUST-BUG-243.md) | Bug | Match stock Kad contact refresh lifetimes by grade |
 | [RUST-CI-006](items/RUST-CI-006.md) | Evidence | Refresh current-head stock parity evidence and reconcile docs |
 | [RUST-CI-009](items/RUST-CI-009.md) | Evidence | Certify a Beta 3 candidate without publishing |
 
