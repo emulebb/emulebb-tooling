@@ -31,13 +31,16 @@ Let the operator queue an explicit selection in desktop search. Submit exact sea
 ## Current checkpoint
 
 [PR #486](https://github.com/emulebb/emulebb-rust/pull/486) landed the bounded
-selection, fixed IDs under reordering, and shared intent. The production
-WebUI queue guard keys by hash. A second selected result with the same hash
-but different size or AICH can be reported as already queued before the
-daemon evaluates that result's claims. Exercise the production queue path
-and preserve native admission and per-result outcomes. Keep broad desktop
-and phone qualification after the unattended seeding checkpoint.
-[Merged queue guard](https://github.com/emulebb/emulebb-rust/blob/66932609fbe75b4f4cfb78c3f9e0d6ef8d60e06e/webui/src/app.tsx#L267)
+selection, fixed IDs under reordering, and shared intent. Its original queue
+guard keyed by hash and could suppress a same-hash result with a conflicting
+size or AICH before daemon admission.
+
+Rust `4f909a41` tracks queue state by exact session and result IDs on desktop
+and mobile. Six focused SearchView tests passed with mocked REST responses.
+They exercise the production queue tracker, including same-hash admission,
+conflicting claims, an existing download, a stale result, locally recorded
+content, and an exact-ID retry after a lost response. TypeScript checks
+passed. Desktop and phone qualification with the daemon remains open.
 
 ## Desktop and phone Search workflow
 

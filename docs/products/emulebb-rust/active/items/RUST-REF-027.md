@@ -108,7 +108,7 @@ body data, both size boundaries, and ordinary success and validation controls.
 The Windows x64 regular staging and REST lane budget is approximately
 45 minutes before any focused scenario changes. Exact daemon evidence is open.
 
-### Ordinary Library paging candidate
+### Ordinary Library paging
 
 At Rust `89866fb6`, the embedded Library view sends `countTotal=true` on
 initial load, navigation, query changes and refresh after a write. The native
@@ -118,41 +118,38 @@ match before reading the keyset page in the same admitted read. The
 count. Its historic 10.031-second cold timeout includes admission, projection
 work and page construction.
 
-Keep ordinary page requests free of the total flag. Use a separate explicit
-count request with `limit=1&countTotal=true` and the same committed membership
-filters, without a cursor. Reuse the WebUI's coalescing and cancellation
-helper. Keep last-good pages, age and retry within the same query scope, and
-reconcile selection when the query or cursor changes.
+Rust `9704244e` omits totals from ordinary page reads. The explicit count
+uses `limit=1&countTotal=true` and the same committed membership filters.
+Two focused WebUI tests and TypeScript checks passed. The tests cover
+retaining a last-good page after a failed same-query refresh, clearing
+selection across filters, and counting independently of paging. Time
+first and deep pages while verified serving
+and hashing continue in the Windows campaign. Keep the separate 100,000-file
+and 10-second cold-count check under [#351](RUST-CI-052.md).
 
-Estimate three to five hours for the WebUI slice and focused checks. In the
-separate Windows campaign, time first and deep pages while verified serving
-and hashing continue. Keep the exact-count result and its 10-second limit
-separate. PR inclusion still needs the Phase 2 scope decision.
+### DNS settings admission
 
-- **Request limits.** Thirteen operations with `requestBody` omit an
-  explicit 413 response. Preserve `PAYLOAD_TOO_LARGE` for transport body
-  limits, including 1 MiB generally and 256 KiB on `/settings`. Keep
-  persistence payload and oversized read-result errors distinguishable.
-  Qualify the pinned contract on an authorized disposable daemon at the
-  boundary and above it, with an unexpected body on a bodyless operation,
-  normal requests and typed errors. Use the maintained #15 harness and
-  #433 for exact-artifact CI proof.
-- **Ordinary Library pages.** The current WebUI requests an exact count on
-  every page. Native keyset paging already supports omitting that count.
-  Separate the active-filter exact count from ordinary pages. Keep
-  last-good evidence for the same query with age and retry, coalesce
-  superseded reads, and reconcile actions when the selected scope changes.
-  Measure first and late pages while verified serving progresses. Preserve
-  the separate 100,000-file and 10-second cold-count check under
-  [#351](RUST-CI-052.md).
-- **Delayed Library save.** Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed`
-  binds acknowledgement to the submitted hash and draft revision. A held
-  response preserved a newer draft on the same file and edits after a file
-  switch. Tests checked focus, file-specific feedback, duplicate submission,
-  retry and logout. The local WebUI gate passed 128 unit and 55 browser tests,
-  type-checking and the production build. The evidence is
-  `reports/audit-consolidation/library-save-webui-test.json` under the
-  workspace output root.
+Rust `09fcc6a1` shares the IPv4 endpoint rules between saved settings and
+the bound resolver. A loopback endpoint fails validation before the saved
+revision or effective values change. The core persistence regression and
+the typed settings rules test passed. Tooling `78848907` describes the
+same rule in [OpenAPI](../../api/REST-API-OPENAPI.yaml).
+
+Reverse DNS retires its cache when resolver settings or the P2P binding
+change. Retirement cancels work in flight and rejects publication from
+the retired generation. Five focused core tests passed, including the
+generation change through settings PATCH and rejection of stale results.
+
+### Delayed Library save
+
+Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed` binds acknowledgement to
+the submitted hash and draft revision. A held response preserved a newer
+draft on the same file and edits after a file switch. Tests checked focus,
+file-specific feedback, duplicate submission, retry and logout. The local
+WebUI gate passed 128 unit and 55 browser tests, type-checking and the
+production build. The evidence is
+`reports/audit-consolidation/library-save-webui-test.json` under the
+workspace output root.
 
 The operator selects the PR scope at the delivery checkpoint. Combined
 candidate and native runtime qualification remain open.
