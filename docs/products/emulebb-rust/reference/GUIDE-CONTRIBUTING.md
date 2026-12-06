@@ -74,6 +74,27 @@ Live/soak/profile work uses persisted Harness entry points and needs its routed
 policy and explicit allocation. Do not start extra local heavy jobs to fill idle
 time or use a cache hit as proof for a different source.
 
+### Rehearse a package on its target
+
+Build with the managed Builder and retain the exact package, manifest, SBOM,
+and source revisions. Use the matching Build Tests harness and keep its
+receipt with the package hashes. Use the current Nightly release notes to
+identify published variants and their qualification evidence.
+
+| Package | Qualification environment |
+| --- | --- |
+| Windows 10 x86 ZIP | Use a native 32-bit Windows 10 client guest, such as Windows 10 LTSC build 19044 on QEMU i386. Run the package lifecycle on a fresh overlay. Verify the guest architecture, authenticated REST and WebUI, the transfer across restart, and all 16 parallel deliveries. |
+| Chocolatey x64 and ARM64 | Use matching Windows guests. An x64 host can use full-system ARM64 QEMU with Secure Boot and TPM 2.0 through WSL. Verify the exact package's selected executable, startup, uninstall, and retention of the external profile. |
+| Linux GNU portable archives and FreeBSD | Use the matching native system or full-system QEMU guest. Compare the installed archive members and executable ABI with the package manifest. Verify restart and clean shutdown, and check that ARMv7 can write past 4 GiB on the tested filesystem. |
+| Arch Linux ARM64 | Use the signed Arch Linux ARM guest, its signed offline dependency cache, and the ARM64 Pacman package built from the exact musl payload. Run the full installed-package lifecycle. |
+| Debian and Gluetun Compose | Exercise the sealed Debian OCI index on both x64 and ARM64. Verify fresh-profile DNS, tunnel-drop isolation, and recovery in the controlled Gluetun fixture. Retain separate evidence from the private provider fixture for the shipped Gluetun configuration. |
+| Signed Android 9+ APK | Match the APK digest and signer, then record the selected CPU ABI and Android version. Use emulators for repeatable runtime checks and the retail TV or phone for device-specific storage and lifecycle claims. |
+
+Keep large guest disks and installation media in the operator-selected VM
+directory. Run one heavy guest at a time on shared mechanical storage. Keep
+logs and receipts below the workspace output root. During Nightly qualification,
+bind each guest receipt to the package produced in that Actions run.
+
 ## Orient In The Source
 
 - `crates/emulebb-daemon`: CLI, bootstrap, logging and process startup.
