@@ -118,6 +118,22 @@ address, the running REST instance, and the manual disconnect fence. The
 fixture covers route admission. Restoring retired peer sessions and port
 leases on the real provider path still needs qualification.
 
+### Runtime recovery after route admission
+
+Rust `eb4089a9` retires the old sockets and waits for their NAT owner to
+finish before creating a replacement. It checks the current binding and VPN
+verdict before restarting. It preserves the eD2K selection mode and restores
+only the requested lanes. Stopping the eD2K server during the outage leaves
+Kad independent. Stopping both lanes before publication discards the
+replacement. Server-list edits made during startup are included in the plan
+before the replacement dials.
+
+Fourteen focused Windows tests passed. The local recovery fixture exercises
+a replacement NAT owner, restoration of both protocols, a server-list edit,
+an eD2K stop while the revoked generation is still retiring, and a Kad stop
+while a Kad-only replacement is preparing. Gateway leases and recovery on
+the physical Hide.me tunnel remain open.
+
 Live router and tunnel qualification still needs an exact-source staged
 daemon and the approved operator-local test inputs. The fixtures above cover
 the identified transitions without proving real gateway or tunnel behavior.
