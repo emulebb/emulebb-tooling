@@ -18,7 +18,10 @@ source: Stock eMule and official aMule protocol audit
 
 # RUST-BUG-248 - Decode incoming eD2K server metadata consistently
 
-Rust gates TCP server identity decoding on the Unicode capability, while current aMule handles valid UTF-8 from servers that omit the flag. Scope this to incoming server metadata. #286 owns the general legacy encoding policy.
+TCP server identity now decodes valid UTF-8 ahead of the legacy fallback,
+including when the server omits the Unicode flag. Tagged UDP descriptions
+and `server.met` names use the same decoding policy. #286 owns the general
+legacy encoding policy.
 
 ## Acceptance
 
@@ -29,3 +32,12 @@ Rust gates TCP server identity decoding on the Unicode capability, while current
 ## Placement
 
 Parallel Client follow-up outside the Beta 3 release gate.
+
+## Branch verification
+
+Rust `79351f93` passed 21 focused Windows tests. They cover the winning
+pre-login identity, post-login UTF-8 name and description, the legacy byte
+fallback, tagged UDP, server.met import, and first-advertisement handling.
+Live interoperability qualification remains open. The official aMule fix
+is present in release 3.2.0 and current master.
+[Upstream fix](https://github.com/amule-org/amule/commit/c0788e969)
