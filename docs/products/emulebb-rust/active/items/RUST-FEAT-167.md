@@ -45,3 +45,12 @@ mutation state and authorization with desktop.
   labels, keyboard, rotation, focus, interrupted reads and supported eD2K
   handoff. Keep [device proof](RUST-FEAT-056.md) and the [native contract](RUST-REF-027.md)
   with their existing owners.
+
+### Workflow acceptance
+
+| Workflow | Required witness |
+| --- | --- |
+| Overview | Inspect lifecycle, network, scan and serving. Show partial failure, stale observations and idle state independently. Open the affected root or upload. |
+| Sharing | Change roots, watching, ignore rules and tag definitions. Queue a scan, see progress, and reopen the affected root. Exercise mount loss and scan recovery, and verify unrelated roots stay intact. |
+| Library | Filter and page, then open a known hash for its locations and publication. Edit metadata and tags and run a bounded sharing batch. Retain same-query stale rows and newer drafts. Verify mixed per-file outcomes and ordinary paging without exact counts. |
+| Uploads | Page active uploads and waiting peers, open exact file detail, and exercise supported peer and slot controls. Identify current-page scope. If a live row expires, keep feedback tied to its lane and ID. |

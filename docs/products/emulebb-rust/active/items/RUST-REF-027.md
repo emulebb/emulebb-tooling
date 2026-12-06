@@ -42,6 +42,16 @@ source: Native contract and whole-schema code review
 Use a fresh profile. Verify SQLite persistence and the native REST/OpenAPI
 contract, including request boundaries and representative error responses.
 
+## Desktop and phone Downloads workflow
+
+Exercise file-link review and handoff, inspection of parts, sources and
+comments, start, stop, verification and supported source actions. Distinguish
+keep-bytes removal from data deletion and verify each action's pending,
+success and failure feedback. Interrupt a mutation and recover through the
+same exact job ID, with stable selection and clear next action. Use the
+[content/job identity](RUST-REF-026.md) and [blank-size link](RUST-FEAT-161.md)
+owners for their respective native behavior and restart proof.
+
 ## Branch qualification
 
 Rust `02d77e93` passed 185 REST unit tests. The registered Windows daemon

@@ -38,3 +38,12 @@ daemon evaluates that result's claims. Exercise the production queue path
 and preserve native admission and per-result outcomes. Keep broad desktop
 and phone qualification after the unattended seeding checkpoint.
 [Merged queue guard](https://github.com/emulebb/emulebb-rust/blob/66932609fbe75b4f4cfb78c3f9e0d6ef8d60e06e/webui/src/app.tsx#L267)
+
+## Desktop and phone Search workflow
+
+Exercise session start, stop and removal, local and filename evidence, sorting,
+paging, and explicit single or bounded multi-result queueing with category and
+paused intent. Cover an expired cursor, row reordering, and mixed outcomes. If
+a response is lost, re-read or retry the same session and result IDs, show
+queued, already present or failed per item, and keep only actionable failures
+selected. Preserve result provenance and the session during recovery.

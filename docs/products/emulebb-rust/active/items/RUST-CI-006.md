@@ -269,11 +269,18 @@ selected branch. Qualify the remaining behavior against exact artifacts.
 | [#476](https://github.com/emulebb/emulebb-rust/issues/476) | `dd4c091b` | Independent inbound search-opcode and sender-IP budgets, with port changes. |
 | [#477](https://github.com/emulebb/emulebb-rust/issues/477) | `bb5fffa7` | Grade-specific contact lifetimes on successful refresh with stale-referral control. |
 
-The selected tree contains the focused tests
-`search_request_budgets_are_independent_per_opcode_and_sender_ip` and
-`refresh_lifetime_matches_stock_at_grade_boundaries`. Record their fresh
-results and applicable normal-path evidence through
-[the deterministic catalog owner #164](RUST-CI-031.md).
+Windows Rust source tests passed on the clean `fc648818` head on 2026-12-06:
+`cargo test --locked -p emulebb-kad-net --lib` passed all 102 tests and
+`cargo test --locked -p emulebb-kad-routing --lib` passed all 66. The
+mock UDP ingress fixture checks all three opcode budgets, a sender port
+change, a second IP, and one aggregate `search_req` diagnostic. The routing
+suite checks grade 2, 1 and 0 lifetimes of 60, 90 and 120 minutes, exact
+expiry, and the accepted HELLO path for a previously probed contact.
+The test executable SHA-256 values were
+`35d618418abdc89e2c4a94a88f7faa12e8e48f46baddba9d044a93a69f1d727e`
+and `0a7d86b7eb5771a3d924e12189da28d3a0625a1ea9490a9a4ef13963a563a670`,
+respectively. Exact packaged daemon evidence and applicable harness catalog
+admission remain open through [#164](RUST-CI-031.md).
 
 ### PX-01 reference readiness
 

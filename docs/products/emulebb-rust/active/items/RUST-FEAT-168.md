@@ -40,3 +40,21 @@ authorization, validation and command semantics from desktop.
   Safari and Android Chrome evidence for each group. Link physical device and
   APK handoff evidence under [#226](RUST-FEAT-056.md) and shared contract evidence
   under [#432](RUST-REF-027.md).
+
+### Network group workflow acceptance
+
+| Workflow | Required witness |
+| --- | --- |
+| Network | Surface native reachability, routes, NAT and guard/filter health. Distinguish known, stale and unavailable observations. Reach the corresponding phone operation without unrelated reads. |
+| Servers | Browse, edit, remove and import saved servers. Connect and disconnect. Distinguish validation and connection outcomes from the saved server configuration. |
+| Kad | Page node details and exercise supported lifecycle, bootstrap, import and firewall-check actions. Cover starting, disconnected and failed-bootstrap states with bounded refresh. |
+| Categories | Create, edit and remove categories, including supported path, priority and policy controls. Show field and referenced-category conflicts in place. Verify updated choices in the queue. |
+| Friends | Browse, add and remove friends. Cover duplicate and missing identities, confirmation, failed requests, and refresh with focus preserved. |
+
+### Control group workflow acceptance
+
+| Workflow | Required witness |
+| --- | --- |
+| Settings | Edit, validate, apply and reload typed settings. Exercise supported NAT, VPN and filter actions. Preserve drafts on read failure, distinguish effective and restart-pending values, and recover revision conflicts. |
+| Diagnostics | Inspect health, including unknown writer health. Verify separate outcomes for bundle capture, graceful stop and deliberate crash on a disposable profile. Resolve the phone confirmation rule with the existing direct-control contract under [#226](RUST-FEAT-056.md) before changing it. |
+| Logs | Read available logs and clear the authorized operations log with its existing confirmation. Handle stale or unavailable reads and verify the clear through a scoped refresh. |

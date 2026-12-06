@@ -946,9 +946,10 @@ with nullable active telemetry. Results contain materialized fields; raw evidenc
 has its own fixed observation-ID page. Unknown reported values remain null,
 including counts/media values. Its first/last seen and occurrence count belong
 to the selected session. Missing membership returns 404; busy/closing uses the
-common 503/error contract. Download admission supports unknown size as waiting
-for metadata; known zero stays a known empty file. Creation returns its owned
-receipt without a second postcommit read.
+common 503/error contract. Search evidence preserves a reported zero separately
+from an unknown size. For download admission, unknown size waits for metadata
+and a known size must be within the supported 1 byte to 256 GiB range. Creation
+returns its owned receipt without a second postcommit read.
 
 The WebUI keeps one bounded session page, one result page and at most one selected
 50-row observation page. It uses the server's global order, opaque cursors and
