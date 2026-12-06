@@ -105,7 +105,10 @@ HTTP 404. Stopped sessions expose status
 
 Select a summary with `GET /searches/{searchId}/results/{resultId}`. Raw provenance
 has its own `/observations` cursor page, preserving unknown values as null and
-session-local occurrence counts. Metadata timestamps are Unix seconds. Traversal
+session-local occurrence counts. Set `scope=notes` to read retained Kad notes
+and ratings for that exact claim. Note counts describe corpus receipts, and a
+reported zero rating is distinct from an unreported rating. Start from the first
+page when changing scope. Metadata timestamps are Unix seconds. Traversal
 is weakly consistent while a live session changes; retained terminal membership
 and summaries are frozen. No client-side full-history sort or per-client snapshot
 is needed. Select the result’s permanent `id`, then download that exact hash/size claim

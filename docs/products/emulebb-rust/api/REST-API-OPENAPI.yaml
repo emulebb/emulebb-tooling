@@ -3561,15 +3561,20 @@ paths:
       tags:
       - Searches
       summary: Page raw observations for one search result.
-      description: Ascending observation-ID keyset traversal, independently bounded
-        to 1..200 rows and 256 KiB of charged backing per page. Membership and occurrence
-        times/counts are frozen for terminal sessions. Unknown reported values remain
-        null. Cursors are scoped to the session and result; traversal is weakly consistent
-        under collection changes.
+      description: >-
+        Ascending observation-ID traversal is bounded to 1..200 rows and 256 KiB
+        of charged backing per page. Membership scope returns observations collected
+        by this session, with times and counts frozen when collection ends. Notes scope
+        returns retained Kad notes for the exact claim, with corpus receipt times and
+        counts that can change after the search ends. A note with an unknown or different
+        size belongs to a separate claim. Notes are remote reports. Unknown values
+        remain null, including an unreported rating. Cursors are bound to the session,
+        result and scope. The endpoint reads the stored corpus.
       operationId: listSearchResultObservations
       parameters:
       - $ref: '#/components/parameters/SearchPageLimit'
       - $ref: '#/components/parameters/SearchCursor'
+      - $ref: '#/components/parameters/SearchObservationScope'
       responses:
         '200':
           $ref: '#/components/responses/SearchObservationPageResponse'
@@ -3794,6 +3799,15 @@ components:
         type: string
         minLength: 1
         maxLength: 512
+    SearchObservationScope:
+      name: scope
+      in: query
+      required: false
+      description: Select session membership or retained Kad notes for the exact result claim.
+      schema:
+        type: string
+        enum: [membership, notes]
+        default: membership
     LibraryTagName:
       name: tagName
       in: path
@@ -13497,6 +13511,7 @@ components:
           type: integer
           minimum: 1
           maximum: 9223372036854775807
+          description: Occurrences in the selected scope. Repeated receipts of one observation share an ID.
     SearchObservationPageEnvelope:
       type: object
       additionalProperties: false
