@@ -810,6 +810,33 @@ The physical 24-hour, Fire OS and remaining runtime criteria above stay open.
 storage boundary with RUST-REF-009 rather than adding an Android-only transfer
 implementation.
 
+## Distribution Phase 3 qualification hold
+
+The December 5 Nightly carries the signed Android 9 and newer universal APK
+for ARMv7, ARM64 and x86_64. The Phase 3 hold covers the additional
+qualifications below. [Published APK](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a) ·
+[Distribution scope](RUST-FEAT-157.md)
+
+- **32-bit Android x86.** Rust `7da3b9d2` passed JNI ABI readback and
+  authenticated startup on an Android 9 i686 emulator with a debug APK.
+  Resume with a signed release candidate on the matching 32-bit runtime.
+  Verify a transfer, restart with the same profile, and the signer before
+  considering a universal APK change.
+- **SHIELD TV Pro 2019 and Fire OS.** Retain the signed SHIELD installation
+  readback and supplemental physical observations. For SHIELD, resume once
+  an isolated fresh profile is authorized. Verify remote start and stop,
+  LAN WebUI, a hash-verified transfer, USB behavior, and restart. Preserve
+  the operator profile. Tie any Fire TV claim to the tested device, firmware
+  and ABI with its own receipt.
+- **F-Droid.** Two isolated unsigned builds matched. The historic signed APK
+  comparison exposed a reproduction failure. Resume with a new exact
+  production-signed APK and verify byte-for-byte reconstruction and a
+  compatible same-signer upgrade. Catalog submission remains separate.
+
+The evidence index in the workspace output at
+`reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
+readbacks and their hashes. Resume new qualification after Phase 3 selection.
+
 ## Audit Release Placement
 
 This remains parallel follow-up work and does not independently block Beta 3.
