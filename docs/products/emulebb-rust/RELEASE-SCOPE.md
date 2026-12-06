@@ -295,6 +295,26 @@ changes either gate.
 Reject speculative or low-value work rather than creating ownerless expansion
 items or silently deferring mandatory core work.
 
+### Desktop and phone workflow delivery
+
+After the [unattended seeding witness](active/items/RUST-CI-052.md#unattended-seeding-witness),
+deliver the embedded WebUI workflows in the following order. The Client gate
+above continues to define the phase-advancement criteria.
+
+| Order | Workflows | Acceptance owner |
+| --- | --- | --- |
+| 1 | Search and Downloads, including result selection and Queue | [Exact result queueing](active/items/RUST-FEAT-159.md), [unknown-size admission](active/items/RUST-FEAT-161.md), and [native contract](active/items/RUST-REF-027.md) |
+| 2 | Overview, Sharing, Library and Uploads | [Overview and sharing](active/items/RUST-FEAT-167.md) |
+| 3 | Network, Servers, Kad, Categories and Friends | [Phone administration, first group](active/items/RUST-FEAT-168.md) |
+| 4 | Settings, Diagnostics and Logs | [Phone administration, second group](active/items/RUST-FEAT-168.md) |
+
+Retain an exact package and a result for each delivered workflow in desktop
+Chromium, mobile Chromium, mobile WebKit, physical iOS Safari and physical
+Android Chrome. Record the command or read and how recovery was verified.
+Use [the Android and device owner](active/items/RUST-FEAT-056.md) for physical
+device and APK handoff evidence. Keep supported native commands and
+authorization shared across both layouts.
+
 ### Beta increment gate
 
 An incremental beta may be prepared while the broader Client gate remains open;
