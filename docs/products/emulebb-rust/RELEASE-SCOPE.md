@@ -95,9 +95,10 @@ Use this precedence instead of a general promise to reproduce another client:
 3. **Rust-native design** owns concurrency, memory use, batching, observability,
    internal algorithms, and async I/O where those choices preserve the first
    two authorities' required outcomes.
-4. **Official aMule** is the interoperability reference for extensions it
-   implements and a source of optimization candidates. Each extension has a
-   defined scope and qualification case.
+4. **Official aMule** leads compatibility and direction for shared extensions
+   and provides optimization candidates. Each extension has a defined scope
+   and qualification case. The [Protocol Policy](reference/PROTOCOL-POLICY.md#reference-clients)
+   defines how to track live upstream work and weigh secondary references.
 
 Stock wire behavior wins whenever authorities conflict. A new wire extension
 requires an explicit registry entry, negotiation and downgrade rules, and a

@@ -204,9 +204,13 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   the harness or orchestration layer. Review the fork's CI, packaging, and
   test wiring during upstream integration.
 - `repos\amule` is the sole active aMule checkout and follows official
-  `amule-org/amule`. Resolve its current default-branch commit at qualification
-  preparation, fast-forward only a clean tracking branch, and build `amuled`
-  and `amulecmd` from the same exact revision.
+  `amule-org/amule`. Check the official default branch when starting or
+  resuming aMule-related work, once per working day during an active
+  interoperability batch, and before native qualification. Fast-forward only a
+  clean tracking branch. Build `amuled` and `amulecmd` from the same selected
+  revision and record it with the evidence. Use the
+  [Rust protocol policy](../products/emulebb-rust/reference/PROTOCOL-POLICY.md#reference-clients)
+  for upstream review and pre-release branch evidence.
 - If an existing workspace still has `repos\amule-stable`, retire it after
   setup, builds, and live qualification pass. Verify it is clean and has no
   linked worktrees, then move it intact to

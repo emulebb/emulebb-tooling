@@ -37,8 +37,10 @@ Do not load unrelated Rust annexes merely because the repository is active.
   scope.
 - Stock/community eMule owns wire behavior and externally visible protocol
   state. Maintained eMuleBB MFC owns only explicitly identified non-wire
-  defaults, ceilings, and disk/network I/O outcomes. Official aMule is the
-  reference for extensions it implements within the scope set in Release Scope.
+  defaults, ceilings, and disk/network I/O outcomes. Official aMule leads
+  interoperability and direction for shared protocol extensions within the
+  scope set in Release Scope. The [Protocol Policy](PROTOCOL-POLICY.md#reference-clients)
+  defines how to track upstream work and use secondary references.
   Rust-native async
   design owns internal implementation when required outcomes remain intact.
 - The bounded-monolith target is one daemon and one SQLite database with
