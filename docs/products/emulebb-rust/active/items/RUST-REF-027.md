@@ -74,6 +74,30 @@ the maintained static route check across 120 operation and path pairs on
 98 paths, including `GET /storage`. The same OpenAPI bytes are on the
 managed Tooling branch. This is static conformance evidence.
 
+### HTTP 413 source reproduction
+
+The route check passed again on Rust
+`fc648818b7524fe9c960a719be82ba1ae60c82ed` with the same OpenAPI digest.
+Of 31 operations that declare a request body, 13 omit an explicit 413
+response. Existing 413 entries also cover operation-specific size failures.
+Describe the authenticated request limit separately from a response that
+cannot fit the bounded read contract.
+
+Eight focused Windows tests passed on this Rust revision. They cover the
+1 MiB transport limit, a streamed body at the limit, one-byte overflow,
+bounded malformed input, authentication before body consumption, and the
+256 KiB settings request limit. The complete settings router fixture returns
+typed 413 when the saved candidate exceeds 128 KiB while leaving the saved
+revision and effective values intact. Test executable SHA-256 was
+`27ddd7ece0cd6c73b2d49bbbacad62aa93d8a75d8fd33cd8367c904281c609dc`.
+
+Complete the explicit OpenAPI responses and exercise the registered staged
+daemon with the existing REST/OpenAPI harness under
+[RUST-CI-059](RUST-CI-059.md). Include a bodyless operation with unexpected
+body data, both size boundaries, and ordinary success and validation controls.
+The Windows x64 regular staging and REST lane budget is approximately
+45 minutes before any focused scenario changes. Exact daemon evidence is open.
+
 - **Request limits.** Thirteen operations with `requestBody` omit an
   explicit 413 response. Preserve `PAYLOAD_TOO_LARGE` for transport body
   limits, including 1 MiB generally and 256 KiB on `/settings`. Keep
