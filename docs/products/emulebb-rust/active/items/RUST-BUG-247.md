@@ -18,7 +18,10 @@ source: Stock eMule and official aMule protocol audit
 
 # RUST-BUG-247 - Answer Kad UDP firewall probes consistently on established peer TCP
 
-Rust answers OP_FWCHECKUDPREQ on its listener path. Its established download path has no matching handler, and the listener bias check covers routing membership alone. Stock also accounts for an already-active transfer peer. This is separate from the legacy TCP helper requester fallback in #468.
+The listener, established download session and dedicated outbound helper
+share the Kad UDP firewall responder. Its replies mark a known Kad
+contact or an established transfer relationship as biased. This is the
+responder path. #468 covers the legacy TCP helper requester fallback.
 
 ## Acceptance
 
@@ -28,3 +31,20 @@ Rust answers OP_FWCHECKUDPREQ on its listener path. Its established download pat
 ## Placement
 
 Parallel Client follow-up outside the Beta 3 release gate.
+
+## Responder scope
+
+The responder uses the requester's IPv4 socket address and each distinct advertised
+UDP port. It applies the announced sender key to each destination. UDP
+send failures stay local to the probe, so the established TCP transfer can
+continue. Official aMule also marks existing transfer or routing relationships
+as biased. [Official aMule source](https://github.com/amule-org/amule/blob/f95b28756d01c0b592c4bc15759da1642eb7eb20/src/BaseClient.cpp#L5944)
+
+## Branch evidence
+
+Rust `835f097c` passed three focused Windows checks. A fresh peer
+received successful replies on both advertised ports. The same listener
+connection received biased replies after joining the upload queue. An
+established downloader received biased replies and completed its verified
+payload. A zero internal port still produces no reply. The staged
+peer-role witness remains under #31 and #164.
