@@ -600,10 +600,11 @@ attestations with `gh attestation verify <downloaded-file> --repo emulebb/emuleb
 
 ## Dated Proof, Not A Blanket Support Claim
 
-The Phase 1 package rehearsals used both released and retained Nightly assets.
+The package rehearsals used both released and retained Nightly assets.
 
 | Artifact | Exact package rehearsal |
 | --- | --- |
+| Windows 10 x86 ZIP from `1881bf51` | Local rehearsal on December 6, 2026 in a native 32-bit Windows 10 Enterprise LTSC 2021 guest, build 19044. The exact ZIP served its WebUI assets, passed authenticated REST, retained a verified 12 MiB transfer across restart, completed 16 parallel hash-verified deliveries, and shut down cleanly. Check the Nightly release notes for availability. [Windows package tracking](https://github.com/emulebb/emulebb-rust/issues/342) |
 | Debian packages from `ab3ba9ae` | Debian 13 and Ubuntu 24.04, both x64 and ARM64. Native package-manager install, authenticated runtime, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) |
 | AppImage and static musl archives from `66932609` | Ubuntu 24.04 on x64 and ARM64. AppImage FUSE mount and unmount, authenticated runtime, and platform CA validation for static musl. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326263569) |
 | Arch x64 and Alpine x64 and ARM64 candidates from `ab3ba9ae` | Native package-manager install and authenticated runtime in matching QEMU guests, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326762322) |
