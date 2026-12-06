@@ -62,5 +62,14 @@ Use supported feature combinations rather than blanket `--all-features`;
 environment unchanged. Validate representative dependent-crate changes and the
 complete gate on the same source revision before claiming equivalent coverage.
 
+### Standalone fuzz dependency evidence
+
+On 2026-12-06 the registry marked the standalone fuzz workspace's
+`pin-project-lite` 0.2.17 as yanked. Rust `89866fb6` updated only
+`fuzz/Cargo.lock` to the unyanked 0.2.19 already resolved by the main
+workspace. Locked metadata, the standalone Cargo Deny advisory check and
+normal branch checks passed. The hosted parser campaign has its own proof.
+Keep standalone lock coverage explicit when selecting affected checks.
+
 Broader Rust structure and runtime safety work remains in RUST-REF-005 and
 RUST-REF-006; deterministic protocol test quality remains in RUST-CI-031.

@@ -40,6 +40,7 @@ location. Raw operator notes remain in their original storage.
 | `PX-02`, `PX-03`, `PX-04` | [RUST-CI-006](../products/emulebb-rust/active/items/RUST-CI-006.md) records incorporation, exact source identity and the first missing proof. |
 | `BOARD-480`, `BOARD-481`, `BOARD-482`, `BOARD-483`, `BOARD-485` | [Project #3](https://github.com/orgs/emulebb/projects/3) contains the five open Rust protocol issues, each as Todo in Phase 0. |
 | `DB-03` | [Public Foundation](../products/emulebb-rust/design/PUBLIC-FOUNDATION.md) distinguishes a reported zero in search evidence from supported download geometry. [RUST-REF-026](../products/emulebb-rust/active/items/RUST-REF-026.md) owns content and job identity. |
+| `DEP-01` | [RUST-CI-032](../products/emulebb-rust/active/items/RUST-CI-032.md) records the standalone fuzz lock correction and evidence. |
 | `SET-01` | [Settings Target](../products/emulebb-rust/design/SETTINGS-TARGET.md) and its inventory reflect the 63 public keys and override-only persistence verified against Rust `fc648818`. |
 | `WORK-0022` | The [unattended seeding witness](../products/emulebb-rust/active/items/RUST-CI-052.md#unattended-seeding-witness) carries the action, scope and acceptance. |
 | `WORK-0024` | [RUST-REF-027](../products/emulebb-rust/active/items/RUST-REF-027.md#phase-2-candidate-scope) records the locally verified delayed Library save fix and the remaining delivery gate. |
