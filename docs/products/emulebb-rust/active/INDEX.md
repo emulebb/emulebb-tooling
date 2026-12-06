@@ -103,6 +103,7 @@ and Rust repository page after integration.
 | [RUST-CI-032](items/RUST-CI-032.md) | Evidence | Add dependency-aware early Rust checks without weakening pre-push coverage |
 | [RUST-CI-046](items/RUST-CI-046.md) | Evidence | Complete coordinated public presence and release download guidance |
 | [RUST-CI-049](items/RUST-CI-049.md) | Evidence | Review the Linux daemon service and ownership contract |
+| [RUST-CI-051](items/RUST-CI-051.md) | Evidence | Make runtime dependencies explicit and portable packages self-contained |
 | [RUST-CI-052](items/RUST-CI-052.md) | Evidence | Qualify the Rust foundation under sustained mixed load |
 | [RUST-CI-054](items/RUST-CI-054.md) | Evidence | Qualify final-block takeover latency and aMule interoperation |
 | [RUST-CI-055](items/RUST-CI-055.md) | Evidence | Qualify Kad checkpoint cadence and import-only lifecycle |
