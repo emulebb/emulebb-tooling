@@ -178,6 +178,14 @@ The hosted branch check tested Rust `c46a494f`.
 [Hosted baseline](https://github.com/emulebb/emulebb-rust/actions/runs/47536125293) ·
 [Published December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
 
+The local release-input plan for Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed`
+is `reports/audit-consolidation/release-input-plan-fc648818.json` in the
+workspace output. Hosted OCI production requires the native package manifest's
+Builder commit to equal the OCI Builder checkout. Advancing only the OCI
+checkout would fail that identity check. Select the approved provider and its
+matching prepared image, then verify package and OCI producer identity on the
+combined inputs before the unpublished rehearsal.
+
 ## Phase 2 target and guest preflight
 
 Compare `rustc +1.98.1 --print target-list` with

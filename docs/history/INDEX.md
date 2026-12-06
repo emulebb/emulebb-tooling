@@ -38,6 +38,9 @@ location. Raw operator notes remain in their original storage.
 | `SRC-0019` · `FND-0078` | [#273](https://github.com/emulebb/emulebb-rust/issues/273) closed with [merged PR #408](https://github.com/emulebb/emulebb-rust/pull/408) and the archived RUST-BUG-171 record in the [closed-item index](../products/emulebb-rust/history/items/INDEX.md). |
 | `SRC-0048` · Phase 2 and Phase 3 selection | [RUST-FEAT-157](../products/emulebb-rust/active/items/RUST-FEAT-157.md) owns the confirmed distribution split and evidence requirements. Individual target proofs retain their own owners. |
 | `PX-02`, `PX-03`, `PX-04` | [RUST-CI-006](../products/emulebb-rust/active/items/RUST-CI-006.md) records incorporation, exact source identity and the first missing proof. |
+| `WORK-0022` | The [unattended seeding witness](../products/emulebb-rust/active/items/RUST-CI-052.md#unattended-seeding-witness) carries the action, scope and acceptance. |
+| `WORK-0024` | [RUST-REF-027](../products/emulebb-rust/active/items/RUST-REF-027.md#phase-2-candidate-scope) records the locally verified delayed Library save fix and the remaining delivery gate. |
+| `WORK-0025`, `WORK-0026` | [Overview and sharing](../products/emulebb-rust/active/items/RUST-FEAT-167.md) and [phone administration](../products/emulebb-rust/active/items/RUST-FEAT-168.md) carry the accepted scope. [Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md#desktop-and-phone-workflow-delivery) owns the delivery order. |
 
 ## Removed Detail
 

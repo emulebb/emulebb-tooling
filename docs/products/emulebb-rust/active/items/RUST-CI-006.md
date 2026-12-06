@@ -247,3 +247,18 @@ Use PX-01 to bind the native executables, topology and reference provenance
 before capture. [RUST-CI-031](RUST-CI-031.md) owns deterministic case admission.
 [CI-054](CI-054.md) owns native Windows campaign receipts. This item owns the
 combined same-revision conclusion and retains the certification hold.
+
+### PX-01 reference readiness
+
+The selected official aMule checkout is `f95b28756d01c0b592c4bc15759da1642eb7eb20`.
+The managed server at `bce041e3f6fb15b6d692939391460987fc9bd047` contains the
+verified current upstream `10c5ff6a561dc09e256ad3a170258b9a9739c6b6`. The
+frozen stock and maintained MFC sources remain `c547b7cf` and `e8541504`.
+The staged aMule and server receipts still identify earlier source revisions.
+Refresh both with the maintained Builder before using them for native proof.
+
+The executable digests and receipt identities are recorded in the workspace
+output `reports/audit-consolidation/px01-reference-readback.json`. Bind the
+stock and MFC digests to matching build evidence before accepting those
+artifacts. The Builder readiness plan also requires staging the regular and
+diagnostics Rust executables. This is source and artifact inventory evidence.
