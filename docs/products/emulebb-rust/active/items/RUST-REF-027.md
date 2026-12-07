@@ -439,3 +439,17 @@ Windows rejects device namespaces and invalid characters in paths or
 share names before the settings revision advances. The focused category
 and authenticated Settings fixtures passed, including saved and
 effective state remaining intact after an invalid PATCH.
+
+### Exact Storage Diagnostics paths
+
+Rust `d4a1c623` exposes the configured or selected native path in
+`path` and the operator-facing label in `displayPath`. A path with
+unrepresentable native code units has a null exact path and an escaped
+display label. The WebUI uses the display field. The exact OpenAPI
+bytes are pinned to Tooling `854759eb`.
+
+Windows passed the three worker and path fixtures and the authenticated
+storage route fixture. TypeScript and all 144 WebUI unit cases passed.
+The published OpenAPI route check and three workflow binding tests also
+passed. The Unix escaped-byte fixture and packaged clients remain to
+be exercised across platforms.
