@@ -138,6 +138,19 @@ Live router and tunnel qualification still needs an exact-source staged
 daemon and the approved operator-local test inputs. The fixtures above cover
 the identified transitions without proving real gateway or tunnel behavior.
 
+### Route loss before the first automatic attachment
+
+Rust `9dfbfb39` allows one automatic retry when the first attachment loses
+its admitted route. The retry waits for readmission and for any unpublished NAT
+candidate to retire. The original stop generation, a Kad-only stop, shutdown,
+and a server selection made by the operator still govern the attempt.
+[Rust change](https://github.com/emulebb/emulebb-rust/commit/9dfbfb39aa01053eda1a49bcd2248e3e3a8d906b)
+
+On 2026-12-07, 11 Windows Core startup checks and two daemon checks passed.
+They exercised a cancelled pending NAT start during fast route loss and
+readmission, local retry, operator takeover, and stop fencing. The physical
+Hide.me recovery and port-lease retest remains open.
+
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.

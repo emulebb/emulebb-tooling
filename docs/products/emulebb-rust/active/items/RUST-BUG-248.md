@@ -41,3 +41,16 @@ fallback, tagged UDP, server.met import, and first-advertisement handling.
 Live interoperability qualification remains open. The official aMule fix
 is present in release 3.2.0 and current master.
 [Upstream fix](https://github.com/amule-org/amule/commit/c0788e969)
+
+On 2026-12-07, Rust `d3584c63` passed all eight focused Windows
+`server.met` cases. The reader retains the first nonempty decoded name.
+The fixtures cover a lossless BOM UTF-8 name followed by its legacy copy,
+an empty first tag, and malformed or truncated tag framing. Server-list
+bootstrap and user-initiated imports share this reader.
+[Rust change](https://github.com/emulebb/emulebb-rust/commit/d3584c63cb0863de768af650788f9b3723c20793)
+
+aMule writes the lossless name first and the legacy copy second. Both aMule
+and stock eMule keep the first nonempty name when reading the file.
+[aMule writer](https://github.com/amule-org/amule/blob/139409b56ca739d69fab4cf947736431d733ec0d/src/ServerList.cpp#L729) ·
+[aMule reader](https://github.com/amule-org/amule/blob/139409b56ca739d69fab4cf947736431d733ec0d/src/Server.cpp#L164) ·
+[Stock reader](https://github.com/irwir/eMule/blob/ac3d52eafd88e9f6d9e0c2204c6dbead18db750b/srchybrid/Server.cpp#L116)
