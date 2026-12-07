@@ -178,3 +178,11 @@ find the current transfer before checking its job token.
 Focused Windows tests passed for the source registry (16), dead sources
 (8), source batches (8), source policy, transfer preparation, scheduler
 retirement and publication of download edits.
+
+### Ignored delivery verification
+
+Rust `ef4d8418` reopens an ignored output with the existing delivery
+fingerprint check before finalization. An ignore rule still keeps the
+file out of the sharing catalogue. The Windows fixtures verify that
+a matching ignored file can complete and that a replacement at the
+same path fails the final evidence check.

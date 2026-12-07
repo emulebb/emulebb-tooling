@@ -377,3 +377,33 @@ such as `C:Temp`, receives a keyed validation issue.
 Two Windows REST fixtures passed. A rejected edit leaves the saved
 revision and effective settings intact. Valid storage paths still use
 the normal pending-restart state.
+
+### Exact delivered file paths
+
+Rust `1a4a05ae` gives native download detail a required delivery object
+with separate nullable `path` and `displayPath` fields. A Unicode exact
+path preserves its recorded Windows namespace. The display field uses
+the operator spelling, with escapes when the native path is outside
+Unicode. Filesystem consumers use the exact field. Pending delivery can
+have both fields null.
+
+Rust `77e42aee` selects Tooling `e53f4ff1` and Build Tests
+`268094cb`. The static route and schema check passed, and all 609
+Build Tests cases selected by the push gate passed. They cover the
+display-only shape, pending object, preserved Windows namespace, and
+package proof declining a display-only filename.
+
+Windows Core tests passed for the native Windows namespace, unpaired
+UTF-16 display, ordinary Unicode delivery, and pending serialization.
+The router fixture confirmed the required pending delivery object.
+TypeScript and all 140 WebUI unit cases passed. The real Unix fixture
+for a byte-invalid filename and an escaped lookalike is queued for
+native qualification.
+
+### Canonical Library location hashes
+
+Rust `fa1185bb` uses the shared lowercase hex validator for direct Core
+Library location reads. The REST route already validates the canonical
+hash before the cursor. The Windows Core fixture rejects the same
+hash in uppercase even when a continuation is supplied, and the
+lowercase read still succeeds.
