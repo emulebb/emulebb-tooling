@@ -458,3 +458,18 @@ Rust `069d8096` stores category temp and incoming directories with their
 explicit Windows namespace. The file-backed Windows regression retained
 both verbatim paths and the associated download identity after restart.
 The category syntax fixture passed on the same revision.
+
+### Storage Diagnostics response admission
+
+Rust `f9cd61a6` measures and admits the encoded storage response
+through the same Native byte budget as other resource reads. The
+transport holds that allowance until the last body slice is released.
+The pinned contract describes `PERSISTENCE_TOO_LARGE` for oversized
+responses and `PERSISTENCE_BUSY` when admission capacity is occupied.
+
+Rust `70196c35` releases the pending path queue with its HTTP request
+even while an individual platform probe remains blocked and owns
+its worker slot. Five focused Windows Storage Diagnostics checks
+passed. The route fixture covers response slices, exhausted admission
+and successful retry. The blocked-mount fixture confirms that a
+timed-out request drops its queue.
