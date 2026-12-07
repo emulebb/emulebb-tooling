@@ -1241,6 +1241,9 @@ Subscribe and capture the reset baseline under the same publication lock.
 Initial connections and reconnects reset to that baseline; replay is not promised.
 On lag, replace the receiver before sending reset so buffered older events cannot
 follow it. Retain at most 1,024 scalar identity notifications, never job rows.
+The native worker emits download progress notifications at committed piece
+checkpoints and payload-verification publications. The content guard keeps
+these notifications ordered with Stop and Remove.
 Revision exhaustion changes epoch and emits reset before numbering restarts.
 Reset reasons are `initial`, `reconnect`, `lagged`, `epoch-changed`, and
 `bulk-change`. Lag includes a `missed` count. A committed category deletion

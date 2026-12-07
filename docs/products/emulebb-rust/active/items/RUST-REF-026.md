@@ -110,6 +110,20 @@ The query plan uses the unique hash index and the job primary key. The Windows
 Builder passed 30 job-store tests, including head ownership, pending removal,
 and admission of a new attempt.
 
+### Progress publication during active downloads
+
+Rust `bf5e638f` publishes identity changes at committed progress checkpoints
+and payload-verification verdicts. The retained worker finishes publication
+after caller cancellation. The content guard orders a checkpoint notification
+before a Stop or Remove for the same content. Clients can read checkpointed
+progress during an active download through the existing event publisher.
+
+Windows passed four checkpoint and three verdict-publication checks. The
+checkpoint fixture verified the content guard at notification time after
+cancelling the caller. The Core loopback fixture observed a progress event
+while output delivery was held. Packaged and cross-platform qualification
+remain open.
+
 ### Category deletion and subscribers
 
 Rust `d9ea8e64` emits one bulk-change reset when a committed category
