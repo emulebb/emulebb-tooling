@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/431
 title: Accept eD2K links with unknown size
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: feature
 labels: [rust, enhancement]

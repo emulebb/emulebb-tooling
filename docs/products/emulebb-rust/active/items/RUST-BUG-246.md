@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/482
 title: Confirm Kad UDP recovery with two distinct testers
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: bug
 labels: [bug, parallel-non-gating]

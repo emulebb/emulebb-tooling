@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 1
 github_issue: https://github.com/emulebb/emulebb-rust/issues/270
 title: Honor negotiated secure-ident V2 support and LowID challenge addressing
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: bug
 labels: [rust, audit]

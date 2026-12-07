@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/463
 title: Keep peer TCP sessions open after an invalid packed frame
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]

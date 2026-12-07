@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/382
 title: Apply bounded Smart ID to automatic eD2K selection
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: feature
 labels: [rust, parallel-non-gating]

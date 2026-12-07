@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/432
 title: Unify native contract tokens and persisted state
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: refactor
 labels: [rust]

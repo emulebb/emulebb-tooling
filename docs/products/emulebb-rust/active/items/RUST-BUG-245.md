@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/481
 title: Refresh Kad source advertisements after a verified Buddy route change
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: bug
 labels: [bug, parallel-non-gating]

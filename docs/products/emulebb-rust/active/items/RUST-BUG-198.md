@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/392
 title: Preserve Kad keyword load deferrals across restarts
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [rust, parallel-non-gating]

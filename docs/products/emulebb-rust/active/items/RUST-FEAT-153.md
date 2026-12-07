@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/385
 title: Qualify Kad-buddy callback for queued LowID upload promotion
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: feature
 labels: [rust, parallel-non-gating]
