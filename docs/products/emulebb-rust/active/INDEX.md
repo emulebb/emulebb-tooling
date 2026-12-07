@@ -196,7 +196,9 @@ and Rust repository page after integration.
 | [RUST-BUG-245](items/RUST-BUG-245.md) | Bug | Refresh Kad source advertisements after a verified Buddy route change |
 | [RUST-BUG-246](items/RUST-BUG-246.md) | Bug | Confirm Kad UDP recovery with two distinct testers |
 | [RUST-BUG-247](items/RUST-BUG-247.md) | Bug | Answer Kad UDP firewall probes consistently on established peer TCP |
+| [RUST-BUG-239](items/RUST-BUG-239.md) | Bug | Preserve eD2K server UDP poll cadence across reconnects |
 | [RUST-BUG-248](items/RUST-BUG-248.md) | Bug | Decode incoming eD2K server metadata consistently |
+| [RUST-BUG-249](items/RUST-BUG-249.md) | Bug | Deliver peer file comments at stock upload startup |
 | [RUST-FEAT-166](items/RUST-FEAT-166.md) | Feature | Qualify negotiated Kad Buddy Pointers |
 | [RUST-FEAT-167](items/RUST-FEAT-167.md) | Feature | Complete Overview and sharing operations in the phone WebUI |
 | [RUST-FEAT-168](items/RUST-FEAT-168.md) | Feature | Complete network and administrative operations in the phone WebUI |

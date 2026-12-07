@@ -68,3 +68,6 @@ against the applicable stock or aMule reference. Consult eMule Qt selectively
 for shared eD2K and Kad interoperability. Keep the Rust roadmap centered on
 its headless daemon scope, with broader application features and private
 protocol extensions outside that scope.
+
+For pinned classic declarations, comparator roles and qualification
+references, see [Stock eD2K and Kad wire coverage](PROTOCOL-WIRE-COVERAGE.md).

@@ -153,3 +153,14 @@ provisional work, resumption on the same job and preservation of an
 operator pause. Keep final-delivery disk exhaustion as its own witness.
 [Source continuity](https://github.com/amule-org/amule/pull/2551) ·
 [Mid-write space recovery](https://github.com/amule-org/amule/pull/2659)
+
+## Reconnect and restart serving proof
+
+Use independent observers and the existing mixed-load campaign for the
+SERVER-09, PEER-05, PEER-06, PEER-12 and KAD2-10 witnesses. Exercise rare
+and control files under the same load. Record offer or publish, eligible
+acknowledgement where applicable, independent discovery, admission and
+receiver-verified bytes as separate events. Repeat after reconnect and
+after process restart. Keep the existing 100,000-file Windows tier and
+constrained Linux tiers. Record exact artifacts, control-plane cost and
+restored queue behavior. [#351](https://github.com/emulebb/emulebb-rust/issues/351) · [#95](https://github.com/emulebb/emulebb-rust/issues/95) · [#458](https://github.com/emulebb/emulebb-rust/issues/458) · [#164](https://github.com/emulebb/emulebb-rust/issues/164) · [#31](https://github.com/emulebb/emulebb-rust/issues/31)

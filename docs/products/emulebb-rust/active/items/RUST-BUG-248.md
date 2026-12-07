@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/484
 title: Decode incoming eD2K server metadata consistently
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: bug
 labels: [bug, parallel-non-gating]
@@ -54,3 +54,21 @@ and stock eMule keep the first nonempty name when reading the file.
 [aMule writer](https://github.com/amule-org/amule/blob/139409b56ca739d69fab4cf947736431d733ec0d/src/ServerList.cpp#L729) ·
 [aMule reader](https://github.com/amule-org/amule/blob/139409b56ca739d69fab4cf947736431d733ec0d/src/Server.cpp#L164) ·
 [Stock reader](https://github.com/irwir/eMule/blob/ac3d52eafd88e9f6d9e0c2204c6dbead18db750b/srchybrid/Server.cpp#L116)
+
+## Correlate reordered tagged metadata replies
+
+SERVER-04 tracks the shared detached receive boundary with
+[RUST-BUG-239](RUST-BUG-239.md). Keep the pending tagged description and its
+original deadline until a reply matches the current endpoint, operation,
+generation and challenge. A delayed reply from the same endpoint must leave
+the current request pending. Exercise an old valid response followed by the
+current response, ordinary success, no current response, and replacement
+generation. Keep tagged field decoding separate from poll cadence.
+[Rust receive path](https://github.com/emulebb/emulebb-rust/blob/d4247e1ecb319124c3c05f3ecd11617f1bfd0a8a/crates/emulebb-ed2k/src/ed2k_server/server_description_poll.rs#L439-L478) · [#471](https://github.com/emulebb/emulebb-rust/issues/471) · [#164](https://github.com/emulebb/emulebb-rust/issues/164)
+
+SERVER-06 keeps historical untagged field order under #478. The live pinned
+stock and aMule branches read description first, while the reviewed Rust
+decoder and legacy server writer use name first. The modern tagged path
+cannot settle the older order. Require an agreed legacy counterpart and
+distinct source name and description values before changing interpretation.
+[#478](https://github.com/emulebb/emulebb-rust/issues/478)

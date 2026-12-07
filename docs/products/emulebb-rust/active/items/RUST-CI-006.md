@@ -338,3 +338,14 @@ to aMule's wx interface.
 [Web seeds](https://github.com/amule-org/amule/issues/2557) ·
 [Metrics discussion](https://github.com/amule-org/amule/issues/1662) ·
 [Desktop draft](https://github.com/amule-org/amule/pull/2346)
+
+## Exact-artifact protocol sign-off
+
+Follow the source and deterministic intake in [RUST-CI-031](RUST-CI-031.md#protocol-review-qualification).
+For the classic lane, prioritize usable Kad source admission and reordered
+server UDP metadata. Then verify AICH with receiver-checked repaired bytes,
+callback ownership with useful transfer, and bidirectional native browse
+with explicit sharing visibility. Keep source comparisons, standalone
+deterministic fixtures, native transfer and sustained work separate in
+receipts. Use #71 for native Windows and #31 for the combined evidence.
+[#250](https://github.com/emulebb/emulebb-rust/issues/250) · [#372](https://github.com/emulebb/emulebb-rust/issues/372) · [#376](https://github.com/emulebb/emulebb-rust/issues/376) · [#71](https://github.com/emulebb/emulebb-rust/issues/71) · [#31](https://github.com/emulebb/emulebb-rust/issues/31)

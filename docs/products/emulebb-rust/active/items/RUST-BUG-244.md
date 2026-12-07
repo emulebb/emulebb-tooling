@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/480
 title: Preserve observed Kad source addresses
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug]
@@ -60,3 +60,18 @@ Twelve Core source checks and one passive SQLite readback passed on Windows.
 The readback decodes raw DHT observations before confirming that only the
 supported source becomes a stored download route. A staged peer replay
 remains separate.
+
+## Retain a usable same-endpoint observation
+
+KAD2-01 is the integrated source-type and observed-address gate. KAD2-02
+tracks ordering at the producer and consumer boundary. A record that fails
+transfer-route admission can claim the producer's deduplication key before
+a later usable record for the same endpoint arrives. Qualify both the active
+download and passive replay consumers. [Reviewed paths and counterpart evidence](RUST-CI-031.md#protocol-review-qualification)
+
+First use an unusable record followed by an actionable record for the same
+endpoint. Reverse the order, include an independently usable endpoint, and
+include a case where neither same-endpoint record is usable. Preserve bounded
+work, observed-versus-advertised address authority and the existing IPv4
+source-type behavior. Require a route that can serve verified data for
+cross-client qualification. [#164](https://github.com/emulebb/emulebb-rust/issues/164) · [#31](https://github.com/emulebb/emulebb-rust/issues/31)

@@ -82,6 +82,7 @@ nav:
       - API And UI Policy: products/emulebb-rust/reference/API-UI-POLICY.md
       - Persistence Policy: products/emulebb-rust/reference/PERSISTENCE-POLICY.md
       - Protocol Policy: products/emulebb-rust/reference/PROTOCOL-POLICY.md
+      - Stock Wire Coverage: products/emulebb-rust/reference/PROTOCOL-WIRE-COVERAGE.md
       - Product Documentation Policy: products/emulebb-rust/reference/PRODUCT-DOCS-POLICY.md
       - Active Backlog: products/emulebb-rust/active/INDEX.md
       - Release Scope: products/emulebb-rust/RELEASE-SCOPE.md
