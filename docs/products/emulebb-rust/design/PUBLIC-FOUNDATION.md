@@ -434,7 +434,9 @@ pages and reads detail only for the selected hash.
 copyless hash returns an empty page; an unknown or passive-only hash returns
 404. Presence describes cached verification under configured accessible roots,
 independently of complete-content sharing policy. Reads never probe files or
-grant payload access. Paths retain each copy's actual filename. Cursors are
+grant payload access. A Unicode `path` retains the exact native filename. If
+the native filename cannot be represented in Unicode, `path` is null and
+`displayPath` contains escaped text for display. Cursors are
 opaque and scoped to the hash, continue after deleted boundaries, and make no
 snapshot guarantee under concurrent changes. The WebUI browses only the selected
 hash's current page and resets that page when selection changes.

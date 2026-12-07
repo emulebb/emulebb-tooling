@@ -927,6 +927,7 @@ paths:
         Paths and presence are cached observations; reading performs no filesystem
         probe and grants no payload access. Presence is independent of hash sharing
         policy. Accepted unfinished or unavailable content may have an empty page.
+        A display-only filename uses a null path with a separate escaped rendering.
         Unknown or passive-only hashes return 404.
       parameters:
       - $ref: '#/components/parameters/LibraryLocationCursor'
@@ -5382,10 +5383,24 @@ components:
       required: [path, present]
       properties:
         path:
+          type: [string, 'null']
+          minLength: 1
+          description: Exact native path as Unicode, or null when its code units cannot be represented.
+        displayPath:
           type: string
+          minLength: 1
+          description: Escaped text for display when path is null. It cannot be used to open the file.
         present:
           type: boolean
           description: Cached verification under a configured accessible root, independent of sharing policy.
+      if:
+        properties:
+          path: {type: 'null'}
+      then:
+        required: [displayPath]
+      else:
+        not:
+          required: [displayPath]
     LibraryLocationPageEnvelope:
       type: object
       additionalProperties: false

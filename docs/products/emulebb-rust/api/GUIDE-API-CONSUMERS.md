@@ -135,6 +135,11 @@ to page the retained files. See the
 [peer browse contract](README.md#browse-peer-shared-files) for status and friend
 enrollment.
 
+When using `GET /library/files/{hash}/locations` to find a local copy, a
+present row with a string `path` has a last-verified native filename. A null
+`path` can still be present. Use its `displayPath` for display and skip it in
+operations that need to open an exact filename.
+
 Root management uses the bounded `/library/roots` collection and immutable
 `/library/roots/{id}` resources. Creation rejects duplicate and overlapping
 paths; deletion preserves payload files. Patch `watchEnabled` to opt in to
