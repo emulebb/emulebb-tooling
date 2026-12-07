@@ -211,3 +211,10 @@ eD2K retirement and reselection case. The new loopback regression
 restores an unavailable storage path and checks that the original job
 finishes without a Start request. Platform and staged daemon proof
 remain open.
+
+Rust `dbc17e44` gives the scheduler eight seconds to acquire its
+storage admission gate and obtain a capacity result. An elapsed deadline
+leaves the job waiting for resources. A native call that is still blocked
+continues to own its filesystem capacity until it returns. Five Windows
+disk guard tests and both scheduler pressure cases passed, including
+expired admission and prompt cancellation.

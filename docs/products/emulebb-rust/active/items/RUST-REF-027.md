@@ -415,3 +415,17 @@ the limited broadcast address, from public VPN CIDRs. The Windows
 Settings fixtures passed for CIDR normalization and the adjacent public
 boundary. The REST fixture passed for reporting the offending field
 and preserving saved and effective settings.
+
+### Independent Storage Diagnostics probes
+
+Rust `0269aa64` probes storage locations with at most two native
+workers. One stalled path leaves its capacity unavailable while another
+worker measures healthy locations. A refreshed report skips a path
+whose previous probe is still running. The stalled probe retains its
+worker slot until the native call returns.
+
+The two focused Windows worker fixtures and the authenticated
+configured-root route fixture passed. The blocking fixture verifies that
+later healthy paths still report capacity and that a refreshed inventory
+does not start a second probe for the held path. Physical mount and
+packaged WebUI qualification remain open.
