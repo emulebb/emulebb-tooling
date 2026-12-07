@@ -346,8 +346,10 @@ paths:
         Lists the storage paths used by the daemon. A location can have
         multiple roles when they use the same path. Space is measured on the
         filesystem that backs the path. Available bytes reflect the daemon's
-        access. Both byte values are null when a filesystem measurement is
-        unavailable. Paths on the same filesystem can report the same capacity.
+        access. A successful inventory returns 200 with any capacities measured
+        before the response deadline. Both byte values are null for a location
+        whose measurement is unavailable or unfinished. Paths on the same
+        filesystem can report the same capacity.
         This operation accepts no query parameters.
       operationId: getStorage
       responses:
@@ -362,8 +364,8 @@ paths:
         "503":
           $ref: "#/components/responses/ErrorResponse"
           description: |
-            `EMULE_ERROR` when a scan is already in progress, has timed out,
-            or the storage inventory is temporarily unavailable.
+            `EMULE_ERROR` when a capacity probe is already in progress, the
+            storage inventory is unavailable or times out, or the probe worker fails.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /diagnostics/bundles:
