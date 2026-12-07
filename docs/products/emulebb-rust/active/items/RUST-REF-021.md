@@ -187,3 +187,23 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-021.md
+
+## Direct-copy destination ownership
+
+Rust `1832be59` records the destination directory's native identity in
+fresh-profile schema 143. Exclusive creation and absence checks use a
+retained directory handle. The worker binds the output's own identity
+before its first write, so a displaced partial stays excluded from the
+serving catalog.
+
+Recovery and removed-job output cleanup require proof of the original
+directory before an absent name can settle a reservation. A replacement
+directory keeps the reservation pending. Restoring the original
+directory permits normal recovery. Final MD4 verification still gates
+publication.
+
+Windows Builder passed six reservation, two cleanup, 60 eD2K delivery,
+and one Core sharing check. The fixtures replace and restore the
+destination directory and verify that the catalog excludes a displaced
+partial by file identity. Linux and Android runtime qualification remain
+open.

@@ -69,6 +69,10 @@ remain visible. A download's assigned temp path remains listed
 through storage retirement, including for stopped downloads after a
 category changes.
 
+If a drive or mount disappears during a direct copy, restore the original
+destination at its configured path so the daemon can verify it before
+retrying the delivery.
+
 ## Windows
 
 Check **Settings → System → About → System type** on the PC that will run
