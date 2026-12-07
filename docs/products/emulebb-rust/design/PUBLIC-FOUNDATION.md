@@ -1153,9 +1153,11 @@ with a `data` array in request order: `{id, status, httpStatus, error?}`. Item
 such as 200/202/404/409/503. Failed items require the standard
 `error:{code,message,details}`; accepted/unchanged items omit it. Malformed
 whole requests return 400; shared-capacity refusal before admission returns 503
-without modifying jobs. Once admitted, the existing owner completes every item
-despite caller disconnect. Per-job failures do not roll back unrelated successes
-or lose later items in a request-owned loop. Native bulk operations initially
+without modifying jobs. The profile owner processes admitted items in order
+despite caller disconnect. Ordinary per-job failures leave earlier successes
+intact and allow later items to run. If a commit outcome is uncertain, the
+affected job reports `PERSISTENCE_UNAVAILABLE` (503), later unattempted jobs
+report `PERSISTENCE_CLOSING` (503), and the profile owner closes admission. Native bulk operations initially
 accept bounded explicit selections; no all-matching asynchronous framework.
 
 Verification preserves start/stop intent and initiates no network downloading.

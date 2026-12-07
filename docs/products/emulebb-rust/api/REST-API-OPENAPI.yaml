@@ -1231,10 +1231,12 @@ paths:
       - Downloads
       summary: Start an explicit batch of download jobs.
       operationId: startDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs.
       requestBody:
         required: true
         content:
@@ -1262,10 +1264,12 @@ paths:
       - Downloads
       summary: Stop an explicit batch of download jobs.
       operationId: stopDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job. Stop preserves the job and resumable internal pieces.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs. Stop preserves the job and resumable internal pieces.
       requestBody:
         required: true
         content:
@@ -1293,10 +1297,12 @@ paths:
       - Downloads
       summary: Verify an explicit batch of download jobs.
       operationId: verifyDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs.
       requestBody:
         required: true
         content:
@@ -1324,10 +1330,12 @@ paths:
       - Downloads
       summary: Remove an explicit batch of download jobs.
       operationId: removeDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job. deleteData is required for unfinished and completed jobs. Both modes retire daemon-owned internal pieces.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs. deleteData is required for unfinished and completed jobs. Both modes retire daemon-owned internal pieces.
         False preserves completed outputs. True additionally requests deletion of the exact output only with proven job
         ownership. Independent and unowned copies are preserved; bytes alone never grant destructive authority.
       requestBody:
