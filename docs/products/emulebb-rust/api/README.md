@@ -41,6 +41,10 @@ Sharing management is folder-tree only:
 Read `GET /api/v1/downloads/{id}/sources` to get source rows. Each row's `id`
 is a positive decimal string. Use it as `{sourceId}` under that download for
 source detail and operations. Keep this ID as a string in client code.
+Removing a source retires its remembered route. If discovery finds the
+route again, the client receives a new source ID.
+For server LowID rows, the server fields identify the callback route. The
+direct address is empty and the direct port is zero.
 
 Use `viewSharedFiles` to check whether the connected peer can be browsed, and
 `sharedFilesRequestPending` to check whether a browse is already in progress.

@@ -246,3 +246,21 @@ keep their existing admission and response behavior.
 The Windows router fixture held response frames until pressure occurred,
 released them, and observed a successful read at the same saved revision.
 The saved, effective, and application state assertion also passed.
+
+## Download source identity and continuation
+
+Rust `3839c912` assigns a durable decimal ID to each remembered route in
+fresh-profile schema 144. The owning download and source ID select exactly
+one row for detail and operations. A retired ID stays retired on rediscovery.
+Server LowID routing keeps its server tuple. Actions and names use the
+peer hash where applicable, and source browsing requires an eligible
+direct route.
+
+Rust `f6679d84` derives the returned rows and continuation from one
+SQLite read. The cursor keeps the last returned row ID. The row/byte-cap
+lookahead checks for another row before hydrating its source and name data.
+
+Focused Windows Core, Metadata, eD2K and REST checks cover list/detail
+round trips, shared endpoints and hashes, retirement, validation, and
+bounded continuation. WebUI TypeScript and 139 unit checks also passed.
+The static OpenAPI and conformance route checks use the pinned providers.

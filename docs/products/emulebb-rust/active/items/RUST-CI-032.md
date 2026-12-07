@@ -118,3 +118,13 @@ Keep standalone lock coverage explicit when selecting affected checks.
 
 Broader Rust structure and runtime safety work remains in RUST-REF-005 and
 RUST-REF-006; deterministic protocol test quality remains in RUST-CI-031.
+
+### Local WebUI npm selection
+
+Builder `fccd4c88` selects the npm version declared by the Rust
+toolchain for the WebUI child process. It checks the existing managed
+launcher when the session's executable has a different version.
+
+Seven focused Builder unit checks passed. A Windows run with npm 12.2.3
+on the session PATH selected npm 11.20.0 for the lane. TypeScript and
+139 WebUI unit checks passed.
