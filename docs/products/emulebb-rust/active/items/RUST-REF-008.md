@@ -193,10 +193,27 @@ another unbounded real-media run.
 
 - [ ] Rule reads/compilations scale with configuration revisions and jobs, not
       the number of files hashed under an unchanged policy.
-- [ ] A rule edit atomically invalidates the cache and has tested semantics for
+- [x] A rule edit atomically invalidates the cache and has tested semantics for
       queued/in-flight work without publishing a stale policy generation.
 - [ ] Synthetic measurements record query count, compile count, commit latency,
       CPU time, and payload bytes before/after without weakening durability.
+
+### Ignore-rule generation evidence
+
+The compiled ignore policy carries the revision read with its rules. Full
+walks, watched-root recovery, direct ingest, verified-path admission, and
+delivery bind that observation to SQLite membership writes. The write-side
+check runs under the same profile connection lock as rule edits. Superseded
+scans stop dispatching new hash work and leave the retained follow-up scan
+to apply the edited rules. Exclusions stay out of the persistent hash-failure
+cache. A rule-ignored download still completes and keeps its delivered file.
+
+The focused Windows Builder checks for Rust `191e5306` covered nine
+metadata cases, 15 eD2K cases, and 102 Core cases. They exercised old
+snapshots that would admit or withdraw a share, a rule edit during
+hashing, watched-root recovery, commit uncertainty and caller
+disconnection, and completion of an excluded delivery. Large-library
+query and I/O measurements remain open.
 
 ## Accepted Combined-Hash and Recovery Persistence Follow-up (2026-11-07)
 
