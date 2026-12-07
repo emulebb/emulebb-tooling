@@ -343,3 +343,10 @@ rate. The change uses the existing saved and effective Settings values.
 Focused Windows Settings-owner checks cover the source cap, upload
 credit, a disconnected writer, settings that require a restart together,
 and the pacing reservation at a fixed time.
+
+### Dashboard log budget
+
+Rust `f774bb9e` includes the newest whole log records within a 1 MiB
+encoded log-array budget for `GET /snapshot`. The daemon measures each
+record with the normal JSON encoder before copying it. A long log tail
+can therefore leave room for the rest of the dashboard response.

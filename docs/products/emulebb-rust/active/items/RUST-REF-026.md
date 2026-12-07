@@ -143,3 +143,10 @@ the interval between delivery and job finalization. Focused Windows
 Core and eD2K fixtures cover changed roots, damaged and missing outputs,
 and stale verification requests. The checks preserve download history
 and avoid reopening internal transfer storage for a delivered file.
+
+### Library root withdrawal during a scan
+
+Rust `376fb1cf` records a root withdrawal at the same SQLite transition
+that hides its memberships. A scan captured before that loss cannot
+restore stale file entries. The reload still publishes unaffected roots.
+The existing watcher or availability monitor handles recovery.

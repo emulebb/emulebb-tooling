@@ -476,6 +476,10 @@ paths:
     get:
       tags: [Stats]
       summary: Return a controller dashboard snapshot.
+      description: >-
+        The logs array contains the newest whole records that fit the
+        snapshot's encoded log budget, up to the requested limit. Use GET
+        /logs for the standalone log collection.
       operationId: getSnapshot
       parameters:
         - $ref: "#/components/parameters/Limit"

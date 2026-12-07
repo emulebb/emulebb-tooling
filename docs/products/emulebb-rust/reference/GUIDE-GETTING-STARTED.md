@@ -128,6 +128,13 @@ progress and errors. An empty search alone does not mean installation failed;
 availability, server/Kad state, peers, queues and reachability affect results.
 Only download content you are entitled to access.
 
+In **Transfers**, use **Add eD2K links** to queue a file link. On a phone,
+the button is **Add links**. If a link includes a peer hostname, eMuleBB
+keeps the hint with the download and resolves it when the job can acquire
+sources. A selected P2P interface needs a DNS resolver reachable on that
+interface. Set `network.hostnameLookup.dnsServers` if eMuleBB cannot
+discover a usable resolver there.
+
 Add an intentionally chosen folder under **Shared Directories**, review ignore
 rules, and watch scan/hash progress in **Shared Files**. Each shared root is a
 recursive, monitored tree. There are no single-file sharing-management controls

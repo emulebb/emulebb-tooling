@@ -42,7 +42,18 @@ hint for that endpoint supplies its hash together with its own options.
 
 Eight Windows parser tests passed. Local fixtures also exercised source
 persistence, duplicate endpoint enrichment, and the REST source route using
-the stored source identity. Hostname resolution, the stock expiry form, and
-live cross-client exchange remain open.
+the stored source identity.
 [aMule `139409b56` link generator](https://github.com/amule-org/amule/blob/139409b56/src/amuleAppCommon.cpp#L420) ·
 [Stock eMule `ac3d52ea` link generator](https://github.com/irwir/eMule/blob/ac3d52ea/srchybrid/AbstractFile.cpp#L434)
+
+## Hostname sources
+
+Rust `5b9817f4` admits up to 32 distinct host and port hints with a job in
+fresh schema 146. It retains the aMule crypt options and usable peer hash.
+Validation and job admission perform no DNS lookup. The existing source
+worker resolves up to four pending hints at a time on the admitted P2P route.
+A current job and route can consume one hint and add its accepted IPv4
+endpoint in the same transaction. Stopped jobs and jobs awaiting a route
+retain the unresolved hints.
+
+The stock expiry form and live cross-client exchange remain open.

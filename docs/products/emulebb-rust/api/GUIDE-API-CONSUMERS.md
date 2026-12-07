@@ -122,6 +122,11 @@ A new job returns HTTP 201 with its resource URI in `Location`. An existing
 active job returns HTTP 200. Read `GET /downloads/{id}` for verification,
 delivery and failure details.
 
+An eD2K file link can carry IPv4 and hostname sources. The daemon saves the
+hostname hints when it creates the job. It resolves them when the job is
+eligible for source acquisition and exposes accepted IPv4 results through the
+same source endpoint as numeric hints.
+
 A download-control batch can report `PERSISTENCE_COMMITTED` for an item after
 its change is saved. When the item's `error.details.committed` is true, read
 `GET /downloads/{id}` before issuing another control. A completed removal
