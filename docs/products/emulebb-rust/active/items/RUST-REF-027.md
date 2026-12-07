@@ -211,5 +211,14 @@ session ends and verify that it leaves the current snapshot and draft
 alone even when the request completes. TypeScript and all 135 WebUI unit
 cases passed in the pinned Windows unit lane.
 
+### Independent Settings status cards
+
+Rust `bde320fd` loads the editor and supporting status resources
+independently. NAT refresh, VPN Guard probe, and IP Filter reload publish
+the status returned by their own operation. Older reads cannot overwrite
+a newer status or reset the editor's draft. TypeScript and all 138 WebUI
+unit cases passed, including a failed auxiliary read, a failed editor
+read, and a delayed NAT response after a successful refresh.
+
 The operator selects the PR scope at the delivery checkpoint. Combined
 candidate and native runtime qualification remain open.

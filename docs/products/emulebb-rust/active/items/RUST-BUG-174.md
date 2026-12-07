@@ -151,6 +151,19 @@ They exercised a cancelled pending NAT start during fast route loss and
 readmission, local retry, operator takeover, and stop fencing. The physical
 Hide.me recovery and port-lease retest remains open.
 
+### Route loss during initial discovery
+
+Rust `43d6e66c` gives server and Kad initialization one retry after route
+readmission. A revoked permit closes the original HTTP connection even
+when the same binding returns. The retry checks each domain's pending
+state and runs only the work still needed. The daemon uses the same
+shutdown and operator-disconnect fences as automatic peer startup.
+
+Five Windows Core fetch checks, seven daemon discovery checks, and two
+daemon startup checks passed. The fixtures use loopback transport or
+embedded discovery records.
+[Rust change](https://github.com/emulebb/emulebb-rust/commit/43d6e66c8ac6d424d3781582053a3d53f11668fa)
+
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
