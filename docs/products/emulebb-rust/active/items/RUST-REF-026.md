@@ -119,6 +119,15 @@ identity. The Core fixture observes the current head after a start and a
 removal after committed cleanup. SQLite's query plan uses primary-key seeks
 for jobs, outcomes, and content IDs, and the unique index for content hashes.
 
+Rust `d4d43d70` provides the initial paged read for a polling consumer.
+The bounded bootstrap captures the event baseline before the highest current
+job ID, then pages the index with an exclusive lower and inclusive upper bound.
+Each page contains at most 200 current content heads. SQLite used the existing
+latest-job index for both the ceiling and the range lookup. Windows passed
+31 metadata tests and a Core fixture that removes two rows between pages,
+adds a new attempt beyond the ceiling, and reconciles both hashes on the next
+poll.
+
 ### Progress publication during active downloads
 
 Rust `bf5e638f` publishes identity changes at committed progress checkpoints

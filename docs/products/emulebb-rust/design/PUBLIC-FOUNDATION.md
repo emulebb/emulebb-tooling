@@ -1268,6 +1268,13 @@ head tells the consumer to remove it from its view. An unresolved job ID
 requires a fresh baseline. The read keeps the event cursor captured before
 the snapshot so overlapping mutations remain eligible for the next poll.
 
+A consumer captures the polling baseline before reading the highest current
+job ID. The bootstrap walks that fixed range in pages of up to 200 content
+heads. Admissions and removals that overlap the walk are reconciled by the
+first poll from the captured baseline. If the baseline expires, the consumer
+starts a fresh bootstrap. Both the upper bound and the pages use the existing
+SQLite index on the latest job pointer.
+
 ## Future consumers and bootstrap
 
 ### Adapter design, not adapter delivery
