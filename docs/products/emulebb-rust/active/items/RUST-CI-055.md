@@ -25,5 +25,9 @@ SQLite owns the bounded Kad routing snapshot, and compatibility met files are im
 - Verify dirty state on the 15-minute cadence and no write for a clean interval.
 - Verify stopped and running URL imports commit immediately, then restart with the expected identity and contact fields.
 - Verify automatic seed, import, checkpoint and final shutdown never write either compatibility met file.
+- In controlled Gluetun, verify that an initialized profile rejoins Kad after
+  a daemon restart while its `nodes.dat` source is unavailable. Repeat with
+  an empty initialized routing snapshot and confirm the old contacts stay
+  cleared. Keep the changed-tunnel and lease evidence with [RUST-BUG-174](RUST-BUG-174.md).
 
 Predecessors [#233](https://github.com/emulebb/emulebb-rust/issues/233). [Foundation contract](../../design/PUBLIC-FOUNDATION.md)
