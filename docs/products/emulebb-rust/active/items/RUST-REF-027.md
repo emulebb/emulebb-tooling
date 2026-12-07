@@ -517,3 +517,20 @@ Library cursor anchors, and direct Core validation. The 26 focused
 Windows REST cases cover valid continuations, invalid uppercase
 anchors and paths, and expired anchors. The documented OpenAPI syntax
 already matches the shared decoder.
+
+### Search source-count evidence
+
+Rust `ace066bd` uses fresh-profile schema 147 to retain one source-count
+observation pointer per search result. The latest valid pair is selected by
+session-local observation time, then by observation ID. Repeated older IDs
+can become the latest report again. Reports with incomplete or inconsistent
+counts leave the current pair in place. The pointer and membership commit
+together, and deleting the session clears the pointer while preserving the
+permanent observations. List and detail reads use the existing
+`reportedSourceCounts` response shape.
+
+The Windows metadata suite passed 426 tests at Rust `5479ce59`, including a
+report surviving more than 32 incomplete variants, late arrival ordering,
+session isolation, deletion, reopen, and foreign-key index coverage. This
+revision also corrects the settings byte-limit fixture to use valid Windows
+path syntax.
