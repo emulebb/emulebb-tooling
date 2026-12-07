@@ -218,3 +218,10 @@ leaves the job waiting for resources. A native call that is still blocked
 continues to own its filesystem capacity until it returns. Five Windows
 disk guard tests and both scheduler pressure cases passed, including
 expired admission and prompt cancellation.
+
+Rust `9a3c4956` also treats native storage-inspection admission limits
+as resource waiting. This covers the first check after acquiring a peer
+and the later storage-only recheck. Eight focused Windows cases passed.
+The new case exhausted the native byte budget while leaving room to read
+the job. The probe deferred without reserving space or recording a
+durable failure.
