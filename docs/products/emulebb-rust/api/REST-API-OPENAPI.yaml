@@ -14361,12 +14361,17 @@ components:
           pattern: '^[eE][dD]2[kK]://\|file\|[^\x00-\x20\x7F-\x9F\u00A0\u1680\u2000-\u200A\u2028-\u2029\u202F\u205F\u3000\uFEFF]+\|/(?![\s\S])'
           description: >-
             eD2K file link in ed2k://|file|name|size|hash|/ form with optional
-            AICH and source fields. The scheme is case-insensitive and the
-            |file| marker is lowercase. The link is limited to 2048 Unicode
-            scalar values and cannot contain whitespace or control characters.
+            AICH, MD4 part-hash, and source fields. The scheme is
+            case-insensitive and the |file| marker is lowercase. The link
+            is limited to 2048 Unicode scalar values and cannot contain
+            whitespace or control characters.
             Percent-encode the filename once. An empty size field means unknown
             size. A started download can wait for size discovery or an explicit
             size update. A supplied size must be 1 through 274877906944 bytes.
+            An optional p= field contains colon-separated 32-digit hexadecimal
+            MD4 part digests. A newly admitted known-size job uses them when
+            the part count and reconstructed eD2K file hash match. If the hint
+            is unusable, the job can obtain its part hashes from peers.
           examples:
           - 'ed2k://|file|Sample.bin||00112233445566778899aabbccddeeff|/'
     DownloadSizeBytes:
