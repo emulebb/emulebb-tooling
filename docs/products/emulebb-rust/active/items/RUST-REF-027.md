@@ -505,3 +505,15 @@ beyond its budget and `PERSISTENCE_BUSY` for temporary capacity
 pressure. Six focused Windows Metadata and REST cases passed,
 including category deletion, retirement and journal cleanup,
 HTTP response retention, and the oversized inventory response.
+
+### Canonical 128-bit identifiers
+
+Rust `8a397eef` uses one ASCII hex parser for eD2K hashes and Kad node
+IDs. It preserves both wire byte orders and returns the existing parse
+error for malformed text. All 116 Windows Kad codec tests passed.
+
+Rust `32cfaca8` shares the lowercase MD4 decoder for native hash paths,
+Library cursor anchors, and direct Core validation. The 26 focused
+Windows REST cases cover valid continuations, invalid uppercase
+anchors and paths, and expired anchors. The documented OpenAPI syntax
+already matches the shared decoder.
