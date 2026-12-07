@@ -164,6 +164,25 @@ daemon startup checks passed. The fixtures use loopback transport or
 embedded discovery records.
 [Rust change](https://github.com/emulebb/emulebb-rust/commit/43d6e66c8ac6d424d3781582053a3d53f11668fa)
 
+### Repeated route loss during daemon startup
+
+Rust `3bd490e5` keeps automatic discovery and peer startup pending
+across repeated route loss. Discovery revisits only the domains that
+remain pending. The original shutdown, disconnect and Kad stop controls
+still govern the retry. Peer attachment waits for native retirement
+before any replacement starts.
+
+Rust `d2cc6707` gives route retries a one-second interval. Automatic
+startup treats a vanished admitted adapter as a route interruption
+even when the inventory has yet to refresh. The daemon keeps Kad
+requested and waits for the configured route to return.
+
+Six focused Windows fixtures passed. They cover repeated discovery and
+attachment loss, retry pacing, the stale adapter inventory, the stop
+fences, and a concurrent operator runtime. Real Hide.me tunnel and
+port-lease recovery still need the staged Raspberry Pi retest.
+
+
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
