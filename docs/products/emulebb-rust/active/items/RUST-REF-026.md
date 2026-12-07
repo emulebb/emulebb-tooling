@@ -151,6 +151,15 @@ The focused Windows Core fixture verified a refresh while active, then
 Stop and Remove, with no additional event from the old execution after
 either control.
 
+Rust `ccd4612e` orders storage wait publication with durable controls.
+Temporary storage waits and renewed reservations publish only while the exact
+durable generation is still started. The disk probe runs before the content
+lock. The completed scheduler path drops the old execution before notifying
+clients so they can read the waiting state. The focused Windows fixtures
+cover probe refusal, a matching successor after execution release, and stale
+successors after both Stop and Remove.
+Seven disk-guard checks and the scheduler refresh fixture passed on Windows.
+
 ### Category deletion and subscribers
 
 Rust `d9ea8e64` emits one bulk-change reset when a committed category
