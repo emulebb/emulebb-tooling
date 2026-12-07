@@ -453,3 +453,8 @@ storage route fixture. TypeScript and all 144 WebUI unit cases passed.
 The published OpenAPI route check and three workflow binding tests also
 passed. The Unix escaped-byte fixture and packaged clients remain to
 be exercised across platforms.
+
+Rust `069d8096` stores category temp and incoming directories with their
+explicit Windows namespace. The file-backed Windows regression retained
+both verbatim paths and the associated download identity after restart.
+The category syntax fixture passed on the same revision.
