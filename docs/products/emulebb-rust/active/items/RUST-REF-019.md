@@ -168,3 +168,14 @@ root membership snapshots.
 The Windows overlapping-root fixture covers final path order, independent
 membership and one hash plan per file. Linux escaped-native-path and
 sustained large-library runtime qualification remain open.
+
+### Watched-file fingerprint I/O
+
+Rust `185001cc` moves watcher fingerprint opens to the existing blocking
+filesystem owner. It retains the worker through cancellation and shares its
+admission with root I/O. An incremental reload uses the size from the opened
+fingerprint when the file changes after the directory walk.
+
+The Windows Builder passed the changed-file size fixture, both watched
+rename fixtures, and the targeted rehash of an invalidated upload source.
+Sustained executor latency and packaged filesystem qualification remain open.
