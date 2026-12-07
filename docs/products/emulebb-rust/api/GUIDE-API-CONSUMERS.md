@@ -167,8 +167,13 @@ cannot be deleted. Use `/library/scan` for explicit scans and cached progress,
 and `/library/ignores` for ignore rules. A changed rule schedules a scan after
 it is saved. If an error returns `PERSISTENCE_COMMITTED` with
 `error.details.committed` set to `true`, the edit was saved. Read the current
-rules or scan status before retrying. Read and edit the saved product
-settings at `/settings`.
+rules or scan status before retrying.
+
+Read and edit saved product settings at `/settings`. Use the last returned
+`meta.settingsRevision` as the PATCH `expectedRevision`. `PERSISTENCE_BUSY`
+means the attempt was refused before saving. If the response says
+`PERSISTENCE_COMMITTED` or the outcome is unknown, read the current settings
+and revision before retrying.
 
 Use an HTTP streaming client or browser Fetch with the `X-API-Key` header
 for SSE. Send `Last-Event-ID` when reconnecting. On `sync.reset`, refresh

@@ -183,4 +183,6 @@ Sustained executor latency and packaged filesystem qualification remain open.
 Rust `d2e7d6e7` uses the same Unix nonblocking no-follow open for shared-file
 reads and staging verification. This lets the opened-file type check reject a
 named pipe without waiting for a writer. The Linux named-pipe fixture is queued
-for the next Linux test run.
+for the next Linux test run. A WSL system-call check separately confirmed
+regular reads, immediate type inspection of a pipe with no writer, and refusal
+of a terminal symlink with the same flags.

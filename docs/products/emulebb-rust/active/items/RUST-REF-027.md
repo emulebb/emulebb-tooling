@@ -236,16 +236,22 @@ the permit lifetime, and the normal configured-root inventory. Rust
 from Tooling `030860db`. The bytes retrieved from GitHub matched the
 pinned digest and passed the static route and Settings checks.
 
-## Settings GET response retention
+## Settings response retention
 
 Rust `4f38ef20` charges the exact response bytes to the existing
 profile budget until the final body or frame reference drops. A
-congested read can return PERSISTENCE_BUSY. Committed PATCH receipts
-keep their existing admission and response behavior.
+congested read can return `PERSISTENCE_BUSY`.
 
 The Windows router fixture held response frames until pressure occurred,
 released them, and observed a successful read at the same saved revision.
 The saved, effective, and application state assertion also passed.
+
+Rust `40790e13` reserves a PATCH response allowance before persistence
+admission. After commit, the response keeps exactly its encoded wire charge
+until the last body reference is released. The Windows Builder passed 17
+focused REST cases. The new PATCH case kept frame slices alive until the next
+request returned `PERSISTENCE_BUSY`, verified the database revision did not
+advance, then retried successfully using that same revision.
 
 ## Download source identity and continuation
 
