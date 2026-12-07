@@ -48,3 +48,15 @@ addresses and validates port widths before selecting a route. The focused
 Windows Kad store and DHT source-result runs passed 63 and 5 tests respectively,
 including replay and Buddy routing. Independent native interoperability remains
 part of [RUST-CI-006](RUST-CI-006.md).
+
+### Source type evidence
+
+Rust `6b0419f2` keeps missing, type 2, and reserved source types in the DHT
+observation model while excluding them from transfer routing and durable
+download sources. The recognized IPv4 direct, Buddy and option-gated UDP
+callback types still use their existing admission path.
+
+Twelve Core source checks and one passive SQLite readback passed on Windows.
+The readback decodes raw DHT observations before confirming that only the
+supported source becomes a stored download route. A staged peer replay
+remains separate.

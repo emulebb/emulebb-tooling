@@ -99,3 +99,12 @@ first missing proof is the native causal receipt connecting admitted SX2
 results, the matching callback notification and HELLO, and verified bytes
 for the original file. Reuse the named-server refusal and rejected-answer
 fixtures under [PX-03 and #31](RUST-CI-006.md).
+
+### Established peer UDP reask
+
+Rust `701b488b` recognizes a nonzero, numeric LowID-range HELLO ID as HighID
+for the established peer reask only when it is the exact wire-order IPv4
+observed on the TCP connection. This covers valid IPv4 addresses ending
+in .0. Five focused Windows eD2K checks passed, including the direct
+reask and the genuinely LowID peer that stays on TCP without a buddy ID.
+The staged stock and aMule route proofs remain under #31.
