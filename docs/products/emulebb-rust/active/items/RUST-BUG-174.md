@@ -193,15 +193,30 @@ Rust `658655cc` rejects ambiguous retained adapter identities and provisions
 fresh shared-namespace profiles with Gluetun's firewall as the kill switch.
 VPN Guard can still be set to `block` before the daemon starts. Existing
 profiles keep their saved settings. Four focused Windows binding tests and
-16 Linux x64 container-profile tests passed. The first local package attempt
-did not produce fresh manifests, so its archive cannot qualify the runtime.
+16 Linux x64 container-profile tests passed. The local Debian package and
+OCI retry produced fresh manifests at Rust `ee054002`.
 
-Harness `5211a37d` adds cases for changed tunnel addresses and interface indices,
+Harness `663911f7` exercises changed tunnel addresses and interface indices,
 authenticated REST, peer recovery, gateway-confirmed TCP and UDP NAT-PMP,
 and a manual disconnect during a separate outage. Builder `50ea9067` requires
 both guard modes on each native architecture and rejects the earlier
 HTTPS-only receipt. It checks both address and interface index continuity
 between resets. The focused Harness and Builder suites passed 32 and 35
-cases respectively. Rust `ee054002` pins these dependencies for release
-rehearsal. The exact-image runtime gate and physical deployment remain open.
-The Raspberry Pi stays on its current installation.
+cases respectively.
+
+On 2026-12-07, the local native Linux x64 Debian image from Rust `ee054002`
+passed with VPN Guard `off` and `block`. Each mode passed two resets of the
+same Gluetun process. The synthetic `tun0` address advanced from
+`10.77.0.240` to `10.77.0.241` to `10.77.0.242` and its interface index
+advanced from 3 to 4 to 5. Each reset preserved authenticated REST and the
+daemon process, restored eD2K High ID and Kad connectivity, and renewed both
+NAT-PMP leases. The physical-interface capture recorded zero outbound
+peer or discovery DNS packets. Each mode also passed a third reset with
+manual disconnect, plus Kad cold restore and contact-clear preservation.
+The disposable Compose resources were removed after each mode.
+
+The local OCI index digest was
+`sha256:1f0e1a80662d8f24518c1ec7165cb40e585363aa1d935cc2a5f6f04d32c248a5`.
+The hosted exact-image gate on Linux x64 and ARM64, separately admitted
+provider evidence, and physical deployment remain open. The Raspberry Pi
+stays on its current installation.

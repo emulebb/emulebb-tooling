@@ -30,4 +30,11 @@ SQLite owns the bounded Kad routing snapshot, and compatibility met files are im
   an empty initialized routing snapshot and confirm the old contacts stay
   cleared. Keep the changed-tunnel and lease evidence with [RUST-BUG-174](RUST-BUG-174.md).
 
+On 2026-12-07, the local native Linux x64 Debian run passed both SQLite cases
+with VPN Guard `off` and `block`. The restarted daemon reached the normal
+Kad readiness threshold through the isolated peers while the `nodes.dat`
+source returned unavailable. Restarting after deliberate fixture contact
+and endpoint clears left the initialized routing state empty. Hosted
+qualification and the separate checkpoint cadence cases remain open.
+
 Predecessors [#233](https://github.com/emulebb/emulebb-rust/issues/233). [Foundation contract](../../design/PUBLIC-FOUNDATION.md)
