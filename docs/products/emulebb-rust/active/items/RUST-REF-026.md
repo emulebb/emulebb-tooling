@@ -186,3 +186,12 @@ fingerprint check before finalization. An ignore rule still keeps the
 file out of the sharing catalogue. The Windows fixtures verify that
 a matching ignored file can complete and that a replacement at the
 same path fails the final evidence check.
+
+### Restart recovery for recorded deliveries
+
+Rust `2cf5cbf1` verifies the recorded output before preparing
+temporary storage for a new delivery. An intact output can be
+finalized after restart even if the temporary storage is unavailable.
+The Windows Core fixtures passed for that restart, for an unfinished
+delivery that requires explicit Start after failure, and for exactly-once
+finalization after the category destination changes.

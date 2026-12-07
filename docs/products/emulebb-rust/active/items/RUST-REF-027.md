@@ -407,3 +407,11 @@ Library location reads. The REST route already validates the canonical
 hash before the cursor. The Windows Core fixture rejects the same
 hash in uppercase even when a continuation is supplied, and the
 lowercase read still succeeds.
+
+### Public IPv4 VPN ranges
+
+Rust `35bae674` excludes the reserved 240.0.0.0/4 range, including
+the limited broadcast address, from public VPN CIDRs. The Windows
+Settings fixtures passed for CIDR normalization and the adjacent public
+boundary. The REST fixture passed for reporting the offending field
+and preserving saved and effective settings.
