@@ -1115,8 +1115,14 @@ controlled through the action endpoints.
 order. Use bounded opaque cursors and `view=unfinished` by default, with
 `completed`/`all` and category filtering. Pages are compact and byte-bounded;
 exact totals are later optional work. `GET /downloads/{id}` returns the selected
-job, including actual `delivery.path` and ownership. Sources and comments use
-separate paginated `/downloads/{id}/sources` and `/downloads/{id}/comments`
+job, including delivery state, ownership and two required nullable path fields.
+The exact native Unicode filename is in `delivery.path` when representable,
+including any recorded Windows verbatim prefix. The `delivery.displayPath`
+field uses operator display spelling. It can omit that prefix or escape
+native code units that cannot be represented as Unicode. Both fields are null
+before path selection. Clients open files using the exact path. Sources and
+comments use separate paginated `/downloads/{id}/sources` and
+`/downloads/{id}/comments`
 resources. No top-level list/detail hydrates all source history, and no list
 path may materialize the whole collection. A source exposes at most 16 recent
 filename observations, newest first, with `reportedFileNamesHasMore` whenever

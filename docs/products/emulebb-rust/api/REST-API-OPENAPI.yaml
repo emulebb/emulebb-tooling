@@ -14263,14 +14263,23 @@ components:
       additionalProperties: false
       required:
       - path
+      - displayPath
       - state
       - ownership
       properties:
         path:
-          type:
-          - string
-          - 'null'
-          description: Actual selected delivery path, not an internal piece-store path; no Windows verbatim prefix.
+          type: [string, 'null']
+          minLength: 1
+          description: >-
+            Exact recorded native delivery path as Unicode, preserving any recorded Windows
+            verbatim namespace. Null when no path is selected or it cannot be represented as Unicode.
+        displayPath:
+          type: [string, 'null']
+          minLength: 1
+          description: >-
+            Operator-facing display spelling. It can omit a Windows verbatim prefix or escape native
+            code units that cannot be represented as Unicode. Null when no path is selected.
+            Use path for filesystem operations.
         state:
           type: string
           enum:
@@ -14282,6 +14291,12 @@ components:
           - none
           - owned
           - unowned
+      if:
+        properties:
+          path: {type: string}
+      then:
+        properties:
+          displayPath: {type: string}
     Download:
       type: object
       additionalProperties: false
@@ -14360,10 +14375,8 @@ components:
         payloadVerified:
           type: boolean
         delivery:
-          oneOf:
-          - $ref: '#/components/schemas/DownloadDelivery'
-          - type: 'null'
-          description: Null until delivery is known/fixed. No internal fingerprint, storage UUID or execution generation is exposed.
+          $ref: '#/components/schemas/DownloadDelivery'
+          description: Delivery state and ownership of the selected job. Pending deliveries include both null path fields.
         failure:
           oneOf:
           - $ref: '#/components/schemas/DownloadFailure'

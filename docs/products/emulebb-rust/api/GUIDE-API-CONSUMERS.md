@@ -122,7 +122,11 @@ For direct admission, use `POST /downloads` with the documented
 `DownloadCreateRequest` source. Both creation routes return a `DownloadSummary`.
 A new job returns HTTP 201 with its resource URI in `Location`. An existing
 active job returns HTTP 200. Read `GET /downloads/{id}` for verification,
-delivery and failure details.
+delivery and failure details. Open a delivered file using the exact Unicode
+spelling in `delivery.path`, including any recorded Windows verbatim prefix.
+Use `delivery.displayPath` in the interface. It may omit that prefix or
+escape native code units that cannot be represented as Unicode. In the latter
+case `delivery.path` is null. Both fields are null before path selection.
 
 A Search result can contain both `local.downloadId` and
 `local.lastCompletedAt` while a verified file has reached its destination
