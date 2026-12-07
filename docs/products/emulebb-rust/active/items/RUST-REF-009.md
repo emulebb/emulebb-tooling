@@ -269,3 +269,19 @@ nested mounted-folder reparse points. The Windows root resolver handles
 an explicitly configured volume mount. A synthetic Windows planner
 fixture exercised two device IDs under one root. Native Unix, Android
 and Windows mount qualification remains open.
+
+### Pending delivery destinations in Diagnostics
+
+Rust `b5a8af54` adds an immutable native destination directory key to the
+delivery journal in fresh schema 145. The storage inventory uses the existing
+Incoming role until the exact journal settles, even if its category points
+somewhere else or the job is awaiting cleanup. The indexed read budgets by
+distinct native directory. A Windows SQLite fixture with 1,025 different
+target filenames returned one directory. Sibling journals kept that directory
+owned until settlement and the delivered target stayed recorded.
+
+Fifty-one focused Metadata checks passed for journal transitions, retention
+and category edits. The Windows REST fixture kept the former category
+destination visible while the journal held it and removed it after
+settlement. The effective Windows and Android capacity probes are the same
+ones used for configured paths.

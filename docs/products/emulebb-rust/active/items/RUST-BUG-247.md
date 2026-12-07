@@ -48,3 +48,12 @@ connection received biased replies after joining the upload queue. An
 established downloader received biased replies and completed its verified
 payload. A zero internal port still produces no reply. The staged
 peer-role witness remains under #31 and #164.
+
+### Ticket-bound callbacks during metadata negotiation
+
+Rust `87e3341c` uses the established firewall reply helper after HELLO
+when a ticket-bound inbound callback is temporarily owned by the metadata
+reader. The local Windows fixture checks a biased reply, then completes
+metadata on the same TCP connection. The established-download fixture also
+passed. This is loopback protocol evidence. Provider and packaged-daemon
+reachability runs remain open.

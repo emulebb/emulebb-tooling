@@ -152,8 +152,8 @@ the Client, Indexer and Arr gates and the Beta 3 certification hold.
 
 | Candidate | Local evidence | First missing hosted proof |
 | --- | --- | --- |
-| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | Use a Debian-capable OCI producer. The current producer pin `4e8d551` recognizes Ubuntu and Alpine. Keep the prepared native image paired with its Builder. Qualify Debian and Alpine and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
-| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | Select the reviewed Builder full-lifecycle changes from `48d77591` or a reviewed descendant. Require a same-run receipt for the hosted package. |
+| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The independent OCI producer now supports Debian and Alpine while retaining the prepared native image and Builder. Qualify both images and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
+| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | The workflow selects Builder `70a16633` with the full-lifecycle changes from `48d77591`. Require a same-run receipt for the hosted package. |
 
 The following work returns in Distribution Phase 3 after operator selection.
 Retain the current implementation and local proof for each lane.
@@ -243,3 +243,19 @@ executed macOS Intel and Apple Silicon, Windows x64 and ARM64, and Linux
 amd64 and arm64. The earlier host preflight found no full-system QEMU or
 accessible KVM in WSL and no Hyper-V management service. The later local
 full-system QEMU evidence is recorded at the Phase 2 checkpoint above.
+
+### Independent OCI authority and Arch ARM64 qualification
+
+Rust `61270e50` uses Builder `70a16633` for Debian and Alpine OCI
+production, native proof and evidence assembly. The pinned native
+package Builder and its prepared image still supply the package inputs.
+Candidate assembly and publication verify the native package and OCI
+Builder identities separately. The optional distribution workflow and
+its checkout pin also select `70a16633`, which includes the full Arch
+ARM64 lifecycle gate. The plain Compose workflow retains its own same-run
+base artifact, manifest digest and source checks.
+
+Builder passed 266 focused local Python checks. Rust passed 184
+workflow, preflight and publication checks and 324 subtests. Debian,
+Alpine, plain Compose and Arch ARM64 still require exact hosted artifacts
+and same-run evidence before release admission.

@@ -309,3 +309,12 @@ and Build Tests `56ca135e` passed 13 iterator checks and the selected
 OpenAPI fixtures. Windows REST tests passed cached presence, continuation
 and cursor scope. TypeScript and all 140 WebUI unit tests passed. The real
 Unix fixture with two filenames that render identically remains to be run.
+
+### Live upload credit scoring
+
+Rust `7ae1ea79` applies the admitted credit policy at upload scoring time.
+The same queued, verified peers were ranked with weighting off, on and off
+again without a reask. A separate Settings owner fixture confirmed the saved
+and effective setting and the active upload queue policy after a live PATCH.
+The ledger continues to record credit and the existing SecureIdent check
+still gates eligibility for weighting.

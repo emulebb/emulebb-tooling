@@ -67,7 +67,9 @@ once. An unavailable measurement leaves the path listed so you can check the
 mount and permissions. If a mount stalls, the other measured locations
 remain visible. A download's assigned temp path remains listed
 through storage retirement, including for stopped downloads after a
-category changes.
+category changes. A pending delivery's original destination remains
+listed as Incoming until recovery settles, even if the category now
+points to another directory.
 
 If a drive or mount disappears during a direct copy, restore the original
 destination at its configured path so the daemon can verify it before
