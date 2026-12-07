@@ -150,3 +150,17 @@ watch registration in the native platform lane. Use
 [Missing roots](https://github.com/amule-org/amule/pull/2737) ·
 [Nested watcher recovery](https://github.com/amule-org/amule/pull/2735) ·
 [macOS watch registration](https://github.com/amule-org/amule/pull/2733)
+
+### Returning watched root
+
+Rust `ea665a13` extends targeted recovery to roots that return after losing
+availability. The catalog keeps the root offline until the scan verifies the
+observed directory and commits the new membership revision. A failed walk
+keeps the previous revision and retries with per-root backoff. Roots outside
+the active watch owner still use full reconciliation.
+
+Four focused Windows Core checks passed. The returning-root fixture replaces
+the directory while its scan is queued and verifies that the restored root
+rejoins without scanning a healthy sibling. The existing native event fixture
+verifies delivery after rearming a degraded registration. Actual mount return
+and the Linux and macOS watcher runs remain open.
