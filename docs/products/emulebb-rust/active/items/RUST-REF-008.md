@@ -230,14 +230,25 @@ per 9,728,000 payload bytes, about 0.011 percent before SQLite pages, indexes,
 and WAL. Do not mistake their compact data size for the cost of committing
 them individually across a large library.
 
-The current normal ingest path calls `upsert_verified_local_content`, then
-`store_aich_recovery_set`, then optional media extraction/update. The first
-two storage operations open separate transactions; the worker awaits media
-work before returning to its next file and before its caller finishes catalog
-publication. Bounded profile-exchange import batches are already implemented;
-they do not batch normal local ingestion. Multiple physical-disk workers still
-converge on one metadata connection. Instrument current behavior before
-attributing the historical read/write amplification to a particular query.
+Prepared ingest now binds mandatory content and recovery in one transaction
+per file, with a bounded fallback for optional recovery failures. The
+retained worker publishes verified content before running optional media.
+The profile-exchange importer batches its work separately. Normal ingest
+batching and current-head measurement remain open.
+
+### Media probe evidence
+
+Local ingest uses the first mandatory hash block to screen media candidates.
+The same classifier inspects up to 12 bytes for generic names and up to 4 KiB
+for recognized extensions. Definite nonmedia skips the optional reopen.
+Candidates still go through the existing opened-file and publication
+fingerprint checks and bounded parser. Extensionless ID3 and RIFF retain
+their existing fallback.
+
+Rust `ce59e756` passed 36 focused Windows media, ingest, AICH cache, and
+completion checks. The no-reopen fixture covers opaque files, misleading
+extensions, and signature bytes beyond the sniff window. The publication
+fixture covers named and extensionless media and a replaced source.
 
 Extend the one bounded persistence owner from RUST-REF-016 with file-count,
 byte-count, and elapsed-time batch ceilings. Bound retained path/fingerprint,

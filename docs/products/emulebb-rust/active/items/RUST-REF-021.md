@@ -51,6 +51,21 @@ reuse delivered-file fingerprints on later library reload. Preserve both
 improvements. The delivery source/staging/publication structure also exists on
 main `e3372aba`; revalidate current main and platform semantics before changes.
 
+### Delivery I/O counters
+
+Local DEBUG events now report successful copy bytes and elapsed time for
+source-to-stage and direct-copy work. Verification events separate the
+staging, published target, direct target, and existing artifact phases.
+They report completed MD4 passes and bytes, the priming read, elapsed time,
+and the outcome. The counts cover completed logical reads. Physical
+reads, partial failed copies, and filesystem sync latency need the host
+measurement campaign.
+
+Rust `f66c4f1f` passed 18 focused Windows checks covering normal and direct
+delivery, disk-full retry, and the verification pass count with and without
+timestamp drift. The integrity checks and retained-handle verification
+remain part of the measured path.
+
 ## Representative Sites
 
 - `crates/emulebb-ed2k/src/ed2k_transfer/requested_block.rs`: normal completed
