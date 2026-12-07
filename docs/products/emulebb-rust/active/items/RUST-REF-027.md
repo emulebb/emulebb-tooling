@@ -332,3 +332,14 @@ roots share the signed SQLite row ID bounds used by their paths and
 payloads. Focused Windows REST checks exercised validation, lookup and
 exact serialization. The maintained OpenAPI checks, WebUI TypeScript
 check and 140 WebUI unit cases passed.
+
+### Live Settings updates
+
+Rust `ef65b1e8` applies each runtime policy only when its admitted settings
+change. An edit to the source cap keeps the reserved download pacing
+budget intact. Changing the download rate resets that budget with the new
+rate. The change uses the existing saved and effective Settings values.
+
+Focused Windows Settings-owner checks cover the source cap, upload
+credit, a disconnected writer, settings that require a restart together,
+and the pacing reservation at a fixed time.

@@ -124,6 +124,13 @@ Focused Windows fixtures cover stale journal receipts, transaction rollback,
 ROWID reuse, delivered destinations, durable job outcomes, and the
 committed control error. Staged cross-platform proof remains open.
 
+Rust `c27bf1b6` publishes Start, Stop and Remove events at the durable job
+transition even if catalogue publication later fails. Stop cancels only
+through the captured execution generation. Repeated or upgraded
+destructive deletion requests preserve the original visibility event.
+Focused Windows Core, eD2K, Metadata and REST tests cover the durable
+receipt, generation fencing and repeated deletion.
+
 ### Delivery after a destination change
 
 Rust `d5d1e21b` finalizes a verified delivery already written to its
