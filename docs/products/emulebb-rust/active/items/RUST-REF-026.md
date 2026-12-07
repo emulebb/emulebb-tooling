@@ -63,3 +63,17 @@ Compare clear and compressed upload and download accounting against stock
 eMule. Specify the durable credit byte units separately from verified file
 progress and the payload-limit counters. Keep key verification under
 [RUST-BUG-209](RUST-BUG-209.md).
+
+## Retained download temp paths
+
+Rust `0215c9b4` lists the fixed temp path of each download that still owns
+internal storage, including stopped jobs and jobs awaiting retirement.
+Fresh-profile schema 142 adds a partial index for distinct retained
+paths. Diagnostics uses a bounded SQLite snapshot and keeps the existing
+`temp` role. A category edit changes future allocation while existing
+files stay on their assigned paths through retirement.
+
+Windows Builder passed the indexed ownership check and two REST storage
+checks. The route fixture changes the category temp directory, observes
+the old path for a stopped job, and observes its removal after retirement.
+The unavailable-directory fixture retains the location with null sizes.

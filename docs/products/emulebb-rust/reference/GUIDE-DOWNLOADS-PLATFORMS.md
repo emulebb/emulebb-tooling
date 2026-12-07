@@ -64,7 +64,9 @@ capacity and available space for each location. The daemon measures the
 filesystem behind each path, using the space available to its own account.
 Paths on the same filesystem can show the same numbers. Count that capacity
 once. An unavailable measurement leaves the path listed so you can check the
-mount and permissions.
+mount and permissions. A download's assigned temp path remains listed
+through storage retirement, including for stopped downloads after a
+category changes.
 
 ## Windows
 
