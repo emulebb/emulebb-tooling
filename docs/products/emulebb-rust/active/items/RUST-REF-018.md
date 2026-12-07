@@ -178,3 +178,16 @@ sibling watch edit commit while the returning directory is blocked.
 The older observation leaves the returning root withdrawn. A fresh
 retry restores it without rescanning the sibling. The other tests
 cover watch catch-up and retained I/O admission after cancellation.
+
+## Recursive watcher registration
+
+Rust `af9b13dc` opens and registers native watches on a blocking worker
+with the monitor slot released. The retained replacement owns the
+watcher lifecycle through publication or cleanup, including when
+the caller is cancelled. Shutdown waits for that cleanup.
+
+Seven focused Windows cases passed. The registration fixture holds a
+native registration while a cancelled caller leaves the monitor slot
+available. Shutdown waits for the registration to return and leaves
+the slot empty. Other checks cover retained subscriptions, verbatim
+long paths, watched-root recovery, and cancellation of a root probe.
