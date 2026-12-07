@@ -115,8 +115,16 @@ recorded 9,728,017 bytes for the first part and the short last part of a
 29,184,017-byte payload. It verified that each read stayed inside those
 ranges. Truncating the tail left only the first part readable. Existing
 fixtures also passed for trusted partial AICH, earlier-part corruption,
-and restart at the full completion barrier. Positioned reads beyond 4 GiB
-and host physical-I/O measurements remain open.
+and restart at the full completion barrier.
+
+Rust `998a23a4` extends the Windows positioned-read fixture to a sparse
+payload. The tail starts at byte 4,299,776,000. The recheck read 9,728,017
+bytes across the first part and the tail, then 9,728,000 bytes after the
+tail was truncated. An identical-size, identical-content replacement made
+while the original handle was open was rejected before a verification
+result could be used. All 16 focused completion tests and the oversized
+sparse ingest fixture passed. Cross-platform qualification and host
+physical-I/O measurements remain open.
 
 Use deterministic positioned-read counters and barriers rather than wall-clock
 assertions. Extend existing completion tests with a sparse large expected file
