@@ -137,8 +137,11 @@ discover a usable resolver there.
 
 On Windows, use a path relative to the profile, a fully qualified drive
 path such as `D:\eMuleBB\Incoming`, or a network share path such as
-`\\fileserver\media\Incoming` for Incoming and Temp. A drive-relative
-path such as `D:Incoming` or a rooted path such as `\Incoming` is rejected.
+`\\fileserver\media\Incoming` for Incoming and Temp. For a volume mounted
+in a folder, use its fully qualified path, such as `D:\Mounts\Media\Incoming`.
+Settings and categories check Windows syntax before saving. Invalid inputs
+include `D:Incoming`, `\Incoming`, device namespaces such as `\\.\pipe`,
+and path components with invalid characters.
 
 Add an intentionally chosen folder under **Shared Directories**, review ignore
 rules, and watch scan/hash progress in **Shared Files**. Each shared root is a

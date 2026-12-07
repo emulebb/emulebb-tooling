@@ -429,3 +429,13 @@ configured-root route fixture passed. The blocking fixture verifies that
 later healthy paths still report capacity and that a refreshed inventory
 does not start a second probe for the held path. Physical mount and
 packaged WebUI qualification remain open.
+
+### Shared Windows filesystem validation
+
+Rust `b3ff4de8` uses the same Windows path syntax check for saved file
+settings and category paths. It accepts profile-relative names,
+fully qualified drive paths, network shares and volume GUID paths.
+Windows rejects device namespaces and invalid characters in paths or
+share names before the settings revision advances. The focused category
+and authenticated Settings fixtures passed, including saved and
+effective state remaining intact after an invalid PATCH.
