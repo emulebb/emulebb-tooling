@@ -77,3 +77,20 @@ Windows Builder passed the indexed ownership check and two REST storage
 checks. The route fixture changes the category temp directory, observes
 the old path for a stopped job, and observes its removal after retirement.
 The unavailable-directory fixture retains the location with null sizes.
+
+## Durable download events
+
+Rust `1343fb9b` emits `download.changed` after the first terminal
+finalization commit. The retained worker owns the event even if its caller
+disconnects. Later removals are ordered after the completion event.
+Retirement retries retain the job's original completion timestamp.
+
+Rust `6a5b4eb6` also emits the existing event when native preparation
+learns a job size or commits a storage fault. Subscribers receive the same
+job ID and can read the current detail. The event contract keeps its
+bounded stream and reset behavior.
+
+Windows fixtures cover generation fencing, the interrupted completion
+receipt, the completed detail and subsequent removal, first size
+discovery, storage failure, cancelled preparation, stale callbacks, and
+repeated requests. The staged REST and cross-platform campaign remains open.
