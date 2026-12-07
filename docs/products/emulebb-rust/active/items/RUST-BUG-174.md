@@ -192,12 +192,16 @@ Add a meaningful regression for the affected behavior. Run scoped required check
 Rust `658655cc` rejects ambiguous retained adapter identities and provisions
 fresh shared-namespace profiles with Gluetun's firewall as the kill switch.
 VPN Guard can still be set to `block` before the daemon starts. Existing
-profiles keep their saved settings. Four focused Windows binding tests passed.
+profiles keep their saved settings. Four focused Windows binding tests and
+16 Linux x64 container-profile tests passed. The first local package attempt
+did not produce fresh manifests, so its archive cannot qualify the runtime.
 
-Harness `fb38109a` adds cases for changed tunnel addresses and interface indices,
+Harness `5211a37d` adds cases for changed tunnel addresses and interface indices,
 authenticated REST, peer recovery, gateway-confirmed TCP and UDP NAT-PMP,
-and a manual disconnect during a separate outage. Builder `209dca50` requires
+and a manual disconnect during a separate outage. Builder `50ea9067` requires
 both guard modes on each native architecture and rejects the earlier
-HTTPS-only receipt. The focused Harness and Builder suites passed 32 and 33
-cases respectively. The exact-image runtime gate and physical deployment
-remain open. The Raspberry Pi stays on its current installation.
+HTTPS-only receipt. It checks both address and interface index continuity
+between resets. The focused Harness and Builder suites passed 32 and 35
+cases respectively. Rust `ee054002` pins these dependencies for release
+rehearsal. The exact-image runtime gate and physical deployment remain open.
+The Raspberry Pi stays on its current installation.
