@@ -55,6 +55,19 @@ duplicate that returns the existing ID, and a new Search download whose
 AICH root and provenance remain unset. The OpenAPI route check passed
 with Tooling `48887f00` pinned in Rust `5afe073f`.
 
+### Current Search state
+
+Rust `cd1fe06c` tracks unsettled exact-result submissions in the browser.
+The daemon's current `local.downloadId` controls row availability on
+desktop and mobile. Batch receipts retain their individual outcomes.
+A remote removal can make the same result actionable again.
+
+Rust `7ca2c0de` removes cached data for a Search whose header returns
+HTTP 404, even if a parallel result read completed. A delayed deletion
+updates only the deleted session. A bulk clear requests fresh server
+state and preserves a newly created session. TypeScript and all 144
+WebUI unit tests passed, including the focused App and Search cases.
+
 ## Desktop and phone Search workflow
 
 Exercise session start, stop and removal, local and filename evidence, sorting,
