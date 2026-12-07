@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, ed2k, download, performance, latency]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: Stock compatibility review against current aMule 3.1
 ---

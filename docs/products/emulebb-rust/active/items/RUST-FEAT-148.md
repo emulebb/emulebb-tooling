@@ -168,3 +168,24 @@ roles on the [current qualification head](RUST-CI-006.md) after the legacy
 directory negotiation change. Compare the exact rows, directory fallback
 and verified file transfer on the same connection. Assess bounded
 pipelining separately.
+
+## Current checkpoint
+
+The managed Phase 2 source incorporates bidirectional browse, bounded
+pagination tests and the retained legacy directory negotiation. The
+maintained harness includes stock and official aMule reverse observers.
+Register the connected four-role case and repeat it on the selected native
+artifacts under [PX-04 and #31](RUST-CI-006.md). Preserve distinct receipts for
+the disconnected and automatic paths and the Rust capacity test.
+
+## Saved browse snapshots
+
+Rust `d050d67a` prepares saved lists from borrowed result chunks outside
+the registry and SQLite locks. The existing save budget includes normalized
+UTF-8. A completed browse that exceeds it records completion and preserves
+the previous successful saved list and timestamp. Generation ordering and
+cache eviction stay within the existing database transaction.
+
+Windows Builder passed five Metadata browse checks, one Unicode
+normalization check, and two eD2K persistence checks. The four-role native
+PX-04 run remains open on selected artifacts.

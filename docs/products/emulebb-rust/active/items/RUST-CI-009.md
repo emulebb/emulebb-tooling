@@ -349,6 +349,11 @@ and the current-head stock, MFC and official aMule campaign in the gate.
 The operator hold remains in effect for candidate certification and
 publication.
 
+The controlled x64 and ARM64 local Gluetun results are retained under
+[RUST-FEAT-157](RUST-FEAT-157.md). Hosted optional Gluetun distribution and
+private Hide.me qualification resume under Distribution Phase 3. Apply the
+existing Beta 3 tunnel-down evidence requirement when certification resumes.
+
 ## Soak Readiness Evidence
 
 The maintained default status check found no campaign manifest. The current

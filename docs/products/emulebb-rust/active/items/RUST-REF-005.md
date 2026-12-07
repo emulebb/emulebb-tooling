@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [maintainability, rust, architecture]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-07-10
 source: Operator maintainability direction 2026-07-10
 ---

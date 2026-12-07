@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: feature
 labels: [rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-11-25
 source: Stock eMule and amule-org aMule protocol review
 ---
@@ -125,3 +125,12 @@ zero. A file-not-found from one source must leave the other source and a
 newly verified route eligible. Key the negative route by canonical endpoint
 and normalize IPv4-mapped addresses consistently. Compare official aMule
 [#1787](https://github.com/amule-org/amule/pull/1787).
+
+## Pinhole loss and recovery
+
+In the existing opt-in IPv6 peer TCP sequence, exercise loss of the router
+pinhole, withdrawal of the advertised address, and recovery only after a
+fresh proof for the current generation. Expose the reason for advertisement
+or withdrawal in diagnostics. Retain the IPv4 fallback throughout.
+[aMule pinhole retest](https://github.com/amule-org/amule/pull/2722) ·
+[aMule diagnostics](https://github.com/amule-org/amule/pull/2717)

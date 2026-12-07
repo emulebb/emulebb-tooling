@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, sharing, async, io, concurrency]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-06
 source: Operator-approved Rust async I/O and path portability review
 ---
@@ -25,20 +25,27 @@ operations. Keep slow directory probes, canonicalization, and root persistence
 outside Tokio executor threads and global state locks. This is post-beta
 backlog work, not a blocker for the validated stock-import workflow.
 
-## Current Findings
+## Review findings and current state
 
 The review used Rust main `e3372aba` and the import/root work at `43855fba`.
-In `shared_file_api.rs`, `shared_directories()` holds the core state guard
-while `refresh_shared_directory_row` calls blocking filesystem metadata APIs.
-Root removal also performs filesystem-backed comparison under that guard.
-Add and bulk-replace operations synchronously canonicalize/inspect directories.
-The common consolidation helper uses filesystem canonicalization, including
-when invoked from async effective-root selection and mutations.
+The original status and mutation code held Core state while inspecting and
+canonicalizing paths. Root status now reads cached observations, and native
+root probes and canonicalization run on bounded retained workers.
 
-A disconnected share or slow disk can therefore occupy an executor thread and
-hold unrelated core operations behind a filesystem wait. The cached
-`shared_directory_reload_progress()` accessor already avoids these probes;
-retain that fix rather than reopening its completed CLI progress issue.
+### Root availability evidence
+
+Root health captures the current configuration epoch before probing native
+paths. The retained SQL worker compares that epoch before applying all missing
+roots in one transaction. Core checks the epoch again while publishing the
+cached status. A completed observation for a removed root therefore leaves a
+new root at the same path accessible and keeps its authorized shares intact.
+Committed withdrawals still refresh the catalog. An unchanged batch releases
+its clean publication fence even if the monitor stops waiting.
+
+Rust `cde0f993` passed the 52-test Windows root-monitor group, including
+replacement at the same path, simultaneous withdrawal of two missing
+roots, clean publication after a repeated no-op, remount, and shutdown
+while SQL was still retained.
 
 ## Representative Sites
 
@@ -103,6 +110,29 @@ blocking OS call: retain its resource permit until it actually completes.
 
 ## Validation and Dependencies
 
+On 2026-12-07, Rust `26680f2b` fenced failed full-scan withdrawals by the
+captured root ID, native path, ignore policy, and scan revision. The
+regression replaces a root after the old pass captured it and verifies that
+the old result preserves the replacement while withdrawing an unchanged
+unavailable sibling. A separate regression verifies that publishing an
+older catalog leaves the newer unpublished-root marker set. Its Windows Builder
+run passed 51 shared-directory, 53 shared-monitor, and two shared-membership
+persistence checks.
+
+Rust `3b90c476` extends that protection in fresh-profile schema 141.
+Verified direct shares and deliveries advance the root revision and stamp
+their exact membership in the same SQLite transaction. A failed walk
+withdraws only roots that received no newer evidence. Full scans and
+watched-root recovery preserve newer verified members while still pruning
+older missing paths. A later fresh scan can withdraw a path that remains
+missing. Delivery exclusions continue to keep affected files out of the
+peer-serving catalog.
+
+The Windows Builder passed 52 Core shared-directory, six eD2K local
+admission, and 32 Metadata checks covering memberships, watcher recovery,
+delivery exclusions, and indexed Library reads. Cross-platform and live
+qualification remain open.
+
 Use deterministic slow-probe barriers, a single-worker Tokio liveness test,
 concurrent-edit tests, and existing root/API/import regressions. Use synthetic
 unavailable roots, never an unbounded operator-library campaign. Coordinate
@@ -135,3 +165,29 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-018.md
+
+## Watched-root recovery
+
+Rust `936b5bcb` checks the returning directory's native identity through
+the bounded root I/O worker before taking the publication fence. The
+recovery uses the observed root epoch to acquire the fence and retains
+the existing SQLite recovery checks.
+
+Five focused Windows cases passed. The held-probe fixture lets a
+sibling watch edit commit while the returning directory is blocked.
+The older observation leaves the returning root withdrawn. A fresh
+retry restores it without rescanning the sibling. The other tests
+cover watch catch-up and retained I/O admission after cancellation.
+
+## Recursive watcher registration
+
+Rust `af9b13dc` opens and registers native watches on a blocking worker
+with the monitor slot released. The retained replacement owns the
+watcher lifecycle through publication or cleanup, including when
+the caller is cancelled. Shutdown waits for that cleanup.
+
+Seven focused Windows cases passed. The registration fixture holds a
+native registration while a cancelled caller leaves the monitor slot
+available. Shutdown waits for the registration to return and leaves
+the slot empty. Other checks cover retained subscriptions, verbatim
+long paths, watched-root recovery, and cancellation of a root probe.

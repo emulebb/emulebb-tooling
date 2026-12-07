@@ -90,3 +90,31 @@ clears an omitted UDP version, retains a replaced port, and handles INFOANSWER
 differently. Exercise both directions and opcodes with omitted, changed,
 explicit-zero and unsupported-protocol fields. Verify the downstream SX2 and reask
 actually selected.
+
+## Current checkpoint
+
+The managed Phase 2 source includes the retained refusal correlation,
+same-address source retention and legacy INFO negotiation changes. The
+first missing proof is the native causal receipt connecting admitted SX2
+results, the matching callback notification and HELLO, and verified bytes
+for the original file. Reuse the named-server refusal and rejected-answer
+fixtures under [PX-03 and #31](RUST-CI-006.md).
+
+### Established peer UDP reask
+
+Rust `701b488b` recognizes a nonzero, numeric LowID-range HELLO ID as HighID
+for the established peer reask only when it is the exact wire-order IPv4
+observed on the TCP connection. This covers valid IPv4 addresses ending
+in .0. Five focused Windows eD2K checks passed, including the direct
+reask and the genuinely LowID peer that stays on TCP without a buddy ID.
+The staged stock and aMule route proofs remain under #31.
+
+### Banned sources in partial-file replies
+
+Rust `1a944db2` applies IP and user-hash bans to partial SX2 candidates
+before they count toward the reply limit. A live peer identity takes
+precedence over an older stored hint for the same endpoint. The ban
+leaves the durable source rows available for inspection.
+
+Twelve Windows shared-file protocol tests passed. The new fixture
+decodes an SX2 reply and checks that only the eligible peer remains.

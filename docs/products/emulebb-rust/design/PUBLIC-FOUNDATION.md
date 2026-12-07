@@ -159,8 +159,8 @@ SQLite exclusively owns mutable application settings, organized by purpose:
 network, transfers, storage, sharing and security. Curate supported controls;
 remove duplicate controls and unsupported implementation tuning. Every supported
 key needs one typed definition of its units, bounds, cross-field constraints,
-default, owner, platform applicability and application mode. The accepted 59-leaf
-catalog is defined by [SETTINGS-TARGET](SETTINGS-TARGET.md) and
+default, owner, platform applicability and application mode. The current 63-leaf
+catalog is described by [SETTINGS-TARGET](SETTINGS-TARGET.md) and
 [SETTINGS-INVENTORY](SETTINGS-INVENTORY.json). Derive consumers, metadata and
 OpenAPI JSON Schemas from the compiled product declaration instead of maintaining
 independent defaults or a second handwritten field catalog.
@@ -169,8 +169,10 @@ Each saved setting has default/custom state. At startup a default-marked value
 resolves directly to the running release's default. A custom value stays saved.
 Writing a value equal to today's default marks it default. Reset marks default.
 There is no previous-default comparison, intent tracking or startup CAS check.
-Record a complete settings structure, including the default markers, rather
-than ambiguous sparse overrides.
+Store only typed custom overrides and the checked revision in SQLite. An
+omitted leaf uses the compiled default, and a present nullable leaf can store
+a custom null. Resolve the full saved view with mode and value per leaf in
+memory for validation and REST.
 
 REST writes require the current settings revision and validate the whole
 candidate atomically. Conflict or validation failure saves nothing. Keep
@@ -190,14 +192,15 @@ outstanding desired difference as restart-pending. This includes independent
 live fields in that update; do not apply a partial incompatible candidate.
 Successful saved changes advance the revision.
 
-The native settings routes are `GET/PATCH /api/v1/settings` and
-`GET /api/v1/settings/surface`. Their envelopes report the exact saved revision
-in `meta.settingsRevision`, with saved modes, admitted effective values and
-application status. Limit settings request bodies to 256 KiB before buffering
-or parsing and saved documents to 128 KiB; oversize candidates return HTTP 413
-without mutation. Validation issues identify canonical keys without echoing
-submitted values. Restart-bound paths are validated syntactically when saved;
-their filesystem is probed only when the runtime applies them.
+`GET/PATCH /api/v1/settings` returns saved modes, admitted effective values and
+application status, with the exact saved revision in `meta.settingsRevision`.
+`GET /api/v1/settings/surface` serves declaration-derived defaults, field
+metadata and JSON Schemas independently of the saved document. Limit settings
+request bodies to 256 KiB before buffering or parsing and saved documents to
+128 KiB. Oversize candidates return HTTP 413 without mutation. Validation
+issues identify canonical keys without echoing submitted values. Restart-bound
+paths receive syntax validation when saved and filesystem checks when the
+runtime applies them.
 
 Fresh host initialization seeds the settings document, incoming/temp defaults
 and explicit sharing roots in the schema-creation transaction. Interrupted
@@ -432,7 +435,9 @@ pages and reads detail only for the selected hash.
 copyless hash returns an empty page; an unknown or passive-only hash returns
 404. Presence describes cached verification under configured accessible roots,
 independently of complete-content sharing policy. Reads never probe files or
-grant payload access. Paths retain each copy's actual filename. Cursors are
+grant payload access. A Unicode `path` retains the exact native filename. If
+the native filename cannot be represented in Unicode, `path` is null and
+`displayPath` contains escaped text for display. Cursors are
 opaque and scoped to the hash, continue after deleted boundaries, and make no
 snapshot guarantee under concurrent changes. The WebUI browses only the selected
 hash's current page and resets that page when selection changes.
@@ -946,9 +951,10 @@ with nullable active telemetry. Results contain materialized fields; raw evidenc
 has its own fixed observation-ID page. Unknown reported values remain null,
 including counts/media values. Its first/last seen and occurrence count belong
 to the selected session. Missing membership returns 404; busy/closing uses the
-common 503/error contract. Download admission supports unknown size as waiting
-for metadata; known zero stays a known empty file. Creation returns its owned
-receipt without a second postcommit read.
+common 503/error contract. Search evidence preserves a reported zero separately
+from an unknown size. For download admission, unknown size waits for metadata
+and a known size must be within the supported 1 byte to 256 GiB range. Creation
+returns its owned receipt without a second postcommit read.
 
 The WebUI keeps one bounded session page, one result page and at most one selected
 50-row observation page. It uses the server's global order, opaque cursors and
@@ -1110,8 +1116,14 @@ controlled through the action endpoints.
 order. Use bounded opaque cursors and `view=unfinished` by default, with
 `completed`/`all` and category filtering. Pages are compact and byte-bounded;
 exact totals are later optional work. `GET /downloads/{id}` returns the selected
-job, including actual `delivery.path` and ownership. Sources and comments use
-separate paginated `/downloads/{id}/sources` and `/downloads/{id}/comments`
+job, including delivery state, ownership and two required nullable path fields.
+The exact native Unicode filename is in `delivery.path` when representable,
+including any recorded Windows verbatim prefix. The `delivery.displayPath`
+field uses operator display spelling. It can omit that prefix or escape
+native code units that cannot be represented as Unicode. Both fields are null
+before path selection. Clients open files using the exact path. Sources and
+comments use separate paginated `/downloads/{id}/sources` and
+`/downloads/{id}/comments`
 resources. No top-level list/detail hydrates all source history, and no list
 path may materialize the whole collection. A source exposes at most 16 recent
 filename observations, newest first, with `reportedFileNamesHasMore` whenever
@@ -1141,9 +1153,11 @@ with a `data` array in request order: `{id, status, httpStatus, error?}`. Item
 such as 200/202/404/409/503. Failed items require the standard
 `error:{code,message,details}`; accepted/unchanged items omit it. Malformed
 whole requests return 400; shared-capacity refusal before admission returns 503
-without modifying jobs. Once admitted, the existing owner completes every item
-despite caller disconnect. Per-job failures do not roll back unrelated successes
-or lose later items in a request-owned loop. Native bulk operations initially
+without modifying jobs. The profile owner processes admitted items in order
+despite caller disconnect. Ordinary per-job failures leave earlier successes
+intact and allow later items to run. If a commit outcome is uncertain, the
+affected job reports `PERSISTENCE_UNAVAILABLE` (503), later unattempted jobs
+report `PERSISTENCE_CLOSING` (503), and the profile owner closes admission. Native bulk operations initially
 accept bounded explicit selections; no all-matching asynchronous framework.
 
 Verification preserves start/stop intent and initiates no network downloading.
@@ -1169,6 +1183,16 @@ snapshots. Preserve existing upload scheduling, credits and ranking rules.
 Keep pagination and fetch only bounded thin summaries instead of constructing
 the complete queue representation before selecting a page. The live queue
 remains runtime state; pagination does not require storing it in SQLite.
+The profile can checkpoint up to 12,500 waiting observations. Each binds a
+peer's verified Secure Ident key, exact file, elapsed wait, and last
+authenticated TCP upload request. A new request after restart can recover the
+saved age if the key, share, bans, expiry, and regular admission rules still
+permit it. Dormant observations accrue no time while the daemon is down.
+The queue starts empty. After an abrupt exit, only the last committed
+observation can be recovered. Graceful exit saves the final waiting snapshot
+before retiring network sessions. Active grants, callbacks, and sockets
+remain transient.
+
 The cursor anchors the last returned client's queue-entry lifetime. If that
 entry leaves the waiting queue, expire the cursor and require a refresh from the
 first page. Do not continue from a saved rank. Rank changes can still move rows
@@ -1219,18 +1243,39 @@ Subscribe and capture the reset baseline under the same publication lock.
 Initial connections and reconnects reset to that baseline; replay is not promised.
 On lag, replace the receiver before sending reset so buffered older events cannot
 follow it. Retain at most 1,024 scalar identity notifications, never job rows.
+The native worker emits download progress notifications at committed piece
+checkpoints and payload-verification publications. The content guard keeps
+these notifications ordered with Stop and Remove.
 Revision exhaustion changes epoch and emits reset before numbering restarts.
-Reset reasons are `initial`, `reconnect`, `lagged`, and `epoch-changed`; only lag
-includes a `missed` count. Publish explicit mutations within their admitted owners,
+Reset reasons are `initial`, `reconnect`, `lagged`, `epoch-changed`, and
+`bulk-change`. Lag includes a `missed` count. A committed category deletion
+that clears download assignments emits one `bulk-change` reset. Publish
+explicit mutations within their admitted owners,
 including after caller cancellation. Clients coalesce invalidations into bounded
 page refreshes rather than constructing a full collection from event payloads.
 
-Design shared bounded in-memory canonical change tracking for future qBittorrent
-incremental polling: changed identities, removals, revisions and restart/reset
-boundaries. No per-client snapshots or durable event journal. Initial, stale or
-reset polling gets a full snapshot, constructed without an extra full collection
-clone. Native callers keep paginated browsing. Scope invalidation and baseline
-capture must handle subscription/reconnect races and overflow explicitly.
+The Core publisher retains a shared history of up to 1,024 identity events for
+future incremental polling. Live streams and the history share event backing.
+Polling reads a delta within the current epoch, or receives a reset baseline
+when the cursor is absent, expired, ahead, from another epoch, or crosses a
+bulk invalidation. Capture the new baseline before reading a fresh projection so
+concurrent changes remain eligible for the next poll. Build that projection from
+canonical rows using bounded reads. The history is scoped to the daemon epoch
+and contains scalar events rather than per-client snapshots or job rows.
+
+The Core resolves each changed job ID through its live row or its durable
+outcome after cleanup. One bounded SQLite snapshot reads the current head for
+each affected hash and returns one entry per hash. A known hash without a
+head tells the consumer to remove it from its view. An unresolved job ID
+requires a fresh baseline. The read keeps the event cursor captured before
+the snapshot so overlapping mutations remain eligible for the next poll.
+
+A consumer captures the polling baseline before reading the highest current
+job ID. The bootstrap walks that fixed range in pages of up to 200 content
+heads. Admissions and removals that overlap the walk are reconciled by the
+first poll from the captured baseline. If the baseline expires, the consumer
+starts a fresh bootstrap. Both the upper bound and the pages use the existing
+SQLite index on the latest job pointer.
 
 ## Future consumers and bootstrap
 
@@ -1415,9 +1460,10 @@ resources while retaining the required checks below.
 
 - Default/custom startup resolution with changed running defaults, equal-value
   and reset behavior, revision conflicts, atomic candidate failure,
-  restart-pending reporting and offline lease races. A future fallible live
-  owner must also report a committed save whose runtime application fails.
-  The five current live operations apply changes in memory without I/O.
+  restart-pending reporting and offline lease races. Exercise each live owner
+  listed in the typed settings catalog, including generation retirement when
+  hostname lookup changes. A fallible live owner must report a committed save
+  whose runtime application fails.
 - Creation/re-download races, nullable metadata, immutable IDs, no historical
   resurrection, start/stop intent, bounded active work and retained history.
 - Adaptive admission and fixed burst semantics, rare-part capture, endgame

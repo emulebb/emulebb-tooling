@@ -51,10 +51,9 @@ operator data remains outside package ownership.
 
 ## Portable target screen
 
-The pinned Rust 1.98.1 compiler lists the targets below. The next check for
-each Linux CPU is a portable archive build with a matching linker and sysroot,
-then SQLite, crypto and NAT checks on a matching runtime. No runtime evidence
-exists for these additional targets yet.
+The pinned Rust 1.98.1 compiler lists the targets below. This screen defines
+the toolchain and guest prerequisites. The Phase 2 checkpoint records the GNU
+rows that now have exact-package runtime evidence.
 
 | Candidate | Compiler target or target family | Next evidence |
 | --- | --- | --- |
@@ -144,6 +143,81 @@ On the Phase 2 Builder branch, use `prepare-rust-release-distribution` with
 four public payloads, and their manifests and SBOMs. Native Homebrew and
 `makepkg` lifecycle checks are pending review and execution.
 
+## Phase 2 rehearsal and Distribution Phase 3 hold
+
+The operator selected Debian OCI and plain Compose on x64 and ARM64, and the
+existing Arch ARM64 lane, as the Phase 2 rehearsal candidates. The PR scope
+still requires operator selection. The distribution hold is independent of
+the Client, Indexer and Arr gates and the Beta 3 certification hold.
+
+| Candidate | Local evidence | First missing hosted proof |
+| --- | --- | --- |
+| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The independent OCI producer now supports Debian and Alpine while retaining the prepared native image and Builder. Qualify both images and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
+| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | The workflow selects Builder `70a16633` with the full-lifecycle changes from `48d77591`. Require a same-run receipt for the hosted package. |
+
+The following work returns in Distribution Phase 3 after operator selection.
+Retain the current implementation and local proof for each lane.
+
+| Held lane | Retained evidence and re-entry |
+| --- | --- |
+| GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. IBM Z reached systemd power-off and passed its cold disk check while the outer collector missed its shutdown marker. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
+| Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
+| FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
+| Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. A [real Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart after a tunnel reset. Hosted evidence on both CPUs and automatic recovery on the real tunnel remain open. |
+| Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
+| Chocolatey | Exact Windows x64 installation passed locally. Resume native ARM64 after an authorized licensed guest is available, and qualify update and rollback with a compatible version pair. |
+| Further target screening | Return to the first missing verified toolchain or runtime for each candidate. Preserve independent appliance [#228](RUST-FEAT-058.md), Chromebook [#230](RUST-FEAT-060.md) and other Unix [#231](RUST-FEAT-061.md) qualification. |
+
+The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
+Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
+`02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
+`4488fcc6f231185b93cfdce07081f203b0ea8ac5` where the receipt identifies those
+inputs. The constituent hashes and exact exceptions are recorded in the
+workspace output `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json`.
+The hosted branch check tested Rust `c46a494f`.
+[Hosted baseline](https://github.com/emulebb/emulebb-rust/actions/runs/47536125293) ·
+[Published December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
+
+The published candidate at Rust `27d5902a` binds ten passing native package
+cases to the release asset and report digests. These cover Windows x64 and
+ARM64 ZIPs, Linux x64 and ARM64 DEBs, AppImages and musl archives, and Intel
+and Apple Silicon DMGs. Each case passed REST startup, WebUI asset serving,
+local transfer and graceful shutdown. The two Universal2 receipts also match
+the same DMG and its manifest and prove the native slice on each CPU. The
+rendered-browser result in these receipts is specific to the Windows x64 ZIP.
+[Producer run](https://github.com/emulebb/emulebb-rust/actions/runs/47514050155)
+
+The published signed Android APK also passed a
+[physical SHIELD uptime checkpoint](RUST-FEAT-056.md#shield-tv-pro-standby-on-2026-12-06)
+of 26 h 16 m 40 s with a reachable WebUI during the sampled standby.
+
+The local release-input plan for Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed`
+is `reports/audit-consolidation/release-input-plan-fc648818.json` in the
+workspace output. Hosted OCI production requires the native package manifest's
+Builder commit to equal the OCI Builder checkout. Advancing only the OCI
+checkout would fail that identity check. Select the approved provider and its
+matching prepared image, then verify package and OCI producer identity on the
+combined inputs before the unpublished rehearsal.
+
+### Raspberry Pi with Gluetun on 2026-12-06
+
+Operator observation at approximately 16:30 UTC on a **Raspberry Pi 3 Model B
+Rev 1.2**, Debian 13 ARM64. The published Alpine Nightly from Rust
+`27d5902a` ran behind Gluetun v3.41.3 and Hide.me OpenVPN.
+[December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
+
+- eMuleBB had been healthy for 17 h since its restart. Gluetun had been
+  healthy for 42 h. Authenticated REST showed eD2K High ID, Kad open, VPN
+  Guard clear, and two eMuleBB-managed NAT-PMP leases covering TCP and UDP.
+  Session upload was 2,984,619,911 bytes (2.8 GiB). The service was idle at
+  the final check.
+- The host sample showed 66.6 °C, 580 MiB available RAM, and 92 GiB free.
+  Firmware flag `0x20000` recorded an earlier CPU frequency cap. The cap was
+  inactive at the time sampled.
+- After a Hide.me reset, Gluetun recovered while eMuleBB remained blocked
+  waiting to rebind. Restarting only eMuleBB restored both peer networks
+  and both leases. Automatic rebind on the real tunnel remains unverified.
+
 ## Phase 2 target and guest preflight
 
 Compare `rustc +1.98.1 --print target-list` with
@@ -166,6 +240,22 @@ Check `/dev/kvm` access before recording KVM. A cross-CPU guest needs
 full-system boot evidence. Retain the actual OS release, CPU/ABI,
 dependency inventory, and authenticated startup and stop. Hosted jobs have
 executed macOS Intel and Apple Silicon, Windows x64 and ARM64, and Linux
-amd64 and arm64. This local check found no full-system QEMU or accessible
-KVM in WSL and no Hyper-V management service. The new targets still need
-verified guest access.
+amd64 and arm64. The earlier host preflight found no full-system QEMU or
+accessible KVM in WSL and no Hyper-V management service. The later local
+full-system QEMU evidence is recorded at the Phase 2 checkpoint above.
+
+### Independent OCI authority and Arch ARM64 qualification
+
+Rust `61270e50` uses Builder `70a16633` for Debian and Alpine OCI
+production, native proof and evidence assembly. The pinned native
+package Builder and its prepared image still supply the package inputs.
+Candidate assembly and publication verify the native package and OCI
+Builder identities separately. The optional distribution workflow and
+its checkout pin also select `70a16633`, which includes the full Arch
+ARM64 lifecycle gate. The plain Compose workflow retains its own same-run
+base artifact, manifest digest and source checks.
+
+Builder passed 266 focused local Python checks. Rust passed 184
+workflow, preflight and publication checks and 324 subtests. Debian,
+Alpine, plain Compose and Arch ARM64 still require exact hosted artifacts
+and same-run evidence before release admission.

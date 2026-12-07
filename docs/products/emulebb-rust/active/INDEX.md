@@ -88,6 +88,8 @@ inventory and required checks remain enforced; this intake changes neither.
 |---|---|---|
 | [CI-054](items/CI-054.md) | Evidence | Add native Windows Rust/MFC protocol-parity diagnostics campaign |
 | [RUST-BUG-166](items/RUST-BUG-166.md) | Bug | Admit AICH recovery answers only for matching outstanding requests |
+| [RUST-BUG-242](items/RUST-BUG-242.md) | Bug | Give inbound Kad search opcodes independent rate budgets |
+| [RUST-BUG-243](items/RUST-BUG-243.md) | Bug | Match stock Kad contact refresh lifetimes by grade |
 | [RUST-CI-006](items/RUST-CI-006.md) | Evidence | Refresh current-head stock parity evidence and reconcile docs |
 | [RUST-CI-009](items/RUST-CI-009.md) | Evidence | Certify a Beta 3 candidate without publishing |
 
@@ -103,12 +105,12 @@ and Rust repository page after integration.
 | [RUST-CI-032](items/RUST-CI-032.md) | Evidence | Add dependency-aware early Rust checks without weakening pre-push coverage |
 | [RUST-CI-046](items/RUST-CI-046.md) | Evidence | Complete coordinated public presence and release download guidance |
 | [RUST-CI-049](items/RUST-CI-049.md) | Evidence | Review the Linux daemon service and ownership contract |
+| [RUST-CI-051](items/RUST-CI-051.md) | Evidence | Make runtime dependencies explicit and portable packages self-contained |
 | [RUST-CI-052](items/RUST-CI-052.md) | Evidence | Qualify the Rust foundation under sustained mixed load |
 | [RUST-CI-054](items/RUST-CI-054.md) | Evidence | Qualify final-block takeover latency and aMule interoperation |
 | [RUST-CI-055](items/RUST-CI-055.md) | Evidence | Qualify Kad checkpoint cadence and import-only lifecycle |
 | [RUST-FEAT-147](items/RUST-FEAT-147.md) | Feature | Distribute verified Windows daemon packages through Scoop |
 | [RUST-BUG-169](items/RUST-BUG-169.md) | Bug | Honor negotiated secure-ident V2 support and LowID challenge addressing |
-| [RUST-BUG-171](items/RUST-BUG-171.md) | Bug | Reject degenerate server Diffie-Hellman public values |
 | [RUST-BUG-172](items/RUST-BUG-172.md) | Bug | Omit unavailable MD4 sections from modern hashset answers |
 | [RUST-BUG-173](items/RUST-BUG-173.md) | Bug | Reject file sizes outside representable ED2K hashset geometry |
 | [RUST-BUG-174](items/RUST-BUG-174.md) | Bug | Require authenticated or corroborated public-IP evidence for VPN Guard |
@@ -152,9 +154,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-155](items/RUST-FEAT-155.md) | Feature | Retain bounded alternate eD2K routes for one known peer |
 | [RUST-FEAT-156](items/RUST-FEAT-156.md) | Feature | Evaluate verified release discovery and opt-in updates |
 | [RUST-FEAT-157](items/RUST-FEAT-157.md) | Feature | Prepare optional platform packages through GitHub builds |
-| [RUST-FEAT-158](items/RUST-FEAT-158.md) | Feature | Surface local file and download evidence in search |
 | [RUST-FEAT-159](items/RUST-FEAT-159.md) | Feature | Queue selected search results together |
-| [RUST-FEAT-160](items/RUST-FEAT-160.md) | Feature | Explain corroborated filename disagreement in search |
 | [RUST-FEAT-161](items/RUST-FEAT-161.md) | Feature | Accept eD2K links with unknown size |
 | [RUST-CI-056](items/RUST-CI-056.md) | Evidence | Measure aMule-inspired Kad republish seed reuse |
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
@@ -196,8 +196,13 @@ and Rust repository page after integration.
 | [RUST-BUG-245](items/RUST-BUG-245.md) | Bug | Refresh Kad source advertisements after a verified Buddy route change |
 | [RUST-BUG-246](items/RUST-BUG-246.md) | Bug | Confirm Kad UDP recovery with two distinct testers |
 | [RUST-BUG-247](items/RUST-BUG-247.md) | Bug | Answer Kad UDP firewall probes consistently on established peer TCP |
+| [RUST-BUG-239](items/RUST-BUG-239.md) | Bug | Preserve eD2K server UDP poll cadence across reconnects |
 | [RUST-BUG-248](items/RUST-BUG-248.md) | Bug | Decode incoming eD2K server metadata consistently |
+| [RUST-BUG-249](items/RUST-BUG-249.md) | Bug | Deliver peer file comments at stock upload startup |
 | [RUST-FEAT-166](items/RUST-FEAT-166.md) | Feature | Qualify negotiated Kad Buddy Pointers |
+| [RUST-FEAT-167](items/RUST-FEAT-167.md) | Feature | Complete Overview and sharing operations in the phone WebUI |
+| [RUST-FEAT-168](items/RUST-FEAT-168.md) | Feature | Complete network and administrative operations in the phone WebUI |
+| [RUST-FEAT-169](items/RUST-FEAT-169.md) | Feature | Show connection route and discovery source in Downloads |
 | [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |

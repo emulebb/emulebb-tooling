@@ -1,14 +1,14 @@
 {
   "schema": "emulebb.settings-target-inventory/1",
-  "status": "ACCEPTED_ROUND_ONE_TARGET_RUNTIME_INTEGRATION_PENDING",
+  "status": "CURRENT_CATALOG_SOURCE_REVIEWED",
   "ownerIssue": "https://github.com/emulebb/emulebb-rust/issues/297",
   "reviewSourceRevision": "70e595a2",
-  "defaultStatus": "PM accepted 59 public leaves on 2026-11-15. RUST-FEAT-148 adds the 60th leaf, peer shared-file visibility, defaulting to everyone. The catalog retains the source-backed defaults plus the accepted adaptive concurrency and temporary directory defaults.",
+  "defaultStatus": "The initial settings contract landed with 59 public leaves. The current typed declaration exposes 63, including peer shared-file visibility, wire identity and both peer auto-browse controls.",
   "naming": "TOML/Rust/SQL snake_case, JSON camelCase, URL kebab-case. Current-contract validation only; no aliases, compatibility shims, fallback keys, remapping, retired-input handling or removed-name tests.",
   "commonContract": {
     "definitionOwner": "emulebb-settings",
     "persistenceOwner": "emulebb-metadata",
-    "productStorage": "one singleton app_settings row: positive checked revision and complete typed SavedSettings JSON document with all five groups and 60 mode/value leaves",
+    "productStorage": "one STRICT app_settings row at id 1, with positive checked revision and a bounded typed JSON object containing custom overrides",
     "publicSettingsResource": "/api/v1/settings",
     "snapshotRead": "coherent resolved saved/default markers, plain admitted effective values, application pendingRestart/failed and exact decimal-string meta.settingsRevision under one publication boundary",
     "validation": "typed whole-candidate validation with documented integer ranges; JSON numbers may exceed JavaScript exact-integer precision; no silent clamping",
@@ -27,14 +27,15 @@
       "table": "app_settings",
       "singletonKey": 1,
       "columns": {
+        "id": "integer primary key fixed at 1",
         "revision": "positive signed 64-bit SQLite integer",
-        "document_json": "complete typed SavedSettings JSON object"
+        "overrides_json": "typed custom values only; omit default leaves and empty groups; nullable custom null is explicit"
       },
-      "leaf": {
+      "startup": "overlay custom leaves onto running typed defaults and validate the complete saved view; do not rewrite the row or advance revision during default resolution",
+      "publicLeaf": {
         "mode": "default|custom",
         "value": "the authoritative leaf type"
-      },
-      "startup": "replace default-marked values in memory from running typed defaults before whole-candidate validation; no old-default comparison and no startup revision advance"
+      }
     },
     "patchShape": {
       "expectedRevision": "required positive decimal string, no leading zero, maximum 9223372036854775807",
@@ -44,9 +45,9 @@
     },
     "revisionAdvancement": "every successful explicit nonempty REST write or offline set/reset advances, even if resulting value/mode is unchanged; startup resolution alone never advances; failed CAS/validation/DB commit changes neither document nor revision; exhaustion never wraps",
     "serializedSavedDocumentMaximumBytes": 131072,
-    "sizeConstraint": "saved 128KiB is a whole-candidate serialized UTF-8 limit, not a guarantee every individually valid leaf combination fits; validate before SQL and test escaping/byte boundaries; typed DocumentTooLarge maps HTTP 413; no silent truncation or arbitrary new per-path cap",
+    "sizeConstraint": "durable overrides and the resolved saved view each have a 128 KiB serialized UTF-8 limit; validate before SQL and test escaping/byte boundaries; typed DocumentTooLarge maps HTTP 413",
     "applicationStatusBounds": {
-      "maximumFailures": 60,
+      "maximumFailures": 63,
       "failureFields": [
         "key",
         "code",
@@ -56,7 +57,8 @@
       "failureMessageMaximumUtf8Bytes": 512,
       "truncation": "explicit flag; never split UTF-8 code point",
       "exceptions": "no raw unbounded exception echo",
-      "scope": "read snapshot contains resolved default-marked saved values, admitted effective values and bounded application status; surface default metadata is separate"
+      "scope": "read snapshot contains resolved default-marked saved values, admitted effective values and bounded application status; surface default metadata is separate",
+      "maximumPendingRestart": 63
     },
     "definitionGeneration": "one typed definition source derives value/saved/partial DTOs, metadata and validation",
     "defaultEvolution": "review valid custom/default cross-field combinations for future compiled-default changes; no automatic clamping or custom-value discard",
@@ -320,7 +322,7 @@
       "path": "network.nickname",
       "type": "string",
       "unit": "none",
-      "default": "eMule",
+      "default": "https://emulebb.github.io",
       "validation": {
         "kind": "string",
         "minUtf8Bytes": 1,
@@ -333,6 +335,33 @@
       "boundsEvidence": "engineering target bound; validate centrally rather than rely on runtime coercion",
       "rustType": "String",
       "consumerSource": "current network/coordinator owner"
+    },
+    {
+      "storage": "SQLite typed custom overrides",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "restart",
+      "domain": "network",
+      "path": "network.wireIdentity",
+      "type": "enum",
+      "unit": "none",
+      "default": "emulebbRust",
+      "validation": {
+        "kind": "enum",
+        "values": [
+          "emulebbRust",
+          "stockEmule072a"
+        ]
+      },
+      "runtimeOwner": "emulebb-daemon::runtime_settings",
+      "acceptance": "current typed declaration and OpenAPI; runtime qualification tracked separately",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "typed catalog rule and OpenAPI SettingsValues",
+      "rustType": "WireIdentity",
+      "consumerSource": "crates/emulebb-daemon/src/runtime_settings.rs"
     },
     {
       "storage": "SQLite typed settings with explicit default/custom state",
@@ -810,8 +839,8 @@
       "type": "array<enum>",
       "unit": "ordered backends",
       "default": [
-        "pcp-natpmp",
-        "upnp"
+        "upnp",
+        "pcp-natpmp"
       ],
       "validation": {
         "kind": "array",
@@ -907,6 +936,54 @@
       "boundsEvidence": "typed IP and current bind/NAT consumers; resolve runtime availability when applying",
       "rustType": "Option<Ipv4Addr>",
       "consumerSource": "crates/emulebb-daemon/src/lib.rs::nat_config_from_settings; emulebb-ed2k nat providers"
+    },
+    {
+      "storage": "SQLite typed custom overrides",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "live",
+      "domain": "network",
+      "path": "network.peerBrowsing.autoBrowseEnabled",
+      "type": "boolean",
+      "unit": "none",
+      "default": false,
+      "validation": {
+        "kind": "boolean"
+      },
+      "runtimeOwner": "emulebb-core::settings",
+      "acceptance": "current typed declaration and OpenAPI; runtime qualification tracked separately",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "typed catalog rule and OpenAPI SettingsValues",
+      "rustType": "bool",
+      "consumerSource": "crates/emulebb-core/src/settings.rs"
+    },
+    {
+      "storage": "SQLite typed custom overrides",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "live",
+      "domain": "network",
+      "path": "network.peerBrowsing.autoBrowseIntervalDays",
+      "type": "integer",
+      "unit": "days",
+      "default": 7,
+      "validation": {
+        "kind": "integer",
+        "minimum": 1,
+        "maximum": 30
+      },
+      "runtimeOwner": "emulebb-core::settings",
+      "acceptance": "current typed declaration and OpenAPI; runtime qualification tracked separately",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "typed catalog rule and OpenAPI SettingsValues",
+      "rustType": "u32",
+      "consumerSource": "crates/emulebb-core/src/settings.rs"
     },
     {
       "storage": "SQLite typed settings with explicit default/custom state",
@@ -1308,16 +1385,16 @@
       "path": "storage.minFreeProfileBytes",
       "type": "integer",
       "unit": "bytes",
-      "default": 1073741824,
+      "default": 0,
       "validation": {
         "kind": "integer",
-        "minimum": 1073741824,
+        "minimum": 0,
         "maximum": 5497558138880
       },
       "runtimeOwner": "emulebb-ed2k::Ed2kTransferRuntime",
       "acceptance": "accepted round-one target; not yet implemented or qualified",
-      "definitionSource": "crates/emulebb-settings/src/lib.rs",
-      "boundsEvidence": "source validate_free_space_floor: configured floor cannot fall below1GiB profile or5GiB payload floors and maximum5TiB",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "0 uses 1% of the destination filesystem capacity, clamped to 64 MiB–1 GiB. Positive values reserve fixed bytes up to 5 TiB.",
       "rustType": "u64",
       "consumerSource": "crates/emulebb-core/src/disk_guard.rs: settings reread for reservations"
     },
@@ -1333,16 +1410,16 @@
       "path": "storage.minFreeTempBytes",
       "type": "integer",
       "unit": "bytes",
-      "default": 5368709120,
+      "default": 0,
       "validation": {
         "kind": "integer",
-        "minimum": 5368709120,
+        "minimum": 0,
         "maximum": 5497558138880
       },
       "runtimeOwner": "emulebb-ed2k::Ed2kTransferRuntime",
       "acceptance": "accepted round-one target; not yet implemented or qualified",
-      "definitionSource": "crates/emulebb-settings/src/lib.rs",
-      "boundsEvidence": "source validate_free_space_floor: configured floor cannot fall below1GiB profile or5GiB payload floors and maximum5TiB",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "0 uses 1% of the destination filesystem capacity, clamped to 64 MiB–1 GiB. Positive values reserve fixed bytes up to 5 TiB.",
       "rustType": "u64",
       "consumerSource": "crates/emulebb-core/src/disk_guard.rs: settings reread for reservations"
     },
@@ -1358,16 +1435,16 @@
       "path": "storage.minFreeIncomingBytes",
       "type": "integer",
       "unit": "bytes",
-      "default": 5368709120,
+      "default": 0,
       "validation": {
         "kind": "integer",
-        "minimum": 5368709120,
+        "minimum": 0,
         "maximum": 5497558138880
       },
       "runtimeOwner": "emulebb-ed2k::Ed2kTransferRuntime",
       "acceptance": "accepted round-one target; not yet implemented or qualified",
-      "definitionSource": "crates/emulebb-settings/src/lib.rs",
-      "boundsEvidence": "source validate_free_space_floor: configured floor cannot fall below1GiB profile or5GiB payload floors and maximum5TiB",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "0 uses 1% of the destination filesystem capacity, clamped to 64 MiB–1 GiB. Positive values reserve fixed bytes up to 5 TiB.",
       "rustType": "u64",
       "consumerSource": "crates/emulebb-core/src/disk_guard.rs: settings reread for reservations"
     },
@@ -2155,7 +2232,7 @@
     "bootstrapFile": "emulebb-rust-settings.toml",
     "databaseFile": "emulebb-rust-metadata.db"
   },
-  "implementationStatus": "Rust 3d702720 includes the 59-leaf typed model, fresh schema 91 singleton storage, exact revision/CAS, read-only default resolution, candidate validation, typed commit uncertainty and exclusive single-key offline settings commands independent of runtime loading. Typed PATCH/keyed helpers, explicit default-resolution recovery and declaration-derived OpenAPI 3.1 schema components are implemented. The native CLI phase passes on 3d702720 with Harness 46c8e509, alongside durable search identities and reporter provenance. Declaration-derived components still await their REST/WebUI consumers. Runtime admission/publication, REST/OpenAPI consumer integration, WebUI, Docker, runtime-argument removal and canonical Python profile initialization remain pending. This inventory retains the accepted pre-cut source review; it is not a runtime reader.",
+  "implementationStatus": "The typed settings catalog feeds SQLite persistence, the CLI, the native REST settings surface and WebUI. This inventory records the selected source contract. Its earlier review metadata and the Settings Target qualification history record their individual evidence scopes.",
   "authoritativeSpecification": "PUBLIC-FOUNDATION.md",
   "offlineSettings": {
     "operations": [
@@ -2173,5 +2250,5 @@
     "getOutput": "resolved value only; diagnostics stderr",
     "storage": "SQLite application settings only"
   },
-  "acceptedLeafCount": 60
+  "acceptedLeafCount": 63
 }

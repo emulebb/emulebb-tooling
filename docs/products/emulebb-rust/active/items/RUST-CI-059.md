@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: ci
 labels: [rust, parallel-non-gating]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-12-02
 source: Operator-requested daytime workstation availability
 ---
@@ -59,6 +59,12 @@ Use `--producer-source-sha` if the daemon source precedes the dispatch
 checkpoint. The replay receipt identifies the producer and every selected
 test input. Full and focused replay are diagnostic runs. The PR still
 requires the full CI verdict on its exact head.
+
+For the [native request-body slice](RUST-REF-027.md#http-413-source-reproduction),
+Build Tests `499a15e9` adds exact boundary checks to the staged REST campaign.
+All 87 focused Python tests passed. Retain the campaign's request-body phase
+and bind it to the staged daemon and updated Tooling contract. The actual
+daemon replay and hosted receipt remain open.
 
 Use `--dispatch-soak 50000` to pilot the 512 MiB campaign, or `100000`
 for 1 GiB. Each policy runs in its own one-CPU, no-swap container against

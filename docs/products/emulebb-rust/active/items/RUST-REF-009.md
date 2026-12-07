@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, sharing, io, storage, concurrency, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: 2026-10-03 large-library I/O and portability review
 ---
@@ -37,15 +37,28 @@ parallel on Windows, Linux, and macOS.
 
 ## Current State
 
-Windows resolves the root once through the volume mount and disk-extents APIs,
-then carries the resulting disk key on every scanned file. This correctly avoids
-100k repeated volume queries and serializes roots backed by the same ordinary
-disk. A striped or spanned volume is classified only by its first extent.
+The shared ingest owner reserves one preparation at a time across reload,
+direct sharing, and watcher work. A reload submits the files in plan order and
+keeps later files queued until the current ingest settles. The Library
+diagnostics still group progress by the storage backing the configured root.
 
-The non-Windows fallback uses the first path component as a mount proxy. Every
-absolute Unix path begins at `/`, so roots on independent Linux/macOS mounts are
-currently grouped behind one worker. This is safe for correctness but defeats
-cross-device concurrency.
+Windows resolves each configured root through the volume mount and disk-extents
+APIs. Rust `dc8b9db1` groups single-device results by disk number and represents
+multi-disk results with a sorted, distinct set of Windows-reported disk numbers.
+Incomplete replies fall back to a volume identity. Linux and macOS use the
+filesystem device ID observed during the walk, including when it crosses a
+mount. Multiple filesystem devices can share hardware. Rust `ebe60fdb` shares
+each device label across the scanned and queued files of a root walk.
+
+The Windows Builder passed five storage key checks and 53 shared-directory
+checks. The fixtures cover duplicate and truncated Windows extents, shared
+label backing, and separate progress groups for two injected device IDs.
+Physical multi-disk, Unix mount, and large-library measurements remain open.
+
+Rust `e1e76f8b` passed 50 Windows shared-directory checks and four storage
+key checks. With one ingest held, the synthetic two-disk case kept the second
+file queued. Both files then settled with the expected per-disk counts and
+completed byte total.
 
 ## Representative Sites
 
@@ -55,9 +68,9 @@ cross-device concurrency.
 
 ## Intended Shape
 
-- Use `st_dev`/`MetadataExt::dev()` as the baseline Unix storage-domain key.
-- Preserve the current one-time root lookup and carry a compact interned domain
-  identifier rather than repeating strings for every scanned file.
+- Keep `st_dev`/`MetadataExt::dev()` as the baseline Unix storage-domain key.
+- Preserve the one-time Windows root lookup and share a device label across
+  files throughout each root walk and hash plan.
 - Treat Windows multi-extent, Storage Spaces, RAID, removable, and UNC/network
   roots through an explicit conservative policy. Unknown/shared remote storage
   may serialize, but it must be visible in diagnostics rather than collapsing to
@@ -250,3 +263,32 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-009.md
+
+### Nested Unix mounts in hash progress
+
+Rust `890a7562` reads the device ID from each scanned file's existing
+metadata on Unix and Android. A nested filesystem is counted under its
+observed device in hash progress. The scan and ingestion paths reuse that
+metadata.
+
+The pinned Windows walker follows explicitly configured roots and skips
+nested mounted-folder reparse points. The Windows root resolver handles
+an explicitly configured volume mount. A synthetic Windows planner
+fixture exercised two device IDs under one root. Native Unix, Android
+and Windows mount qualification remains open.
+
+### Pending delivery destinations in Diagnostics
+
+Rust `b5a8af54` adds an immutable native destination directory key to the
+delivery journal in fresh schema 145. The storage inventory uses the existing
+Incoming role until the exact journal settles, even if its category points
+somewhere else or the job is awaiting cleanup. The indexed read budgets by
+distinct native directory. A Windows SQLite fixture with 1,025 different
+target filenames returned one directory. Sibling journals kept that directory
+owned until settlement and the delivered target stayed recorded.
+
+Fifty-one focused Metadata checks passed for journal transitions, retention
+and category edits. The Windows REST fixture kept the former category
+destination visible while the journal held it and removed it after
+settlement. The effective Windows and Android capacity probes are the same
+ones used for configured paths.

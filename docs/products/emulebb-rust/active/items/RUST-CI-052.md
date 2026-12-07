@@ -75,3 +75,92 @@ The report is
 `reports/workstreams/ipv4-callback-refusal/shared-library-io/rust-mixed-transfer-20261202T042425Z-13880.json`.
 
 Predecessors [#155](https://github.com/emulebb/emulebb-rust/issues/155), [#298](https://github.com/emulebb/emulebb-rust/issues/298). [Foundation contract](../../design/PUBLIC-FOUNDATION.md)
+
+## Unattended seeding witness
+
+The joined witness from audit intake `WORK-0022` belongs here. It follows the
+current checkpoint and precedes the combined Search and Queue delivery.
+Select one exact source and package set with fresh isolated profiles.
+[RUST-CI-031](RUST-CI-031.md) owns independent case admission and
+[RUST-CI-006](RUST-CI-006.md) owns combined interoperability.
+
+1. Start with a small local topology, a verified rare item, and an ordinary
+   comparison cohort. Reuse the maintained Rust/MFC cross-client source
+   lifecycle fixture for the eD2K publication, withdrawal and reconnect
+   stages. Retain applicable stock and official aMule counterpart identities.
+2. Join eligibility, send or acknowledgement where supported, discovery by
+   a fresh independent peer, inbound request, upload queue admission, and
+   receiver-verified completion. Record separate results for eD2K and Kad.
+   Repeat independently after a reconnect and after a process restart.
+   Retain the first unavailable transition and its owner when a chain stops.
+3. Include a controlled withdrawal and bounded queue pressure. Show that an
+   unrelated transfer progresses and ordinary REST reads remain responsive.
+   Record first discovery latency, resource budgets, refusal and recovery,
+   graceful exit, and the verified data retained at restart.
+4. Run the Windows 100,000-file workload with the cold exact count retaining
+   its 10-second benchmark. Record ordinary first and late keyset page cost
+   during active verified transfers separately. Attribute a recurring exact
+   count timeout to database admission, projection refresh or count where
+   measured. Use the existing Harness rather than replacing its benchmark.
+5. Replay one CPU and no swap on Linux with 512 MiB and 50,000 files, then
+   1 GiB and 100,000 files. Record package and receiver identities before
+   comparing resource modes. Keep physical low-end evidence separate.
+
+The prior private GNU comparison failed during archive production before
+either workload arm ran. The prior Linux/REST run failed Clippy before its
+replay. Resume at those failing gates for the selected revision and carry
+matching scoped receipts forward. [Private GNU archive](https://github.com/emulebb/emulebb-rust/actions/runs/47105707110/job/144250846179) ·
+[Linux/REST preflight](https://github.com/emulebb/emulebb-rust/actions/runs/47105706858/job/144251289239)
+
+The newer [50,000-file run](https://github.com/emulebb/emulebb-rust/actions/runs/47602515424)
+at Rust `27d5902a29c125005b27e3b5771d05ce88454a55` produced the GNU amd64
+archive. Its downloaded SHA-256 matches both arm reports at
+`abdfe74a7fe97c5dcd094f151c4e26df8dcddc589619d405fd6d7680faa69d56`.
+Both arms verified one CPU, 512 MiB, zero swap and no OOM events. Each
+stopped in the empty-library negative control. The start command was
+accepted, but all eight observations remained queued for sources with zero
+bytes present or verified. The two daemon processes shut down cleanly in
+each arm. The failure occurred before the populated library workload and
+provides no fixed-versus-adaptive result.
+Resume with that preflight on a source-matched archive for the selected
+revision. Check whether the current eD2K admission retry changes restore
+source progress before starting the full workload.
+
+### Shared-root reload under active serving
+
+During verified serving, time bounded authenticated reads and ordinary
+mutations through recursive root expansion, one large directory, a
+superseding reload, and graceful stop. Record queue and scan progress
+independently and link the [watcher recovery cases](RUST-REF-010.md) for
+filesystem-specific proof. Keep the existing 100,000-file count benchmark.
+The aMule control-channel change supplies a comparison case.
+[aMule reload responsiveness](https://github.com/amule-org/amule/pull/2731)
+
+Treat the draft aMule keyword-store capacity expansion as a separate
+scaling hypothesis. If measured inbound capacity pressure warrants it,
+compare real memory, admission and eviction at the current limit before
+proposing a change. Keep outbound publication scheduling separate.
+[Draft aMule capacity proposal](https://github.com/amule-org/amule/pull/1870)
+
+### Interrupted download recovery
+
+Under [the durable content and job contract](RUST-REF-026.md), qualify
+eligible source retention through a corrupt completion recheck and idle
+disconnect. Measure retry timing and verify eventual progress before
+adjusting either retry scheduler. Separately fill and recover the target
+filesystem during a write. Verify retained good bytes, release of
+provisional work, resumption on the same job and preservation of an
+operator pause. Keep final-delivery disk exhaustion as its own witness.
+[Source continuity](https://github.com/amule-org/amule/pull/2551) ·
+[Mid-write space recovery](https://github.com/amule-org/amule/pull/2659)
+
+## Reconnect and restart serving proof
+
+Use independent observers and the existing mixed-load campaign for the
+SERVER-09, PEER-05, PEER-06, PEER-12 and KAD2-10 witnesses. Exercise rare
+and control files under the same load. Record offer or publish, eligible
+acknowledgement where applicable, independent discovery, admission and
+receiver-verified bytes as separate events. Repeat after reconnect and
+after process restart. Keep the existing 100,000-file Windows tier and
+constrained Linux tiers. Record exact artifacts, control-plane cost and
+restored queue behavior. [#351](https://github.com/emulebb/emulebb-rust/issues/351) · [#95](https://github.com/emulebb/emulebb-rust/issues/95) · [#458](https://github.com/emulebb/emulebb-rust/issues/458) · [#164](https://github.com/emulebb/emulebb-rust/issues/164) · [#31](https://github.com/emulebb/emulebb-rust/issues/31)

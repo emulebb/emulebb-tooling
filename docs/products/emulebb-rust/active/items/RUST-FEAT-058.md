@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: feature
 labels: [rust, nas, containers, docker, packaging, portability, distribution-expansion]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-04
 source: operator-approved universal-platform expansion 2026-11-04
 ---

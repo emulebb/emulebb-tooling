@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-02
 source: Official aMule shared NAT review
 ---

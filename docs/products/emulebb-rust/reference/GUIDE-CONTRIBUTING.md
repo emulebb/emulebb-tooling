@@ -17,8 +17,9 @@ Read the [workspace policy](../../../WORKSPACE-POLICY.md), nearest repo `AGENTS.
 and only the task-routed annexes. Pull in the support repositories when the
 task needs their surfaces. In the default workspace, stock eMule supplies the
 wire baseline, MFC supplies parity diagnostics and explicitly assigned
-non-wire outcomes, official aMule is an interoperability witness, and the
-Rust eD2K server provides deterministic local tests. Pages and the GitHub
+non-wire outcomes, and official aMule leads interoperability and direction
+for shared extensions under the [Protocol Policy](PROTOCOL-POLICY.md#reference-clients).
+The Rust eD2K server provides deterministic local tests. Pages and the GitHub
 organization profile belong to the optional `public-presence` profile.
 
 ## Set Up Once, Keep Operator State Explicit
@@ -73,6 +74,44 @@ cache checks, owned scratch and runtime-artifact cleanup remain in the same owne
 Live/soak/profile work uses persisted Harness entry points and needs its routed
 policy and explicit allocation. Do not start extra local heavy jobs to fill idle
 time or use a cache hit as proof for a different source.
+
+### Rehearse a package on its target
+
+Build with the managed Builder and retain the exact package, manifest, SBOM,
+and source revisions. Use the matching Build Tests harness and keep its
+receipt with the package hashes. Use the current Nightly release notes to
+identify published variants and their qualification evidence.
+
+| Package | Qualification environment |
+| --- | --- |
+| Windows 10 x86 ZIP | Use a native 32-bit Windows 10 client guest, such as Windows 10 LTSC build 19044 on QEMU i386. Run the package lifecycle on a fresh overlay. Verify the guest architecture, authenticated REST and WebUI, the transfer across restart, and all 16 parallel deliveries. |
+| Chocolatey x64 and ARM64 | Use matching Windows guests. An x64 host can use full-system ARM64 QEMU with Secure Boot and TPM 2.0 through WSL. Verify the exact package's selected executable, startup, uninstall, and retention of the external profile. |
+| Linux GNU portable archives and FreeBSD | Use the matching native system or full-system QEMU guest. Compare the installed archive members and executable ABI with the package manifest. Verify restart and clean shutdown, and check that ARMv7 can write past 4 GiB on the tested filesystem. |
+| Arch Linux ARM64 | Use the signed Arch Linux ARM guest, its signed offline dependency cache, and the ARM64 Pacman package built from the exact musl payload. Run the full installed-package lifecycle. |
+| Debian and Gluetun Compose | Exercise the sealed Debian OCI index on both x64 and ARM64. Verify fresh-profile DNS, tunnel-drop isolation, and recovery in the controlled Gluetun fixture. Retain separate evidence from the private provider fixture for the shipped Gluetun configuration. |
+| Signed Android 9+ APK | Match the APK digest and signer, then record the selected CPU ABI and Android version. Use emulators for repeatable runtime checks and the retail TV or phone for device-specific storage and lifecycle claims. |
+
+Keep large guest disks and installation media in the operator-selected VM
+directory. Run one heavy guest at a time on shared mechanical storage. Keep
+logs and receipts below the workspace output root. During Nightly qualification,
+bind each guest receipt to the package produced in that Actions run.
+
+For a local Windows x86 build, check `nasm -v` in the shell that starts Builder.
+The `i686-pc-windows-msvc` build needs NASM on that process's `PATH` for AWS-LC.
+
+For a local Arch ARM64 replay in WSL, the harness builds the ext4 filesystems
+in RAM and converts them to QCOW2 in the VM directory. A raw sparse copy can
+allocate its full logical size on a Windows-mounted drive.
+
+Pass arguments directly to WSL or use shell scripts with LF line endings.
+An embedded carriage return can become part of an ISO or VM directory path.
+Forward the existing workspace paths with process-local `WSLENV` entries
+using `/p` for path translation when a WSL harness needs them.
+
+For the full Linux package smoke, use a runtime that supports
+`SO_BINDTOIFINDEX`. QEMU user-mode can start an ARM64 binary and still reject
+this socket option. Use a native ARM64 runner or a full-system ARM64 guest
+for the lifecycle in that case.
 
 ## Orient In The Source
 

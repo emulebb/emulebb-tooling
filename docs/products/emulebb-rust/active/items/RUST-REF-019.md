@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: refactor
 labels: [rust, async, hashing, performance, sharing]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-06
 source: Operator-approved Rust async I/O and path portability review
 ---
@@ -157,3 +157,32 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-019.md
+
+### Blocking shared scan path work
+
+Rust `fb3e7564` keeps path sorting on the existing blocking scan owner
+and folds escaped-display checks into the blocking planner. It carries
+one file per normalized path into planning and retains the separate
+root membership snapshots.
+
+The Windows overlapping-root fixture covers final path order, independent
+membership and one hash plan per file. Linux escaped-native-path and
+sustained large-library runtime qualification remain open.
+
+### Watched-file fingerprint I/O
+
+Rust `185001cc` moves watcher fingerprint opens to the existing blocking
+filesystem owner. It retains the worker through cancellation and shares its
+admission with root I/O. An incremental reload uses the size from the opened
+fingerprint when the file changes after the directory walk.
+
+The Windows Builder passed the changed-file size fixture, both watched
+rename fixtures, and the targeted rehash of an invalidated upload source.
+Sustained executor latency and packaged filesystem qualification remain open.
+
+Rust `d2e7d6e7` uses the same Unix nonblocking no-follow open for shared-file
+reads and staging verification. This lets the opened-file type check reject a
+named pipe without waiting for a writer. The Linux named-pipe fixture is queued
+for the next Linux test run. A WSL system-call check separately confirmed
+regular reads, immediate type inspection of a pipe with no writer, and refusal
+of a terminal symlink with the same flags.

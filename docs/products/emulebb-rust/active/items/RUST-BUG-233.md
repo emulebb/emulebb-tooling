@@ -5,11 +5,11 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/464
 title: Ignore unsupported eD2K EXT2 request identifiers without closing peer TCP
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-03
 source: Stock eMule 0.72a and Rust protocol audit
 ---

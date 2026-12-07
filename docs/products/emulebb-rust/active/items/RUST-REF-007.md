@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: refactor
 labels: [rust, upload, performance, io, parity]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-07-14
 source: Operator upload performance review 2026-07-14
 ---
@@ -125,3 +125,12 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - [ ] Required Beta 3 Windows/Linux evidence is selected under #142; optional platforms remain parallel.
 - [ ] Benchmark before adopting crypto-loop changes.
 - [ ] Prove accepted retry/fallback semantics and avoid weakening required obfuscation.
+
+### Cold upload read comparison
+
+Measure the existing verified contiguous read-ahead on a cold HDD and a
+warm cache. Use requested ranges, read counters, first-block latency,
+useful throughput and the existing storage-domain reader limit. Advance an
+additional prefetch change only if measured waits remain and disk work
+stays bounded under concurrent serving.
+[aMule measure-first proposal](https://github.com/amule-org/amule/issues/1586)
