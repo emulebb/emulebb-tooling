@@ -1059,8 +1059,9 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
       description: One to 100 distinct hashes; a single hash uses this same action. No content or tag is
         created implicitly. A missing tag returns 404 before mutation. Admitted work completes after caller
-        disconnect. Every admitted batch returns ordered per-hash outcomes; a failed item does not undo
-        other successes or skip later hashes. Shared admission refusal returns 503 before changes.
+        disconnect. Every admitted batch returns ordered per-hash outcomes. Ordinary item failures
+        preserve earlier successes and allow later hashes to proceed. An uncertain commit stops the
+        batch and persistence admission. Shared admission refusal returns 503 before changes.
   /library/files/tags/remove:
     post:
       tags:
@@ -1094,8 +1095,9 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
       description: One to 100 distinct hashes; a single hash uses this same action. No content or tag is
         created implicitly. A missing tag returns 404 before mutation. Admitted work completes after caller
-        disconnect. Every admitted batch returns ordered per-hash outcomes; a failed item does not undo
-        other successes or skip later hashes. Shared admission refusal returns 503 before changes.
+        disconnect. Every admitted batch returns ordered per-hash outcomes. Ordinary item failures
+        preserve earlier successes and allow later hashes to proceed. An uncertain commit stops the
+        batch and persistence admission. Shared admission refusal returns 503 before changes.
   /downloads:
     get:
       tags:
@@ -5318,6 +5320,11 @@ components:
           - 200
           - 404
           - 500
+          - 503
+          description: >-
+            PERSISTENCE_UNAVAILABLE at 503 means this item's commit outcome is uncertain.
+            Earlier outcomes still apply, and subsequent items return 503 PERSISTENCE_CLOSING
+            without being attempted. Re-read tag state after persistence recovers before retrying.
         error:
           $ref: '#/components/schemas/ErrorEnvelope/properties/error'
       allOf:
@@ -5333,6 +5340,7 @@ components:
               enum:
               - 404
               - 500
+              - 503
         else:
           not:
             required:
