@@ -131,6 +131,17 @@ destructive deletion requests preserve the original visibility event.
 Focused Windows Core, eD2K, Metadata and REST tests cover the durable
 receipt, generation fencing and repeated deletion.
 
+Rust `983e78a9` emits the first download change event when a direct or
+search-result admission commits. Catalogue publication still owns the
+scheduler wake. The Windows eD2K fixture verifies that a failed publication
+preserves the committed job and its source hint and that a duplicate
+admission does not emit another creation event.
+
+Rust `e7754a07` updates the selected live transfer only when its file hash
+and job token match the committed download edit. The Windows Core fixture
+uses the runtime-selected entry and verifies publication after the client
+disconnects.
+
 ### Delivery after a destination change
 
 Rust `d5d1e21b` finalizes a verified delivery already written to its
