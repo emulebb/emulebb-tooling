@@ -12700,7 +12700,10 @@ components:
         waitTimeSeconds:
           type: integer
           minimum: 0
-          description: Elapsed queue wait, frozen when this upload stint begins.
+          description: >-
+            Elapsed queue wait, including any wait recovered by a fresh
+            authenticated TCP request for the same file after daemon restart.
+            The value is fixed when this upload stint is granted.
         uploadDurationSeconds:
           type: [integer, "null"]
           minimum: 0

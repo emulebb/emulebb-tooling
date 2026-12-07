@@ -1172,6 +1172,16 @@ snapshots. Preserve existing upload scheduling, credits and ranking rules.
 Keep pagination and fetch only bounded thin summaries instead of constructing
 the complete queue representation before selecting a page. The live queue
 remains runtime state; pagination does not require storing it in SQLite.
+The profile can checkpoint up to 12,500 waiting observations. Each binds a
+peer's verified Secure Ident key, exact file, elapsed wait, and last
+authenticated TCP upload request. A new request after restart can recover the
+saved age if the key, share, bans, expiry, and regular admission rules still
+permit it. Dormant observations accrue no time while the daemon is down.
+The queue starts empty. After an abrupt exit, only the last committed
+observation can be recovered. Graceful exit saves the final waiting snapshot
+before retiring network sessions. Active grants, callbacks, and sockets
+remain transient.
+
 The cursor anchors the last returned client's queue-entry lifetime. If that
 entry leaves the waiting queue, expire the cursor and require a refresh from the
 first page. Do not continue from a saved rank. Rank changes can still move rows
