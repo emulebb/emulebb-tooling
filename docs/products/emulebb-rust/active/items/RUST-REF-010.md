@@ -164,3 +164,12 @@ the directory while its scan is queued and verifies that the restored root
 rejoins without scanning a healthy sibling. The existing native event fixture
 verifies delivery after rearming a degraded registration. Actual mount return
 and the Linux and macOS watcher runs remain open.
+
+### Rename with immediate source-path reuse
+
+Rust `b803cacb` retains a source-path event that follows a paired rename.
+On Windows, a deterministic batch with a real file rename and a replacement
+at the original path left both files present in the Library under their
+respective content hashes. Five coalescer tests and two rename tests passed.
+The fixture supplies the event order directly. Native watcher event delivery
+and removable mount campaigns remain separate.

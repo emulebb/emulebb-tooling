@@ -295,3 +295,17 @@ coordinator fixtures passed, including the supported settings bounds.
 A configured limit of one stays enabled and the upper supported value
 uses overflow-safe arithmetic. Native x86 and live provider testing
 remain separate.
+
+### Exact native Library location paths
+
+Rust `3c68a9b0` returns a Unicode native `path` when it can be represented.
+For other native filenames it returns `path: null` with `displayPath`. Cached
+presence is independent of path encoding. The WebUI labels escaped text as
+display only. The API and maintained proof consumers distinguish the forms
+without interpreting an escape as a pathname.
+
+The selected Tooling `ad9544e7` contract passed the maintained route check,
+and Build Tests `56ca135e` passed 13 iterator checks and the selected
+OpenAPI fixtures. Windows REST tests passed cached presence, continuation
+and cursor scope. TypeScript and all 140 WebUI unit tests passed. The real
+Unix fixture with two filenames that render identically remains to be run.
