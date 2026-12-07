@@ -1430,10 +1430,10 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}:
+  /downloads/{id}/sources/{sourceId}:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     get:
       tags:
       - Downloads
@@ -1458,10 +1458,10 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/browse:
+  /downloads/{id}/sources/{sourceId}/operations/browse:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
@@ -1470,6 +1470,7 @@ paths:
         Starts a peer browse or returns the identifier of its pending request.
         Reuses the source's live session or connects to a remembered, directly
         reachable IPv4 source. Browsing leaves the download's intent unchanged.
+        Browsing from a server LowID source row is unavailable.
       operationId: browseDownloadSource
       responses:
         '200':
@@ -1490,10 +1491,10 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/browse/{searchId}:
+  /downloads/{id}/sources/{sourceId}/operations/browse/{searchId}:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     - $ref: '#/components/parameters/DownloadSourceBrowseId'
     get:
       tags:
@@ -1522,14 +1523,15 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/add-friend:
+  /downloads/{id}/sources/{sourceId}/operations/add-friend:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Add one download job source as a friend.
+      description: Requires a known peer user hash.
       operationId: addDownloadSourceFriend
       responses:
         '200':
@@ -1559,14 +1561,15 @@ paths:
             current state before retrying an uncertain outcome.
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/remove-friend:
+  /downloads/{id}/sources/{sourceId}/operations/remove-friend:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Remove one download job source from friends.
+      description: Requires a known peer user hash.
       operationId: removeDownloadSourceFriend
       responses:
         '200':
@@ -1596,10 +1599,10 @@ paths:
             current state before retrying an uncertain outcome.
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/remove:
+  /downloads/{id}/sources/{sourceId}/operations/remove:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
@@ -1624,14 +1627,15 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/ban:
+  /downloads/{id}/sources/{sourceId}/operations/ban:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Ban one download job source.
+      description: A server LowID source needs a known peer user hash.
       operationId: banDownloadSource
       responses:
         '200':
@@ -1652,14 +1656,15 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/unban:
+  /downloads/{id}/sources/{sourceId}/operations/unban:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Unban one download job source.
+      description: A server LowID source needs a known peer user hash.
       operationId: unbanDownloadSource
       responses:
         '200':
@@ -3880,14 +3885,6 @@ components:
         format: uuid
         pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\s\S])'
       description: Ephemeral queue-entry ID retained through reasks and upload state transitions.
-    ClientId:
-      name: clientId
-      in: path
-      required: true
-      schema:
-        type: string
-        pattern: "^([0-9a-f]{32}|[^/]+:(6553[0-5]|655[0-2][0-9]|65[0-4][0-9]{2}|6[0-4][0-9]{3}|[1-5][0-9]{4}|[1-9][0-9]{0,3}))$"
-      description: Download-source selector, either a lowercase MD4 hash or an endpoint token parsed at the final `address:port` colon.
     FileHash:
       name: hash
       in: path
@@ -4052,6 +4049,13 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/DownloadId'
+    DownloadSourceId:
+      name: sourceId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/DownloadSourceId'
+      description: Use the `id` from a source row of the selected download.
     DownloadView:
       name: view
       in: query
@@ -14051,6 +14055,14 @@ components:
       description: Immutable never-reused job ID, canonical positive decimal in 1..9223372036854775807. The parser enforces the
         numeric bound. Content hash is a separate identity.
       example: '1'
+    DownloadSourceId:
+      type: string
+      minLength: 1
+      maxLength: 19
+      pattern: ^[1-9][0-9]{0,18}(?![\s\S])
+      description: Profile-local, never-reused source row ID, canonical positive decimal in 1..9223372036854775807.
+        The parser enforces the numeric bound. Source lookups use the owning download ID and this source ID.
+      example: '1'
     DownloadState:
       type: string
       enum:
@@ -14617,7 +14629,7 @@ components:
       type: object
       additionalProperties: false
       required:
-      - clientId
+      - id
       - discoverySource
       - connectionRoute
       - userName
@@ -14638,8 +14650,8 @@ components:
       - viewSharedFiles
       - sharedFilesRequestPending
       properties:
-        clientId:
-          type: string
+        id:
+          $ref: '#/components/schemas/DownloadSourceId'
         discoverySource:
           type:
           - string
