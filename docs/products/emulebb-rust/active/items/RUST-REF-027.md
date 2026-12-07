@@ -275,3 +275,23 @@ reports PERSISTENCE_BUSY under pressure.
 Windows router fixtures cover list continuation, source list/detail
 agreement and recovery after held wire frames are released. They use
 the existing public response envelopes.
+
+### Download creation receipts and live source limits
+
+Rust `1777f533` selects Tooling `02bc8e0a` and
+Build Tests `205539be`. Both download creation routes declare a
+`DownloadSummary` for HTTP 200 and 201. HTTP 201 carries the new resource
+URI in `Location`. The read-by-ID route continues to return detail.
+Download job, source and search session IDs reject values above the positive
+SQLite signed row ID range. The maintained route and schema check passed.
+Four focused OpenAPI fixtures exercised the two creation routes, detail,
+and the ID bounds.
+
+Rust `f020875d` reads the active transfer coordinator limit for Server UDP
+and Kad source supplementation. In the local settings-owner regression a
+live change from 600 to 20 leaves 20 saved and effective, with no pending
+restart. Both discovery paths supplement up to 15 sources. Sixteen
+coordinator fixtures passed, including the supported settings bounds.
+A configured limit of one stays enabled and the upper supported value
+uses overflow-safe arithmetic. Native x86 and live provider testing
+remain separate.
