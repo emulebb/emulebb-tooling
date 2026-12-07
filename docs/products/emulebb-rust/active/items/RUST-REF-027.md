@@ -473,3 +473,18 @@ its worker slot. Five focused Windows Storage Diagnostics checks
 passed. The route fixture covers response slices, exhausted admission
 and successful retry. The blocked-mount fixture confirms that a
 timed-out request drops its queue.
+
+### Storage inventory snapshot
+
+Rust `f1eda5bd` reads retained download paths, delivery journals,
+category paths and active sharing roots in one SQLite transaction.
+Rust `0e86e4ae` sorts only the category rows included in the byte
+budget. The query plan seeks through the active sharing-path index
+and uses primary-key lookups for the paths. Neither inventory query
+needs a temporary sort.
+
+Rust `4c5b8197` reports `PERSISTENCE_TOO_LARGE` for an inventory
+beyond its budget and `PERSISTENCE_BUSY` for temporary capacity
+pressure. Six focused Windows Metadata and REST cases passed,
+including category deletion, retirement and journal cleanup,
+HTTP response retention, and the oversized inventory response.
