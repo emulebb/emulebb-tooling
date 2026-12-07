@@ -117,7 +117,10 @@ is needed. Select the result’s permanent `id`, then download that exact hash/s
 through `POST /searches/{searchId}/results/{resultId}/download`. A null
 `sizeBytes` admits a download waiting for metadata; zero is a known empty file.
 For direct admission, use `POST /downloads` with the documented
-`DownloadCreateRequest` source.
+`DownloadCreateRequest` source. Both creation routes return a `DownloadSummary`.
+A new job returns HTTP 201 with its resource URI in `Location`. An existing
+active job returns HTTP 200. Read `GET /downloads/{id}` for verification,
+delivery and failure details.
 
 A download-control batch can report `PERSISTENCE_COMMITTED` for an item after
 its change is saved. When the item's `error.details.committed` is true, read

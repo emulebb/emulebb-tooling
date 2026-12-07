@@ -1127,7 +1127,7 @@ paths:
               $ref: '#/components/schemas/DownloadCreateRequest'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadSummaryResponse'
         '201':
           $ref: '#/components/responses/DownloadCreatedResponse'
         '400':
@@ -3217,7 +3217,7 @@ paths:
               $ref: '#/components/schemas/SearchResultDownloadRequest'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadSummaryResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -4803,8 +4803,17 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DownloadEnvelope'
+    DownloadSummaryResponse:
+      description: Summary of the existing active download.
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DownloadSummaryEnvelope'
     DownloadCreatedResponse:
-      description: Newly created download and its canonical resource URI.
+      description: Summary of the newly created download and its canonical resource URI.
       headers:
         X-Contract-Version:
           $ref: '#/components/headers/ContractVersionHeader'
@@ -4814,7 +4823,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DownloadEnvelope'
+            $ref: '#/components/schemas/DownloadSummaryEnvelope'
     DownloadPageResponse:
       description: DownloadPage envelope.
       headers:
@@ -14553,6 +14562,17 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/Download'
+        meta:
+          $ref: '#/components/schemas/DownloadMeta'
+    DownloadSummaryEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/DownloadSummary'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
     DownloadPageEnvelope:
