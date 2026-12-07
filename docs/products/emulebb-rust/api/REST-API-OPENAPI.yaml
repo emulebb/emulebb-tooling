@@ -115,7 +115,10 @@ paths:
       description: |
         Server-Sent Events stream for live controller updates. The current stream
         emits lightweight `download.changed`/`download.removed` job-ID notifications
-        and `sync.reset` when a subscriber lags or reconnects with `Last-Event-ID`.
+        and `sync.reset` when a subscriber lags or reconnects with `Last-Event-ID`,
+        or when a committed bulk change affects downloads, such as deleting
+        a category assigned to at least one download. The `bulk-change` reset
+        consumes one event ID in the current epoch.
         Refresh bounded active download pages/detail and snapshot counts after reset;
         do not reconstruct all historical jobs or retain per-client snapshots.
       operationId: getEvents
@@ -14967,6 +14970,7 @@ components:
           - initial
           - reconnect
           - epoch-changed
+          - bulk-change
         missed:
           type: integer
           minimum: 1
