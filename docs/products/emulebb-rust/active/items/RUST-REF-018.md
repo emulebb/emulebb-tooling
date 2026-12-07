@@ -115,11 +115,22 @@ captured root ID, native path, ignore policy, and scan revision. The
 regression replaces a root after the old pass captured it and verifies that
 the old result preserves the replacement while withdrawing an unchanged
 unavailable sibling. A separate regression verifies that publishing an
-older catalog leaves the newer unpublished-root marker set. The positive
-verified-delivery path is separate from this failure fence.
+older catalog leaves the newer unpublished-root marker set. Its Windows Builder
+run passed 51 shared-directory, 53 shared-monitor, and two shared-membership
+persistence checks.
 
-The Windows Builder passed 51 shared-directory, 53 shared-monitor, and
-two shared-membership persistence checks. Cross-platform and live
+Rust `3b90c476` extends that protection in fresh-profile schema 141.
+Verified direct shares and deliveries advance the root revision and stamp
+their exact membership in the same SQLite transaction. A failed walk
+withdraws only roots that received no newer evidence. Full scans and
+watched-root recovery preserve newer verified members while still pruning
+older missing paths. A later fresh scan can withdraw a path that remains
+missing. Delivery exclusions continue to keep affected files out of the
+peer-serving catalog.
+
+The Windows Builder passed 52 Core shared-directory, six eD2K local
+admission, and 32 Metadata checks covering memberships, watcher recovery,
+delivery exclusions, and indexed Library reads. Cross-platform and live
 qualification remain open.
 
 Use deterministic slow-probe barriers, a single-worker Tokio liveness test,
