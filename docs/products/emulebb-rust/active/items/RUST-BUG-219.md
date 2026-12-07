@@ -74,3 +74,15 @@ startup, and the focused Core firewall and Kad protocol checks. The
 ordinary outbound and buddy HELLO sites remain part of this item, and
 native translated-port stock and official aMule evidence remains under
 [#31](RUST-CI-006.md).
+
+### Peer TCP UDP advertising
+
+Rust `54e184f7` samples the peer UDP advertisement at each supported
+HELLO or legacy INFO send. The outbound and accepted peer paths, browse,
+prepared probes, and Kad Buddy use the same live IPv4 reachability
+selection. The existing current peer proof, gateway mapping and bound
+listener supply the port in order.
+
+Focused Windows checks cover a disconnected browse across a live IPv4
+change, an expired gateway lease, peer startup, and accepted listeners.
+The staged stock and official aMule campaign remains open.

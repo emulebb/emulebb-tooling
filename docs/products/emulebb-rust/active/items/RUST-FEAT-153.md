@@ -57,3 +57,15 @@ to republish. A successful publication for IP and port A followed by the same
 IP at port B must promptly advertise B under the existing budget. An
 unchanged endpoint must not trigger a duplicate. Compare official aMule
 [#1831](https://github.com/amule-org/amule/pull/1831).
+
+### Buddy connection refusal
+
+Rust `0f577326` adds a bounded one-hour cache when the actual TCP connect
+to a prospective buddy returns connection refused. The cooldown is
+scoped to the active route and destination IPv4. FINDBUDDY can still
+follow routing referrals from that peer while suppressing it as a
+phase-two buddy candidate.
+
+Focused Windows tests cover typed loopback refusal, backoff eligibility,
+and FIND BUDDY candidate replacement. The native stock and aMule
+callback campaign remains open.
