@@ -256,3 +256,16 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-009.md
+
+### Nested Unix mounts in hash progress
+
+Rust `890a7562` reads the device ID from each scanned file's existing
+metadata on Unix and Android. A nested filesystem is counted under its
+observed device in hash progress. The scan and ingestion paths reuse that
+metadata.
+
+The pinned Windows walker follows explicitly configured roots and skips
+nested mounted-folder reparse points. The Windows root resolver handles
+an explicitly configured volume mount. A synthetic Windows planner
+fixture exercised two device IDs under one root. Native Unix, Android
+and Windows mount qualification remains open.
