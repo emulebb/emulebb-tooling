@@ -547,3 +547,18 @@ formats stay the same.
 Windows passed 12 metadata and 11 persistence-owner tests, including exact
 document readback, two already-prepared writers, replay rejection, rollback,
 uncertain commit handling, and live publication after caller disconnect.
+
+### Library mutation receipts
+
+Rust `3c800308` preserves earlier tag batch outcomes when an item's commit is
+uncertain. The affected item reports `PERSISTENCE_UNAVAILABLE`, later items
+report `PERSISTENCE_CLOSING`, and the profile owner stops taking work. Ordinary
+statement failures still allow later items to run. The pinned OpenAPI and
+validator describe both per-item outcomes. Eighteen Windows tests and 151
+OpenAPI checks passed.
+
+Rust `94458464` reserves the wire allowance for a sharing batch before applying
+the first item. Sharing and settings writes use the same reserved encoder. After
+encoding, only the exact wire bytes remain charged through the final HTTP frame
+reference. Windows passed 27 focused tests, including a full quota, delivery of
+100 ordered per-item errors, and the existing settings write response checks.
