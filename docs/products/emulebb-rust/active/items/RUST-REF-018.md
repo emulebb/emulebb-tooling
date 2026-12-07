@@ -165,3 +165,16 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-018.md
+
+## Watched-root recovery
+
+Rust `936b5bcb` checks the returning directory's native identity through
+the bounded root I/O worker before taking the publication fence. The
+recovery uses the observed root epoch to acquire the fence and retains
+the existing SQLite recovery checks.
+
+Five focused Windows cases passed. The held-probe fixture lets a
+sibling watch edit commit while the returning directory is blocked.
+The older observation leaves the returning root withdrawn. A fresh
+retry restores it without rescanning the sibling. The other tests
+cover watch catch-up and retained I/O admission after cancellation.
