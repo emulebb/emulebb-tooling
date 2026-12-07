@@ -110,6 +110,18 @@ blocking OS call: retain its resource permit until it actually completes.
 
 ## Validation and Dependencies
 
+On 2026-12-07, Rust `26680f2b` fenced failed full-scan withdrawals by the
+captured root ID, native path, ignore policy, and scan revision. The
+regression replaces a root after the old pass captured it and verifies that
+the old result preserves the replacement while withdrawing an unchanged
+unavailable sibling. A separate regression verifies that publishing an
+older catalog leaves the newer unpublished-root marker set. The positive
+verified-delivery path is separate from this failure fence.
+
+The Windows Builder passed 51 shared-directory, 53 shared-monitor, and
+two shared-membership persistence checks. Cross-platform and live
+qualification remain open.
+
 Use deterministic slow-probe barriers, a single-worker Tokio liveness test,
 concurrent-edit tests, and existing root/API/import regressions. Use synthetic
 unavailable roots, never an unbounded operator-library campaign. Coordinate

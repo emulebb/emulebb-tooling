@@ -60,6 +60,15 @@ conflict checks. A representative change in `emulebb-kad-proto` selected 11
 of 18 packages from the locked Cargo workspace graph. Full same-revision
 qualification remains open.
 
+### Static OpenAPI validation
+
+Build Tests `2932550d` shares a bounded, content-keyed parser between the
+route and response checks. Each caller gets an independent document so
+mutation cannot make later checks pass against stale data. On 2026-12-07,
+275 focused Python cases passed, and the full static route, metadata, and
+schema check ran in 1.07 seconds on the local Windows workstream. This run
+covered the contract description for eD2K file-link part hashes.
+
 ## Acceptance Criteria
 
 - [x] An explicit developer check mode validates changed crates and affected
