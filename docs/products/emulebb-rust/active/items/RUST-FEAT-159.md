@@ -42,6 +42,19 @@ conflicting claims, an existing download, a stale result, locally recorded
 content, and an exact-ID retry after a lost response. TypeScript checks
 passed. Desktop and phone qualification with the daemon remains open.
 
+### Native Search claim admission
+
+Rust `82343598` carries the selected result's advertised AICH root
+through the SQLite admission transaction. It checks the root against
+accepted content and the active job, while only an explicit operator
+file link can supply the initial job root at admission. The same
+compatibility check gates the active download ID shown in Search.
+
+The Windows router fixture checks equal-size conflicts, a matching
+duplicate that returns the existing ID, and a new Search download whose
+AICH root and provenance remain unset. The OpenAPI route check passed
+with Tooling `48887f00` pinned in Rust `5afe073f`.
+
 ## Desktop and phone Search workflow
 
 Exercise session start, stop and removal, local and filename evidence, sorting,
