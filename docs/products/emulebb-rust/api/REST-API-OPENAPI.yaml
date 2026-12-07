@@ -365,12 +365,18 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: >-
+            `PERSISTENCE_TOO_LARGE` when the encoded inventory exceeds the
+            response budget.
         "503":
           $ref: "#/components/responses/ErrorResponse"
           description: |
             `EMULE_ERROR` when another inventory is in progress, all probe
             workers are busy, the storage inventory is unavailable or times out,
-            or a probe worker fails.
+            or a probe worker fails. `PERSISTENCE_BUSY` when capacity for the
+            encoded response is temporarily unavailable.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /diagnostics/bundles:
