@@ -18,6 +18,14 @@ info:
     `emulebb-tooling/docs/active/API-V1-COMPATIBILITY.md`.
     The API uses `X-API-Key` authentication only; adapter compatibility
     (`/api/v2` qBit-compat, Torznab) must not weaken the native route shape.
+
+    After authentication, native requests may include at most 1,048,576 bytes
+    of body data, or 262,144 bytes on `/settings`. A larger request returns
+    HTTP 413 with `error.code: PAYLOAD_TOO_LARGE`. This limit also applies
+    when an operation declares no request body. Bodies within the limit
+    still go through the operation's normal validation.
+    `PERSISTENCE_TOO_LARGE` identifies a separate persistence budget failure,
+    such as an upload row that exceeds the read allowance.
 servers:
   - url: http://{host}:{port}/api/v1
     variables:
@@ -107,7 +115,10 @@ paths:
       description: |
         Server-Sent Events stream for live controller updates. The current stream
         emits lightweight `download.changed`/`download.removed` job-ID notifications
-        and `sync.reset` when a subscriber lags or reconnects with `Last-Event-ID`.
+        and `sync.reset` when a subscriber lags or reconnects with `Last-Event-ID`,
+        or when a committed bulk change affects downloads, such as deleting
+        a category assigned to at least one download. The `bulk-change` reset
+        consumes one event ID in the current epoch.
         Refresh bounded active download pages/detail and snapshot counts after reset;
         do not reconstruct all historical jobs or retain per-client snapshots.
       operationId: getEvents
@@ -195,6 +206,14 @@ paths:
         any other value saves it in custom mode. Reset selects default mode. This rule also
         applies to explicit null on nullable leaves. Omitted leaves keep their saved mode.
         At startup, default-mode values resolve to the installed defaults without a write.
+
+        `storage.minFreeProfileBytes`, `storage.minFreeTempBytes`, and
+        `storage.minFreeIncomingBytes` default to `0` (automatic). The automatic reserve
+        is 1% of the destination filesystem's total capacity, with a minimum of 64 MiB
+        and a maximum of 1 GiB. Positive values reserve a fixed number of bytes.
+        Windows and Unix checks use space available to the daemon's account. Directories
+        on one filesystem share its largest applicable reserve and aggregate payload bytes.
+
         Restart-bound changes remain pending. If a mixed live/restart update cannot form a
         valid running configuration, the entire update waits for restart. There is no hidden
         application retry. Requests are bounded to 262144 serialized UTF-8 bytes.
@@ -220,6 +239,9 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "413":
           $ref: "#/components/responses/ErrorResponse"
+          description: >-
+            PAYLOAD_TOO_LARGE when the request exceeds 262,144 bytes or
+            the candidate saved settings exceed the 131,072-byte document limit.
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -282,6 +304,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -317,6 +341,44 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /storage:
+    get:
+      tags: [Diagnostics]
+      summary: Return filesystem space for eMuleBB storage locations.
+      description: |
+        Lists the storage paths used by the daemon. A location can have
+        multiple roles when they use the same path. Space is measured on the
+        filesystem that backs the path. Available bytes reflect the daemon's
+        access. A successful inventory returns 200 with any capacities measured
+        before the response deadline. Both byte values are null for a location
+        whose measurement is unavailable or unfinished. Paths on the same
+        filesystem can report the same capacity. Use path for an exact Unicode
+        filesystem path and displayPath for the operator-facing spelling.
+        This operation accepts no query parameters.
+      operationId: getStorage
+      responses:
+        "200":
+          $ref: "#/components/responses/StorageResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: >-
+            `PERSISTENCE_TOO_LARGE` when the inventory or its encoded response
+            exceeds the persistence budget.
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: |
+            `EMULE_ERROR` when another inventory is in progress, all probe
+            workers are busy, the storage inventory is unavailable or times out,
+            or a probe worker fails. `PERSISTENCE_BUSY` when capacity for the
+            inventory or its encoded response is temporarily unavailable.
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /diagnostics/bundles:
     post:
       tags: [Diagnostics]
@@ -348,6 +410,8 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
           $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
@@ -384,6 +448,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -418,6 +484,10 @@ paths:
     get:
       tags: [Stats]
       summary: Return a controller dashboard snapshot.
+      description: >-
+        The logs array contains the newest whole records that fit the
+        snapshot's encoded log budget, up to the requested limit. Use GET
+        /logs for the standalone log collection.
       operationId: getSnapshot
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -652,6 +722,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -711,6 +783,8 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -865,6 +939,7 @@ paths:
         Paths and presence are cached observations; reading performs no filesystem
         probe and grants no payload access. Presence is independent of hash sharing
         policy. Accepted unfinished or unavailable content may have an empty page.
+        A display-only filename uses a null path with a separate escaped rendering.
         Unknown or passive-only hashes return 404.
       parameters:
       - $ref: '#/components/parameters/LibraryLocationCursor'
@@ -984,8 +1059,9 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
       description: One to 100 distinct hashes; a single hash uses this same action. No content or tag is
         created implicitly. A missing tag returns 404 before mutation. Admitted work completes after caller
-        disconnect. Every admitted batch returns ordered per-hash outcomes; a failed item does not undo
-        other successes or skip later hashes. Shared admission refusal returns 503 before changes.
+        disconnect. Every admitted batch returns ordered per-hash outcomes. Ordinary item failures
+        preserve earlier successes and allow later hashes to proceed. An uncertain commit stops the
+        batch and persistence admission. Shared admission refusal returns 503 before changes.
   /library/files/tags/remove:
     post:
       tags:
@@ -1019,8 +1095,9 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
       description: One to 100 distinct hashes; a single hash uses this same action. No content or tag is
         created implicitly. A missing tag returns 404 before mutation. Admitted work completes after caller
-        disconnect. Every admitted batch returns ordered per-hash outcomes; a failed item does not undo
-        other successes or skip later hashes. Shared admission refusal returns 503 before changes.
+        disconnect. Every admitted batch returns ordered per-hash outcomes. Ordinary item failures
+        preserve earlier successes and allow later hashes to proceed. An uncertain commit stops the
+        batch and persistence admission. Shared admission refusal returns 503 before changes.
   /downloads:
     get:
       tags:
@@ -1065,7 +1142,7 @@ paths:
               $ref: '#/components/schemas/DownloadCreateRequest'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadSummaryResponse'
         '201':
           $ref: '#/components/responses/DownloadCreatedResponse'
         '400':
@@ -1154,10 +1231,12 @@ paths:
       - Downloads
       summary: Start an explicit batch of download jobs.
       operationId: startDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs.
       requestBody:
         required: true
         content:
@@ -1185,10 +1264,12 @@ paths:
       - Downloads
       summary: Stop an explicit batch of download jobs.
       operationId: stopDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job. Stop preserves the job and resumable internal pieces.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs. Stop preserves the job and resumable internal pieces.
       requestBody:
         required: true
         content:
@@ -1216,10 +1297,12 @@ paths:
       - Downloads
       summary: Verify an explicit batch of download jobs.
       operationId: verifyDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs.
       requestBody:
         required: true
         content:
@@ -1247,10 +1330,12 @@ paths:
       - Downloads
       summary: Remove an explicit batch of download jobs.
       operationId: removeDownloads
-      description: Every admitted batch returns 207, including all-failed batches. Results preserve request order; per-job failure
-        does not roll back other successes. After admission the existing operation owner completes every item despite caller
-        disconnect. Malformed whole requests return 400; shared-capacity refusal before admission returns 503 without modifying
-        any job. deleteData is required for unfinished and completed jobs. Both modes retire daemon-owned internal pieces.
+      description: >-
+        Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
+        earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
+        (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
+        admission returns 503 without modifying jobs. deleteData is required for unfinished and completed jobs. Both modes retire daemon-owned internal pieces.
         False preserves completed outputs. True additionally requests deletion of the exact output only with proven job
         ownership. Independent and unowned copies are preserved; bytes alone never grant destructive authority.
       requestBody:
@@ -1368,10 +1453,10 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}:
+  /downloads/{id}/sources/{sourceId}:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     get:
       tags:
       - Downloads
@@ -1396,10 +1481,10 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/browse:
+  /downloads/{id}/sources/{sourceId}/operations/browse:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
@@ -1408,10 +1493,11 @@ paths:
         Starts a peer browse or returns the identifier of its pending request.
         Reuses the source's live session or connects to a remembered, directly
         reachable IPv4 source. Browsing leaves the download's intent unchanged.
+        Browsing from a server LowID source row is unavailable.
       operationId: browseDownloadSource
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowseResponse'
+          $ref: '#/components/responses/PeerBrowseStartResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -1428,11 +1514,11 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/browse/{searchId}:
+  /downloads/{id}/sources/{sourceId}/operations/browse/{browseId}:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
-    - $ref: '#/components/parameters/DownloadSourceBrowseId'
+    - $ref: '#/components/parameters/DownloadSourceId'
+    - $ref: '#/components/parameters/PeerBrowseId'
     get:
       tags:
       - Downloads
@@ -1445,7 +1531,7 @@ paths:
       - $ref: '#/components/parameters/PeerBrowseDirectory'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
+          $ref: '#/components/responses/PeerBrowsePageResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -1460,14 +1546,15 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/add-friend:
+  /downloads/{id}/sources/{sourceId}/operations/add-friend:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Add one download job source as a friend.
+      description: Requires a known peer user hash.
       operationId: addDownloadSourceFriend
       responses:
         '200':
@@ -1497,14 +1584,15 @@ paths:
             current state before retrying an uncertain outcome.
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/remove-friend:
+  /downloads/{id}/sources/{sourceId}/operations/remove-friend:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Remove one download job source from friends.
+      description: Requires a known peer user hash.
       operationId: removeDownloadSourceFriend
       responses:
         '200':
@@ -1534,10 +1622,10 @@ paths:
             current state before retrying an uncertain outcome.
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/remove:
+  /downloads/{id}/sources/{sourceId}/operations/remove:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
@@ -1562,14 +1650,15 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/ban:
+  /downloads/{id}/sources/{sourceId}/operations/ban:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Ban one download job source.
+      description: A server LowID source needs a known peer user hash.
       operationId: banDownloadSource
       responses:
         '200':
@@ -1590,14 +1679,15 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{clientId}/operations/unban:
+  /downloads/{id}/sources/{sourceId}/operations/unban:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
-    - $ref: '#/components/parameters/ClientId'
+    - $ref: '#/components/parameters/DownloadSourceId'
     post:
       tags:
       - Downloads
       summary: Unban one download job source.
+      description: A server LowID source needs a known peer user hash.
       operationId: unbanDownloadSource
       responses:
         '200':
@@ -1846,6 +1936,7 @@ paths:
     get:
       tags: [Library]
       summary: List custom file-name glob patterns and configurable default ignore rules.
+      description: Both rule lists come from one persisted snapshot.
       operationId: listSharedFileIgnores
       responses:
         "200":
@@ -1858,13 +1949,19 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The rule snapshot exceeds the bounded Library response budget.
         "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
           $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
     post:
       tags: [Library]
       summary: Ignore matching file names across shared trees.
+      description: The change and its returned snapshot are committed together. Changes schedule a background scan. Duplicate patterns leave the existing rules intact.
       operationId: addSharedFileIgnorePattern
       requestBody:
         required: true
@@ -1883,13 +1980,20 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The request body or resulting rule snapshot exceeds its budget. A rule added to an oversized snapshot is rolled back.
         "500":
           $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: Persistence is unavailable or the change committed but its scan could not be scheduled. The committed response includes error.details.committed.
         default:
           $ref: "#/components/responses/ErrorResponse"
     delete:
       tags: [Library]
       summary: Remove one custom file-name ignore pattern.
+      description: Changes schedule a background scan. Removing an absent pattern leaves the existing rules intact.
       operationId: removeSharedFileIgnorePattern
       parameters:
         - $ref: "#/components/parameters/SharedFileIgnorePattern"
@@ -1904,14 +2008,21 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The rule snapshot exceeds the bounded Library response budget.
         "500":
           $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: Persistence is unavailable or the change committed but its scan could not be scheduled or its snapshot could not be returned. The committed response includes error.details.committed.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /library/ignores/defaults/{ruleKey}:
     patch:
       tags: [Library]
       summary: Enable or disable one built-in shared-file ignore rule.
+      description: Changes schedule a background scan. An unchanged enabled state leaves the existing rules intact.
       operationId: updateSharedFileIgnoreRule
       parameters:
         - $ref: "#/components/parameters/SharedFileIgnoreRuleKey"
@@ -1932,8 +2043,14 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The request body or resulting rule snapshot exceeds its budget. A change that would grow an oversized snapshot is rolled back.
         "500":
           $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: Persistence is unavailable or the change committed but its scan could not be scheduled or its snapshot could not be returned. The committed response includes error.details.committed.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /uploads:
@@ -2582,6 +2699,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -2636,6 +2755,8 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
           $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
@@ -2897,6 +3018,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -2980,6 +3103,8 @@ paths:
           $ref: '#/components/responses/MethodNotAllowedResponse'
         '409':
           $ref: '#/components/responses/ErrorResponse'
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         '500':
           $ref: '#/components/responses/ErrorResponse'
         '503':
@@ -3105,7 +3230,10 @@ paths:
       tags:
       - Searches
       summary: Add one session result claim to downloads.
-      description: Selects the permanent hash/size claim by ID. Unknown size creates a download waiting for metadata.
+      description: >-
+        Selects the permanent hash and size claim by ID. An unknown size creates a download waiting for metadata.
+        Admission compares the selected result's advertised AICH root with any accepted or active download root.
+        A conflicting size or root returns DOWNLOAD_CONFLICT. A search observation alone cannot establish a download's AICH root.
       operationId: downloadSearchResult
       requestBody:
         required: false
@@ -3115,7 +3243,7 @@ paths:
               $ref: '#/components/schemas/SearchResultDownloadRequest'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadResponse'
+          $ref: '#/components/responses/DownloadSummaryResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -3126,6 +3254,8 @@ paths:
           $ref: '#/components/responses/MethodNotAllowedResponse'
         '409':
           $ref: '#/components/responses/ErrorResponse'
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         '500':
           $ref: '#/components/responses/ErrorResponse'
         '503':
@@ -3169,7 +3299,7 @@ paths:
       operationId: browseKnownPeer
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowseResponse'
+          $ref: '#/components/responses/PeerBrowseStartResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -3186,10 +3316,10 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /peers/{peerId}/operations/browse/{searchId}:
+  /peers/{peerId}/operations/browse/{browseId}:
     parameters:
     - $ref: '#/components/parameters/KnownPeerId'
-    - $ref: '#/components/parameters/DownloadSourceBrowseId'
+    - $ref: '#/components/parameters/PeerBrowseId'
     get:
       tags: [Peers]
       summary: Read a known peer browse.
@@ -3201,7 +3331,7 @@ paths:
       - $ref: '#/components/parameters/PeerBrowseDirectory'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
+          $ref: '#/components/responses/PeerBrowsePageResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -3451,6 +3581,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
           $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
@@ -3465,15 +3597,20 @@ paths:
       tags:
       - Searches
       summary: Page raw observations for one search result.
-      description: Ascending observation-ID keyset traversal, independently bounded
-        to 1..200 rows and 256 KiB of charged backing per page. Membership and occurrence
-        times/counts are frozen for terminal sessions. Unknown reported values remain
-        null. Cursors are scoped to the session and result; traversal is weakly consistent
-        under collection changes.
+      description: >-
+        Ascending observation-ID traversal is bounded to 1..200 rows and 256 KiB
+        of charged backing per page. Membership scope returns observations collected
+        by this session, with times and counts frozen when collection ends. Notes scope
+        returns retained Kad notes for the exact claim, with corpus receipt times and
+        counts that can change after the search ends. A note with an unknown or different
+        size belongs to a separate claim. Notes are remote reports. Unknown values
+        remain null, including an unreported rating. Cursors are bound to the session,
+        result and scope. The endpoint reads the stored corpus.
       operationId: listSearchResultObservations
       parameters:
       - $ref: '#/components/parameters/SearchPageLimit'
       - $ref: '#/components/parameters/SearchCursor'
+      - $ref: '#/components/parameters/SearchObservationScope'
       responses:
         '200':
           $ref: '#/components/responses/SearchObservationPageResponse'
@@ -3498,10 +3635,12 @@ paths:
       tags:
       - Searches
       summary: Page globally sorted result summaries.
-      description: 'Rows and owned bytes are bounded. Cursors use a retained claim as
-        anchor, scoped to this session/sort/direction. Traversal is weakly consistent
-        while summaries change: rows can move across the boundary. No per-client snapshots
-        or observation expansion.'
+      description: >-
+        Rows and owned bytes are bounded. Cursors identify a claim in this session
+        and are bound to the selected sort and direction. If the claim is absent
+        from the session, restart from the first page using the same sort and
+        direction without a cursor. Summaries can change between requests and rows
+        can move across the page boundary.
       operationId: listSearchResults
       parameters:
       - $ref: '#/components/parameters/SearchPageLimit'
@@ -3519,6 +3658,9 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '405':
           $ref: '#/components/responses/MethodNotAllowedResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+          description: CURSOR_EXPIRED. The cursor names a claim absent from the existing search session.
         '500':
           $ref: '#/components/responses/ErrorResponse'
         '503':
@@ -3693,6 +3835,15 @@ components:
         type: string
         minLength: 1
         maxLength: 512
+    SearchObservationScope:
+      name: scope
+      in: query
+      required: false
+      description: Select session membership or retained Kad notes for the exact result claim.
+      schema:
+        type: string
+        enum: [membership, notes]
+        default: membership
     LibraryTagName:
       name: tagName
       in: path
@@ -3760,14 +3911,6 @@ components:
         format: uuid
         pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\s\S])'
       description: Ephemeral queue-entry ID retained through reasks and upload state transitions.
-    ClientId:
-      name: clientId
-      in: path
-      required: true
-      schema:
-        type: string
-        pattern: "^([0-9a-f]{32}|[^/]+:(6553[0-5]|655[0-2][0-9]|65[0-4][0-9]{2}|6[0-4][0-9]{3}|[1-5][0-9]{4}|[1-9][0-9]{0,3}))$"
-      description: Download-source selector, either a lowercase MD4 hash or an endpoint token parsed at the final `address:port` colon.
     FileHash:
       name: hash
       in: path
@@ -3855,8 +3998,8 @@ components:
         - codec
         default: sources
       description: Global indexed ordering. Claim ID breaks ties in the same direction.
-        Text uses binary ordering; unknown size sorts before known size ascending and
-        after it descending.
+        Text uses binary ordering. For size or rating, unknown values sort first
+        ascending and last descending.
     SearchSortOrder:
       name: order
       in: query
@@ -3900,9 +4043,7 @@ components:
       in: path
       required: true
       schema:
-        type: string
-        pattern: '^[1-9][0-9]*$'
-      description: Immutable never-reused positive decimal server ID.
+        $ref: '#/components/schemas/ServerId'
     SharedFileIgnorePattern:
       name: pattern
       in: query
@@ -3932,6 +4073,13 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/DownloadId'
+    DownloadSourceId:
+      name: sourceId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/DownloadSourceId'
+      description: Use the `id` from a source row of the selected download.
     DownloadView:
       name: view
       in: query
@@ -3974,7 +4122,8 @@ components:
       name: peerId
       in: path
       required: true
-      schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+      schema:
+        $ref: '#/components/schemas/KnownPeerId'
     KnownPeerUserHash:
       name: userHash
       in: query
@@ -4003,13 +4152,13 @@ components:
       required: false
       schema: {type: string, maxLength: 4096}
       description: Exact virtual directory. Limited to 4096 UTF-8 bytes.
-    DownloadSourceBrowseId:
-      name: searchId
+    PeerBrowseId:
+      name: browseId
       in: path
       required: true
       description: The peer browse identifier returned by the browse operation.
       schema:
-        $ref: '#/components/schemas/DownloadSourceBrowseId'
+        $ref: '#/components/schemas/PeerBrowseId'
     LibraryFileCursor:
       name: cursor
       in: query
@@ -4085,9 +4234,7 @@ components:
       name: rootId
       in: query
       schema:
-        type: string
-        pattern: ^[1-9][0-9]{0,18}(?![\s\S])
-        description: Immutable configured root identity.
+        $ref: '#/components/schemas/LibraryRootId'
       required: false
     LibraryFileCountTotal:
       name: countTotal
@@ -4607,6 +4754,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/RuntimeDiagnosticsEnvelope"
+    StorageResponse:
+      description: Storage locations and filesystem space envelope.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/StorageEnvelope"
     UploadListResponse:
       description: Upload collection envelope.
       headers:
@@ -4670,8 +4826,17 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/DownloadEnvelope'
+    DownloadSummaryResponse:
+      description: Summary of the existing active download.
+      headers:
+        X-Contract-Version:
+          $ref: '#/components/headers/ContractVersionHeader'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DownloadSummaryEnvelope'
     DownloadCreatedResponse:
-      description: Newly created download and its canonical resource URI.
+      description: Summary of the newly created download and its canonical resource URI.
       headers:
         X-Contract-Version:
           $ref: '#/components/headers/ContractVersionHeader'
@@ -4681,7 +4846,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DownloadEnvelope'
+            $ref: '#/components/schemas/DownloadSummaryEnvelope'
     DownloadPageResponse:
       description: DownloadPage envelope.
       headers:
@@ -4765,10 +4930,10 @@ components:
                   files:
                     type: array
                     items:
-                      $ref: '#/components/schemas/DownloadSourceBrowseFile'
+                      $ref: '#/components/schemas/PeerBrowseFile'
               meta:
                 $ref: '#/components/schemas/EnvelopeMeta'
-    DownloadSourceBrowseResponse:
+    PeerBrowseStartResponse:
       description: Peer browse started or already pending.
       headers:
         X-Contract-Version:
@@ -4776,8 +4941,8 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DownloadSourceBrowseEnvelope'
-    DownloadSourceBrowsePageResponse:
+            $ref: '#/components/schemas/PeerBrowseStartEnvelope'
+    PeerBrowsePageResponse:
       description: Peer browse status and one page of currently retained files.
       headers:
         X-Contract-Version:
@@ -4785,7 +4950,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DownloadSourceBrowsePageEnvelope'
+            $ref: '#/components/schemas/PeerBrowsePageEnvelope'
     DownloadCommentPageResponse:
       description: DownloadCommentPage envelope.
       headers:
@@ -4818,7 +4983,7 @@ components:
       type: string
       minLength: 1
       maxLength: 19
-      pattern: ^[1-9][0-9]{0,18}(?![\s\S])
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
       description: Never-reused positive decimal i64 identity; at most 9223372036854775807.
     LibraryRootWatchState:
       type: string
@@ -5163,6 +5328,11 @@ components:
           - 200
           - 404
           - 500
+          - 503
+          description: >-
+            PERSISTENCE_UNAVAILABLE at 503 means this item's commit outcome is uncertain.
+            Earlier outcomes still apply, and subsequent items return 503 PERSISTENCE_CLOSING
+            without being attempted. Re-read tag state after persistence recovers before retrying.
         error:
           $ref: '#/components/schemas/ErrorEnvelope/properties/error'
       allOf:
@@ -5178,6 +5348,7 @@ components:
               enum:
               - 404
               - 500
+              - 503
         else:
           not:
             required:
@@ -5240,10 +5411,24 @@ components:
       required: [path, present]
       properties:
         path:
+          type: [string, 'null']
+          minLength: 1
+          description: Exact native path as Unicode, or null when its code units cannot be represented.
+        displayPath:
           type: string
+          minLength: 1
+          description: Escaped text for display when path is null. It cannot be used to open the file.
         present:
           type: boolean
           description: Cached verification under a configured accessible root, independent of sharing policy.
+      if:
+        properties:
+          path: {type: 'null'}
+      then:
+        required: [displayPath]
+      else:
+        not:
+          required: [displayPath]
     LibraryLocationPageEnvelope:
       type: object
       additionalProperties: false
@@ -6334,7 +6519,7 @@ components:
                       type: string
                     value:
                       items:
-                        description: Unicast IPv4 socket address with a nonzero port.
+                        description: Non-loopback unicast IPv4 socket address with a nonzero port.
                         type: string
                       maxItems: 8
                       minItems: 0
@@ -7040,7 +7225,7 @@ components:
                   type: string
                 value:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
               required:
@@ -7057,7 +7242,7 @@ components:
                   type: string
                 value:
                   maximum: 5497558138880
-                  minimum: 1073741824
+                  minimum: 0
                   multipleOf: 1
                   type: integer
               required:
@@ -7074,7 +7259,7 @@ components:
                   type: string
                 value:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
               required:
@@ -7731,7 +7916,7 @@ components:
               properties:
                 dnsServers:
                   items:
-                    description: Unicast IPv4 socket address with a nonzero port.
+                    description: Non-loopback unicast IPv4 socket address with a nonzero port.
                     type: string
                   maxItems: 8
                   minItems: 0
@@ -7936,17 +8121,17 @@ components:
               type: string
             minFreeIncomingBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeProfileBytes:
               maximum: 5497558138880
-              minimum: 1073741824
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeTempBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             tempDirectory:
@@ -8167,7 +8352,7 @@ components:
                   properties:
                     dnsServers:
                       items:
-                        description: Unicast IPv4 socket address with a nonzero port.
+                        description: Non-loopback unicast IPv4 socket address with a nonzero port.
                         type: string
                       maxItems: 8
                       minItems: 0
@@ -8372,17 +8557,17 @@ components:
                   type: string
                 minFreeIncomingBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeProfileBytes:
                   maximum: 5497558138880
-                  minimum: 1073741824
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeTempBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 tempDirectory:
@@ -8705,7 +8890,7 @@ components:
                   properties:
                     dnsServers:
                       items:
-                        description: Unicast IPv4 socket address with a nonzero port.
+                        description: Non-loopback unicast IPv4 socket address with a nonzero port.
                         type: string
                       maxItems: 8
                       minItems: 0
@@ -8967,17 +9152,17 @@ components:
                   type: string
                 minFreeIncomingBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeProfileBytes:
                   maximum: 5497558138880
-                  minimum: 1073741824
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 minFreeTempBytes:
                   maximum: 5497558138880
-                  minimum: 5368709120
+                  minimum: 0
                   multipleOf: 1
                   type: integer
                 tempDirectory:
@@ -9269,7 +9454,7 @@ components:
                           type: string
                         value:
                           items:
-                            description: Unicast IPv4 socket address with a nonzero port.
+                            description: Non-loopback unicast IPv4 socket address with a nonzero port.
                             type: string
                           maxItems: 8
                           minItems: 0
@@ -9975,7 +10160,7 @@ components:
                       type: string
                     value:
                       maximum: 5497558138880
-                      minimum: 5368709120
+                      minimum: 0
                       multipleOf: 1
                       type: integer
                   required:
@@ -9992,7 +10177,7 @@ components:
                       type: string
                     value:
                       maximum: 5497558138880
-                      minimum: 1073741824
+                      minimum: 0
                       multipleOf: 1
                       type: integer
                   required:
@@ -10009,7 +10194,7 @@ components:
                       type: string
                     value:
                       maximum: 5497558138880
-                      minimum: 5368709120
+                      minimum: 0
                       multipleOf: 1
                       type: integer
                   required:
@@ -10454,7 +10639,7 @@ components:
               properties:
                 dnsServers:
                   items:
-                    description: Unicast IPv4 socket address with a nonzero port.
+                    description: Non-loopback unicast IPv4 socket address with a nonzero port.
                     type: string
                   maxItems: 8
                   minItems: 0
@@ -10716,17 +10901,17 @@ components:
               type: string
             minFreeIncomingBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeProfileBytes:
               maximum: 5497558138880
-              minimum: 1073741824
+              minimum: 0
               multipleOf: 1
               type: integer
             minFreeTempBytes:
               maximum: 5497558138880
-              minimum: 5368709120
+              minimum: 0
               multipleOf: 1
               type: integer
             tempDirectory:
@@ -11002,6 +11187,62 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/RuntimeDiagnostics"
+    StorageEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/StorageData"
+    StorageData:
+      type: object
+      additionalProperties: false
+      required: [locations]
+      properties:
+        locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/StorageLocation"
+    StorageLocation:
+      type: object
+      additionalProperties: false
+      required: [path, displayPath, roles, totalBytes, availableBytes]
+      properties:
+        path:
+          type: [string, "null"]
+          description: >-
+            Exact native path including its namespace, or null when its code
+            units cannot be represented in Unicode.
+        displayPath:
+          type: string
+          description: >-
+            Operator-facing path spelling, with escapes for unrepresentable
+            native code units.
+        roles:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/StorageRole"
+        totalBytes:
+          type: [integer, "null"]
+          minimum: 0
+          description: Total capacity in bytes, or null when unavailable.
+        availableBytes:
+          type: [integer, "null"]
+          minimum: 0
+          description: Bytes available to the daemon's account, or null when unavailable.
+    StorageRole:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [profile, temp, incoming, shared, categoryTemp, categoryIncoming, webUi, diagnostics]
+        name:
+          type: string
+          description: Optional category name for a category storage role.
     DownloadEventDiagnosticsEnvelope:
       unevaluatedProperties: false
       allOf:
@@ -12529,7 +12770,10 @@ components:
         waitTimeSeconds:
           type: integer
           minimum: 0
-          description: Elapsed queue wait, frozen when this upload stint begins.
+          description: >-
+            Elapsed queue wait, including any wait recovered by a fresh
+            authenticated TCP request for the same file after daemon restart.
+            The value is fixed when this upload stint is granted.
         uploadDurationSeconds:
           type: [integer, "null"]
           minimum: 0
@@ -12663,8 +12907,13 @@ components:
               required: [id]
               properties:
                 id:
-                  type: string
-                  pattern: '^[1-9][0-9]*$'
+                  $ref: '#/components/schemas/ServerId'
+    ServerId:
+      type: string
+      minLength: 1
+      maxLength: 19
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
+      description: Immutable never-reused server ID, canonical positive decimal in 1..9223372036854775807.
     ServerResource:
       unevaluatedProperties: false
       allOf:
@@ -12673,8 +12922,7 @@ components:
           required: [id]
           properties:
             id:
-              type: string
-              pattern: '^[1-9][0-9]*$'
+              $ref: '#/components/schemas/ServerId'
     Server:
       type: object
       required: [address, port, name, priority, static, enabled, connected, connecting, current, description, dynIp, auxiliaryPorts, failedCount, hardFiles, ip, ping, softFiles, offerFilesPublishedEntries, offerFilesPendingEntries, version, users, files]
@@ -13180,7 +13428,7 @@ components:
       type: string
       minLength: 1
       maxLength: 19
-      pattern: ^[1-9][0-9]{0,18}(?![\s\S])
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
       description: Exact canonical positive decimal observation identity in 1..9223372036854775807.
     SearchObservation:
       type: object
@@ -13340,6 +13588,7 @@ components:
           type: integer
           minimum: 1
           maximum: 9223372036854775807
+          description: Occurrences in the selected scope. Repeated receipts of one observation share an ID.
     SearchObservationPageEnvelope:
       type: object
       additionalProperties: false
@@ -13358,15 +13607,15 @@ components:
       type: string
       minLength: 1
       maxLength: 19
-      pattern: ^[1-9][0-9]{0,18}(?![\s\S])
-      description: Immutable never-reused hash/size claim ID, canonical positive decimal in 1..9223372036854775807. The parser enforces the numeric bound.
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
+      description: Immutable never-reused hash/size claim ID, canonical positive decimal in 1..9223372036854775807.
       example: '1'
     SearchId:
       type: string
       minLength: 1
       maxLength: 19
-      pattern: ^[1-9][0-9]{0,18}(?![\s\S])
-      description: Immutable never-reused search session ID, canonical positive decimal in 1..9223372036854775807. The parser enforces the numeric bound.
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
+      description: Immutable never-reused search session ID, canonical positive decimal in 1..9223372036854775807.
       example: '1'
     SearchSizeBytes:
       type: string
@@ -13579,8 +13828,10 @@ components:
         directory:
           type: string
         rating:
-          type: integer
+          type: [integer, 'null']
           minimum: 0
+          maximum: 5
+          description: Highest reported result rating. Null means the result observations did not report a rating.
         aichHash:
           type:
           - string
@@ -13865,9 +14116,17 @@ components:
       type: string
       minLength: 1
       maxLength: 19
-      pattern: ^[1-9][0-9]{0,18}(?![\s\S])
-      description: Immutable never-reused job ID, canonical positive decimal in 1..9223372036854775807. The parser enforces the
-        numeric bound. Content hash is a separate identity.
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
+      description: Immutable never-reused job ID, canonical positive decimal in 1..9223372036854775807.
+        Content hash is a separate identity.
+      example: '1'
+    DownloadSourceId:
+      type: string
+      minLength: 1
+      maxLength: 19
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
+      description: Profile-local, never-reused source row ID, canonical positive decimal in 1..9223372036854775807.
+        Source lookups use the owning download ID and this source ID.
       example: '1'
     DownloadState:
       type: string
@@ -14040,14 +14299,23 @@ components:
       additionalProperties: false
       required:
       - path
+      - displayPath
       - state
       - ownership
       properties:
         path:
-          type:
-          - string
-          - 'null'
-          description: Actual selected delivery path, not an internal piece-store path; no Windows verbatim prefix.
+          type: [string, 'null']
+          minLength: 1
+          description: >-
+            Exact recorded native delivery path as Unicode, preserving any recorded Windows
+            verbatim namespace. Null when no path is selected or it cannot be represented as Unicode.
+        displayPath:
+          type: [string, 'null']
+          minLength: 1
+          description: >-
+            Operator-facing display spelling. It can omit a Windows verbatim prefix or escape native
+            code units that cannot be represented as Unicode. Null when no path is selected.
+            Use path for filesystem operations.
         state:
           type: string
           enum:
@@ -14059,6 +14327,12 @@ components:
           - none
           - owned
           - unowned
+      if:
+        properties:
+          path: {type: string}
+      then:
+        properties:
+          displayPath: {type: string}
     Download:
       type: object
       additionalProperties: false
@@ -14137,10 +14411,8 @@ components:
         payloadVerified:
           type: boolean
         delivery:
-          oneOf:
-          - $ref: '#/components/schemas/DownloadDelivery'
-          - type: 'null'
-          description: Null until delivery is known/fixed. No internal fingerprint, storage UUID or execution generation is exposed.
+          $ref: '#/components/schemas/DownloadDelivery'
+          description: Delivery state and ownership of the selected job. Pending deliveries include both null path fields.
         failure:
           oneOf:
           - $ref: '#/components/schemas/DownloadFailure'
@@ -14187,12 +14459,17 @@ components:
           pattern: '^[eE][dD]2[kK]://\|file\|[^\x00-\x20\x7F-\x9F\u00A0\u1680\u2000-\u200A\u2028-\u2029\u202F\u205F\u3000\uFEFF]+\|/(?![\s\S])'
           description: >-
             eD2K file link in ed2k://|file|name|size|hash|/ form with optional
-            AICH and source fields. The scheme is case-insensitive and the
-            |file| marker is lowercase. The link is limited to 2048 Unicode
-            scalar values and cannot contain whitespace or control characters.
+            AICH, MD4 part-hash, and source fields. The scheme is
+            case-insensitive and the |file| marker is lowercase. The link
+            is limited to 2048 Unicode scalar values and cannot contain
+            whitespace or control characters.
             Percent-encode the filename once. An empty size field means unknown
             size. A started download can wait for size discovery or an explicit
             size update. A supplied size must be 1 through 274877906944 bytes.
+            An optional p= field contains colon-separated 32-digit hexadecimal
+            MD4 part digests. A newly admitted known-size job uses them when
+            the part count and reconstructed eD2K file hash match. If the hint
+            is unusable, the job can obtain its part hashes from peers.
           examples:
           - 'ed2k://|file|Sample.bin||00112233445566778899aabbccddeeff|/'
     DownloadSizeBytes:
@@ -14356,6 +14633,17 @@ components:
           $ref: '#/components/schemas/Download'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
+    DownloadSummaryEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/DownloadSummary'
+        meta:
+          $ref: '#/components/schemas/DownloadMeta'
     DownloadPageEnvelope:
       type: object
       additionalProperties: false
@@ -14430,7 +14718,9 @@ components:
       type: object
       additionalProperties: false
       required:
-      - clientId
+      - id
+      - discoverySource
+      - connectionRoute
       - userName
       - userHash
       - address
@@ -14449,8 +14739,18 @@ components:
       - viewSharedFiles
       - sharedFilesRequestPending
       properties:
-        clientId:
+        id:
+          $ref: '#/components/schemas/DownloadSourceId'
+        discoverySource:
+          type:
+          - string
+          - 'null'
+          enum: [serverTcp, serverUdp, kad, sourceExchange, searchResult, fileLink, null]
+          description: First known discovery mechanism for this source in the selected download. Null means unknown.
+        connectionRoute:
           type: string
+          enum: [idle, unknown, directTcp, serverCallback, kadBuddyCallback, directUdpCallback]
+          description: Route attributed to the admitted download session. Idle means no current session. Unknown means the route evidence is missing or ambiguous.
         userName:
           type: string
         userHash:
@@ -14580,12 +14880,19 @@ components:
           $ref: '#/components/schemas/DownloadSource'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
+    KnownPeerId:
+      type: string
+      minLength: 1
+      maxLength: 19
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
+      description: Durable known-peer ID, canonical positive decimal in 1..9223372036854775807.
     KnownPeer:
       type: object
       additionalProperties: false
       required: [id, userHash, endpoint, friendName, connected, browseAvailable, lastSeenAt, lastAttemptAt, lastAttemptStatus, lastSuccessfulAt]
       properties:
-        id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+        id:
+          $ref: '#/components/schemas/KnownPeerId'
         userHash: {type: string, pattern: '^[0-9a-f]{32}$'}
         endpoint: {type: string}
         friendName: {type: [string, 'null']}
@@ -14596,27 +14903,29 @@ components:
         lastAttemptStatus:
           enum: [pending, complete, denied, timeout, disconnected, malformed, limit, null]
         lastSuccessfulAt: {type: [integer, 'null'], minimum: 0}
-    DownloadSourceBrowseResult:
+    PeerBrowseStart:
       type: object
       additionalProperties: false
       required:
       - ok
       - alreadyPending
-      - searchId
+      - browseId
       properties:
         ok:
           type: boolean
           const: true
         alreadyPending:
           type: boolean
-        searchId:
-          $ref: '#/components/schemas/DownloadSourceBrowseId'
-    DownloadSourceBrowseId:
+        browseId:
+          $ref: '#/components/schemas/PeerBrowseId'
+    PeerBrowseId:
       type: string
-      pattern: '^[1-9][0-9]{0,19}$'
+      minLength: 1
+      maxLength: 20
+      pattern: '^(?:[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)(?![\s\S])'
       x-maximumDecimalValue: '18446744073709551615'
       description: Positive decimal u64 string for a peer browse retained by this daemon.
-    DownloadSourceBrowseEnvelope:
+    PeerBrowseStartEnvelope:
       type: object
       additionalProperties: false
       required:
@@ -14624,25 +14933,25 @@ components:
       - meta
       properties:
         data:
-          $ref: '#/components/schemas/DownloadSourceBrowseResult'
+          $ref: '#/components/schemas/PeerBrowseStart'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
-    DownloadSourceBrowsePageEnvelope:
+    PeerBrowsePageEnvelope:
       type: object
       additionalProperties: false
       required: [data, meta]
       properties:
         data:
-          $ref: '#/components/schemas/DownloadSourceBrowsePage'
+          $ref: '#/components/schemas/PeerBrowsePage'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
-    DownloadSourceBrowsePage:
+    PeerBrowsePage:
       type: object
       additionalProperties: false
-      required: [searchId, status, total, offset, files]
+      required: [browseId, status, total, offset, files]
       properties:
-        searchId:
-          $ref: '#/components/schemas/DownloadSourceBrowseId'
+        browseId:
+          $ref: '#/components/schemas/PeerBrowseId'
         status:
           type: string
           enum: [pending, complete, denied, timeout, disconnected, malformed, limit]
@@ -14658,8 +14967,8 @@ components:
           type: array
           maxItems: 200
           items:
-            $ref: '#/components/schemas/DownloadSourceBrowseFile'
-    DownloadSourceBrowseFile:
+            $ref: '#/components/schemas/PeerBrowseFile'
+    PeerBrowseFile:
       type: object
       additionalProperties: false
       required: [directory, fileHash, displayName, sizeBytes]
@@ -14771,6 +15080,7 @@ components:
           - initial
           - reconnect
           - epoch-changed
+          - bulk-change
         missed:
           type: integer
           minimum: 1

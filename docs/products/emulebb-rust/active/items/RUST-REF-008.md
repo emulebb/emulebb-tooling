@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, sharing, performance, io, sqlite, storage]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: 100k SSD campaign, interrupted multi-HDD campaign, and 2026-10-03 I/O review
 ---
@@ -193,10 +193,27 @@ another unbounded real-media run.
 
 - [ ] Rule reads/compilations scale with configuration revisions and jobs, not
       the number of files hashed under an unchanged policy.
-- [ ] A rule edit atomically invalidates the cache and has tested semantics for
+- [x] A rule edit atomically invalidates the cache and has tested semantics for
       queued/in-flight work without publishing a stale policy generation.
 - [ ] Synthetic measurements record query count, compile count, commit latency,
       CPU time, and payload bytes before/after without weakening durability.
+
+### Ignore-rule generation evidence
+
+The compiled ignore policy carries the revision read with its rules. Full
+walks, watched-root recovery, direct ingest, verified-path admission, and
+delivery bind that observation to SQLite membership writes. The write-side
+check runs under the same profile connection lock as rule edits. Superseded
+scans stop dispatching new hash work and leave the retained follow-up scan
+to apply the edited rules. Exclusions stay out of the persistent hash-failure
+cache. A rule-ignored download still completes and keeps its delivered file.
+
+The focused Windows Builder checks for Rust `191e5306` covered nine
+metadata cases, 15 eD2K cases, and 102 Core cases. They exercised old
+snapshots that would admit or withdraw a share, a rule edit during
+hashing, watched-root recovery, commit uncertainty and caller
+disconnection, and completion of an excluded delivery. Large-library
+query and I/O measurements remain open.
 
 ## Accepted Combined-Hash and Recovery Persistence Follow-up (2026-11-07)
 
@@ -213,14 +230,25 @@ per 9,728,000 payload bytes, about 0.011 percent before SQLite pages, indexes,
 and WAL. Do not mistake their compact data size for the cost of committing
 them individually across a large library.
 
-The current normal ingest path calls `upsert_verified_local_content`, then
-`store_aich_recovery_set`, then optional media extraction/update. The first
-two storage operations open separate transactions; the worker awaits media
-work before returning to its next file and before its caller finishes catalog
-publication. Bounded profile-exchange import batches are already implemented;
-they do not batch normal local ingestion. Multiple physical-disk workers still
-converge on one metadata connection. Instrument current behavior before
-attributing the historical read/write amplification to a particular query.
+Prepared ingest now binds mandatory content and recovery in one transaction
+per file, with a bounded fallback for optional recovery failures. The
+retained worker publishes verified content before running optional media.
+The profile-exchange importer batches its work separately. Normal ingest
+batching and current-head measurement remain open.
+
+### Media probe evidence
+
+Local ingest uses the first mandatory hash block to screen media candidates.
+The same classifier inspects up to 12 bytes for generic names and up to 4 KiB
+for recognized extensions. Definite nonmedia skips the optional reopen.
+Candidates still go through the existing opened-file and publication
+fingerprint checks and bounded parser. Extensionless ID3 and RIFF retain
+their existing fallback.
+
+Rust `ce59e756` passed 36 focused Windows media, ingest, AICH cache, and
+completion checks. The no-reopen fixture covers opaque files, misleading
+extensions, and signature bytes beyond the sniff window. The publication
+fixture covers named and extensionless media and a replaced source.
 
 Extend the one bounded persistence owner from RUST-REF-016 with file-count,
 byte-count, and elapsed-time batch ceilings. Bound retained path/fingerprint,

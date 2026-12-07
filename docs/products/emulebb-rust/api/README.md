@@ -38,14 +38,24 @@ Sharing management is folder-tree only:
 
 ### Browse peer shared files
 
-Use `viewSharedFiles` on a download source to check whether its connected peer
-can be browsed, and `sharedFilesRequestPending` to check whether a browse is
-already in progress. Send
-`POST /api/v1/downloads/{id}/sources/{clientId}/operations/browse` to start or
-reuse the pending request. The response contains a decimal-string `searchId`
+Read `GET /api/v1/downloads/{id}/sources` to get source rows. Each row's `id`
+is a positive decimal string. Use it as `{sourceId}` under that download for
+source detail and operations. Keep this ID as a string in client code.
+Removing a source retires its remembered route. If discovery finds the
+route again, the client receives a new source ID.
+For server LowID rows, the server fields identify the callback route. The
+direct address is empty and the direct port is zero.
+
+Use `viewSharedFiles` to check whether the connected peer can be browsed, and
+`sharedFilesRequestPending` to check whether a browse is already in progress.
+Server LowID source rows do not support browsing.
+Send `POST /api/v1/downloads/{id}/sources/{sourceId}/operations/browse` to start or
+reuse the pending request. The response contains a unsigned decimal-string `browseId`
 and `alreadyPending`.
 
-Read `GET /api/v1/downloads/{id}/sources/{clientId}/operations/browse/{searchId}`
+Both the known-peer and download-source browse operations use the same
+unsigned decimal `browseId` contract. Keep the value as a string.
+Read `GET /api/v1/downloads/{id}/sources/{sourceId}/operations/browse/{browseId}`
 with `offset` and `limit`. Poll while `status` is `pending`. Each page reports
 the current `total`, applied `offset`, and `files`. Every file has a peer-supplied
 `displayName`, `fileHash`, `sizeBytes`, and a virtual `directory` label or null

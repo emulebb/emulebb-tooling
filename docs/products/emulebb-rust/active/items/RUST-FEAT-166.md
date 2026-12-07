@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [enhancement, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit
 ---

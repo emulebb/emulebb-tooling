@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: refactor
 labels: [rust, ed2k, protocol, constants, maintainability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-12
 source: ED2K static audit 2026-10-12 vs community-0.72, aMule, ed2k-server, lugdunum 17.15
 ---

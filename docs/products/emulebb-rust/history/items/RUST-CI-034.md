@@ -865,8 +865,10 @@ Source fingerprint (SHA-256): `820734c874ea3328246a73639b3bfb62e2ce7e1a2b183938c
   Disposition: `existing`. Owner: https://github.com/emulebb/emulebb-rust/issues/142
   The requested release checklist already exists as the candidate certification item. Update its platform scope under the user's Windows/Linux Beta 3 decision; do not create a second release authority.
 - **changelog — Keep existing commit-derived release notes**
-  Disposition: `already-fixed`. Owner: https://github.com/emulebb/emulebb-tooling/issues/32
-  The proposed changelog script is already implemented in the owning Rust release helper and invoked by release preparation. A new tooling implementation would duplicate it.
+  Disposition: `already-fixed`. The Rust release helper compares the selected
+  source to the previous successful Nightly and derives the notes from Git.
+  [Rust release helper](https://github.com/emulebb/emulebb-rust/blob/27d5902a29c125005b27e3b5771d05ce88454a55/tools/nightly_release.py#L496)
+  · [Published December 5 notes](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
 - **audit-register — Record audit dispositions in the owning backlog**
   Disposition: `new`. Owner: RUST-CI-034
   Use the parent audit-intake outcome rather than a parallel PM tracker. Keep one issue/spec per independently deliverable finding, with evidence, disposition and deduplication.

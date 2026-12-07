@@ -15,18 +15,24 @@ See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 The filenames below are suffixes following `emulebb-rust-v<VERSION>`. `x64`,
 `x86_64` and `amd64` refer to the same CPU family; `ARM64` and `aarch64` refer to
 the other native family. Match the package to the system running the daemon,
-which can differ from the computer displaying its browser console.
+which can differ from the computer displaying its browser console. The Nightly
+release notes list the exact packages and CPU variants that qualified for that build.
 
 | System | CPU | Runnable package |
 | --- | --- | --- |
-| Windows | x64 / ARM64 | `-windows-x64.zip` / `-windows-arm64.zip` |
+| Windows | x64 / ARM64 | `-windows-x64.zip`, `-windows-arm64.zip`, or `-scoop.json` |
+| Windows 10 (32-bit) | x86 | `-windows-x86.zip` when listed in the Nightly release notes |
 | Debian and Ubuntu | x64 / ARM64 | `-linux-amd64.deb` / `-linux-arm64.deb` |
-| Fedora | x64 / ARM64 | `-linux-x86_64.rpm` / `-linux-aarch64.rpm` |
-| Alpine Linux | x64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` |
-| Arch Linux | x64 | `-linux-x86_64-arch.pkg.tar.zst` |
 | Linux, portable GNU | x64 / ARM64 | `-linux-x86_64.AppImage` / `-linux-aarch64.AppImage` |
 | Linux, static musl | x64 / ARM64 | `-linux-amd64-musl.tar.zst` / `-linux-arm64-musl.tar.zst` |
-| macOS | Intel / Apple Silicon | `-macos-x64.dmg` / `-macos-arm64.dmg` |
+| Fedora | x86_64 / ARM64 | `-linux-x86_64.rpm` / `-linux-aarch64.rpm` |
+| Arch Linux | x86_64 | `-linux-x86_64-arch.pkg.tar.zst` |
+| Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
+| OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
+| macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
+| Android phones, Android TV, and compatible Fire OS devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
+| Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
+| Containers and generic NAS | Linux amd64 / arm64 | Published OCI image or `-nas-compose.zip` |
 
 After launch, open `http://127.0.0.1:20017/` on the daemon host and enter the
 packaged starter key `change_me_123change_me_123change_me_123`. The listener
@@ -40,9 +46,12 @@ before installing or launching any package.
 ## Verify Unattended Operation
 
 1. Start eMuleBB with its intended profile and writable storage. Allow room for
-   the temporary payload, the delivered copy, and the configured free-space
-   reserve. When temporary and incoming folders share a volume, the reservation
-   counts both copies on that volume.
+   the temporary payload, the delivered copy, and the free-space reserve. The
+   default `0` means automatic and reserves 1% of each destination filesystem's
+   total capacity, from 64 MiB to 1 GiB. An 8 GiB filesystem reserves about 82 MiB.
+   Positive settings reserve a fixed number of bytes. On a shared volume, the
+   check counts both copies and applies the largest applicable reserve once.
+   Check the space available to the daemon's account.
 2. Turn off the display as you normally would and wait past the previous idle
    sleep timeout. Open the WebUI from another device on the LAN, authenticate,
    and verify that a download with reachable sources still makes progress.
@@ -50,12 +59,34 @@ before installing or launching any package.
    automatically, also reboot the host and verify that the expected profile
    and storage are available and that a partial transfer resumes.
 
-## Windows x64 And ARM64
+Open **Diagnostics > Storage** in the WebUI to see the path, role, total
+capacity and available space for each location. The daemon measures the
+filesystem behind each path, using the space available to its own account.
+Paths on the same filesystem can show the same numbers. Count that capacity
+once. An unavailable measurement leaves the path listed so you can check the
+mount and permissions. If a mount stalls, the other measured locations
+remain visible. A download's assigned temp path remains listed
+through storage retirement, including for stopped downloads after a
+category changes. A pending delivery's original destination remains
+listed as Incoming until recovery settles, even if the category now
+points to another directory.
 
-Choose `-windows-x64.zip` for Intel/AMD x64 or `-windows-arm64.zip` for native
-Windows ARM64. Extract the complete ZIP into a writable application directory.
-Keep `webui` and the packaged runtime files beside `emulebb-rust.exe`, then
-double-click the executable or run this in that directory:
+If a drive or mount disappears during a direct copy, restore the original
+destination at its configured path so the daemon can verify it before
+retrying the delivery.
+
+## Windows
+
+Check **Settings → System → About → System type** on the PC that will run
+eMuleBB. Choose `-windows-x64.zip` for 64-bit Windows on Intel or AMD, or
+`-windows-arm64.zip` for Windows ARM64. On Windows 10, if System type reports
+a 32-bit operating system, choose `-windows-x86.zip` from a Nightly that lists
+it. A 32-bit Windows installation needs the x86 ZIP even on an x64-capable
+processor.
+
+Extract the complete ZIP into a writable application directory. Keep `webui`
+and the packaged runtime files beside `emulebb-rust.exe`, then double-click
+the executable or run the following command in that directory.
 
 ```powershell
 .\emulebb-rust.exe
@@ -64,6 +95,11 @@ double-click the executable or run this in that directory:
 If an older Windows ZIP reports that `VCRUNTIME140.dll` is missing, install the
 current [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
 for the ZIP's architecture and launch the executable again.
+
+If Windows Defender Firewall prompts on first launch, allow inbound access
+on the network profile you use for peer traffic or remote WebUI access. On
+a trusted home LAN, select **Private networks**. Keep the browser console on
+loopback if you only use it from the daemon PC.
 
 The default profile and `emulebb-rust-settings.toml` are beside the executable.
 For a separate writable profile, run
@@ -74,6 +110,10 @@ install a Windows service. The hosted runner version is not an established
 oldest supported Windows version.
 
 ### Keep a Windows host running
+
+On Windows 10, open **Control Panel → Hardware and Sound → Power Options →
+Change plan settings** and set **Put the computer to sleep** to **Never**
+for plugged-in operation. The screen can still turn off.
 
 On Windows 11, open **Settings → System → Power & battery → Screen, sleep,
 & hibernate timeouts**. Set plugged-in sleep to **Never** and check that
@@ -164,8 +204,9 @@ configured the host to start the daemon under the intended account.
 
 ## macOS Intel And Apple Silicon
 
-Choose `-macos-x64.dmg` for Intel or `-macos-arm64.dmg` for Apple Silicon. Open
-the DMG, copy **eMuleBB Rust.app** to Applications or another installation
+Choose `-macos-x64.dmg` for Intel, `-macos-arm64.dmg` for Apple Silicon, or the
+published `-macos-universal2.dmg` for either CPU. Open the DMG, copy
+**eMuleBB Rust.app** to Applications or another installation
 location, and launch the copied app. The app is unsigned and not notarized;
 follow the normal macOS Privacy & Security approval flow.
 
@@ -196,7 +237,8 @@ reboot. If you launch the daemon directly, use the same persistent
 
 Pull runnable images from
 [`ghcr.io/emulebb/emulebb-rust`](https://github.com/emulebb/emulebb-rust/pkgs/container/emulebb-rust).
-Both Ubuntu and Alpine variants publish Linux `amd64` and `arm64` manifests.
+The December 5 Nightly publishes Ubuntu and Alpine for Linux `amd64` and
+`arm64`. Check the selected Nightly's image inventory when choosing a tag.
 
 | Tag | Meaning |
 | --- | --- |
@@ -204,6 +246,12 @@ Both Ubuntu and Alpine variants publish Linux `amd64` and `arm64` manifests.
 | `<VERSION>-alpine` | Versioned Alpine variant |
 | `nightly-ubuntu`, `nightly` | Moving nightly Ubuntu aliases |
 | `nightly-alpine` | Moving nightly Alpine alias |
+
+After the Debian cutover, the Debian 13 image will use `<VERSION>-debian` and
+`nightly-debian`. The unqualified `<VERSION>` and `nightly` tags will follow
+Debian starting with that release. Published Ubuntu version tags and the last
+`nightly-ubuntu` image will remain available. The Alpine tags retain their
+meaning.
 
 There is no published `latest` alias. Use a verified `@sha256:<digest>` reference
 for an exact deployment; moving nightly tags can change. An `.oci.tar.manifest.json`
@@ -216,7 +264,8 @@ the profile at `/config/emulebb-rust`, completed downloads at `/data/incoming`
 and temporary pieces at `/data/temp`.
 
 For example, in a Linux shell replace `VERSION_FROM_RELEASE` with a published
-version and choose `ubuntu` or `alpine`. Set PUID/PGID to the intended volume
+version and choose `ubuntu`, `alpine`, or `debian` when that variant appears
+in its release notes. Set PUID/PGID to the intended volume
 owner; Docker chooses the native CPU from the image's multiarchitecture index.
 
 ```sh
@@ -242,13 +291,20 @@ Stop with `docker stop emulebb-rust` and restart with
 
 The daemon serves plain HTTP; remote TLS belongs at a reverse proxy. P2P TCP/UDP
 routing and reachability need deliberate host/router configuration in addition
-to the port mappings. The
-[optional Gluetun example](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/compose.gluetun.example.yaml)
-is an advanced deployment reference with its own pinned image version. Select
-an actual published version for a new deployment; the example does not establish
-general VPN-safety proof. Configure the saved `network.p2p.bindInterface` as
-`tun0` and `security.vpnGuard.mode` as `block` for this topology, then restart
-the daemon to apply them.
+to the port mappings.
+
+For a Nightly that includes the Gluetun bundle, use its pinned Debian OCI index
+in `EMULEBB_IMAGE`. On a fresh profile the packaged initializer sets
+`network.p2p.bindInterface` to `tun0`, `security.vpnGuard.mode` to `block`,
+and `network.hostnameLookup.dnsServers` to the configured VPN-reachable IPv4
+resolver. The example defaults to `1.1.1.1:53`. The Hide.me configuration uses
+`9.9.9.9:53`. Follow the setup guide for an existing profile and check the
+release's provider-specific qualification. [Direct and Gluetun Compose setup](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md)
+
+On the December 5 Nightly, a Raspberry Pi behind Hide.me remained waiting
+to rebind after Gluetun recovered from a tunnel reset. Restarting the eMuleBB
+service restored its peer networks and port leases in that run.
+[Physical Pi evidence](../active/items/RUST-FEAT-157.md#raspberry-pi-with-gluetun-on-2026-12-06)
 
 ### Keep Docker, Podman, or NAS Compose running
 
@@ -285,15 +341,19 @@ For a native Android shell, choose the archive matching your CPU.
 
 | Alternative | CPU | Filename suffix |
 | --- | --- | --- |
-| Signed Android app, Android version shown in the release notes | CPU slices shown in the release notes | `-android-universal.apk` |
+| Signed Android app, Android 9 and later (API 28+) | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` |
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-Use a signed Nightly that lists Android 9 or newer (API 28+). It includes
-ARM64, ARMv7 and x86_64. The release's lifecycle receipt identifies the CPU
-and Android releases exercised by that package.
+Use a signed Nightly that lists Android 9 or newer (API 28+). The universal
+APK includes ARM64, ARMv7, and x86_64. Check the lifecycle receipt for the exact
+build's runtime coverage. The December 5 Nightly exercised x86_64 emulators on
+Android 9 through 17 (API 28–37), and a signed build passed the
+[24-hour standby check on the 2019 SHIELD TV Pro](#signed-shield-standby).
+
 [Rust releases](https://github.com/emulebb/emulebb-rust/releases) ·
-[Android installation](https://emulebb.org/android/)
+[Android installation](https://emulebb.org/android/) ·
+[December 5 Nightly evidence](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
 
 Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
@@ -312,7 +372,7 @@ in local x86_64 emulators. The same candidate passed an in-place update from a
 schema-compatible retained Nightly and a separate fresh-profile return to the
 last public APK on an x86_64 Android 17 emulator with 16 KiB pages. Signed retail
 ARM runtime and profile upgrades from the last public APK require separate
-evidence.
+evidence. The SHIELD standby result below used a retained profile.
 [Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
 
 The same debug APK passed TV launcher resolution, D-pad Start and Stop,
@@ -543,8 +603,9 @@ WebUI proofs do not qualify execution inside Termux.
 
 | Asset family | Purpose |
 | --- | --- |
-| ZIP, DEB, AppImage, DMG, musl tar/zstd | Runnable native packages |
-| Android universal APK | Signed Android app for ARM64 and x86_64 |
+| ZIP, DEB, AppImage, RPM, Pacman, DMG, musl tar/zstd | Runnable native packages |
+| Alpine and OpenWrt APK | Package files for the named Linux distribution or firmware |
+| Android universal APK | Signed Android 9+ app for ARMv7, ARM64, and x86_64 |
 | Android tar/zstd | Native shell archives for ARM64 and x86_64 |
 | `SHA256SUMS` | Compare downloaded bytes before launch |
 | `*.manifest.json` | Package version/source/CPU, payload hashes or OCI publication metadata |
@@ -577,10 +638,11 @@ attestations with `gh attestation verify <downloaded-file> --repo emulebb/emuleb
 
 ## Dated Proof, Not A Blanket Support Claim
 
-The Phase 1 package rehearsals used both released and retained Nightly assets.
+The package rehearsals used both released and retained Nightly assets.
 
 | Artifact | Exact package rehearsal |
 | --- | --- |
+| Windows 10 x86 ZIP from `1881bf51` | Local rehearsal on December 6, 2026 in a native 32-bit Windows 10 Enterprise LTSC 2021 guest, build 19044. The exact ZIP served its WebUI assets, passed authenticated REST, retained a verified 12 MiB transfer across restart, completed 16 parallel hash-verified deliveries, and shut down cleanly. Check the Nightly release notes for availability. [Windows package tracking](https://github.com/emulebb/emulebb-rust/issues/342) |
 | Debian packages from `ab3ba9ae` | Debian 13 and Ubuntu 24.04, both x64 and ARM64. Native package-manager install, authenticated runtime, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) |
 | AppImage and static musl archives from `66932609` | Ubuntu 24.04 on x64 and ARM64. AppImage FUSE mount and unmount, authenticated runtime, and platform CA validation for static musl. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326263569) |
 | Arch x64 and Alpine x64 and ARM64 candidates from `ab3ba9ae` | Native package-manager install and authenticated runtime in matching QEMU guests, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326762322) |
@@ -658,9 +720,10 @@ concurrency four. These are short, client-observed LAN latency samples.
 The Android runs used the debug APK from Rust
 `f0159e0c24b388cf23689bd1aed2ac15f1a17274` with package SHA-256
 `009dbd8bfc840a043d357336eec8b3da6fe491b3b9f30aa09d9b79b11cf50f28`.
-The signed SHIELD standby check below used a retained profile. Fresh-profile
-signed lifecycle coverage, Fire TV Stick HD and SHIELD tube runtime, and
-full-run transfer endurance remain pending.
+The [signed SHIELD standby check](#signed-shield-standby) used the December 5
+Nightly with a retained profile. Fresh-profile signed lifecycle coverage, Fire
+TV Stick HD and SHIELD tube runtime, and full-run transfer endurance remain
+pending.
 [Debug APK artifact](https://github.com/emulebb/emulebb-build/actions/runs/47318529664/artifacts/15835290329)
 
 The Pi ran the ARM64 musl archive from Rust

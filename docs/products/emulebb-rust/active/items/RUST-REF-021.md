@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, delivery, io, integrity, performance]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-07
 source: Operator-approved AICH and physical-drive I/O review
 ---
@@ -50,6 +50,28 @@ RUST-BUG-158's latest recovery changes remove a separate AICH payload pass and
 reuse delivered-file fingerprints on later library reload. Preserve both
 improvements. The delivery source/staging/publication structure also exists on
 main `e3372aba`; revalidate current main and platform semantics before changes.
+
+### Delivery I/O counters
+
+Local DEBUG events now report successful copy bytes and elapsed time for
+source-to-stage and direct-copy work. Verification events separate the
+staging, published target, direct target, and existing artifact phases.
+They report completed MD4 passes and bytes, the priming read, elapsed time,
+and the outcome. The counts cover completed logical reads. Physical
+reads, partial failed copies, and filesystem sync latency need the host
+measurement campaign.
+
+Rust `f66c4f1f` passed 18 focused Windows checks covering normal and direct
+delivery, disk-full retry, and the verification pass count with and without
+timestamp drift. The integrity checks and retained-handle verification
+remain part of the measured path.
+
+Build Tests `d938537e` adds those counters to the existing coupled
+shared-library and transfer report. It aggregates complete records from
+the receiver's observation window and retains the phase, outcome, and
+numeric totals. It excludes arbitrary log fields from the report.
+The 186 focused Python checks passed. The coupled runtime measurement
+and physical disk baseline remain open.
 
 ## Representative Sites
 
@@ -165,3 +187,23 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-021.md
+
+## Direct-copy destination ownership
+
+Rust `1832be59` records the destination directory's native identity in
+fresh-profile schema 143. Exclusive creation and absence checks use a
+retained directory handle. The worker binds the output's own identity
+before its first write, so a displaced partial stays excluded from the
+serving catalog.
+
+Recovery and removed-job output cleanup require proof of the original
+directory before an absent name can settle a reservation. A replacement
+directory keeps the reservation pending. Restoring the original
+directory permits normal recovery. Final MD4 verification still gates
+publication.
+
+Windows Builder passed six reservation, two cleanup, 60 eD2K delivery,
+and one Core sharing check. The fixtures replace and restore the
+destination directory and verify that the catalog excludes a displaced
+partial by file identity. Linux and Android runtime qualification remain
+open.

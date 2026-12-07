@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: bug
 labels: [rust, audit]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-09
 source: Operator-authorized audit reconciliation and Windows/Linux Beta 3 prioritization
 ---
@@ -102,10 +102,121 @@ old route while local REST continues serving. The hosted Windows regression
 covers adapter loss after initial admission in both guard modes.
 [Selected-route monitoring](https://github.com/emulebb/emulebb-rust/commit/af85e703d2dd6a0e97d92debc13ae91996b009fd)
 
+### Renewed tunnel address
+
+On the [December 6 Raspberry Pi](RUST-FEAT-157.md#raspberry-pi-with-gluetun-on-2026-12-06),
+Gluetun recovered from a provider reset while eMuleBB stayed waiting to rebind.
+Source review found that the monitor turned the first observed address into an
+implicit fixed address, even for a profile that selected only the interface.
+Rust `b71ecedf` retains the exact native adapter key and resolves an
+unambiguous current IPv4 on it. A configured IPv4 remains an explicit
+constraint. A same-name adapter with a different native key is rejected.
+
+Three focused Windows tests passed. They cover a renewed address and route
+index, rejection of a different adapter, continued enforcement of an explicit
+address, the running REST instance, and the manual disconnect fence. The
+fixture covers route admission. Restoring retired peer sessions and port
+leases on the real provider path still needs qualification.
+
+### Runtime recovery after route admission
+
+Rust `eb4089a9` retires the old sockets and waits for their NAT owner to
+finish before creating a replacement. It checks the current binding and VPN
+verdict before restarting. It preserves the eD2K selection mode and restores
+only the requested lanes. Stopping the eD2K server during the outage leaves
+Kad independent. Stopping both lanes before publication discards the
+replacement. Server-list edits made during startup are included in the plan
+before the replacement dials.
+
+Fourteen focused Windows tests passed. The local recovery fixture exercises
+a replacement NAT owner, restoration of both protocols, a server-list edit,
+an eD2K stop while the revoked generation is still retiring, and a Kad stop
+while a Kad-only replacement is preparing. Gateway leases and recovery on
+the physical Hide.me tunnel remain open.
+
 Live router and tunnel qualification still needs an exact-source staged
 daemon and the approved operator-local test inputs. The fixtures above cover
 the identified transitions without proving real gateway or tunnel behavior.
 
+### Route loss before the first automatic attachment
+
+Rust `9dfbfb39` allows one automatic retry when the first attachment loses
+its admitted route. The retry waits for readmission and for any unpublished NAT
+candidate to retire. The original stop generation, a Kad-only stop, shutdown,
+and a server selection made by the operator still govern the attempt.
+[Rust change](https://github.com/emulebb/emulebb-rust/commit/9dfbfb39aa01053eda1a49bcd2248e3e3a8d906b)
+
+On 2026-12-07, 11 Windows Core startup checks and two daemon checks passed.
+They exercised a cancelled pending NAT start during fast route loss and
+readmission, local retry, operator takeover, and stop fencing. The physical
+Hide.me recovery and port-lease retest remains open.
+
+### Route loss during initial discovery
+
+Rust `43d6e66c` gives server and Kad initialization one retry after route
+readmission. A revoked permit closes the original HTTP connection even
+when the same binding returns. The retry checks each domain's pending
+state and runs only the work still needed. The daemon uses the same
+shutdown and operator-disconnect fences as automatic peer startup.
+
+Five Windows Core fetch checks, seven daemon discovery checks, and two
+daemon startup checks passed. The fixtures use loopback transport or
+embedded discovery records.
+[Rust change](https://github.com/emulebb/emulebb-rust/commit/43d6e66c8ac6d424d3781582053a3d53f11668fa)
+
+### Repeated route loss during daemon startup
+
+Rust `3bd490e5` keeps automatic discovery and peer startup pending
+across repeated route loss. Discovery revisits only the domains that
+remain pending. The original shutdown, disconnect and Kad stop controls
+still govern the retry. Peer attachment waits for native retirement
+before any replacement starts.
+
+Rust `d2cc6707` gives route retries a one-second interval. Automatic
+startup treats a vanished admitted adapter as a route interruption
+even when the inventory has yet to refresh. The daemon keeps Kad
+requested and waits for the configured route to return.
+
+Six focused Windows fixtures passed. They cover repeated discovery and
+attachment loss, retry pacing, the stale adapter inventory, the stop
+fences, and a concurrent operator runtime. Real Hide.me tunnel and
+port-lease recovery still need the staged Raspberry Pi retest.
+
+
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
+
+### Controlled Gluetun recovery gate
+
+Rust `658655cc` rejects ambiguous retained adapter identities and provisions
+fresh shared-namespace profiles with Gluetun's firewall as the kill switch.
+VPN Guard can still be set to `block` before the daemon starts. Existing
+profiles keep their saved settings. Four focused Windows binding tests and
+16 Linux x64 container-profile tests passed. The local Debian package and
+OCI retry produced fresh manifests at Rust `ee054002`.
+
+Harness `663911f7` exercises changed tunnel addresses and interface indices,
+authenticated REST, peer recovery, gateway-confirmed TCP and UDP NAT-PMP,
+and a manual disconnect during a separate outage. Builder `50ea9067` requires
+both guard modes on each native architecture and rejects the earlier
+HTTPS-only receipt. It checks both address and interface index continuity
+between resets. The focused Harness and Builder suites passed 32 and 35
+cases respectively.
+
+On 2026-12-07, the local native Linux x64 Debian image from Rust `ee054002`
+passed with VPN Guard `off` and `block`. Each mode passed two resets of the
+same Gluetun process. The synthetic `tun0` address advanced from
+`10.77.0.240` to `10.77.0.241` to `10.77.0.242` and its interface index
+advanced from 3 to 4 to 5. Each reset preserved authenticated REST and the
+daemon process, restored eD2K High ID and Kad connectivity, and renewed both
+NAT-PMP leases. The physical-interface capture recorded zero outbound
+peer or discovery DNS packets. Each mode also passed a third reset with
+manual disconnect, plus Kad cold restore and contact-clear preservation.
+The disposable Compose resources were removed after each mode.
+
+The local OCI index digest was
+`sha256:1f0e1a80662d8f24518c1ec7165cb40e585363aa1d935cc2a5f6f04d32c248a5`.
+The hosted exact-image gate on Linux x64 and ARM64, separately admitted
+provider evidence, and physical deployment remain open. The Raspberry Pi
+stays on its current installation.

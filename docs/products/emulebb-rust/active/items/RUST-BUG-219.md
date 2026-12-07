@@ -9,7 +9,7 @@ status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug, rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-02
 source: Stock eMule 0.72a and Rust parity review
 ---
@@ -44,3 +44,45 @@ address advertised in a FINDBUDDY reply. The source-store fixture
 preserves the observed sender port in lookup and SQLite when the tag is
 absent. A native stock receiver exercising translated routing and
 callbacks remains pending under #31.
+
+### Quiet NAT mapping refresh
+
+Compare a quiet peer whose public UDP mapping changes or expires without a
+socket restart. Verify that a fresh observation belongs to the current
+address and socket generation, and that expiry withdraws stale publication.
+Use the same proven endpoint under [the negotiated rendezvous owner](RUST-CI-057.md).
+Buddy port publication refresh remains under [#481](RUST-BUG-245.md).
+[aMule mapping refresh](https://github.com/amule-org/amule/pull/2749) ·
+[aMule rendezvous consumer](https://github.com/amule-org/amule/pull/2700)
+
+## Current UDP binding and wire advertisements
+
+Rust `d78a4baf` uses current address and binding proof for public Kad status,
+Kad HELLO reachability flags, and direct source publication. Queued direct
+publication rechecks the admitted binding before dispatch.
+
+Rust `d6bf80dc` samples the endpoint before the listener's peer HELLO and
+EMUINFO and the Kad firewall-helper handshakes. The UDP port comes from
+current peer proof, then a live gateway grant, then the bound port. Kad
+HELLO keeps the bound port during the interval before DHT synchronizes a
+new live address. A fresh translated-port proof still omits
+`SOURCEUPORT` in both directions.
+
+Windows Builder passed 52 Kad publication and 11 Kad HELLO checks for
+`d78a4baf`. The peer revision passed 32 eD2K HELLO, 15 callback, 18 listener
+startup, and the focused Core firewall and Kad protocol checks. The
+ordinary outbound and buddy HELLO sites remain part of this item, and
+native translated-port stock and official aMule evidence remains under
+[#31](RUST-CI-006.md).
+
+### Peer TCP UDP advertising
+
+Rust `54e184f7` samples the peer UDP advertisement at each supported
+HELLO or legacy INFO send. The outbound and accepted peer paths, browse,
+prepared probes, and Kad Buddy use the same live IPv4 reachability
+selection. The existing current peer proof, gateway mapping and bound
+listener supply the port in order.
+
+Focused Windows checks cover a disconnected browse across a live IPv4
+change, an expired gateway lease, peer startup, and accepted listeners.
+The staged stock and official aMule campaign remains open.

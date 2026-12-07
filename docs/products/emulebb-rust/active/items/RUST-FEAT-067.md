@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, audit]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-09
 source: Operator-authorized audit reconciliation and Windows/Linux Beta 3 prioritization
 ---
@@ -32,6 +32,12 @@ Priority: Minor. Delivery lane: search-metadata.
 
 structured criteria present; inline metatags and rating search absent
 
+Search creation requires at least one keyword. A query starting with an
+eD2K file URI returns HTTP 400 with directions to submit the link as an
+`ed2k-link` source to `POST /api/v1/downloads`. The URI's scheme is
+case-insensitive, as it is in download creation. The `ed2k::<hash>` search
+token is separate and retains its existing behavior.
+
 - `repos/emulebb-rust/crates/emulebb-ed2k/src/ed2k_server/search_expr.rs:406`
 - `repos/emulebb-rust/crates/emulebb-core/src/search_query.rs:1`
 
@@ -51,3 +57,8 @@ structured criteria present; inline metatags and rating search absent
 ## Validation
 
 Add a meaningful regression for the affected behavior. Run scoped required checks and Linux/Windows validation appropriate to the change. Record exact source revisions and evidence; do not claim audit inspection as runtime proof.
+
+Rust `190e69dc` and `ac9b6e60` exercised keyword admission and pasted file
+URI rejection. At `ac9b6e60`, the Windows search, REST body validation,
+and file-link parser checks passed (63 tests). Inline metatag syntax and
+rating criteria remain open.

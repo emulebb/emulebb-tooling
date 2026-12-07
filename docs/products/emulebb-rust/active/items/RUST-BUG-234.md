@@ -5,11 +5,11 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/465
 title: Use stock eD2K peer credit units for compressed transfers
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: bug
 labels: [bug, rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-03
 source: Stock eMule 0.72a and Rust protocol audit
 ---

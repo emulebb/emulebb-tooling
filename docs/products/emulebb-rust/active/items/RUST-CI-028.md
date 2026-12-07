@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: ci
 labels: [rust, windows, cross-build, packaging, long-path, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-23
 source: 2026-10-23 Rust async and portability audit
 ---

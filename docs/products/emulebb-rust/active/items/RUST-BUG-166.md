@@ -233,3 +233,19 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-BUG-166.md
+
+## Current checkpoint
+
+The managed Phase 2 source contains the retained request-session regression,
+caller-loss attribution and inbound ticketed file-switch proof. Use retained
+commits `de57f5af` and `694e8992` as evidence locators for the last two.
+On 2026-12-06 the registered Builder ran 20 focused Windows source tests
+at Rust `bb637603`: five AICH download-session tests, 14 salvage tests and
+the inbound ticketed callback after a file switch. These cover the solicited
+answer, mismatched and repeated replies, retry after a failed source,
+caller cancellation and final part verification. The test executable
+SHA-256 was
+`c3e083a79b1a9b8b30af1bcc8eaa935a51148af47b43be06db0bb367369ba0cb`.
+The applicable native stock and aMule recovery witnesses remain under
+[PX-02 and #31](RUST-CI-006.md). A startup hashset witness covers a different
+part of the lifecycle.

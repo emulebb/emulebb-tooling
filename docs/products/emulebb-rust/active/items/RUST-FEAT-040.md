@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, ed2k, kad, search, metadata, interoperability]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: Stock compatibility review against eMule 0.72a and current aMule 3.1
 ---
@@ -29,14 +29,11 @@ to public search results.
 - Sharing/publishing paths extract and emit media metadata.
 - The server decoder retains media fields, and the eD2K and Kad projections
   carry media, file type, and AICH evidence into search observations.
-- The Kad keyword projection still sets a zero rating. Notes and ratings need
-  an operator-visible projection with explicit provenance.
-- Notes search exists for known files/passive replay, but it is not reconciled
-  into the public search-result model with source/provenance semantics.
-- Rust trims incoming Kad notes and persists the comment without stock's
-  comment filter or description cap. Stock eMule `ac3d52e` checks both the
-  filename and description before admitting the note (`Search.cpp:1003`), then
-  caps the description at 128 UTF-16 code units (`Opcodes.h:101`). amule-org
+- Kad keyword replies carry no rating. The selected-result observations panel
+  exposes individual Kad note ratings, comments, and provenance from the
+  exact claim's retained evidence. Keyword summaries are a separate projection.
+- Rust checks the original note filename and description against stock eMule's
+  filters, then caps accepted descriptions at 128 UTF-16 code units. Official
   aMule `c5989ec4a` retains the incoming text and filters displayed comments
   (`Search.cpp:1738`, `KnownFile.cpp:246`).
 
@@ -187,8 +184,44 @@ covers the exact and unresolved claims, repeated receipts, and isolation from
 operator ratings and search membership. The
 [local Kad swarm](https://github.com/emulebb/emulebb-rust/blob/a13778e210fa256200c2ed97fa0bc9b76613cf58/crates/emulebb-core/tests/kad_swarm.rs)
 proves that the decoder receives filename, size, and reporter provenance over
-UDP. Public Kad rating projection is remaining work on this item.
+UDP.
 
+### Selected-result Kad notes
+
+Native REST accepts `scope=notes` on the selected result's `/observations`
+resource. The same observation ID and representation carry the reporter,
+claimed publisher, comment, rating, and receipt count. Notes use the exact
+hash-and-size claim, including a separate claim for an unknown size.
+An explicit zero rating stays distinct from an unreported rating.
+
+Notes report corpus receipts. The default membership scope keeps the search's
+own occurrence accounting and cursor. The desktop WebUI opens notes on demand
+in Result details. The read uses retained notes and keeps local Library
+ratings and the search summary independent. SQLite schema 138 uses a partial
+claim-and-observation index for these pages.
+
+Rust `9f335dca` passed the Windows seek test over 100,000 keyword variants,
+plus the passive-note isolation test. Fourteen focused WebUI tests and
+TypeScript passed. The WebUI tests cover scoped pagination and a late
+membership response during a switch to notes.
+
+### Summary ratings and indexed order
+
+Search summaries retain the highest reported result rating in the range
+zero through five. The REST field is null when no result observation carries
+a rating. Notes and operator ratings have their own evidence. An unreported
+result rating retains the same name-selection rank as zero.
+
+SQLite schema 139 indexes a generated rating key. Unreported ratings sort
+first ascending and last descending, with the claim ID breaking ties.
+The desktop results table renders a reported zero as `0/5`.
+
+Rust `ca452d81` passed 50 Windows search-store checks, including late
+indexed seeks over 100,000 ties. The Windows REST check covers null, zero,
+and both sort directions. Fourteen focused WebUI tests and TypeScript passed.
+The updated Build Tests fixture stages an unrated result. Its SQLite fixture
+test passed, and the staged-daemon assertion is ready for candidate
+qualification.
 
 ## Shared browse metadata
 

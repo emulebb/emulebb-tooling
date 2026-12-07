@@ -225,3 +225,127 @@ before choosing the immutable Rust head. Include native browse from
 [RUST-FEAT-148](RUST-FEAT-148.md). Use stock for its modern EXT2 and HASHSET2
 paths, and official aMule for classic fallback and its negotiated extensions.
 Record placement for the post-Beta 3 items without making them Beta 3 gates.
+
+## Phase 2 source selection for PX-02 through PX-04
+
+Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d` contains main commit
+`615b6ecf0408f2166395d5149af05da4d5ec32ce`, whose complete Git tree matches
+retained topic `a8c28b335bb3bfcf53a5a2595410fe5653a17db2`. Build Tests
+`02e871c3f84d1e840b7f4e5aa430931fc3151299` contains
+`1c7518b771d8447d29ce190b2c552ee0dd36857d`, whose tree matches retained topic
+`0d6c629ae36c98b507f2567f101d447fa8dc55db`.
+The retained changes are incorporated. Select exact current artifacts for
+execution and preserve older receipts at their demonstrated source scope.
+
+| Case and owner | First missing evidence |
+| --- | --- |
+| PX-02 · [AICH #250](RUST-BUG-166.md) | Match one solicited recovery proof to the same request and caller, verified repair and final part verification. Reuse the request-session and file-switch fixtures. Keep the applicable stock and official aMule witnesses distinct. |
+| PX-03 · [SX2 #372](RUST-BUG-189.md) | Join independent wire decoding to the negotiated route, correlated callback and original-file verified transfer. Retain refusal and ordinary rejected-answer controls. |
+| PX-04 · [Peer browse #376](RUST-FEAT-148.md) | Repeat the connected four-role stock and current official aMule campaign. Verify visibility, withdrawal, Unicode, bounded pagination and concurrent verified serving. Preserve the separate 100,000-row Rust capacity result. |
+
+Use PX-01 to bind the native executables, topology and reference provenance
+before capture. [RUST-CI-031](RUST-CI-031.md) owns deterministic case admission.
+[CI-054](CI-054.md) owns native Windows campaign receipts. This item owns the
+combined same-revision conclusion and retains the certification hold.
+
+### Retained protocol audit source reconciliation
+
+Rust `fc648818b7524fe9c960a719be82ba1ae60c82ed` contains main squash
+`615b6ecf0408f2166395d5149af05da4d5ec32ce`. Its tree matches the retained
+topic `a8c28b335bb3bfcf53a5a2595410fe5653a17db2` at
+`9f06bc09f6b8adafaf6846ad4dfe719ac06c7909`. The nine commits below are
+ancestors of that topic. This establishes source incorporation on the
+selected branch. Qualify the remaining behavior against exact artifacts.
+
+| Owning issue | Retained commit | Remaining witness |
+| --- | --- | --- |
+| [#466](https://github.com/emulebb/emulebb-rust/issues/466) | `3fe793f8` | Durable peer identity excludes placeholder hashes. |
+| [#467](https://github.com/emulebb/emulebb-rust/issues/467) | `a263a8f3` | Correlated peer reask after a UDP source-port change. |
+| [#469](https://github.com/emulebb/emulebb-rust/issues/469) | `719dcda1` | Download source provenance excludes placeholder hashes. |
+| [#470](https://github.com/emulebb/emulebb-rust/issues/470) | `68413dcc` | Paced source walks preserve separate unknown-size and sized runs. |
+| [#471](https://github.com/emulebb/emulebb-rust/issues/471) | `0f8484e9` | Server UDP poll cadence and response address binding. |
+| [#473](https://github.com/emulebb/emulebb-rust/issues/473) | `0b78c29f` | Reuse the instrumentation in the coupled GNU [#351 workload](RUST-CI-052.md). |
+| [#474](https://github.com/emulebb/emulebb-rust/issues/474) | `1b680d29` | Replay publisher observation restore across restart with bounded journal deltas. |
+| [#476](RUST-BUG-242.md) | `dd4c091b` | Independent inbound search-opcode and sender-IP budgets, with port changes. |
+| [#477](RUST-BUG-243.md) | `bb5fffa7` | Grade-specific contact lifetimes on successful refresh with stale-referral control. |
+
+Windows Rust source tests passed on the clean `fc648818` head on 2026-12-06:
+`cargo test --locked -p emulebb-kad-net --lib` passed all 102 tests and
+`cargo test --locked -p emulebb-kad-routing --lib` passed all 66. The
+mock UDP ingress fixture checks all three opcode budgets, a sender port
+change, a second IP, and one aggregate `search_req` diagnostic. The routing
+suite checks grade 2, 1 and 0 lifetimes of 60, 90 and 120 minutes, exact
+expiry, and the accepted HELLO path for a previously probed contact.
+The test executable SHA-256 values were
+`35d618418abdc89e2c4a94a88f7faa12e8e48f46baddba9d044a93a69f1d727e`
+and `0a7d86b7eb5771a3d924e12189da28d3a0625a1ea9490a9a4ef13963a563a670`,
+respectively. Exact packaged daemon evidence and applicable harness catalog
+admission remain open through [#164](RUST-CI-031.md).
+
+### PX-01 reference readiness
+
+The selected official aMule checkout is `f95b28756d01c0b592c4bc15759da1642eb7eb20`.
+The managed server at `bce041e3f6fb15b6d692939391460987fc9bd047` contains the
+verified current upstream `10c5ff6a561dc09e256ad3a170258b9a9739c6b6`. The
+frozen stock and maintained MFC sources remain `c547b7cf` and `e8541504`.
+The staged aMule and server receipts still identify earlier source revisions.
+Refresh both with the maintained Builder before using them for native proof.
+
+The executable digests and receipt identities are recorded in the workspace
+output `reports/audit-consolidation/px01-reference-readback.json`. Bind the
+stock and MFC digests to matching build evidence before accepting those
+artifacts. The Builder readiness plan also requires staging the regular and
+diagnostics Rust executables. This is source and artifact inventory evidence.
+
+Builder `00eebfe` checks the local fork and upstream references and validates
+the managed server receipt against the binary digest. The previous staged
+server fails that check. The ordered queue can stage the managed server
+before either native lane and requires the diagnostics flavor for both
+SX2 and peer browse. REST replay still uses the regular artifact.
+
+### Official aMule backlog review
+
+The December 6 intake compared the published 3.2.0 release
+(`0db738ed`) with official master `f95b28756`. It screened the 573
+post-release commits, 26 open issues, 90 issues closed since release,
+the official branch list and three open PR heads. The development branch
+and the released binary remain separate interop witnesses.
+[Released baseline](https://github.com/amule-org/amule/releases/tag/3.2.0) ·
+[Development comparison](https://github.com/amule-org/amule/compare/3.2.0...f95b28756)
+
+Use the same-build-path `amuled` and `amulecmd` from the selected
+revision. Start a fresh isolated profile and prove authenticated status
+and graceful shutdown before interpreting wire results. Record whether the
+fixture provisioned credentials via native stdin or exercised explicit
+legacy migration. [Current EC authentication](https://github.com/amule-org/amule/pull/2035) ·
+[Stdin provisioning](https://github.com/amule-org/amule/pull/2531) ·
+[One-shot command behavior](https://github.com/amule-org/amule/pull/2547)
+
+Follow-up work lives with [rendezvous](RUST-CI-057.md), [UDP endpoint evidence](RUST-BUG-219.md),
+[opt-in IPv6](RUST-FEAT-149.md), [deterministic fixtures](RUST-CI-031.md),
+[watcher recovery](RUST-REF-010.md), [mixed-load serving](RUST-CI-052.md),
+[upload measurements](RUST-REF-007.md), [phone Overview](RUST-FEAT-167.md) and
+[Downloads route evidence](RUST-FEAT-169.md). Track the fork integration head
+`ab483654` as development context for [aMule's NAT and IPv6 tracking issue](https://github.com/amule-org/amule/issues/1177).
+The [draft capacity branch](https://github.com/amule-org/amule/pull/1870)
+at `13cb57eb` supplies a measurement hypothesis under the mixed-load owner.
+
+For open proposals, keep [HTTP(S) source mirrors](https://github.com/emulebb/emulebb-rust/issues/472)
+at their existing opt-in scope. The upstream Magnet web-seed request is
+broader. Treat the upstream metrics discussion as a reference for bounded
+telemetry in the existing control plane. The desktop details draft belongs
+to aMule's wx interface.
+[Web seeds](https://github.com/amule-org/amule/issues/2557) ·
+[Metrics discussion](https://github.com/amule-org/amule/issues/1662) ·
+[Desktop draft](https://github.com/amule-org/amule/pull/2346)
+
+## Exact-artifact protocol sign-off
+
+Follow the source and deterministic intake in [RUST-CI-031](RUST-CI-031.md#protocol-review-qualification).
+For the classic lane, prioritize usable Kad source admission and reordered
+server UDP metadata. Then verify AICH with receiver-checked repaired bytes,
+callback ownership with useful transfer, and bidirectional native browse
+with explicit sharing visibility. Keep source comparisons, standalone
+deterministic fixtures, native transfer and sustained work separate in
+receipts. Use #71 for native Windows and #31 for the combined evidence.
+[#250](https://github.com/emulebb/emulebb-rust/issues/250) · [#372](https://github.com/emulebb/emulebb-rust/issues/372) · [#376](https://github.com/emulebb/emulebb-rust/issues/376) · [#71](https://github.com/emulebb/emulebb-rust/issues/71) · [#31](https://github.com/emulebb/emulebb-rust/issues/31)

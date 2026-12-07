@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, ed2k, download, disk, windows, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-12
 source: feature-backlog chat 2026-10-12 vs emulebb-mfc, aMule
 ---

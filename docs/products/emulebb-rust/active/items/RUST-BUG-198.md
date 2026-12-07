@@ -5,11 +5,11 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/392
 title: Preserve Kad keyword load deferrals across restarts
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [rust, parallel-non-gating]
-milestone: post-beta-compatibility
+milestone: post-beta-follow-ups
 created: 2026-11-25
 source: Stock eMule and amule-org aMule protocol review
 ---
@@ -21,10 +21,9 @@ source: Stock eMule and amule-org aMule protocol review
 Stock eMule `ac3d52e` (`Search.cpp:158`, `Indexed.cpp:104,846,923`)
 and amule-org aMule `c5989ec4a` (`Search.cpp:262`, `Indexed.cpp:215,425,1259`)
 save and restore the keyword target ID and wall-clock expiry after a
-high-load keyword store response. Rust keeps keyword-wide deadlines in memory
-in `crates/emulebb-core/src/kad_publish_schedule.rs` and restores per-file
-publication timestamps at startup. A newly shared file can publish a deferred
-keyword early after a restart.
+high-load keyword store response. Before this change, Rust restored per-file
+publication timestamps and kept keyword-wide deadlines in memory. A newly
+shared file could publish a deferred keyword early after a restart.
 
 Persist and restore bounded, unexpired deadlines keyed by the canonical Kad
 keyword target. In a deterministic clock and restart fixture, a load-100
@@ -60,6 +59,9 @@ same canonical target. An unrelated target stays eligible. The test checks
 the exact expiry boundary and a second reopen after pruning. The metadata
 tests cover the schema constraints, capacity eviction, and retaining a later
 deadline.
+
+The deterministic restart and expiry fixture passed on Windows at Rust
+`936b5bcb` on 2026-12-07.
 
 The official reference at implementation time was
 [aMule 51e6b789](https://github.com/amule-org/amule/blob/51e6b789810b23d3b3c2f6df3f7577ca21aad895/src/kademlia/kademlia/Indexed.cpp).

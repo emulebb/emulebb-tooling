@@ -55,7 +55,7 @@ envelope. Unknown/retired request fields are errors, not compatibility aliases.
 | 401 | Missing or incorrect key |
 | 400 | Invalid fields, values or request shape |
 | 404 | Requested resource does not exist |
-| 409 | State conflict or download conflict |
+| 409 | State conflict or expired cursor |
 | 503 | Service unavailable/busy for the requested operation |
 
 Use documented machine-readable error codes and details, rather than parsing
@@ -84,8 +84,12 @@ start empty; configured searches can queue while their backend connects.
 with `GET /searches/{searchId}` and cursor-paged summaries with
 `GET /searches/{searchId}/results`. Results default to sources descending; all
 twelve documented sorts support both directions with claim ID as tie-breaker.
+Unknown sizes and ratings sort first ascending and last descending. The
+summary rating is the highest reported value, or null when unreported.
 Use the returned opaque cursor with the same session/sort/direction. Pages are
 limited to 1..200 rows and a byte budget, so `hasMore` controls continuation.
+If the API returns HTTP 409 with `CURSOR_EXPIRED`, request the first page of
+that session with the same sort and direction and omit `cursor`.
 
 To link a new session, send optional `parentSearchId` with the ordinary
 `POST /searches` body and your chosen criteria. It is an exact decimal ID string;
@@ -103,34 +107,79 @@ HTTP 404. Stopped sessions expose status
 
 Select a summary with `GET /searches/{searchId}/results/{resultId}`. Raw provenance
 has its own `/observations` cursor page, preserving unknown values as null and
-session-local occurrence counts. Metadata timestamps are Unix seconds. Traversal
+session-local occurrence counts. Set `scope=notes` to read retained Kad notes
+and ratings for that exact claim. Note counts describe corpus receipts, and a
+reported zero rating is distinct from an unreported rating. Start from the first
+page when changing scope. Metadata timestamps are Unix seconds. Traversal
 is weakly consistent while a live session changes; retained terminal membership
 and summaries are frozen. No client-side full-history sort or per-client snapshot
 is needed. Select the result’s permanent `id`, then download that exact hash/size claim
 through `POST /searches/{searchId}/results/{resultId}/download`. A null
-`sizeBytes` admits a download waiting for metadata; zero is a known empty file.
+`sizeBytes` admits a download waiting for metadata. Admission returns
+`DOWNLOAD_CONFLICT` if the selected size or advertised AICH root conflicts
+with accepted content or an active job. The advertised root is a consistency
+check and does not establish a new job's AICH root. Search results retain
+known zero-byte observations. A known size must be positive and within the
+supported eD2K bounds to create a download.
 For direct admission, use `POST /downloads` with the documented
-`DownloadCreateRequest` source.
+`DownloadCreateRequest` source. Both creation routes return a `DownloadSummary`.
+A new job returns HTTP 201 with its resource URI in `Location`. An existing
+active job returns HTTP 200. Read `GET /downloads/{id}` for verification,
+delivery and failure details. Open a delivered file using the exact Unicode
+spelling in `delivery.path`, including any recorded Windows verbatim prefix.
+Use `delivery.displayPath` in the interface. It may omit that prefix or
+escape native code units that cannot be represented as Unicode. In the latter
+case `delivery.path` is null. Both fields are null before path selection.
 
-Browse a connected transfer peer from its source row with
-`POST /downloads/{id}/sources/{clientId}/operations/browse`. Poll with `GET`
-and `/{searchId}` appended until collection finishes. Use `offset` and `limit`
+A Search result can contain both `local.downloadId` and
+`local.lastCompletedAt` while a verified file has reached its destination
+and the job is still finalizing. Follow the download ID for the current
+job state. The delivery timestamp remains after the job finalizes.
+
+An eD2K file link can carry IPv4 and hostname sources. The daemon saves the
+hostname hints when it creates the job. It resolves them when the job is
+eligible for source acquisition and exposes accepted IPv4 results through the
+same source endpoint as numeric hints.
+
+A download-control batch can report `PERSISTENCE_COMMITTED` for an item after
+its change is saved. When the item's `error.details.committed` is true, read
+`GET /downloads/{id}` before issuing another control. A completed removal
+returns HTTP 404 when the client reads that ID.
+
+Read source rows from `GET /downloads/{id}/sources` and use the row's decimal-string
+`id` as `{sourceId}` for that download. Browse a connected peer with
+`POST /downloads/{id}/sources/{sourceId}/operations/browse`. Poll with `GET`
+and `/{browseId}` appended until collection finishes. Use `offset` and `limit`
 to page the retained files. See the
 [peer browse contract](README.md#browse-peer-shared-files) for status and friend
 enrollment.
+
+When using `GET /library/files/{hash}/locations` to find a local copy, a
+present row with a string `path` has a last-verified native filename. A null
+`path` can still be present. Use its `displayPath` for display and skip it in
+operations that need to open an exact filename.
 
 Root management uses the bounded `/library/roots` collection and immutable
 `/library/roots/{id}` resources. Creation rejects duplicate and overlapping
 paths; deletion preserves payload files. Patch `watchEnabled` to opt in to
 native monitoring; it defaults off, including managed roots. Managed roots
 cannot be deleted. Use `/library/scan` for explicit scans and cached progress,
-and `/library/ignores` for ignore rules. Settings use
-`/app/settings`; bootstrap TOML has a different, minimal responsibility.
+and `/library/ignores` for ignore rules. A changed rule schedules a scan after
+it is saved. If an error returns `PERSISTENCE_COMMITTED` with
+`error.details.committed` set to `true`, the edit was saved. Read the current
+rules or scan status before retrying.
 
-For SSE, use a header-capable HTTP/fetch streaming client with `X-API-Key`.
-Browser `EventSource` does not provide a custom-header parameter; never solve
-that by moving the secret into the URL. Follow `Last-Event-ID` and `sync.reset`
-semantics: re-baseline through `GET /transfers` after a reset.
+Read and edit saved product settings at `/settings`. Use the last returned
+`meta.settingsRevision` as the PATCH `expectedRevision`. `PERSISTENCE_BUSY`
+means the attempt was refused before saving. If the response says
+`PERSISTENCE_COMMITTED` or the outcome is unknown, read the current settings
+and revision before retrying.
+
+Use an HTTP streaming client or browser Fetch with the `X-API-Key` header
+for SSE. Send `Last-Event-ID` when reconnecting. On `sync.reset`, refresh
+bounded `GET /downloads` pages and any `GET /downloads/{id}` details the
+client tracks. A category deletion that clears assignments on visible
+downloads emits one `bulk-change` reset in the current event epoch.
 
 ## Discovery URL Import Contract
 

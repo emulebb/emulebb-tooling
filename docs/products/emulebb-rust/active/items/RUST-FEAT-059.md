@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: feature
 labels: [rust, freebsd, bsd, packaging, portability, arm64, distribution-expansion]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-04
 source: operator-approved universal-platform expansion 2026-11-04
 ---
@@ -90,6 +90,21 @@ and WebUI implementation across every operating system.
 - Package and `rc.d` lifecycle smoke under a non-root service account.
 - Local transfer, restart, storage, route/bind, VPN-failure, and NAT campaigns.
 - Existing Rust quality and release matrices.
+
+## Distribution Phase 3 qualification hold
+
+The retained FreeBSD 15.1 x64 archive passed its ELF and loader audit. The
+earlier FreeBSD 15.1 ARM64 archive from Rust `1881bf51` passed the native UFS
+lifecycle, 16 transfers, cold disk checks and shutdown. The local evidence
+index is `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` under the
+workspace output root. The draft cross-build and archive producer preserves
+the packaging work for Phase 3.
+
+Resume after Phase 3 selection. Build the current x64 and ARM64 archives and
+verify their exact bytes, dependency closure, UFS delivery, routing and clean
+shutdown in native-ABI full-system guests. Qualify the service lifecycle
+separately and require same-run proof for Nightly admission.
+[Distribution scope](RUST-FEAT-157.md)
 
 ## Audit Release Placement
 

@@ -5,11 +5,11 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/480
 title: Preserve observed Kad source addresses
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [bug]
-milestone: post-beta-compatibility
+milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit
 ---
@@ -19,6 +19,16 @@ source: Stock eMule and official aMule protocol audit
 # RUST-BUG-244 - Preserve observed Kad source addresses
 
 The Rust source cache can return both the IPv4 address observed on a Kad publish packet and an address declared by the publisher. The source result parser can accept a later copy as the route. Correct this before autonomous indexing in #2 relies on source observations. This is the first protocol audit intake item. #469 owns placeholder eD2K user hashes separately.
+
+### Related source-type decision
+
+The audit's WORK-0013 proposal concerns IPv4 transfer-route admission.
+Reproduce supported, missing and reserved source-type behavior while
+preserving tolerant observations. Retain the observed-address and port
+checks above. Use the [deterministic catalog](RUST-CI-031.md) for the matrix
+and keep negotiated IPv6 under [#377](https://github.com/emulebb/emulebb-rust/issues/377).
+Use that reproduction to decide whether the transition shares this owner
+or needs a linked issue.
 
 ## Acceptance
 
@@ -38,3 +48,30 @@ addresses and validates port widths before selecting a route. The focused
 Windows Kad store and DHT source-result runs passed 63 and 5 tests respectively,
 including replay and Buddy routing. Independent native interoperability remains
 part of [RUST-CI-006](RUST-CI-006.md).
+
+### Source type evidence
+
+Rust `6b0419f2` keeps missing, type 2, and reserved source types in the DHT
+observation model while excluding them from transfer routing and durable
+download sources. The recognized IPv4 direct, Buddy and option-gated UDP
+callback types still use their existing admission path.
+
+Twelve Core source checks and one passive SQLite readback passed on Windows.
+The readback decodes raw DHT observations before confirming that only the
+supported source becomes a stored download route. A staged peer replay
+remains separate.
+
+## Retain a usable same-endpoint observation
+
+KAD2-01 is the integrated source-type and observed-address gate. KAD2-02
+tracks ordering at the producer and consumer boundary. A record that fails
+transfer-route admission can claim the producer's deduplication key before
+a later usable record for the same endpoint arrives. Qualify both the active
+download and passive replay consumers. [Reviewed paths and counterpart evidence](RUST-CI-031.md#protocol-review-qualification)
+
+First use an unusable record followed by an actionable record for the same
+endpoint. Reverse the order, include an independently usable endpoint, and
+include a case where neither same-endpoint record is usable. Preserve bounded
+work, observed-versus-advertised address authority and the existing IPv4
+source-type behavior. Require a route that can serve verified data for
+cross-client qualification. [#164](https://github.com/emulebb/emulebb-rust/issues/164) · [#31](https://github.com/emulebb/emulebb-rust/issues/31)

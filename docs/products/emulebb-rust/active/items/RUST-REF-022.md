@@ -9,7 +9,7 @@ status: OPEN
 priority: Minor
 category: refactor
 labels: [rust, downloads, io, hashing, integrity]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-11-07
 source: Operator-approved AICH and physical-drive I/O review
 ---
@@ -88,7 +88,7 @@ AICH finalizer remains mandatory and retains its crash-consistency contract.
 
 ## Acceptance Criteria
 
-- [ ] Instrumented partial recheck reads exactly the selected verified ranges
+- [x] Instrumented partial recheck reads exactly the selected verified ranges
       apart from bounded metadata operations, with zero reads of unverified gaps.
 - [ ] No-verified-piece, first/last/discontiguous pieces, exact-part boundaries,
       sparse/pre-sized files, and >4-GiB offsets have bounded read behavior.
@@ -104,6 +104,27 @@ AICH finalizer remains mandatory and retains its crash-consistency contract.
       disposition, checksum CPU, buffers, and queue wait against current head.
 
 ## Validation and Dependencies
+
+Rust `d9efb517` seeks to verified parts in ascending offset order. It
+computes MD4 and AICH in one pass per selected part and retains only the
+computed part digests. The partial and full paths share native file identity
+checks. A truncated part can be demoted independently of intact parts.
+
+All 15 focused Windows completion tests passed. The positioned-read fixture
+recorded 9,728,017 bytes for the first part and the short last part of a
+29,184,017-byte payload. It verified that each read stayed inside those
+ranges. Truncating the tail left only the first part readable. Existing
+fixtures also passed for trusted partial AICH, earlier-part corruption,
+and restart at the full completion barrier.
+
+Rust `998a23a4` extends the Windows positioned-read fixture to a sparse
+payload. The tail starts at byte 4,299,776,000. The recheck read 9,728,017
+bytes across the first part and the tail, then 9,728,000 bytes after the
+tail was truncated. An identical-size, identical-content replacement made
+while the original handle was open was rejected before a verification
+result could be used. All 16 focused completion tests and the oversized
+sparse ingest fixture passed. Cross-platform qualification and host
+physical-I/O measurements remain open.
 
 Use deterministic positioned-read counters and barriers rather than wall-clock
 assertions. Extend existing completion tests with a sparse large expected file

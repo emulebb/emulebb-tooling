@@ -9,7 +9,7 @@ status: OPEN
 priority: Major
 category: refactor
 labels: [rust, sharing, watcher, io, concurrency, portability]
-milestone: post-beta-polish
+milestone: post-beta-follow-ups
 created: 2026-10-03
 source: 2026-10-03 large-library I/O and portability review
 ---
@@ -137,3 +137,50 @@ or required evidence for this owner; inspection does not replace runtime proof.
 - [ ] Use bounded representative benchmarks and latency evidence.
 - [ ] Reuse existing 100k fixture and cross-platform owners.
 - [ ] Required Beta 3 Windows/Linux evidence is selected under #142; optional platforms remain parallel.
+
+### aMule watcher and availability follow-up
+
+Prove three cases on native watchers: a root missing at startup, a
+top-level directory move or disappearance with stale descendant watches,
+and a real mount that returns. Check withdrawal and republication,
+re-registration of descendant events, and sibling roots remaining intact.
+Measure targeted recovery and unchanged-file reads. Cover macOS nested
+watch registration in the native platform lane. Use
+[the coupled workload](RUST-CI-052.md) for serving and REST responsiveness.
+[Missing roots](https://github.com/amule-org/amule/pull/2737) ·
+[Nested watcher recovery](https://github.com/amule-org/amule/pull/2735) ·
+[macOS watch registration](https://github.com/amule-org/amule/pull/2733)
+
+### Returning watched root
+
+Rust `ea665a13` extends targeted recovery to roots that return after losing
+availability. The catalog keeps the root offline until the scan verifies the
+observed directory and commits the new membership revision. A failed walk
+keeps the previous revision and retries with per-root backoff. Roots outside
+the active watch owner still use full reconciliation.
+
+Four focused Windows Core checks passed. The returning-root fixture replaces
+the directory while its scan is queued and verifies that the restored root
+rejoins without scanning a healthy sibling. The existing native event fixture
+verifies delivery after rearming a degraded registration. Actual mount return
+and the Linux and macOS watcher runs remain open.
+
+### Rename with immediate source-path reuse
+
+Rust `b803cacb` retains a source-path event that follows a paired rename.
+On Windows, a deterministic batch with a real file rename and a replacement
+at the original path left both files present in the Library under their
+respective content hashes. Five coalescer tests and two rename tests passed.
+The fixture supplies the event order directly. Native watcher event delivery
+and removable mount campaigns remain separate.
+
+### Watched rejoin after a verified file arrives
+
+Rust `1412ad20` keeps a returning root eligible for its reconciliation
+scan when one verified file has already restored the root's accessibility.
+Reconciliation still requires current health evidence and the expected
+directory identity and scan revision.
+
+Three focused Windows recovery tests passed. The new fixture rejects the
+stale health observation, discovers a missed file after a fresh observation
+and lets the next degraded root take the subsequent recovery slot.

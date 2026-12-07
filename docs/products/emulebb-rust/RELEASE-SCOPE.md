@@ -76,6 +76,11 @@ through their actual gates. Intake does not authorize a new release tag,
 external package channel, community submission, signing, hosting or spending.
 GitHub issues and Project #3 own status, priority and phase placement.
 
+Open post-beta compatibility and polish work shares the
+[`post-beta-follow-ups` milestone](https://github.com/emulebb/emulebb-rust/milestone/6).
+The original milestones retain their closed issues. The Beta 3 and
+post-beta suite milestones track their existing scopes separately.
+
 ## Behavior authority
 
 Use this precedence instead of a general promise to reproduce another client:
@@ -90,9 +95,10 @@ Use this precedence instead of a general promise to reproduce another client:
 3. **Rust-native design** owns concurrency, memory use, batching, observability,
    internal algorithms, and async I/O where those choices preserve the first
    two authorities' required outcomes.
-4. **Official aMule** is the interoperability reference for extensions it
-   implements and a source of optimization candidates. Each extension has a
-   defined scope and qualification case.
+4. **Official aMule** leads compatibility and direction for shared extensions
+   and provides optimization candidates. Each extension has a defined scope
+   and qualification case. The [Protocol Policy](reference/PROTOCOL-POLICY.md#reference-clients)
+   defines how to track live upstream work and weigh secondary references.
 
 Stock wire behavior wins whenever authorities conflict. A new wire extension
 requires an explicit registry entry, negotiation and downgrade rules, and a
@@ -294,6 +300,26 @@ changes either gate.
 
 Reject speculative or low-value work rather than creating ownerless expansion
 items or silently deferring mandatory core work.
+
+### Desktop and phone workflow delivery
+
+After the [unattended seeding witness](active/items/RUST-CI-052.md#unattended-seeding-witness),
+deliver the embedded WebUI workflows in the following order. The Client gate
+above continues to define the phase-advancement criteria.
+
+| Order | Workflows | Acceptance owner |
+| --- | --- | --- |
+| 1 | Search and Downloads, including result selection and Queue | [Exact result queueing](active/items/RUST-FEAT-159.md), [unknown-size admission](active/items/RUST-FEAT-161.md), and [native contract](active/items/RUST-REF-027.md) |
+| 2 | Overview, Sharing, Library and Uploads | [Overview and sharing](active/items/RUST-FEAT-167.md) |
+| 3 | Network, Servers, Kad, Categories and Friends | [Phone administration, first group](active/items/RUST-FEAT-168.md) |
+| 4 | Settings, Diagnostics and Logs | [Phone administration, second group](active/items/RUST-FEAT-168.md) |
+
+Retain an exact package and a result for each delivered workflow in desktop
+Chromium, mobile Chromium, mobile WebKit, physical iOS Safari and physical
+Android Chrome. Record the command or read and how recovery was verified.
+Use [the Android and device owner](active/items/RUST-FEAT-056.md) for physical
+device and APK handoff evidence. Keep supported native commands and
+authorization shared across both layouts.
 
 ### Beta increment gate
 
