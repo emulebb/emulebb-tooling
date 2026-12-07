@@ -119,6 +119,11 @@ through `POST /searches/{searchId}/results/{resultId}/download`. A null
 For direct admission, use `POST /downloads` with the documented
 `DownloadCreateRequest` source.
 
+A download-control batch can report `PERSISTENCE_COMMITTED` for an item after
+its change is saved. When the item's `error.details.committed` is true, read
+`GET /downloads/{id}` before issuing another control. A completed removal
+returns HTTP 404 when the client reads that ID.
+
 Read source rows from `GET /downloads/{id}/sources` and use the row's decimal-string
 `id` as `{sourceId}` for that download. Browse a connected peer with
 `POST /downloads/{id}/sources/{sourceId}/operations/browse`. Poll with `GET`

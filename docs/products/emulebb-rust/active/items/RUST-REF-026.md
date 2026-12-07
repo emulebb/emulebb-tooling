@@ -106,3 +106,20 @@ continues and the reset consumes one event ID.
 Focused Windows checks cover the SQLite transaction, runtime category
 cache, event sequence, cancelled waiter, and REST readback. WebUI
 TypeScript and 139 unit cases passed. The staged campaign remains open.
+
+### Journal path ownership and committed controls
+
+Rust `e1deb2bd` and `45da6b86` reclaim unowned generated
+retirement, delivery-staging and output-cleanup paths when their exact
+SQLite journals settle. Path ownership and verification references
+protect live paths. Clearing scan failures matches the native path in
+the delete statement.
+
+Rust `878fd512` preserves the committed outcome when a download
+control writes SQLite and later publication fails. The batch item
+returns PERSISTENCE_COMMITTED with details.committed set to true.
+Read current download state before retrying that item.
+
+Focused Windows fixtures cover stale journal receipts, transaction rollback,
+ROWID reuse, delivered destinations, durable job outcomes, and the
+committed control error. Staged cross-platform proof remains open.

@@ -264,3 +264,14 @@ Focused Windows Core, Metadata, eD2K and REST checks cover list/detail
 round trips, shared endpoints and hashes, retirement, validation, and
 bounded continuation. WebUI TypeScript and 139 unit checks also passed.
 The static OpenAPI and conformance route checks use the pinned providers.
+
+### Download response wire retention
+
+Rust `364b1da8` and `a85a1e79` charge the HTTP response
+bytes for native download lists, item details, sources, parts and comments
+until the last body or frame reference drops. The existing profile budget
+reports PERSISTENCE_BUSY under pressure.
+
+Windows router fixtures cover list continuation, source list/detail
+agreement and recovery after held wire frames are released. They use
+the existing public response envelopes.

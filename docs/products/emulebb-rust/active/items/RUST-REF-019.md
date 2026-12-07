@@ -157,3 +157,14 @@ The following pre-intake context is retained for provenance. The release
 placement and scope stated in this item govern current execution.
 
 **Reviewable branch spec:** https://github.com/emulebb/emulebb-tooling/blob/fix/stock-hash-share-tree/docs/products/emulebb-rust/active/items/RUST-REF-019.md
+
+### Blocking shared scan path work
+
+Rust `fb3e7564` keeps path sorting on the existing blocking scan owner
+and folds escaped-display checks into the blocking planner. It carries
+one file per normalized path into planning and retains the separate
+root membership snapshots.
+
+The Windows overlapping-root fixture covers final path order, independent
+membership and one hash plan per file. Linux escaped-native-path and
+sustained large-library runtime qualification remain open.
