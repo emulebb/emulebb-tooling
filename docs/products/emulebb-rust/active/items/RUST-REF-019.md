@@ -179,3 +179,8 @@ fingerprint when the file changes after the directory walk.
 The Windows Builder passed the changed-file size fixture, both watched
 rename fixtures, and the targeted rehash of an invalidated upload source.
 Sustained executor latency and packaged filesystem qualification remain open.
+
+Rust `d2e7d6e7` uses the same Unix nonblocking no-follow open for shared-file
+reads and staging verification. This lets the opened-file type check reject a
+named pipe without waiting for a writer. The Linux named-pipe fixture is queued
+for the next Linux test run.

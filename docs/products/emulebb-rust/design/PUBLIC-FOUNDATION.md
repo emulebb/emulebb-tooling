@@ -192,14 +192,15 @@ outstanding desired difference as restart-pending. This includes independent
 live fields in that update; do not apply a partial incompatible candidate.
 Successful saved changes advance the revision.
 
-The native settings routes are `GET/PATCH /api/v1/settings` and
-`GET /api/v1/settings/surface`. Their envelopes report the exact saved revision
-in `meta.settingsRevision`, with saved modes, admitted effective values and
-application status. Limit settings request bodies to 256 KiB before buffering
-or parsing and saved documents to 128 KiB; oversize candidates return HTTP 413
-without mutation. Validation issues identify canonical keys without echoing
-submitted values. Restart-bound paths are validated syntactically when saved;
-their filesystem is probed only when the runtime applies them.
+`GET/PATCH /api/v1/settings` returns saved modes, admitted effective values and
+application status, with the exact saved revision in `meta.settingsRevision`.
+`GET /api/v1/settings/surface` serves declaration-derived defaults, field
+metadata and JSON Schemas independently of the saved document. Limit settings
+request bodies to 256 KiB before buffering or parsing and saved documents to
+128 KiB. Oversize candidates return HTTP 413 without mutation. Validation
+issues identify canonical keys without echoing submitted values. Restart-bound
+paths receive syntax validation when saved and filesystem checks when the
+runtime applies them.
 
 Fresh host initialization seeds the settings document, incoming/temp defaults
 and explicit sharing roots in the schema-creation transaction. Interrupted
@@ -1436,9 +1437,10 @@ resources while retaining the required checks below.
 
 - Default/custom startup resolution with changed running defaults, equal-value
   and reset behavior, revision conflicts, atomic candidate failure,
-  restart-pending reporting and offline lease races. A future fallible live
-  owner must also report a committed save whose runtime application fails.
-  The five current live operations apply changes in memory without I/O.
+  restart-pending reporting and offline lease races. Exercise each live owner
+  listed in the typed settings catalog, including generation retirement when
+  hostname lookup changes. A fallible live owner must report a committed save
+  whose runtime application fails.
 - Creation/re-download races, nullable metadata, immutable IDs, no historical
   resurrection, start/stop intent, bounded active work and retained history.
 - Adaptive admission and fixed burst semantics, rare-part capture, endgame
