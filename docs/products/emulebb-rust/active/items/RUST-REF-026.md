@@ -195,3 +195,19 @@ finalized after restart even if the temporary storage is unavailable.
 The Windows Core fixtures passed for that restart, for an unfinished
 delivery that requires explicit Start after failure, and for exactly-once
 finalization after the category destination changes.
+
+### Automatic retry after storage pressure
+
+Rust `8a86be4d` checks storage before reserving native transfer backing
+for a peer ready to send payload. When storage is unavailable the job
+returns to queued resources, releases its peer and retries automatically.
+The next probe runs before acquiring another peer. Only active jobs
+that passed admission contribute payload reservations. An actual storage
+execution failure still requires explicit Start.
+
+The focused Windows Builder run passed two scheduler pressure cases,
+20 attempt ownership cases, one persisted write-failure case and one
+eD2K retirement and reselection case. The new loopback regression
+restores an unavailable storage path and checks that the original job
+finishes without a Start request. Platform and staged daemon proof
+remain open.
