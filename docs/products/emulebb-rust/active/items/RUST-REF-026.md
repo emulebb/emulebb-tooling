@@ -133,6 +133,15 @@ cancelling the caller. The Core loopback fixture observed a progress event
 while output delivery was held. Packaged and cross-platform qualification
 remain open.
 
+Rust `bb48be4c` orders scheduler refreshes with durable controls.
+The scheduler refresh verifies the captured active generation under the same
+content lock used by Stop and Remove. It holds that lock through the Core
+cache update and change event. The projection reads the current category
+under the category fence and reuses the resident execution metadata.
+The focused Windows Core fixture verified a refresh while active, then
+Stop and Remove, with no additional event from the old execution after
+either control.
+
 ### Category deletion and subscribers
 
 Rust `d9ea8e64` emits one bulk-change reset when a committed category
