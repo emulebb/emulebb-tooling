@@ -134,13 +134,14 @@ cannot be deleted. Use `/library/scan` for explicit scans and cached progress,
 and `/library/ignores` for ignore rules. A changed rule schedules a scan after
 it is saved. If an error returns `PERSISTENCE_COMMITTED` with
 `error.details.committed` set to `true`, the edit was saved. Read the current
-rules or scan status before retrying. Settings use `/app/settings`; bootstrap
-TOML has a different, minimal responsibility.
+rules or scan status before retrying. Read and edit the saved product
+settings at `/settings`.
 
-For SSE, use a header-capable HTTP/fetch streaming client with `X-API-Key`.
-Browser `EventSource` does not provide a custom-header parameter; never solve
-that by moving the secret into the URL. Follow `Last-Event-ID` and `sync.reset`
-semantics: re-baseline through `GET /transfers` after a reset.
+Use an HTTP streaming client or browser Fetch with the `X-API-Key` header
+for SSE. Send `Last-Event-ID` when reconnecting. On `sync.reset`, refresh
+bounded `GET /downloads` pages and any `GET /downloads/{id}` details the
+client tracks. A category deletion that clears assignments on visible
+downloads emits one `bulk-change` reset in the current event epoch.
 
 ## Discovery URL Import Contract
 

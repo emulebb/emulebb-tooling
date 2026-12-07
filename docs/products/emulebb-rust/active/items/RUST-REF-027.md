@@ -235,3 +235,14 @@ the permit lifetime, and the normal configured-root inventory. Rust
 `3ba94096` pins the [OpenAPI contract](../../api/REST-API-OPENAPI.yaml)
 from Tooling `030860db`. The bytes retrieved from GitHub matched the
 pinned digest and passed the static route and Settings checks.
+
+## Settings GET response retention
+
+Rust `4f38ef20` charges the exact response bytes to the existing
+profile budget until the final body or frame reference drops. A
+congested read can return PERSISTENCE_BUSY. Committed PATCH receipts
+keep their existing admission and response behavior.
+
+The Windows router fixture held response frames until pressure occurred,
+released them, and observed a successful read at the same saved revision.
+The saved, effective, and application state assertion also passed.

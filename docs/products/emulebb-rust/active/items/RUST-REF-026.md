@@ -94,3 +94,15 @@ Windows fixtures cover generation fencing, the interrupted completion
 receipt, the completed detail and subsequent removal, first size
 discovery, storage failure, cancelled preparation, stale callbacks, and
 repeated requests. The staged REST and cross-platform campaign remains open.
+
+### Category deletion and subscribers
+
+Rust `d9ea8e64` emits one bulk-change reset when a committed category
+deletion clears assignments on visible downloads. The category writer
+publishes persisted and runtime state before the reset, including when
+the caller cancels after queue admission. The existing stream epoch
+continues and the reset consumes one event ID.
+
+Focused Windows checks cover the SQLite transaction, runtime category
+cache, event sequence, cancelled waiter, and REST readback. WebUI
+TypeScript and 139 unit cases passed. The staged campaign remains open.
