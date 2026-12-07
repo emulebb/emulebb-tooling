@@ -562,3 +562,11 @@ the first item. Sharing and settings writes use the same reserved encoder. After
 encoding, only the exact wire bytes remain charged through the final HTTP frame
 reference. Windows passed 27 focused tests, including a full quota, delivery of
 100 ordered per-item errors, and the existing settings write response checks.
+
+Rust `d2c21a5f` applies the same uncertain-commit behavior to Library
+sharing. The native worker marks cached sharing authorization for revalidation
+before releasing the affected hash. The batch preserves earlier successes,
+reports the uncertain item, marks remaining hashes as unattempted, and
+closes profile admission. Twenty-one focused Windows cases passed, including
+the sharing response with all three outcomes, native publication invalidation,
+and ordinary statement rollback.
