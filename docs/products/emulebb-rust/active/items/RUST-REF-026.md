@@ -123,3 +123,16 @@ Read current download state before retrying that item.
 Focused Windows fixtures cover stale journal receipts, transaction rollback,
 ROWID reuse, delivered destinations, durable job outcomes, and the
 committed control error. Staged cross-platform proof remains open.
+
+### Delivery after a destination change
+
+Rust `d5d1e21b` finalizes a verified delivery already written to its
+recorded path if a category change moves the configured incoming root.
+Sharing still follows the current roots. The daemon rechecks the file at
+the recorded path before completing the job.
+
+Rust `4f658e5e` checks the recorded output when Verify is requested during
+the interval between delivery and job finalization. Focused Windows
+Core and eD2K fixtures cover changed roots, damaged and missing outputs,
+and stale verification requests. The checks preserve download history
+and avoid reopening internal transfer storage for a delivered file.

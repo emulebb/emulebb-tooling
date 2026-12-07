@@ -318,3 +318,17 @@ again without a reask. A separate Settings owner fixture confirmed the saved
 and effective setting and the active upload queue policy after a live PATCH.
 The ledger continues to record credit and the existing SecureIdent check
 still gates eligibility for weighting.
+
+### Peer browse and native resource IDs
+
+Rust `6f9a46cd` uses the string `browseId` for live known-peer and
+download-source browsing. That ID supports the full unsigned 64-bit
+range. File search sessions retain their signed `searchId`. Rust
+`49e3c183` clears the live browse ID when opening the saved peer list.
+
+Rust `f5d33980` selects Tooling `bbe0a140` and Build Tests
+`a60490da`. The OpenAPI resource IDs for known peers, servers and Library
+roots share the signed SQLite row ID bounds used by their paths and
+payloads. Focused Windows REST checks exercised validation, lookup and
+exact serialization. The maintained OpenAPI checks, WebUI TypeScript
+check and 140 WebUI unit cases passed.
