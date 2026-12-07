@@ -110,6 +110,15 @@ The query plan uses the unique hash index and the job primary key. The Windows
 Builder passed 30 job-store tests, including head ownership, pending removal,
 and admission of a new attempt.
 
+Rust `fb2e9c2f` resolves a poll delta through live rows or durable outcomes,
+then reads the exact current job for each affected eD2K hash in one bounded
+snapshot. Windows passed 31 job-store tests and one Core control fixture.
+The job-store fixture covers duplicate IDs, lookup after physical retirement,
+a newer attempt for the same hash, removal of the newer attempt, and a missing
+identity. The Core fixture observes the current head after a start and a
+removal after committed cleanup. SQLite's query plan uses primary-key seeks
+for jobs, outcomes, and content IDs, and the unique index for content hashes.
+
 ### Progress publication during active downloads
 
 Rust `bf5e638f` publishes identity changes at committed progress checkpoints

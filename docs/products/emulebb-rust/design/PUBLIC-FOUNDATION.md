@@ -1261,6 +1261,13 @@ concurrent changes remain eligible for the next poll. Build that projection from
 canonical rows using bounded reads. The history is scoped to the daemon epoch
 and contains scalar events rather than per-client snapshots or job rows.
 
+The Core resolves each changed job ID through its live row or its durable
+outcome after cleanup. One bounded SQLite snapshot reads the current head for
+each affected hash and returns one entry per hash. A known hash without a
+head tells the consumer to remove it from its view. An unresolved job ID
+requires a fresh baseline. The read keeps the event cursor captured before
+the snapshot so overlapping mutations remain eligible for the next poll.
+
 ## Future consumers and bootstrap
 
 ### Adapter design, not adapter delivery
