@@ -108,3 +108,13 @@ observed on the TCP connection. This covers valid IPv4 addresses ending
 in .0. Five focused Windows eD2K checks passed, including the direct
 reask and the genuinely LowID peer that stays on TCP without a buddy ID.
 The staged stock and aMule route proofs remain under #31.
+
+### Banned sources in partial-file replies
+
+Rust `1a944db2` applies IP and user-hash bans to partial SX2 candidates
+before they count toward the reply limit. A live peer identity takes
+precedence over an older stored hint for the same endpoint. The ban
+leaves the durable source rows available for inspection.
+
+Twelve Windows shared-file protocol tests passed. The new fixture
+decodes an SX2 reply and checks that only the eligible peer remains.

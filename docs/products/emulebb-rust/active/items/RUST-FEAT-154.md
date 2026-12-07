@@ -56,4 +56,8 @@ A current job and route can consume one hint and add its accepted IPv4
 endpoint in the same transaction. Stopped jobs and jobs awaiting a route
 retain the unresolved hints.
 
+Focused Windows fixtures cover typed stock and aMule link forms, existing
+numeric links, an unresolved hint persisted across database reopen,
+cancellation before promotion, and atomic source admission without replay.
+
 The stock expiry form and live cross-client exchange remain open.

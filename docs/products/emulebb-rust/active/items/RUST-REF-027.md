@@ -350,3 +350,7 @@ Rust `f774bb9e` includes the newest whole log records within a 1 MiB
 encoded log-array budget for `GET /snapshot`. The daemon measures each
 record with the normal JSON encoder before copying it. A long log tail
 can therefore leave room for the rest of the dashboard response.
+
+Four Windows REST log fixtures passed. With 1,000 escape-heavy records
+in the buffer, the snapshot route returned HTTP 200 with a contiguous,
+newest-first tail within the budget.

@@ -173,3 +173,14 @@ at the original path left both files present in the Library under their
 respective content hashes. Five coalescer tests and two rename tests passed.
 The fixture supplies the event order directly. Native watcher event delivery
 and removable mount campaigns remain separate.
+
+### Watched rejoin after a verified file arrives
+
+Rust `1412ad20` keeps a returning root eligible for its reconciliation
+scan when one verified file has already restored the root's accessibility.
+Reconciliation still requires current health evidence and the expected
+directory identity and scan revision.
+
+Three focused Windows recovery tests passed. The new fixture rejects the
+stale health observation, discovers a missed file after a fresh observation
+and lets the next degraded root take the subsequent recovery slot.

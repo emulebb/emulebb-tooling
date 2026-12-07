@@ -150,3 +150,8 @@ Rust `376fb1cf` records a root withdrawal at the same SQLite transition
 that hides its memberships. A scan captured before that loss cannot
 restore stale file entries. The reload still publishes unaffected roots.
 The existing watcher or availability monitor handles recovery.
+
+Focused Windows tests cover withdrawal, repeated unavailable observations,
+restoration by a fresh scan, root replacement and exhausted revision
+counters. Eleven Metadata scan tests passed alongside the direct stale
+membership fixture and two Core recovery fixtures.
