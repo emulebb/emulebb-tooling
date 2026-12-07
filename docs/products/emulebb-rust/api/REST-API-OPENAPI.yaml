@@ -3212,7 +3212,10 @@ paths:
       tags:
       - Searches
       summary: Add one session result claim to downloads.
-      description: Selects the permanent hash/size claim by ID. Unknown size creates a download waiting for metadata.
+      description: >-
+        Selects the permanent hash and size claim by ID. An unknown size creates a download waiting for metadata.
+        Admission compares the selected result's advertised AICH root with any accepted or active download root.
+        A conflicting size or root returns DOWNLOAD_CONFLICT. A search observation alone cannot establish a download's AICH root.
       operationId: downloadSearchResult
       requestBody:
         required: false

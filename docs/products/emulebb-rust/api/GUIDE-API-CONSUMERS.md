@@ -115,7 +115,10 @@ is weakly consistent while a live session changes; retained terminal membership
 and summaries are frozen. No client-side full-history sort or per-client snapshot
 is needed. Select the result’s permanent `id`, then download that exact hash/size claim
 through `POST /searches/{searchId}/results/{resultId}/download`. A null
-`sizeBytes` admits a download waiting for metadata. Search results retain
+`sizeBytes` admits a download waiting for metadata. Admission returns
+`DOWNLOAD_CONFLICT` if the selected size or advertised AICH root conflicts
+with accepted content or an active job. The advertised root is a consistency
+check and does not establish a new job's AICH root. Search results retain
 known zero-byte observations. A known size must be positive and within the
 supported eD2K bounds to create a download.
 For direct admission, use `POST /downloads` with the documented
