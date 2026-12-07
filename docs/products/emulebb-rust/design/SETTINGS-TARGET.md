@@ -255,6 +255,11 @@ the common native data/meta and structured error conventions. Preserve current
 native authentication; future adapters use their protocol's authentication with
 the same secret. Typed bounds include request and response size limits.
 
+The settings catalog lists `/api/v1/storage` under its related resources.
+In the WebUI, **Settings → Sections → Storage diagnostics** opens the Storage
+panel in Diagnostics. It reports available and total space for the daemon's
+profile, download folders, sharing roots, and other configured storage paths.
+
 Offline commands require explicit `--profile`:
 
 ```text

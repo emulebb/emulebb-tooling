@@ -43,10 +43,17 @@ keeps later files queued until the current ingest settles. The Library
 diagnostics still group progress by the storage backing the configured root.
 
 Windows resolves each configured root through the volume mount and disk-extents
-APIs. The reported group for a multi-extent volume currently uses its first
-extent. Linux and macOS use the filesystem device ID. Multiple filesystem
-devices can still share hardware. Storage topology validation and concurrent
-ingest on independent physical devices remain open.
+APIs. Rust `dc8b9db1` groups single-device results by disk number and represents
+multi-disk results with a sorted, distinct set of Windows-reported disk numbers.
+Incomplete replies fall back to a volume identity. Linux and macOS use the
+filesystem device ID observed during the walk, including when it crosses a
+mount. Multiple filesystem devices can share hardware. Rust `ebe60fdb` shares
+each device label across the scanned and queued files of a root walk.
+
+The Windows Builder passed five storage key checks and 53 shared-directory
+checks. The fixtures cover duplicate and truncated Windows extents, shared
+label backing, and separate progress groups for two injected device IDs.
+Physical multi-disk, Unix mount, and large-library measurements remain open.
 
 Rust `e1e76f8b` passed 50 Windows shared-directory checks and four storage
 key checks. With one ingest held, the synthetic two-disk case kept the second
@@ -62,8 +69,8 @@ completed byte total.
 ## Intended Shape
 
 - Keep `st_dev`/`MetadataExt::dev()` as the baseline Unix storage-domain key.
-- Preserve the current one-time root lookup and carry a compact interned domain
-  identifier rather than repeating strings for every scanned file.
+- Preserve the one-time Windows root lookup and share a device label across
+  files throughout each root walk and hash plan.
 - Treat Windows multi-extent, Storage Spaces, RAID, removable, and UNC/network
   roots through an explicit conservative policy. Unknown/shared remote storage
   may serialize, but it must be visible in diagnostics rather than collapsing to

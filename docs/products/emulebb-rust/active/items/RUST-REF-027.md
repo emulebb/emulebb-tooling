@@ -259,6 +259,11 @@ REST test verified shared backing, version metadata, and generated schema
 content. Eleven focused Core settings checks also passed after the fixture
 update in `287c9065`.
 
+Rust `f1dba8f0` lists `/api/v1/storage` in the settings catalog. The WebUI
+opens Diagnostics and focuses the Storage panel from its Settings entry.
+The two authenticated settings-surface REST checks, TypeScript, and 144 WebUI
+unit tests passed, including programmatic focus on the Storage panel.
+
 ## Download source identity and continuation
 
 Rust `3839c912` assigns a durable decimal ID to each remembered route in
