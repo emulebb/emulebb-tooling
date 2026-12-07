@@ -88,7 +88,7 @@ AICH finalizer remains mandatory and retains its crash-consistency contract.
 
 ## Acceptance Criteria
 
-- [ ] Instrumented partial recheck reads exactly the selected verified ranges
+- [x] Instrumented partial recheck reads exactly the selected verified ranges
       apart from bounded metadata operations, with zero reads of unverified gaps.
 - [ ] No-verified-piece, first/last/discontiguous pieces, exact-part boundaries,
       sparse/pre-sized files, and >4-GiB offsets have bounded read behavior.
@@ -104,6 +104,19 @@ AICH finalizer remains mandatory and retains its crash-consistency contract.
       disposition, checksum CPU, buffers, and queue wait against current head.
 
 ## Validation and Dependencies
+
+Rust `d9efb517` seeks to verified parts in ascending offset order. It
+computes MD4 and AICH in one pass per selected part and retains only the
+computed part digests. The partial and full paths share native file identity
+checks. A truncated part can be demoted independently of intact parts.
+
+All 15 focused Windows completion tests passed. The positioned-read fixture
+recorded 9,728,017 bytes for the first part and the short last part of a
+29,184,017-byte payload. It verified that each read stayed inside those
+ranges. Truncating the tail left only the first part readable. Existing
+fixtures also passed for trusted partial AICH, earlier-part corruption,
+and restart at the full completion barrier. Positioned reads beyond 4 GiB
+and host physical-I/O measurements remain open.
 
 Use deterministic positioned-read counters and barriers rather than wall-clock
 assertions. Extend existing completion tests with a sparse large expected file
