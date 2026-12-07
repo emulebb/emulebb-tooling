@@ -202,5 +202,14 @@ Rust `6b658775` passed a focused Core check for output admission and the
 last body clone or slice. The 22 Search REST checks and 14 shared encoder
 checks passed on Windows.
 
+### Settings session fencing
+
+Rust `3b379ec3` forwards the current App session signal to Settings GET
+and PATCH requests and checks it before publishing their results. The
+held-response fixtures release an earlier save or reload after the
+session ends and verify that it leaves the current snapshot and draft
+alone even when the request completes. TypeScript and all 135 WebUI unit
+cases passed in the pinned Windows unit lane.
+
 The operator selects the PR scope at the delivery checkpoint. Combined
 candidate and native runtime qualification remain open.

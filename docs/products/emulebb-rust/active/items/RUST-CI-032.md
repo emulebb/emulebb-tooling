@@ -69,6 +69,21 @@ mutation cannot make later checks pass against stale data. On 2026-12-07,
 schema check ran in 1.07 seconds on the local Windows workstream. This run
 covered the contract description for eD2K file-link part hashes.
 
+### WebUI unit feedback
+
+The managed Builder can run the locked TypeScript and jsdom unit checks.
+
+```powershell
+python -B -m emule_workspace test rust-webui --workstream distribution-phase-2 --unit-only
+```
+
+Builder `09ee641` delegates to the Rust runner in `19c29b91`, using its
+own staged source directory and the pinned Python, Node and npm versions.
+Twelve runner checks and six Builder checks passed. The Windows run passed
+TypeScript and 135 WebUI unit cases when qualifying the Settings session
+fix. The default WebUI lane continues to run the full Playwright suite
+and produce the browser bundle.
+
 ## Acceptance Criteria
 
 - [x] An explicit developer check mode validates changed crates and affected
