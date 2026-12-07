@@ -54,3 +54,23 @@ Use the same proven endpoint under [the negotiated rendezvous owner](RUST-CI-057
 Buddy port publication refresh remains under [#481](RUST-BUG-245.md).
 [aMule mapping refresh](https://github.com/amule-org/amule/pull/2749) ·
 [aMule rendezvous consumer](https://github.com/amule-org/amule/pull/2700)
+
+## Current UDP binding and wire advertisements
+
+Rust `d78a4baf` uses current address and binding proof for public Kad status,
+Kad HELLO reachability flags, and direct source publication. Queued direct
+publication rechecks the admitted binding before dispatch.
+
+Rust `d6bf80dc` samples the endpoint before the listener's peer HELLO and
+EMUINFO and the Kad firewall-helper handshakes. The UDP port comes from
+current peer proof, then a live gateway grant, then the bound port. Kad
+HELLO keeps the bound port during the interval before DHT synchronizes a
+new live address. A fresh translated-port proof still omits
+`SOURCEUPORT` in both directions.
+
+Windows Builder passed 52 Kad publication and 11 Kad HELLO checks for
+`d78a4baf`. The peer revision passed 32 eD2K HELLO, 15 callback, 18 listener
+startup, and the focused Core firewall and Kad protocol checks. The
+ordinary outbound and buddy HELLO sites remain part of this item, and
+native translated-port stock and official aMule evidence remains under
+[#31](RUST-CI-006.md).
