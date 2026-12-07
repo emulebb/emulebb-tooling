@@ -37,15 +37,21 @@ parallel on Windows, Linux, and macOS.
 
 ## Current State
 
-Windows resolves the root once through the volume mount and disk-extents APIs,
-then carries the resulting disk key on every scanned file. This correctly avoids
-100k repeated volume queries and serializes roots backed by the same ordinary
-disk. A striped or spanned volume is classified only by its first extent.
+The shared ingest owner reserves one preparation at a time across reload,
+direct sharing, and watcher work. A reload submits the files in plan order and
+keeps later files queued until the current ingest settles. The Library
+diagnostics still group progress by the storage backing the configured root.
 
-The non-Windows fallback uses the first path component as a mount proxy. Every
-absolute Unix path begins at `/`, so roots on independent Linux/macOS mounts are
-currently grouped behind one worker. This is safe for correctness but defeats
-cross-device concurrency.
+Windows resolves each configured root through the volume mount and disk-extents
+APIs. The reported group for a multi-extent volume currently uses its first
+extent. Linux and macOS use the filesystem device ID. Multiple filesystem
+devices can still share hardware. Storage topology validation and concurrent
+ingest on independent physical devices remain open.
+
+Rust `e1e76f8b` passed 50 Windows shared-directory checks and four storage
+key checks. With one ingest held, the synthetic two-disk case kept the second
+file queued. Both files then settled with the expected per-disk counts and
+completed byte total.
 
 ## Representative Sites
 
@@ -55,7 +61,7 @@ cross-device concurrency.
 
 ## Intended Shape
 
-- Use `st_dev`/`MetadataExt::dev()` as the baseline Unix storage-domain key.
+- Keep `st_dev`/`MetadataExt::dev()` as the baseline Unix storage-domain key.
 - Preserve the current one-time root lookup and carry a compact interned domain
   identifier rather than repeating strings for every scanned file.
 - Treat Windows multi-extent, Storage Spaces, RAID, removable, and UNC/network

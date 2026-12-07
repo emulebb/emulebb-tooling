@@ -25,20 +25,27 @@ operations. Keep slow directory probes, canonicalization, and root persistence
 outside Tokio executor threads and global state locks. This is post-beta
 backlog work, not a blocker for the validated stock-import workflow.
 
-## Current Findings
+## Review findings and current state
 
 The review used Rust main `e3372aba` and the import/root work at `43855fba`.
-In `shared_file_api.rs`, `shared_directories()` holds the core state guard
-while `refresh_shared_directory_row` calls blocking filesystem metadata APIs.
-Root removal also performs filesystem-backed comparison under that guard.
-Add and bulk-replace operations synchronously canonicalize/inspect directories.
-The common consolidation helper uses filesystem canonicalization, including
-when invoked from async effective-root selection and mutations.
+The original status and mutation code held Core state while inspecting and
+canonicalizing paths. Root status now reads cached observations, and native
+root probes and canonicalization run on bounded retained workers.
 
-A disconnected share or slow disk can therefore occupy an executor thread and
-hold unrelated core operations behind a filesystem wait. The cached
-`shared_directory_reload_progress()` accessor already avoids these probes;
-retain that fix rather than reopening its completed CLI progress issue.
+### Root availability evidence
+
+Root health captures the current configuration epoch before probing native
+paths. The retained SQL worker compares that epoch before applying all missing
+roots in one transaction. Core checks the epoch again while publishing the
+cached status. A completed observation for a removed root therefore leaves a
+new root at the same path accessible and keeps its authorized shares intact.
+Committed withdrawals still refresh the catalog. An unchanged batch releases
+its clean publication fence even if the monitor stops waiting.
+
+Rust `cde0f993` passed the 52-test Windows root-monitor group, including
+replacement at the same path, simultaneous withdrawal of two missing
+roots, clean publication after a repeated no-op, remount, and shutdown
+while SQL was still retained.
 
 ## Representative Sites
 
