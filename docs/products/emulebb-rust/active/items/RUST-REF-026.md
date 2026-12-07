@@ -95,6 +95,21 @@ receipt, the completed detail and subsequent removal, first size
 discovery, storage failure, cancelled preparation, stale callbacks, and
 repeated requests. The staged REST and cross-platform campaign remains open.
 
+### Shared change history and latest job
+
+Rust `a23e3f34` retains up to 1,024 download identity events under the existing
+publisher lock, including periods with no SSE subscribers. A polling consumer
+gets changes after its known revision or receives a baseline for a fresh
+projection. The Windows Builder passed seven history and stream-owner tests,
+one committed control test, and three authenticated REST tests. The committed
+control fixture verifies that streaming and polling see the same event even
+when a later catalogue publication fails.
+
+Rust `1c998069` reads the current job for a content hash in one SQLite statement.
+The query plan uses the unique hash index and the job primary key. The Windows
+Builder passed 30 job-store tests, including head ownership, pending removal,
+and admission of a new attempt.
+
 ### Category deletion and subscribers
 
 Rust `d9ea8e64` emits one bulk-change reset when a committed category

@@ -1249,12 +1249,14 @@ explicit mutations within their admitted owners,
 including after caller cancellation. Clients coalesce invalidations into bounded
 page refreshes rather than constructing a full collection from event payloads.
 
-Design shared bounded in-memory canonical change tracking for future qBittorrent
-incremental polling: changed identities, removals, revisions and restart/reset
-boundaries. No per-client snapshots or durable event journal. Initial, stale or
-reset polling gets a full snapshot, constructed without an extra full collection
-clone. Native callers keep paginated browsing. Scope invalidation and baseline
-capture must handle subscription/reconnect races and overflow explicitly.
+The Core publisher retains a shared history of up to 1,024 identity events for
+future incremental polling. Live streams and the history share event backing.
+Polling reads a delta within the current epoch, or receives a reset baseline
+when the cursor is absent, expired, ahead, from another epoch, or crosses a
+bulk invalidation. Capture the new baseline before reading a fresh projection so
+concurrent changes remain eligible for the next poll. Build that projection from
+canonical rows using bounded reads. The history is scoped to the daemon epoch
+and contains scalar events rather than per-client snapshots or job rows.
 
 ## Future consumers and bootstrap
 
