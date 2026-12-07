@@ -222,3 +222,16 @@ read, and a delayed NAT response after a successful refresh.
 
 The operator selects the PR scope at the delivery checkpoint. Combined
 candidate and native runtime qualification remain open.
+
+## Partial storage capacity
+
+Rust `6a3b9efb` returns the completed capacity readings at the request
+deadline when storage inventory succeeded. Unfinished locations stay
+visible with unavailable sizes. A blocked native call retains its probe
+slot until it returns.
+
+Three focused Windows REST checks passed, including a held mount probe,
+the permit lifetime, and the normal configured-root inventory. Rust
+`3ba94096` pins the [OpenAPI contract](../../api/REST-API-OPENAPI.yaml)
+from Tooling `030860db`. The bytes retrieved from GitHub matched the
+pinned digest and passed the static route and Settings checks.
