@@ -39,13 +39,34 @@ canonical Rust check definitions and Cargo's dependency metadata to select
 changed workspace crates and their dependants. This is follow-up backlog work;
 current delivery keeps complete applicable pre-push and hosted validation.
 
+## Affected-package developer checks
+
+Run through the managed Builder worktree.
+
+```powershell
+python -B -m emule_workspace test rust-unit --workstream distribution-phase-2 --affected-since origin/main
+```
+
+The comparison includes committed differences from the supplied ref, staged
+and unstaged changes, and non-ignored untracked paths. It selects the changed
+packages and their transitive dependants from Cargo's declared workspace
+dependencies. Shared build inputs, explicit feature selection, and uncertain
+ownership use the workspace Rust test set. An empty change set reports that
+no tests ran. The mode reports partial developer feedback and uses the
+existing workspace lock and scratch directory.
+
+Builder `e96a6bb` passed 136 focused Python cases and the CLI help and flag
+conflict checks. A representative change in `emulebb-kad-proto` selected 11
+of 18 packages from the locked Cargo workspace graph. Full same-revision
+qualification remains open.
+
 ## Acceptance Criteria
 
-- [ ] An explicit developer check mode validates changed crates and affected
+- [x] An explicit developer check mode validates changed crates and affected
       workspace dependants using the existing orchestration and workspace lock.
 - [ ] Shared manifests, lockfiles, toolchains, build scripts, feature selection,
       and uncertain change ownership expand to the full relevant validation set.
-- [ ] Package selection has regression coverage for cross-crate changes and
+- [x] Package selection has regression coverage for cross-crate changes and
       dependency changes; unknown inputs cannot silently omit checks.
 - [ ] Complete applicable pre-push and required GitHub coverage remains intact, including
       doctests, diagnostics, observed-egress tests, UI, and REST conformance.

@@ -66,6 +66,13 @@ delivery, disk-full retry, and the verification pass count with and without
 timestamp drift. The integrity checks and retained-handle verification
 remain part of the measured path.
 
+Build Tests `d938537e` adds those counters to the existing coupled
+shared-library and transfer report. It aggregates complete records from
+the receiver's observation window and retains the phase, outcome, and
+numeric totals. It excludes arbitrary log fields from the report.
+The 186 focused Python checks passed. The coupled runtime measurement
+and physical disk baseline remain open.
+
 ## Representative Sites
 
 - `crates/emulebb-ed2k/src/ed2k_transfer/requested_block.rs`: normal completed
