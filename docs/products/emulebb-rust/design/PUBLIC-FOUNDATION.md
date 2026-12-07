@@ -1242,8 +1242,10 @@ Initial connections and reconnects reset to that baseline; replay is not promise
 On lag, replace the receiver before sending reset so buffered older events cannot
 follow it. Retain at most 1,024 scalar identity notifications, never job rows.
 Revision exhaustion changes epoch and emits reset before numbering restarts.
-Reset reasons are `initial`, `reconnect`, `lagged`, and `epoch-changed`; only lag
-includes a `missed` count. Publish explicit mutations within their admitted owners,
+Reset reasons are `initial`, `reconnect`, `lagged`, `epoch-changed`, and
+`bulk-change`. Lag includes a `missed` count. A committed category deletion
+that clears download assignments emits one `bulk-change` reset. Publish
+explicit mutations within their admitted owners,
 including after caller cancellation. Clients coalesce invalidations into bounded
 page refreshes rather than constructing a full collection from event payloads.
 

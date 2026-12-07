@@ -253,6 +253,12 @@ focused REST cases. The new PATCH case kept frame slices alive until the next
 request returned `PERSISTENCE_BUSY`, verified the database revision did not
 advance, then retried successfully using that same revision.
 
+Rust `e0b61c30` serves the compiled settings surface from one immutable JSON
+encoding. Separate authenticated responses share its bytes. The Windows
+REST test verified shared backing, version metadata, and generated schema
+content. Eleven focused Core settings checks also passed after the fixture
+update in `287c9065`.
+
 ## Download source identity and continuation
 
 Rust `3839c912` assigns a durable decimal ID to each remembered route in
