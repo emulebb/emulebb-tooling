@@ -534,3 +534,16 @@ report surviving more than 32 incomplete variants, late arrival ordering,
 session isolation, deletion, reopen, and foreign-key index coverage. This
 revision also corrects the settings byte-limit fixture to use valid Windows
 path syntax.
+
+### Settings preparation and commit
+
+Rust `e4b5b5b4` prepares the typed settings candidate and the exact SQLite
+document once. The profile owner uses that candidate to plan live application
+and bound the reply before requesting the commit. The commit accepts the
+prepared document on its originating store only and checks the saved revision
+again inside the transaction. The public request, response, and revision
+formats stay the same.
+
+Windows passed 12 metadata and 11 persistence-owner tests, including exact
+document readback, two already-prepared writers, replay rejection, rollback,
+uncertain commit handling, and live publication after caller disconnect.
