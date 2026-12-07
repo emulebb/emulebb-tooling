@@ -50,10 +50,12 @@ Use `viewSharedFiles` to check whether the connected peer can be browsed, and
 `sharedFilesRequestPending` to check whether a browse is already in progress.
 Server LowID source rows do not support browsing.
 Send `POST /api/v1/downloads/{id}/sources/{sourceId}/operations/browse` to start or
-reuse the pending request. The response contains a decimal-string `searchId`
+reuse the pending request. The response contains a unsigned decimal-string `browseId`
 and `alreadyPending`.
 
-Read `GET /api/v1/downloads/{id}/sources/{sourceId}/operations/browse/{searchId}`
+Both the known-peer and download-source browse operations use the same
+unsigned decimal `browseId` contract. Keep the value as a string.
+Read `GET /api/v1/downloads/{id}/sources/{sourceId}/operations/browse/{browseId}`
 with `offset` and `limit`. Poll while `status` is `pending`. Each page reports
 the current `total`, applied `offset`, and `files`. Every file has a peer-supplied
 `displayName`, `fileHash`, `sizeBytes`, and a virtual `directory` label or null

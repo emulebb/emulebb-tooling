@@ -1475,7 +1475,7 @@ paths:
       operationId: browseDownloadSource
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowseResponse'
+          $ref: '#/components/responses/PeerBrowseStartResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -1492,11 +1492,11 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /downloads/{id}/sources/{sourceId}/operations/browse/{searchId}:
+  /downloads/{id}/sources/{sourceId}/operations/browse/{browseId}:
     parameters:
     - $ref: '#/components/parameters/DownloadId'
     - $ref: '#/components/parameters/DownloadSourceId'
-    - $ref: '#/components/parameters/DownloadSourceBrowseId'
+    - $ref: '#/components/parameters/PeerBrowseId'
     get:
       tags:
       - Downloads
@@ -1509,7 +1509,7 @@ paths:
       - $ref: '#/components/parameters/PeerBrowseDirectory'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
+          $ref: '#/components/responses/PeerBrowsePageResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -3274,7 +3274,7 @@ paths:
       operationId: browseKnownPeer
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowseResponse'
+          $ref: '#/components/responses/PeerBrowseStartResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -3291,10 +3291,10 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
-  /peers/{peerId}/operations/browse/{searchId}:
+  /peers/{peerId}/operations/browse/{browseId}:
     parameters:
     - $ref: '#/components/parameters/KnownPeerId'
-    - $ref: '#/components/parameters/DownloadSourceBrowseId'
+    - $ref: '#/components/parameters/PeerBrowseId'
     get:
       tags: [Peers]
       summary: Read a known peer browse.
@@ -3306,7 +3306,7 @@ paths:
       - $ref: '#/components/parameters/PeerBrowseDirectory'
       responses:
         '200':
-          $ref: '#/components/responses/DownloadSourceBrowsePageResponse'
+          $ref: '#/components/responses/PeerBrowsePageResponse'
         '400':
           $ref: '#/components/responses/ErrorResponse'
         '401':
@@ -4128,13 +4128,13 @@ components:
       required: false
       schema: {type: string, maxLength: 4096}
       description: Exact virtual directory. Limited to 4096 UTF-8 bytes.
-    DownloadSourceBrowseId:
-      name: searchId
+    PeerBrowseId:
+      name: browseId
       in: path
       required: true
       description: The peer browse identifier returned by the browse operation.
       schema:
-        $ref: '#/components/schemas/DownloadSourceBrowseId'
+        $ref: '#/components/schemas/PeerBrowseId'
     LibraryFileCursor:
       name: cursor
       in: query
@@ -4908,10 +4908,10 @@ components:
                   files:
                     type: array
                     items:
-                      $ref: '#/components/schemas/DownloadSourceBrowseFile'
+                      $ref: '#/components/schemas/PeerBrowseFile'
               meta:
                 $ref: '#/components/schemas/EnvelopeMeta'
-    DownloadSourceBrowseResponse:
+    PeerBrowseStartResponse:
       description: Peer browse started or already pending.
       headers:
         X-Contract-Version:
@@ -4919,8 +4919,8 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DownloadSourceBrowseEnvelope'
-    DownloadSourceBrowsePageResponse:
+            $ref: '#/components/schemas/PeerBrowseStartEnvelope'
+    PeerBrowsePageResponse:
       description: Peer browse status and one page of currently retained files.
       headers:
         X-Contract-Version:
@@ -4928,7 +4928,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DownloadSourceBrowsePageEnvelope'
+            $ref: '#/components/schemas/PeerBrowsePageEnvelope'
     DownloadCommentPageResponse:
       description: DownloadCommentPage envelope.
       headers:
@@ -14842,27 +14842,29 @@ components:
         lastAttemptStatus:
           enum: [pending, complete, denied, timeout, disconnected, malformed, limit, null]
         lastSuccessfulAt: {type: [integer, 'null'], minimum: 0}
-    DownloadSourceBrowseResult:
+    PeerBrowseStart:
       type: object
       additionalProperties: false
       required:
       - ok
       - alreadyPending
-      - searchId
+      - browseId
       properties:
         ok:
           type: boolean
           const: true
         alreadyPending:
           type: boolean
-        searchId:
-          $ref: '#/components/schemas/DownloadSourceBrowseId'
-    DownloadSourceBrowseId:
+        browseId:
+          $ref: '#/components/schemas/PeerBrowseId'
+    PeerBrowseId:
       type: string
-      pattern: '^[1-9][0-9]{0,19}$'
+      minLength: 1
+      maxLength: 20
+      pattern: '^(?:[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)(?![\s\S])'
       x-maximumDecimalValue: '18446744073709551615'
       description: Positive decimal u64 string for a peer browse retained by this daemon.
-    DownloadSourceBrowseEnvelope:
+    PeerBrowseStartEnvelope:
       type: object
       additionalProperties: false
       required:
@@ -14870,25 +14872,25 @@ components:
       - meta
       properties:
         data:
-          $ref: '#/components/schemas/DownloadSourceBrowseResult'
+          $ref: '#/components/schemas/PeerBrowseStart'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
-    DownloadSourceBrowsePageEnvelope:
+    PeerBrowsePageEnvelope:
       type: object
       additionalProperties: false
       required: [data, meta]
       properties:
         data:
-          $ref: '#/components/schemas/DownloadSourceBrowsePage'
+          $ref: '#/components/schemas/PeerBrowsePage'
         meta:
           $ref: '#/components/schemas/DownloadMeta'
-    DownloadSourceBrowsePage:
+    PeerBrowsePage:
       type: object
       additionalProperties: false
-      required: [searchId, status, total, offset, files]
+      required: [browseId, status, total, offset, files]
       properties:
-        searchId:
-          $ref: '#/components/schemas/DownloadSourceBrowseId'
+        browseId:
+          $ref: '#/components/schemas/PeerBrowseId'
         status:
           type: string
           enum: [pending, complete, denied, timeout, disconnected, malformed, limit]
@@ -14904,8 +14906,8 @@ components:
           type: array
           maxItems: 200
           items:
-            $ref: '#/components/schemas/DownloadSourceBrowseFile'
-    DownloadSourceBrowseFile:
+            $ref: '#/components/schemas/PeerBrowseFile'
+    PeerBrowseFile:
       type: object
       additionalProperties: false
       required: [directory, fileHash, displayName, sizeBytes]

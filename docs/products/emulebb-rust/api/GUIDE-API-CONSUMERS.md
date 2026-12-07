@@ -130,7 +130,7 @@ returns HTTP 404 when the client reads that ID.
 Read source rows from `GET /downloads/{id}/sources` and use the row's decimal-string
 `id` as `{sourceId}` for that download. Browse a connected peer with
 `POST /downloads/{id}/sources/{sourceId}/operations/browse`. Poll with `GET`
-and `/{searchId}` appended until collection finishes. Use `offset` and `limit`
+and `/{browseId}` appended until collection finishes. Use `offset` and `limit`
 to page the retained files. See the
 [peer browse contract](README.md#browse-peer-shared-files) for status and friend
 enrollment.
