@@ -354,3 +354,26 @@ can therefore leave room for the rest of the dashboard response.
 Four Windows REST log fixtures passed. With 1,000 escape-heavy records
 in the buffer, the snapshot route returned HTTP 200 with a contiguous,
 newest-first tail within the budget.
+
+### Search local evidence during delivery
+
+Rust `8556e823` keeps `local.downloadId` in Search after verified
+delivery while that job still awaits finalization. The same result can
+also show `local.lastCompletedAt`. The ID clears when the job finalizes
+and its verified-delivery timestamp remains available.
+
+The Windows Core fixture verifies both reads around finalization after
+a category destination change. Metadata checks passed for claim size,
+job order, and a lookup among 100,000 files and outcomes.
+
+### Windows Settings paths
+
+Rust `fc7fb638` requires profile-relative or fully qualified Windows
+paths in the Incoming, Temp and IP filter file settings. It accepts
+fully qualified drive paths, UNC shares and volume GUID paths. A rooted
+path without a drive such as `\Incoming`, or a drive-relative path
+such as `C:Temp`, receives a keyed validation issue.
+
+Two Windows REST fixtures passed. A rejected edit leaves the saved
+revision and effective settings intact. Valid storage paths still use
+the normal pending-restart state.

@@ -135,6 +135,11 @@ sources. A selected P2P interface needs a DNS resolver reachable on that
 interface. Set `network.hostnameLookup.dnsServers` if eMuleBB cannot
 discover a usable resolver there.
 
+On Windows, use a path relative to the profile, a fully qualified drive
+path such as `D:\eMuleBB\Incoming`, or a network share path such as
+`\\fileserver\media\Incoming` for Incoming and Temp. A drive-relative
+path such as `D:Incoming` or a rooted path such as `\Incoming` is rejected.
+
 Add an intentionally chosen folder under **Shared Directories**, review ignore
 rules, and watch scan/hash progress in **Shared Files**. Each shared root is a
 recursive, monitored tree. There are no single-file sharing-management controls

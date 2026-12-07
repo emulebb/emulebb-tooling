@@ -166,3 +166,15 @@ Focused Windows tests cover withdrawal, repeated unavailable observations,
 restoration by a fresh scan, root replacement and exhausted revision
 counters. Eleven Metadata scan tests passed alongside the direct stale
 membership fixture and two Core recovery fixtures.
+
+### Typed source scheduling
+
+Rust `c65c3ae7` uses `Ed2kHash` throughout the active transfer
+map, source registry, dead-source list and source batches. The scheduler
+keeps file identity distinct from the download job token, which still
+fences each live execution. Source callbacks use the typed file key to
+find the current transfer before checking its job token.
+
+Focused Windows tests passed for the source registry (16), dead sources
+(8), source batches (8), source policy, transfer preparation, scheduler
+retirement and publication of download edits.

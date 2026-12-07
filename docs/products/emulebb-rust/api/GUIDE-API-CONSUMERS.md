@@ -124,6 +124,11 @@ A new job returns HTTP 201 with its resource URI in `Location`. An existing
 active job returns HTTP 200. Read `GET /downloads/{id}` for verification,
 delivery and failure details.
 
+A Search result can contain both `local.downloadId` and
+`local.lastCompletedAt` while a verified file has reached its destination
+and the job is still finalizing. Follow the download ID for the current
+job state. The delivery timestamp remains after the job finalizes.
+
 An eD2K file link can carry IPv4 and hostname sources. The daemon saves the
 hostname hints when it creates the job. It resolves them when the job is
 eligible for source acquisition and exposes accepted IPv4 results through the
