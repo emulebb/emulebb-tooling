@@ -872,6 +872,14 @@ Verify the selected toolchain and any source dependency fetching on the
 buildserver before enabling the metadata entry.
 [F-Droid build metadata](https://f-droid.org/en/docs/Build_Metadata_Reference/)
 
+The retained APKs expose another reproducibility requirement. The JNI
+libraries contain Cargo cache and native fork source paths in their read-only
+data. The two matching unsigned builds used the same paths inside Docker.
+The shared assembler can now opt into canonical path mapping for Rust and
+the NDK C/C++ compiler. The release producer pin still selects the earlier
+fixed-path build. Qualify full unsigned APKs from distinct Docker and
+buildserver filesystem roots before selecting a new signed producer.
+
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.
