@@ -942,6 +942,12 @@ Rust `774f38c4`, and Android version code `218862631`. Each produced a
 for the stock retest using the same source and tool pins.
 [Updated byte-comparison receipt](https://github.com/emulebb/emulebb-build/actions/runs/48120435503/artifacts/16198125946)
 
+GitHub reported the stock retest canceled after box provisioning and
+Android tool setup. The box receipt is available. The run uploaded no
+unsigned APK or build and scan receipt, so the stock APK result is still
+pending. [Canceled run](https://github.com/emulebb/emulebb-build/actions/runs/48119724884) ·
+[Box receipt](https://github.com/emulebb/emulebb-build/actions/runs/48119724884/artifacts/16195443066)
+
 The Builder entry point `python -B -m emule_workspace.android_native_apk`
 assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
 Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and
