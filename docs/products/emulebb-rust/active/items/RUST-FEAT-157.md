@@ -193,6 +193,7 @@ the same Nightly run.
 | LoongArch64 guest | Build Tests `prepare-loongarch-replay-media.py` and `smoke-loongarch-guest.py` retain the specific LoongArch boot path and use the shared serial receipt checks. |
 | FreeBSD ARM64 media | Build Tests `python -B -m emule_test_harness.freebsd_arm64_replay_media --help` verifies the native package order and ISO member bytes. Native execution is a separate step in the portable guest runner. |
 | ARM64 plain Compose and Gluetun replay | Builder `python -B -m emule_workspace.arm64_compose_replay --help` verifies the retained OCI archive, ARM64 child, both Debian inputs, and exact guest sources. Build Tests `arm64_compose_receipt` verified the retained local serial and host reports. |
+| ARM64 Compose guest media | Build Tests `arm64_compose_media` seals both read-only discs. Run them with `portable_guest_replay arm64-compose`. The optional digest-pinned helper receipt permits an offline replay from a prepared parent. A fresh guest qualification is pending. |
 | Packaged Gluetun profile initialization | Build Tests `python -B -m emule_test_harness.gluetun_profile_init --help` checks default and customized DNS and preservation across initializer reentry in an offline container. It uses an already loaded image. |
 | Arch ARM64 guest | Builder runs the Build Tests `arch_arm_guest_smoke` module with the signed rootfs and offline dependencies. Direct kernel boot records the transaction, peer startup, lifecycle, and shutdown stages. |
 | Windows 10 x86 guest | Build Tests `prepare-windows-x86-replay-media.py`, `run-windows-x86-replay.py`, and `read-windows-x86-replay.py` verify the PE32 ZIP and extract the exact native guest receipt. `control-windows-x86-replay.py` operates the isolated local replay. |
@@ -227,6 +228,8 @@ Nightly with `require_phase3_ports=true` when both platform receipts are
 required. The workflow waits for the native Windows guest, binds the report
 to the same-run package and verifies the sealed manifest contains both
 packages before publishing. Deregister the temporary runner afterward.
+The generated optical disc and writable overlay are placed beside the
+verified guest base.
 
 ### Chocolatey catalog preparation
 
