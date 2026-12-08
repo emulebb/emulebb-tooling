@@ -880,6 +880,18 @@ the NDK C/C++ compiler. The release producer pin still selects the earlier
 fixed-path build. Qualify full unsigned APKs from distinct Docker and
 buildserver filesystem roots before selecting a new signed producer.
 
+The Builder entry point `python -B -m emule_workspace.android_native_apk`
+assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
+Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and
+PCP/NAT-PMP. Supply the maintained Android tool installation, its verified
+archive cache, the project-pinned Rust toolchain with all three Android
+targets, and the exact candidate version and version code. Select a new
+output directory outside the sources. The entry point builds the WebUI from
+its lockfile, checks Gradle dependencies and JNI libraries, and writes
+`app-release-unsigned.apk` and a local build receipt. The F-Droid recipe
+can copy that unsigned APK into its declared output. A run on the catalog
+buildserver and byte-for-byte signed reproduction remain separate checks.
+
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.
