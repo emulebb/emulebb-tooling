@@ -271,9 +271,9 @@ the original package from artifact `16150743593`, scheduled to expire on
 artifact covering the same release pair. A local copy of the original
 package remains in the Phase 3 evidence archive.
 
-| Candidate | Local evidence | First missing hosted proof |
+| Candidate | Local evidence | Hosted outcome and remaining gate |
 | --- | --- | --- |
-| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The independent OCI producer now supports Debian and Alpine while retaining the prepared native image and Builder. Qualify both images and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
+| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The December 8 Nightly published native Debian OCI and plain Compose proof for x64 and ARM64. Qualify Gluetun against its separate controlled tunnel and recovery workload. |
 | Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | The workflow selects Builder `70a16633` with the full-lifecycle changes from `48d77591`. Require a same-run receipt for the hosted package. |
 
 The following work returns in Distribution Phase 3 after operator selection.
@@ -281,13 +281,25 @@ Retain the current implementation and local proof for each lane.
 
 | Held lane | Retained evidence and re-entry |
 | --- | --- |
-| GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. IBM Z reached systemd power-off and passed its cold disk check while the outer collector missed its shutdown marker. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
+| GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
 | Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
 | FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
 | Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. A [real Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart after a tunnel reset. Hosted evidence on both CPUs and automatic recovery on the real tunnel remain open. |
 | Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
 | Chocolatey | The same December 8 candidate passed native x64 and ARM64. Qualify upgrade and rollback with a compatible version pair before catalog submission. |
 | Further target screening | Return to the first missing verified toolchain or runtime for each candidate. Preserve independent appliance [#228](RUST-FEAT-058.md), Chromebook [#230](RUST-FEAT-060.md) and other Unix [#231](RUST-FEAT-061.md) qualification. |
+
+The current serial reader recovered the IBM Z systemd power-off marker
+from the unchanged Phase 2 console and reconstructed the original package
+receipt byte for byte. It also confirmed LoongArch64 power-down and matched
+that receipt after normalizing JSON formatting. Both original runs recorded
+clean QEMU exits, clean cold disk checks, and unchanged bases. The independent
+payload readbacks verified all 16 transfers and 9,728,000 retained bytes after
+restart on each target. LoongArch64 conservatively left one delivery unowned.
+The evidence is bound in `phase-2-7da3b9d2-portable-serial-readback.json` under
+the Phase 3 reports. A hosted Nightly still needs a fresh replay of each
+same-run archive, including admission for hosted IBM Z media and a hosted
+LoongArch64 fixture with independently verified artifact bindings.
 
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
