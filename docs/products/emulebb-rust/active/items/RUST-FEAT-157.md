@@ -487,7 +487,9 @@ attempt 1. Readback of artifact `16163359222` verified the archive,
 manifest, and SBOM against the exact run and source. The GNU archive's
 SHA-256 is
 `b3ec7c79acf3f48cad6f896e05eb722661db158fe6d7161f964f2e5fccb87a54`.
-The same-run install and guest replay are still pending.
+The install in that run hit the same ABI mismatch and stopped before
+package execution. The run retained the exact archive independently of
+the failed guest setup.
 [LoongArch package and guest run](https://github.com/emulebb/emulebb-build/actions/runs/48052215006)
 
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
