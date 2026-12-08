@@ -902,7 +902,29 @@ production-signed APK comparison still need their own evidence.
 The first attempt verified the pinned tools and built the WebUI. Maven
 Central returned HTTP 429 while Gradle resolved its Kotlin build
 classpath. The run stopped before JNI compilation and kept its failure
-receipt. Its second attempt uses the same source and tool pins.
+receipt. The second attempt passed with the same source and tool pins,
+including Gradle lint, native dependency checks for all three ABIs, APK
+alignment and Android manifest checks. Independent readback matched the
+hosted artifact digest and APK checksum, verified the ABI inventory, and
+confirmed the APK was unsigned. The report and archive are retained under
+`reports/distribution-phase-3/fdroid-native-48039456283/` in workspace output.
+The APK SHA-256 is
+`64fc301a1db195f1817235e8d1a1b67c12e67bd3007641f656f14c0daa3c1e4d`.
+[Successful hosted attempt](https://github.com/emulebb/emulebb-build/actions/runs/48039456283/attempts/2)
+
+Builder `b24e93d` can stage a disabled source recipe before a matching
+production APK exists. Run `python -B -m emule_workspace.fdroid_preparation`
+from the selected Builder checkout with an external output root, the clean
+Rust checkout, both full commit IDs, and the exact Nightly version and
+`versionCode`. It emits catalog metadata, three pinned source library
+entries, and the tool input receipt. The build command reuses the
+maintained native assembler and checks the unsigned APK before exporting
+it. Its Debian buildserver needs the pinned Python and Node tools, the
+verified Android archive cache, and a Rust sysroot with all three Android
+targets. A draft generated at Rust `2601cdca` passed local
+`fdroid lint` with fdroidserver 2.4.6. The next catalog check is to
+provision those inputs on its Debian buildserver and run its source
+scanner and unsigned build there.
 
 For the catalog handoff, keep the December 8 production APK and its manifest
 as the schema-147 upgrade baseline. Confirm the new release's schema,
