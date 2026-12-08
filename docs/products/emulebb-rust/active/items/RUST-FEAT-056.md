@@ -900,6 +900,17 @@ box. Upstream describes its CI container as a simulation of the guest.
 [Stock provisioning source](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/makebuildserver) ·
 [Upstream CI definition](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/.gitlab-ci.yml)
 
+Builder `ce7ac00` adds `fdroid_recipe=stock-unsigned` to the Android debug
+APK smoke workflow. Supply `rust_sha`, `stock_recipe_builder_sha`, and
+`native_version_code` from the APK comparison or the exact release under
+review. The recipe Builder pin selects the app build and tool inputs
+independently of the VM controller. The workflow provisions the verified
+stock box on the same runner, stages the pinned tools in its disposable
+guest, and runs the source and binary scans through `fdroid build --server`.
+The receipt and logs are retained separately from the unsigned APK. Use the
+receipt to compare the APK checksum with the independently built APK for
+the same source and version code. [Hosted stock app rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48103377482)
+
 The Builder entry point `python -B -m emule_workspace.android_native_apk`
 assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
 Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and
