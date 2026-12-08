@@ -925,7 +925,10 @@ targets. A draft generated at Rust `2601cdca` passed local
 `fdroid lint` with fdroidserver 2.4.6. The catalog scanner also prepared
 that exact recipe and its three source libraries, then reported zero
 source errors and four warnings for DER fixtures used in TLS tests. No
-scanner rule was suppressed.
+scanner rule was suppressed. The F-Droid binary scanner also passed on the
+verified hosted unsigned APK from Rust `fd9353d6`, using the pinned Android
+Build Tools 37.0.0 `dexdump`. This is separate from the final APK scan on
+the catalog buildserver.
 
 Builder `38d438c` adds a hosted Ubuntu rehearsal of the generated recipe
 commands. It uses the same Rust commit and Android version code as the

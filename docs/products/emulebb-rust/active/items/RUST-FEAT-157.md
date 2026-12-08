@@ -324,9 +324,10 @@ the original package from artifact `16150743593`, scheduled to expire on
 artifact covering the same release pair. A local copy of the original
 package remains in the Phase 3 evidence archive.
 
-The Phase 3 Rust branch at `2601cdca` still declares schema 147. After
-publication, check the schema and public ZIP digests again using the final
-release. Retain the packed candidate and two native transition receipts with
+The Phase 3 Rust branch at `2601cdca` has the same schema-147 definition
+and schema source tree as the December 8 baseline. After publication,
+check the schema and public ZIP digests again using the final release.
+Retain the packed candidate and two native transition receipts with
 the catalog review. Windows 10 x86 qualification uses a separate ZIP and
 does not add an x86 payload to this Chocolatey package.
 
