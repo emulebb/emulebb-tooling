@@ -843,7 +843,8 @@ against independently selected SHA-256 values. Android Build Tools verified
 the APK's v3 signature and the single approved production certificate. The
 local draft identifies `org.emulebb.android`, Android 9 or newer, the three
 release ABIs, and the exact upstream binary and signer. Its F-Droid build
-entry remains disabled.
+entry remains disabled. The draft passed `fdroid lint` with fdroidserver
+2.4.6 and the current F-Droid data catalog configuration under File Transfer.
 
 The December 8 APK's three JNI libraries contain its producer's Cargo
 build path. The matching independent unsigned pair used a different
