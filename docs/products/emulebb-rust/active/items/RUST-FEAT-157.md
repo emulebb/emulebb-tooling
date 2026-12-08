@@ -491,6 +491,17 @@ media that passes the ABI check before spending another hosted run.
 [GRUB build log](https://d-i.debian.org/daily-images/loong64/20261208-00:02/build_cdrom_grub.log) ·
 [Weekly signed checksum list](https://cdimage.debian.org/cdimage/weekly-builds/loong64/iso-cd/SHA256SUMS)
 
+The official June netboot mini ISO has matching `7.0.13` installer modules
+in Debian's signed June 29 Forky snapshot. Its SHA-256 is
+`6a8338419b129c87488c14570f704c4737e5d9c51502760f9f532a81433e164b`.
+Using it would require a separate archive-signature check and a networked
+installer pinned to the immutable snapshot. The existing offline CD test
+uses disc modules and disables the guest network during installation. The
+June media remains a diagnostic option pending installation, cold boot and
+exact archive replay with the current test toolset.
+[Official mini ISO](https://snapshot.debian.org/archive/debian/20260629T100000Z/dists/sid/main/installer-loong64/20260628/images/netboot/mini.iso) ·
+[Signed Forky snapshot](https://snapshot.debian.org/archive/debian/20260629T100000Z/dists/forky/InRelease)
+
 The optional `loongarch_source_sha` mode adds an exact GNU archive and
 full package replay to the same workflow. It consumes the direct GitHub
 artifact from that attempt, stages the pinned 95-package Debian tools
