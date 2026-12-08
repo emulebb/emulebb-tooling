@@ -904,6 +904,14 @@ Central returned HTTP 429 while Gradle resolved its Kotlin build
 classpath. The run stopped before JNI compilation and kept its failure
 receipt. Its second attempt uses the same source and tool pins.
 
+For the catalog handoff, keep the December 8 production APK and its manifest
+as the schema-147 upgrade baseline. Confirm the new release's schema,
+production certificate, app ID and higher `versionCode` before running the
+maintained Android compatible-update probe on a test installation it owns.
+Keep that receipt with the F-Droid buildserver result and the signed APK
+comparison. Enable the metadata build only for the release proved by
+those receipts.
+
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.

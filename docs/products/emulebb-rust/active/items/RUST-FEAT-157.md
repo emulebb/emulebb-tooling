@@ -319,6 +319,12 @@ the original package from artifact `16150743593`, scheduled to expire on
 artifact covering the same release pair. A local copy of the original
 package remains in the Phase 3 evidence archive.
 
+The Phase 3 Rust branch at `2601cdca` still declares schema 147. After
+publication, check the schema and public ZIP digests again using the final
+release. Retain the packed candidate and two native transition receipts with
+the catalog review. Windows 10 x86 qualification uses a separate ZIP and
+does not add an x86 payload to this Chocolatey package.
+
 | Candidate | Local evidence | Hosted outcome and remaining gate |
 | --- | --- | --- |
 | Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The December 8 Nightly published native Debian OCI and plain Compose proof for x64 and ARM64. Qualify Gluetun against its separate controlled tunnel and recovery workload. |
@@ -359,6 +365,20 @@ Ubuntu Noble IBM Z cloud image and its offline tool packages. The first run
 selected Rust `fd9353d6` and retains diagnostic evidence separately from
 Nightly publication.
 [Hosted IBM Z diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48040120894)
+
+The retained failure log from the next run identified `core_detect` as a
+missing AMD64 host build dependency during offline Cargo compilation. A
+locked-fetch replay reproduced the missing dependency with the IBM Z target
+alone and fetched it when the AMD64 host target was included. Builder
+`c87e47f` now fetches both targets and compiles offline. The corrected hosted
+retry uses the same Rust source.
+[Retained failure](https://github.com/emulebb/emulebb-build/actions/runs/48040637273) ·
+[Corrected retry](https://github.com/emulebb/emulebb-build/actions/runs/48042026822)
+
+Build Tests `37113401` admits SHA-256-pinned Linux QEMU tools, firmware and
+LoongArch64 fixtures. A retained real guest console verified the resealed
+`7da3b9d2` manifest and SBOM, all 16 transfers and graceful shutdown. A
+new Linux-hosted guest run is still required.
 
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
