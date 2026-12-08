@@ -920,6 +920,14 @@ The receipt and logs are retained separately from the unsigned APK. Use the
 receipt to compare the APK checksum with the independently built APK for
 the same source and version code. [Hosted stock app rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48103377482)
 
+That rehearsal completed the source scan and created the source archive
+inside the stock guest. The build then stopped during the first ARM64 JNI
+Cargo compilation. It produced no APK for the binary scan. Builder
+`6c990c2` adds a bounded tool error excerpt before the guest's scratch
+directory is cleaned up, so the retry can retain the compiler error.
+[First guest build evidence](https://github.com/emulebb/emulebb-build/actions/runs/48103377482/artifacts/16189553102) ·
+[Diagnostic retry](https://github.com/emulebb/emulebb-build/actions/runs/48111270995)
+
 The Builder entry point `python -B -m emule_workspace.android_native_apk`
 assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
 Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and
