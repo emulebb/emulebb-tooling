@@ -892,6 +892,18 @@ its lockfile, checks Gradle dependencies and JNI libraries, and writes
 can copy that unsigned APK into its declared output. A run on the catalog
 buildserver and byte-for-byte signed reproduction remain separate checks.
 
+The registered Android diagnostic workflow accepts an exact `rust_sha` and
+`native_version_code` to exercise the Linux source-build entry point on a
+fresh Actions runner. It retains the unsigned APK and its build receipt.
+The first run selected Rust `fd9353d6`. F-Droid's own buildserver and the
+production-signed APK comparison still need their own evidence.
+[Hosted native APK diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48039456283)
+
+The first attempt verified the pinned tools and built the WebUI. Maven
+Central returned HTTP 429 while Gradle resolved its Kotlin build
+classpath. The run stopped before JNI compilation and kept its failure
+receipt. Its second attempt uses the same source and tool pins.
+
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.
