@@ -932,7 +932,13 @@ the catalog buildserver.
 
 Builder `38d438c` adds a hosted Ubuntu rehearsal of the generated recipe
 commands. It uses the same Rust commit and Android version code as the
-successful direct native build so the outputs can be compared by checksum.
+successful direct native build. The rehearsal passed. Independent readback
+verified both Actions archive digests, the disabled recipe and its source
+library metadata, and compared the two APKs byte for byte. The 190,816,809
+bytes matched with SHA-256
+`64fc301a1db195f1817235e8d1a1b67c12e67bd3007641f656f14c0daa3c1e4d`.
+The readback is retained in
+`reports/distribution-phase-3/fdroid-recipe-48045005243/`.
 [Hosted recipe rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48045005243)
 
 The catalog buildserver still needs a Debian Trixie guest with the exact
