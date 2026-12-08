@@ -403,7 +403,13 @@ LoongArch64 fixtures. A retained real guest console verified the resealed
 new Linux-hosted guest run is still required. Debian Trixie backports
 supplies the x64 QEMU 11.1.3 host tools, the upstream firmware at QEMU
 `005c61c0` matches the two original firmware inputs, and the signed
-December 6 Forky snapshot retains the guest tool index. The retained
+December 6 Forky snapshot retains the guest tool index. Build Tests
+`730ebdf7` verifies the installed binary and firmware bytes before
+checking QEMU's `virt` machine and `la464` CPU. These checks passed in
+an isolated Debian 13 x64 container. Use the backports target and select
+`qemu-system-misc`, `qemu-utils`, `qemu-system-common`, and
+`qemu-system-data` at `1:11.1.3+ds-2~bpo13+1` so APT installs a
+matching QEMU dependency set. The retained
 November 30 Forky install ISO has no verified public immutable URL.
 Qualify the current signed Forky installer as a new base or use the
 retained installed disk, its installed NVRAM and its first-boot receipt.
