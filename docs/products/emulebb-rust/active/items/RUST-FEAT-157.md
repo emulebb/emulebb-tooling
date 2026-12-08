@@ -263,6 +263,14 @@ downloaded file through upgrade, explicit rollback and uninstall before
 submitting to the Chocolatey Community Repository. Catalog submission and
 moderation come after these checks.
 
+Set `chocolatey_only` and `chocolatey_update_rollback` in Builder's manual
+Rust distribution workflow and select the newer published Nightly. The
+workflow installs the retained December 8 package before upgrading. It uses
+the original package from artifact `16150743593`, scheduled to expire on
+2027-03-08 at 09:04 UTC. Both runners must return an `update-rollback-proof`
+artifact covering the same release pair. A local copy of the original
+package remains in the Phase 3 evidence archive.
+
 | Candidate | Local evidence | First missing hosted proof |
 | --- | --- | --- |
 | Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The independent OCI producer now supports Debian and Alpine while retaining the prepared native image and Builder. Qualify both images and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
