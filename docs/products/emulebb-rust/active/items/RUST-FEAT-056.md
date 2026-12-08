@@ -950,6 +950,17 @@ timestamp on the scratch metadata commit for the retry.
 [Initial rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48053392972)
 · [Timestamp retry](https://github.com/emulebb/emulebb-build/actions/runs/48054016130)
 
+On 2026-12-08, the retry completed both source and binary scans using
+Debian fdroidserver 2.4.2-1. Readback of artifact `16165562893` verified
+the recipe and source-library metadata hashes, the scanner log, and the
+190,816,809-byte APK. Its SHA-256 is
+`64fc301a1db195f1817235e8d1a1b67c12e67bd3007641f656f14c0daa3c1e4d`.
+A streaming comparison matched every byte of the independently retained
+APK from native run `48039456283`, attempt 2, for Rust `fd9353d6` and
+versionCode `218862630`. The receipt is retained in
+`reports/distribution-phase-3/fdroid-debian-48054016130/verified-readback.json`.
+[Debian source and APK scanner artifact](https://github.com/emulebb/emulebb-build/actions/runs/48054016130/artifacts/16165562893)
+
 The catalog buildserver still needs a Debian Trixie guest with the exact
 tools provisioned under the guest build user's login environment. The
 stock server invokes a guest login shell and does not pass arbitrary
