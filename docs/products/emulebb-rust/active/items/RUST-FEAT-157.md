@@ -441,6 +441,15 @@ It records guest installation and first-boot evidence independently of
 the eMuleBB package lifecycle.
 [LoongArch installer run](https://github.com/emulebb/emulebb-build/actions/runs/48050602685)
 
+The optional `loongarch_source_sha` mode adds an exact GNU archive and
+full package replay to the same workflow. It consumes the direct GitHub
+artifact from that attempt, stages the pinned 95-package Debian tools
+disc from a signed snapshot, and seals the source, manifest, SBOM and
+OpenAPI contract into the package fixture. The replay uses a fresh
+overlay of the newly installed disk. The runner retains the install and
+runtime receipts under the same workflow identity. The hosted package
+lifecycle remains a separate check from the install-only run above.
+
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
 `02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
