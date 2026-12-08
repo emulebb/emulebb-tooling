@@ -457,6 +457,14 @@ overlay of the newly installed disk. The runner retains the install and
 runtime receipts under the same workflow identity. The hosted package
 lifecycle remains a separate check from the install-only run above.
 
+The package job for Rust `2601cdca` passed in run `48052215006`,
+attempt 1. Readback of artifact `16163359222` verified the archive,
+manifest, and SBOM against the exact run and source. The GNU archive's
+SHA-256 is
+`b3ec7c79acf3f48cad6f896e05eb722661db158fe6d7161f964f2e5fccb87a54`.
+The same-run install and guest replay are still pending.
+[LoongArch package and guest run](https://github.com/emulebb/emulebb-build/actions/runs/48052215006)
+
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
 `02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
