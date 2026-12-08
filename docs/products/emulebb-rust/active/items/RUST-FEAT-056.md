@@ -874,18 +874,23 @@ buildserver before enabling the metadata entry.
 
 The retained APKs expose another reproducibility requirement. The JNI
 libraries contain Cargo cache and native fork source paths in their read-only
-data. The two matching unsigned builds used the same paths inside Docker.
-The shared assembler can now opt into canonical path mapping for Rust and
-the NDK C/C++ compiler. The release producer pin still selects the earlier
-fixed-path build. Qualify full unsigned APKs from distinct Docker and
-buildserver filesystem roots before selecting a new signed producer.
+data. The first matching unsigned builds used the same paths inside Docker.
+The shared assembler maps the Rust and NDK C/C++ paths to canonical roots
+for builds from distinct filesystems.
 
 Builder `341a5f6` applies canonical Rust and C/C++ paths in universal Docker
 builds and disables the Gradle build cache for both production and unsigned
 universal assembly. Its hosted comparison builds the same exact Rust source
 and Android version code independently on native Linux and in Docker, then
-compares both unsigned APKs byte for byte. It retains both build receipts and
-the comparison. [Native and Docker rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48093414724)
+compares both unsigned APKs byte for byte. The rehearsal matched both APKs
+from Rust `774f38c4` at Android version code `218862631`. Each was
+190,799,473 bytes with SHA-256
+`ced5d9cdcae1f7cc43e7e57fc7b9d58d18da8d8ffc075f12cb32639cbb4b0ad8`.
+Rust `dab6a6b1` now pins `341a5f6` for the next signed candidate and the
+published-APK reproduction workflow selects the same Builder commit.
+The production signature and device upgrade still require their own proof.
+[Native and Docker rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48093414724) ·
+[Comparison receipt](https://github.com/emulebb/emulebb-build/actions/runs/48093414724/artifacts/16185925397)
 
 For the stock buildserver check, use upstream `makebuildserver` with its
 checksummed Debian Trixie libvirt box, then run `fdroid build --server --test
