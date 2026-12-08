@@ -411,6 +411,19 @@ the native ABI, transfer and restart evidence, and the cold disk result.
 The verifier accepted the retained diagnostic artifacts and rejected an
 altered smoke receipt that disagreed with the console.
 
+The hosted package, QEMU replay, and independent verifier all passed on
+December 8 for Rust `2601cdca`. The verifier confirmed the same-attempt
+GNU archive, native s390x ABI, direct transfer and restart, parallel
+transfer workload, and clean shutdown and disk check. The archive
+SHA-256 is
+`c571422dc7ec0d6d324b181fc31c5a0e5ada5992ae83e032c7decac8c77a915b`.
+Readback of package artifact `16165512845` and guest artifact
+`16165424700` reproduced the verified receipt in artifact `16166477130`.
+The readback is retained under
+`reports/distribution-phase-3/ibm-z-48055176557/`. Nightly admission
+still needs proof for the exact asset produced by the publication run.
+[IBM Z package, guest, and verifier](https://github.com/emulebb/emulebb-build/actions/runs/48055176557)
+
 Build Tests `37113401` admits SHA-256-pinned Linux QEMU tools, firmware and
 LoongArch64 fixtures. A retained real guest console verified the resealed
 `7da3b9d2` manifest and SBOM, all 16 transfers and graceful shutdown. A
