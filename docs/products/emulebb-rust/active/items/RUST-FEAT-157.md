@@ -173,10 +173,15 @@ check. The diagnostic omitted `RELEASE_CHANNEL`, so the producer used its
 `candidate` default. The corrected
 [hosted replay](https://github.com/emulebb/emulebb-build/actions/runs/48034747166)
 selected the Nightly channel explicitly and completed native package production
-on the same source. The readback verified the package, manifest, SBOM and
-Actions run identity from artifact `16158555716`. The same package proceeds
-to the Arch full-system guest. The official same-run qualification remains
-a separate release gate.
+on the same source. Independent readback verified the native musl producer,
+the derived Arch package, their manifests and SBOM, and the full-system
+guest receipt from artifacts `16158555716`, `16158646456`, and
+`16158779930`. The ARM64 QEMU guest ran without a network interface and
+passed all 16 parallel 4 MiB transfers, restart checks, uninstall with
+17 profiles retained, and graceful shutdown. The package SHA-256 is
+`0d9002e4aa162184c0b6995e6bda523c25da365fe3a35cfcb322a3767a8f189b`.
+The proof covers Rust `7adc8f94` and its exact diagnostic package. The
+official same-run qualification remains a separate release gate.
 
 On 2026-12-08, the exact PE32 ZIP from the [December 8 Actions run](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
 passed the local QEMU replay on native 32-bit Windows 10 LTSC build 19044.

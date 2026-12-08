@@ -922,9 +922,26 @@ maintained native assembler and checks the unsigned APK before exporting
 it. Its Debian buildserver needs the pinned Python and Node tools, the
 verified Android archive cache, and a Rust sysroot with all three Android
 targets. A draft generated at Rust `2601cdca` passed local
-`fdroid lint` with fdroidserver 2.4.6. The next catalog check is to
-provision those inputs on its Debian buildserver and run its source
-scanner and unsigned build there.
+`fdroid lint` with fdroidserver 2.4.6. The catalog scanner also prepared
+that exact recipe and its three source libraries, then reported zero
+source errors and four warnings for DER fixtures used in TLS tests. No
+scanner rule was suppressed.
+
+Builder `38d438c` adds a hosted Ubuntu rehearsal of the generated recipe
+commands. It uses the same Rust commit and Android version code as the
+successful direct native build so the outputs can be compared by checksum.
+[Hosted recipe rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48045005243)
+
+The catalog buildserver still needs a Debian Trixie guest with the exact
+tools provisioned under the guest build user's login environment. The
+stock server invokes a guest login shell and does not pass arbitrary
+variables from the host. In a disposable copy of the catalog metadata,
+remove the disabled flag only for the rehearsal and run
+`fdroid build --server --test --scan-binary org.emulebb.android:<versionCode>`.
+This lets scanner errors fail the rehearsal. F-Droid's `--force` option
+allows source scanner errors and is suitable for inspecting disabled
+metadata only when checking the scanner result separately.
+[F-Droid build server setup](https://f-droid.org/en/docs/Build_Server_Setup/)
 
 For the catalog handoff, keep the December 8 production APK and its manifest
 as the schema-147 upgrade baseline. Confirm the new release's schema,
