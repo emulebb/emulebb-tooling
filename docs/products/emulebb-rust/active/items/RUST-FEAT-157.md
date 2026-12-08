@@ -342,7 +342,7 @@ native runners.
 | Candidate | Local evidence | Hosted outcome and remaining gate |
 | --- | --- | --- |
 | Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The December 8 Nightly published native Debian OCI and plain Compose proof for x64 and ARM64. Qualify Gluetun against its separate controlled tunnel and recovery workload. |
-| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | The workflow selects Builder `70a16633` with the full-lifecycle changes from `48d77591`. Require a same-run receipt for the hosted package. |
+| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | The [fixed-source diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48034747166) passed the full guest lifecycle on `7adc8f94`. Require the same proof on the next Nightly's own package. |
 
 The following work returns in Distribution Phase 3 after operator selection.
 Retain the current implementation and local proof for each lane.
@@ -350,7 +350,7 @@ Retain the current implementation and local proof for each lane.
 | Held lane | Retained evidence and re-entry |
 | --- | --- |
 | GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
-| Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
+| Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload and the unattended replay on `56f36ec1`, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
 | FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
 | Gluetun | [Native hosted recovery](#hosted-gluetun-recovery) passed on x64 and ARM64 with Guard off and in block mode. Qualify automatic recovery against a real provider with the exact candidate before publishing the example. The [earlier Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart. |
 | Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
