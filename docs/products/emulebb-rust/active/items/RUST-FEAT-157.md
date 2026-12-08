@@ -248,21 +248,35 @@ with the retained QEMU tools and the licensed Windows 10 x86 base.
 Configure the runner process with `EMULEBB_WINDOWS_X86_QEMU_DIR`,
 `EMULEBB_WINDOWS_X86_BASE`, `EMULEBB_WINDOWS_X86_BASE_RECEIPT`,
 `EMULEBB_WINDOWS_X86_TOOLS`, and `EMULEBB_WINDOWS_X86_TOOLS_RECEIPT`.
-Store those paths and the associated media with the operator. For the
-approved three-port main Nightly, set `publish=true`, `force=true`, and
-`require_phase3_ports=true`. Leave both LoongArch media inputs empty.
-The sealed candidate requires same-run receipts for Arch Linux ARM64,
-native Windows 10 x86, and IBM Z Linux s390x alongside the base matrix.
-Deregister the temporary Windows runner afterward.
+Store those paths and the associated media with the operator. Deregister the
+temporary Windows runner after the release. The expanded Nightly requires
+same-run receipts for Arch Linux ARM64, native Windows 10 x86, IBM Z Linux
+s390x, and LoongArch64 Linux GNU alongside the base matrix.
 The generated optical disc and writable overlay are placed beside the
 verified guest base.
 
-To rehearse Arch ARM64 and IBM Z on the exact ready PR head, set
-`publish=false`, `force=true`, and `rehearse_optional_distributions=true`.
-The protected Windows x86 guest runs during the approved main publication.
-For a later unpublished LoongArch64 rehearsal, also pass the independently
-verified `loongarch_iso_sha256` and `loongarch_checksums_sha256` for compatible
-signed Debian media. [Arch ARM64 diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48153440747) ·
+Use the signed November 30 Debian LoongArch64 media retained by the Builder
+intake. Its ISO SHA-256 is
+`971bd671f5b55bfd36901ec18d729ca457c213127308f759f34907e7f56e79b3` and its
+Debian-signed checksum list SHA-256 is
+`61ee4785e5fe88ce71e79695464b46c66918a6b76035af59121c0c3001d43c42`.
+Pass those values as `loongarch_iso_sha256` and `loongarch_checksums_sha256`.
+Pass the successful Builder run ID, exact artifact ID, and artifact ZIP
+SHA-256 as `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
+`loongarch_media_artifact_digest`. Use the retained artifact while it is live.
+The LoongArch64 lane verifies Debian's signature and the ISO independently
+before installing the guest and testing the exact candidate archive.
+
+1. Dispatch the exact ready Rust PR branch with `publish=false`,
+   `force=true`, `rehearse_optional_distributions=true`, and all five
+   media inputs. Verify the candidate includes Arch ARM64, IBM Z, and
+   LoongArch64.
+2. After the merge and required source checks, dispatch `main` with
+   `publish=true`, `force=true`, `require_phase3_ports=true`, and the same
+   five media inputs. The protected Windows x86 guest runs in this publication
+   and must supply its native lifecycle receipt before the seal succeeds.
+
+[Arch ARM64 diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48153440747) ·
 [IBM Z diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48153440883)
 
 ### Hosted Gluetun recovery
