@@ -249,21 +249,21 @@ Configure the runner process with `EMULEBB_WINDOWS_X86_QEMU_DIR`,
 `EMULEBB_WINDOWS_X86_BASE`, `EMULEBB_WINDOWS_X86_BASE_RECEIPT`,
 `EMULEBB_WINDOWS_X86_TOOLS`, and `EMULEBB_WINDOWS_X86_TOOLS_RECEIPT`.
 Store those paths and the associated media with the operator. For the
-four-port main Nightly, set `require_phase3_ports=true` and supply the
-independently selected `loongarch_iso_sha256` and
-`loongarch_checksums_sha256`. The workflow binds the Windows guest report
-and both independent GNU verifications to their same-run packages. It
-requires all four lanes in the sealed manifest before publication.
+approved three-port main Nightly, set `publish=true`, `force=true`, and
+`require_phase3_ports=true`. Leave both LoongArch media inputs empty.
+The sealed candidate requires same-run receipts for Arch Linux ARM64,
+native Windows 10 x86, and IBM Z Linux s390x alongside the base matrix.
 Deregister the temporary Windows runner afterward.
 The generated optical disc and writable overlay are placed beside the
 verified guest base.
 
-To rehearse the GNU release paths on the exact Rust branch head, set
-`publish=false`, `force=true` and `rehearse_optional_distributions=true`
-and supply both LoongArch media pins. This exercises IBM Z and LoongArch64
-through the same release seal. Run the protected Windows x86 guest on the
-approved main publication. Select compatible signed Debian media before
-dispatching either four-port publication or GNU rehearsal.
+To rehearse Arch ARM64 and IBM Z on the exact ready PR head, set
+`publish=false`, `force=true`, and `rehearse_optional_distributions=true`.
+The protected Windows x86 guest runs during the approved main publication.
+For a later unpublished LoongArch64 rehearsal, also pass the independently
+verified `loongarch_iso_sha256` and `loongarch_checksums_sha256` for compatible
+signed Debian media. [Arch ARM64 diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48153440747) ·
+[IBM Z diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48153440883)
 
 ### Hosted Gluetun recovery
 
