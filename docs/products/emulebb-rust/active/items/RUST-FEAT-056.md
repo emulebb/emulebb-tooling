@@ -936,6 +936,12 @@ binary scan remain to be verified with this recipe.
 [Compiler error evidence](https://github.com/emulebb/emulebb-build/actions/runs/48111270995/artifacts/16192493955) ·
 [Host compiler retest](https://github.com/emulebb/emulebb-build/actions/runs/48119724884)
 
+The native and Docker unsigned builds also matched on Builder `9482663`,
+Rust `774f38c4`, and Android version code `218862631`. Each produced a
+190,799,473-byte APK with the earlier SHA-256. This is the reference digest
+for the stock retest using the same source and tool pins.
+[Updated byte-comparison receipt](https://github.com/emulebb/emulebb-build/actions/runs/48120435503/artifacts/16198125946)
+
 The Builder entry point `python -B -m emule_workspace.android_native_apk`
 assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
 Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and
