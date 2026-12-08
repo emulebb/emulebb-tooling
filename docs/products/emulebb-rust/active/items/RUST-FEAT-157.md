@@ -353,6 +353,13 @@ readback with the retained `7da3b9d2` package. A hosted Nightly still needs
 a fresh guest run on each same-run archive and a hosted LoongArch64 fixture
 with independently verified artifact bindings.
 
+Builder's manual `ibm_z_source_sha` mode builds a GNU package and schedules
+the full-system replay from that exact Actions attempt. It uses the pinned
+Ubuntu Noble IBM Z cloud image and its offline tool packages. The first run
+selected Rust `fd9353d6` and retains diagnostic evidence separately from
+Nightly publication.
+[Hosted IBM Z diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48040120894)
+
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
 `02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
