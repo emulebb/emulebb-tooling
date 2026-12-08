@@ -492,6 +492,19 @@ package execution. The run retained the exact archive independently of
 the failed guest setup.
 [LoongArch package and guest run](https://github.com/emulebb/emulebb-build/actions/runs/48052215006)
 
+On December 8, Build Tests `0cb51016` replayed that exact hosted archive
+on a local overlay of the retained November Debian guest. The native
+LoongArch64 executables, authenticated REST and WebUI, direct transfer
+and restart, and all 16 parallel 4 MiB fixture transfers passed. QEMU
+exited after guest shutdown, the cold overlay check found zero errors,
+and the guest base was unchanged. A second readback decoded the raw
+serial log and matched the saved receipt to the hosted archive,
+manifest, and SBOM. The receipt is retained in
+`reports/distribution-phase-3/loongarch-48052215006/local-replay/verified-local-replay.json`.
+Final Nightly qualification still requires compatible signed installer
+media and a package receipt from the publication run.
+[Retained-package replay tooling](https://github.com/emulebb/emulebb-build-tests/commit/0cb51016)
+
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
 `02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
