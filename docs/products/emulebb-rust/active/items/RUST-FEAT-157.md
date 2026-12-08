@@ -172,8 +172,11 @@ produced the native musl archive for `7adc8f94` but stopped at the input
 check. The diagnostic omitted `RELEASE_CHANNEL`, so the producer used its
 `candidate` default. The corrected
 [hosted replay](https://github.com/emulebb/emulebb-build/actions/runs/48034747166)
-selects the Nightly channel explicitly and keeps the same source and guest
-workload. The official same-run qualification is a separate release gate.
+selected the Nightly channel explicitly and completed native package production
+on the same source. The readback verified the package, manifest, SBOM and
+Actions run identity from artifact `16158555716`. The same package proceeds
+to the Arch full-system guest. The official same-run qualification remains
+a separate release gate.
 
 On 2026-12-08, the exact PE32 ZIP from the [December 8 Actions run](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
 passed the local QEMU replay on native 32-bit Windows 10 LTSC build 19044.
@@ -277,6 +280,13 @@ public receipt carries only allowlisted facts and exact release identities.
 The new path passed focused tests and an exact Compose render check. It
 still needs a live run against the selected Hide.me endpoint.
 [Gluetun v3.41.3 control route](https://github.com/qdm12/gluetun/blob/v3.41.3/internal/server/vpn.go)
+
+The December 8 OCI archive, staged provider authority, and both controlled
+reports passed a second readback from the original Actions artifacts.
+`gluetun-hosted-47976610177/provider-input-readback.json` records their exact
+identities under the Phase 3 reports. That historical candidate specifies
+its original Harness. Select a new candidate with the in-place Harness pin
+to qualify a provider release receipt.
 
 ### Chocolatey catalog preparation
 
