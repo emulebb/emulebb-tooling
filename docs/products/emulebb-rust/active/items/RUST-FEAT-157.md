@@ -150,6 +150,44 @@ existing Arch ARM64 lane, as the Phase 2 rehearsal candidates. The PR scope
 still requires operator selection. The distribution hold is independent of
 the Client, Indexer and Arr gates and the Beta 3 certification hold.
 
+### Phase 3 tools and exact-package checks
+
+The [December 8 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261208.ga983370f)
+published Debian OCI and plain Compose on x64 and ARM64. The production Arch
+ARM64 guest completed the offline dependency transaction and started all 16
+fixture peers before its full-system timeout. Its package remains held for a
+fresh hosted run. The Windows x86 producer retained an exact PE32 ZIP in
+Actions. Its production guest receipt remains pending.
+
+| Work | Maintained entry point and proof |
+| --- | --- |
+| Portable GNU producer | Builder `package-rust-linux-port` and `package-rust-linux-port-ci` stage an archive and exact source and ABI metadata. |
+| FreeBSD producer | Builder `package-rust-freebsd-port` and `package-rust-freebsd-port-ci` verify the selected official sysroot and the archive ABI. Native QEMU proof remains separate. |
+| GNU and FreeBSD guest replay | Build Tests `python -B -m emule_test_harness.portable_guest_replay TARGET --help` selects a declared guest, the pinned boot inputs and a fresh overlay. Its serial reader recognizes guest shutdown separately from lifecycle success. |
+| PPC64LE, IBM Z, and i686 fixture media | Build Tests `python -B -m emule_test_harness.portable_cidata_media TARGET --help` validates the original disc and rebuilds it with the selected package and Git inputs. |
+| LoongArch64 guest | Build Tests `prepare-loongarch-replay-media.py` and `smoke-loongarch-guest.py` retain the specific LoongArch boot path and use the shared serial receipt checks. |
+| Arch ARM64 guest | Builder runs the Build Tests `arch_arm_guest_smoke` module with the signed rootfs and offline dependencies. Direct kernel boot records the transaction, peer startup, lifecycle, and shutdown stages. |
+| Windows 10 x86 guest | Build Tests `prepare-windows-x86-replay-media.py`, `run-windows-x86-replay.py`, and `read-windows-x86-replay.py` verify the PE32 ZIP and extract the exact native guest receipt. `control-windows-x86-replay.py` operates the isolated local replay. |
+
+For the Windows x86 hosted witness, use the empty `rust-release-x86` runner
+group with access limited to the Rust repository and its reusable release
+workflow on `main`. Configure a disposable Windows x64 runner in that group
+with the retained QEMU tools and the licensed
+Windows 10 x86 base and its cold-check receipt. Within that dedicated base,
+install the tracked `scripts/windows-x86-replay/boot.cmd` as the elevated
+startup task. Verify that it selects the read-only replay disc, runs the
+package smoke, and shuts down a fresh disposable overlay without keyboard
+input before registering the runner.
+
+Configure the runner process with `EMULEBB_WINDOWS_X86_QEMU_DIR`,
+`EMULEBB_WINDOWS_X86_BASE`, `EMULEBB_WINDOWS_X86_BASE_RECEIPT`,
+`EMULEBB_WINDOWS_X86_TOOLS`, and `EMULEBB_WINDOWS_X86_TOOLS_RECEIPT`.
+Store those paths and the associated media with the operator. Run the main
+Nightly with `require_phase3_ports=true` when both platform receipts are
+required. The workflow waits for the native Windows guest, binds the report
+to the same-run package and verifies the sealed manifest contains both
+packages before publishing. Deregister the temporary runner afterward.
+
 | Candidate | Local evidence | First missing hosted proof |
 | --- | --- | --- |
 | Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The independent OCI producer now supports Debian and Alpine while retaining the prepared native image and Builder. Qualify both images and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
