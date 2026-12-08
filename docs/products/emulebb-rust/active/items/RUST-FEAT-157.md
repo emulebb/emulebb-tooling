@@ -156,8 +156,15 @@ The [December 8 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/ru
 published Debian OCI and plain Compose on x64 and ARM64. The production Arch
 ARM64 guest completed the offline dependency transaction and started all 16
 fixture peers before its full-system timeout. Its package remains held for a
-fresh hosted run. The Windows x86 producer retained an exact PE32 ZIP in
-Actions. Its production guest receipt remains pending.
+fresh hosted run.
+
+On 2026-12-08, the exact PE32 ZIP from the [December 8 Actions run](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
+passed the local QEMU replay on native 32-bit Windows 10 LTSC build 19044.
+The fresh-profile smoke verified REST and WebUI, 16 parallel fixture transfers,
+profile restart, and graceful daemon shutdown. The verified ZIP SHA-256 was
+`1b5de608c03c9c3df076e1644a2e865625dbafd39da38ef7992371ddab0705ae`.
+The replay was started interactively. The unattended same-run production
+receipt remains pending.
 
 | Work | Maintained entry point and proof |
 | --- | --- |
@@ -168,6 +175,7 @@ Actions. Its production guest receipt remains pending.
 | LoongArch64 guest | Build Tests `prepare-loongarch-replay-media.py` and `smoke-loongarch-guest.py` retain the specific LoongArch boot path and use the shared serial receipt checks. |
 | Arch ARM64 guest | Builder runs the Build Tests `arch_arm_guest_smoke` module with the signed rootfs and offline dependencies. Direct kernel boot records the transaction, peer startup, lifecycle, and shutdown stages. |
 | Windows 10 x86 guest | Build Tests `prepare-windows-x86-replay-media.py`, `run-windows-x86-replay.py`, and `read-windows-x86-replay.py` verify the PE32 ZIP and extract the exact native guest receipt. `control-windows-x86-replay.py` operates the isolated local replay. |
+| F-Droid unsigned reproducibility | Builder `verify-rust-android-reproduction` can compare two independent unsigned universal APKs against their source-bound build receipts. The retained pair matched byte for byte. Production signing remains a separate qualification. |
 
 For the Windows x86 hosted witness, use the empty `rust-release-x86` runner
 group with access limited to the Rust repository and its reusable release
