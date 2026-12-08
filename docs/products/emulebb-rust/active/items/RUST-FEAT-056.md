@@ -880,6 +880,21 @@ the NDK C/C++ compiler. The release producer pin still selects the earlier
 fixed-path build. Qualify full unsigned APKs from distinct Docker and
 buildserver filesystem roots before selecting a new signed producer.
 
+Builder `341a5f6` applies canonical Rust and C/C++ paths in universal Docker
+builds and disables the Gradle build cache for both production and unsigned
+universal assembly. Its hosted comparison builds the same exact Rust source
+and Android version code independently on native Linux and in Docker, then
+compares both unsigned APKs byte for byte. It retains both build receipts and
+the comparison. [Native and Docker rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48093414724)
+
+For the stock buildserver check, use upstream `makebuildserver` with its
+checksummed Debian Trixie libvirt box, then run `fdroid build --server --test
+--scan-binary --stop` from a disposable catalog checkout with the exact build
+entry. Check KVM, libvirt access and storage capacity before provisioning the
+box. Upstream describes its CI container as a simulation of the guest.
+[Stock provisioning source](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/makebuildserver) ·
+[Upstream CI definition](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/.gitlab-ci.yml)
+
 The Builder entry point `python -B -m emule_workspace.android_native_apk`
 assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
 Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and

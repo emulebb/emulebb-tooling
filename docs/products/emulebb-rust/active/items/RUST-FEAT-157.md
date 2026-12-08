@@ -482,6 +482,15 @@ hosted attempt. The retained full-system November evidence stays valid
 for its original package and media.
 [Failed installer evidence](https://github.com/emulebb/emulebb-build/actions/runs/48050602685/artifacts/16169805160)
 
+On December 8, Debian's daily GRUB, GTK and netboot installer builds also
+failed. The GRUB log still requested `7.3.7+deb14-loong64` modules that
+APT could no longer locate. The signed weekly netinst checksum still
+identified the failed December 7 image. Wait for replacement signed
+media that passes the ABI check before spending another hosted run.
+[Daily build overview](https://d-i.debian.org/daily-images/loong64/20261208-00:02/overview.log) ·
+[GRUB build log](https://d-i.debian.org/daily-images/loong64/20261208-00:02/build_cdrom_grub.log) ·
+[Weekly signed checksum list](https://cdimage.debian.org/cdimage/weekly-builds/loong64/iso-cd/SHA256SUMS)
+
 The optional `loongarch_source_sha` mode adds an exact GNU archive and
 full package replay to the same workflow. It consumes the direct GitHub
 artifact from that attempt, stages the pinned 95-package Debian tools
