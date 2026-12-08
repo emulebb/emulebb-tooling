@@ -461,6 +461,18 @@ It records guest installation and first-boot evidence independently of
 the eMuleBB package lifecycle.
 [LoongArch installer run](https://github.com/emulebb/emulebb-build/actions/runs/48050602685)
 
+The December 7 image stopped at Debian's interactive missing-modules
+prompt. QEMU reached the 80-minute deadline before first boot. Readback
+of the exact signed ISO showed an installer initrd for
+`7.3.7+deb14-loong64` and 42 installer module packages for
+`7.3.8+deb14-loong64`. Build Tests `2418d10d` now checks the installer
+ABI against the package index before QEMU. It rejected that exact image
+and accepted the retained November 30 image with matching `7.3.6`
+modules. Select signed media with a matching installer ABI for the next
+hosted attempt. The retained full-system November evidence stays valid
+for its original package and media.
+[Failed installer evidence](https://github.com/emulebb/emulebb-build/actions/runs/48050602685/artifacts/16169805160)
+
 The optional `loongarch_source_sha` mode adds an exact GNU archive and
 full package replay to the same workflow. It consumes the direct GitHub
 artifact from that attempt, stages the pinned 95-package Debian tools
