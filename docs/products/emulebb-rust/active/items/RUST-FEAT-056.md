@@ -928,6 +928,14 @@ directory is cleaned up, so the retry can retain the compiler error.
 [First guest build evidence](https://github.com/emulebb/emulebb-build/actions/runs/48103377482/artifacts/16189553102) ·
 [Diagnostic retry](https://github.com/emulebb/emulebb-build/actions/runs/48111270995)
 
+The diagnostic retry showed that the stock Debian guest lacked `cc` for
+Cargo's host build scripts and procedural macros. Builder `9482663`
+declares Debian's `build-essential` package in the F-Droid recipe. The
+Android target still uses the pinned NDK compilers. The full build and
+binary scan remain to be verified with this recipe.
+[Compiler error evidence](https://github.com/emulebb/emulebb-build/actions/runs/48111270995/artifacts/16192493955) ·
+[Host compiler retest](https://github.com/emulebb/emulebb-build/actions/runs/48119724884)
+
 The Builder entry point `python -B -m emule_workspace.android_native_apk`
 assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
 Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and
