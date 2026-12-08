@@ -158,6 +158,15 @@ ARM64 guest completed the offline dependency transaction and started all 16
 fixture peers before its full-system timeout. Its package remains held for a
 fresh hosted run.
 
+The [focused hosted replay](https://github.com/emulebb/emulebb-build/actions/runs/48019564373)
+finished its signed package installation and reached the 16-transfer fixture
+on the December 8 source. Nine transfers completed before one fully received
+download failed while delivering. The guest logged the same missing resident
+storage on retry as the earlier Windows x86 run and powered itself down.
+The December 8 payload predates the delivery recovery fix. Repeat this
+qualification on a package built from the fixed source and retain its exact
+package and lifecycle receipt before admitting Arch ARM64.
+
 On 2026-12-08, the exact PE32 ZIP from the [December 8 Actions run](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
 passed the local QEMU replay on native 32-bit Windows 10 LTSC build 19044.
 The fresh-profile smoke verified REST and WebUI, 16 parallel fixture transfers,
