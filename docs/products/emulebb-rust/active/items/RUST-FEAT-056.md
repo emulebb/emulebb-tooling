@@ -835,6 +835,248 @@ qualifications below. [Published APK](https://github.com/emulebb/emulebb-rust/re
   production-signed APK and verify byte-for-byte reconstruction and a
   compatible same-signer upgrade. Catalog submission remains separate.
 
+### F-Droid candidate inputs
+
+On 2026-12-08, Builder `prepare-rust-fdroid-candidate` verified the exact
+[published production APK and manifest](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261208.ga983370f)
+against independently selected SHA-256 values. Android Build Tools verified
+the APK's v3 signature and the single approved production certificate. The
+local draft identifies `org.emulebb.android`, Android 9 or newer, the three
+release ABIs, and the exact upstream binary and signer. Its F-Droid build
+entry remains disabled. The draft passed `fdroid lint` with fdroidserver
+2.4.6 and the current F-Droid data catalog configuration under File Transfer.
+
+The December 8 APK's three JNI libraries contain its producer's Cargo
+build path. The matching independent unsigned pair used a different
+revision. The reviewed producer `75b7a112` uses the same stable Cargo and
+Gradle paths for signed and unsigned builds. Qualify the next signed
+candidate under the existing APK and emulator gates, then compare it with
+the independently rebuilt unsigned input.
+
+Prove a working F-Droid recipe at that exact source. Rebuild the unsigned
+APK independently, transplant the production signature while preserving ZIP
+layout, and require byte equality with the published APK. Use two releases
+that share an app ID, signer and profile schema, with an increasing
+`versionCode`, to verify that an upgrade retains the profile and files. The
+December 5 and December 8 profiles use different schema versions.
+[F-Droid reproducible builds](https://f-droid.org/en/docs/Reproducible_Builds/)
+
+Use the F-Droid Linux buildserver to build one unsigned APK from the release
+source. Stage MiniUPnP, PCP/NAT-PMP and the shared Builder recipe as pinned
+source libraries. Build the WebUI from its lockfile, build the three JNI
+libraries with the pinned NDK, stage the same license notices, and assemble
+the unsigned APK with strict Gradle dependency verification. Share these
+steps with the upstream producer. The buildserver recipe needs regular
+workspace directories and must not depend on the upstream Docker mounts.
+Verify the selected toolchain and any source dependency fetching on the
+buildserver before enabling the metadata entry.
+[F-Droid build metadata](https://f-droid.org/en/docs/Build_Metadata_Reference/)
+
+The retained APKs expose another reproducibility requirement. The JNI
+libraries contain Cargo cache and native fork source paths in their read-only
+data. The first matching unsigned builds used the same paths inside Docker.
+The shared assembler maps the Rust and NDK C/C++ paths to canonical roots
+for builds from distinct filesystems.
+
+Builder `341a5f6` applies canonical Rust and C/C++ paths in universal Docker
+builds and disables the Gradle build cache for both production and unsigned
+universal assembly. Its hosted comparison builds the same exact Rust source
+and Android version code independently on native Linux and in Docker, then
+compares both unsigned APKs byte for byte. The rehearsal matched both APKs
+from Rust `774f38c4` at Android version code `218862631`. Each was
+190,799,473 bytes with SHA-256
+`ced5d9cdcae1f7cc43e7e57fc7b9d58d18da8d8ffc075f12cb32639cbb4b0ad8`.
+Rust `dab6a6b1` now pins `341a5f6` for the next signed candidate and the
+published-APK reproduction workflow selects the same Builder commit.
+The production signature and device upgrade still require their own proof.
+[Native and Docker rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48093414724) ·
+[Comparison receipt](https://github.com/emulebb/emulebb-build/actions/runs/48093414724/artifacts/16185925397)
+
+For the stock buildserver check, use upstream `makebuildserver` with its
+checksummed Debian Trixie libvirt box, then run `fdroid build --server --test
+--scan-binary --stop` from a disposable catalog checkout with the exact build
+entry. Check KVM, libvirt access and storage capacity before provisioning the
+box. Upstream describes its CI container as a simulation of the guest.
+[Stock provisioning source](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/makebuildserver) ·
+[Upstream CI definition](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/.gitlab-ci.yml)
+
+On 2026-12-08, stock `makebuildserver` provisioned and registered the
+libvirt buildserver box using Debian Trixie `13.20260519.1`. Readback
+confirmed the exact upstream commit, the registered box, and 72 GiB free
+after packaging. This establishes the stock VM prerequisite. The app build
+and scanners run separately. [Stock box run](https://github.com/emulebb/emulebb-build/actions/runs/48100089483) ·
+[Provisioning receipt](https://github.com/emulebb/emulebb-build/actions/runs/48100089483/artifacts/16187074365)
+
+Builder `ce7ac00` adds `fdroid_recipe=stock-unsigned` to the Android debug
+APK smoke workflow. As of Builder `192ec4b`, supply `rust_sha`,
+`stock_recipe_builder_sha`, `stock_release_version`, and `native_version_code`
+from the APK comparison or the exact release under review. The version name
+must match the APK even when its release date differs from the commit date.
+The recipe Builder pin selects the app build and tool inputs
+independently of the VM controller. The workflow provisions the verified
+stock box on the same runner, stages the pinned tools in its disposable
+guest, and runs the source and binary scans through `fdroid build --server`.
+The receipt and logs are retained separately from the unsigned APK. Use the
+receipt to compare the APK checksum with the independently built APK for
+the same source and version code. [Hosted stock app rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48103377482)
+
+That rehearsal completed the source scan and created the source archive
+inside the stock guest. The build then stopped during the first ARM64 JNI
+Cargo compilation. It produced no APK for the binary scan. Builder
+`6c990c2` adds a bounded tool error excerpt before the guest's scratch
+directory is cleaned up, so the retry can retain the compiler error.
+[First guest build evidence](https://github.com/emulebb/emulebb-build/actions/runs/48103377482/artifacts/16189553102) ·
+[Diagnostic retry](https://github.com/emulebb/emulebb-build/actions/runs/48111270995)
+
+The diagnostic retry showed that the stock Debian guest lacked `cc` for
+Cargo's host build scripts and procedural macros. Builder `9482663`
+declares Debian's `build-essential` package in the F-Droid recipe. The
+Android target still uses the pinned NDK compilers. The full build and
+binary scan remain to be verified with this recipe.
+[Compiler error evidence](https://github.com/emulebb/emulebb-build/actions/runs/48111270995/artifacts/16192493955) ·
+[Host compiler retest](https://github.com/emulebb/emulebb-build/actions/runs/48119724884)
+
+The native and Docker unsigned builds also matched on Builder `9482663`,
+Rust `774f38c4`, and Android version code `218862631`. Each produced a
+190,799,473-byte APK with the earlier SHA-256. This is the reference digest
+for the stock retest using the same source and tool pins.
+[Updated byte-comparison receipt](https://github.com/emulebb/emulebb-build/actions/runs/48120435503/artifacts/16198125946)
+
+GitHub reported the stock retest canceled after box provisioning and
+Android tool setup. The box receipt is available. The run uploaded no
+unsigned APK or build and scan receipt, so the stock APK result is still
+pending. [Canceled run](https://github.com/emulebb/emulebb-build/actions/runs/48119724884) ·
+[Box receipt](https://github.com/emulebb/emulebb-build/actions/runs/48119724884/artifacts/16195443066)
+
+The Builder entry point `python -B -m emule_workspace.android_native_apk`
+assembles the Android 9+ universal APK on an unprivileged Linux x64 buildserver.
+Pass clean Git checkouts and full commit IDs for Rust, Builder, MiniUPnP, and
+PCP/NAT-PMP. Supply the maintained Android tool installation, its verified
+archive cache, the project-pinned Rust toolchain with all three Android
+targets, and the exact candidate version and version code. Select a new
+output directory outside the sources. The entry point builds the WebUI from
+its lockfile, checks Gradle dependencies and JNI libraries, and writes
+`app-release-unsigned.apk` and a local build receipt. The F-Droid recipe
+can copy that unsigned APK into its declared output. A run on the catalog
+buildserver and byte-for-byte signed reproduction remain separate checks.
+
+The registered Android diagnostic workflow accepts an exact `rust_sha` and
+`native_version_code` to exercise the Linux source-build entry point on a
+fresh Actions runner. It retains the unsigned APK and its build receipt.
+The first run selected Rust `fd9353d6`. F-Droid's own buildserver and the
+production-signed APK comparison still need their own evidence.
+[Hosted native APK diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48039456283)
+
+The first attempt verified the pinned tools and built the WebUI. Maven
+Central returned HTTP 429 while Gradle resolved its Kotlin build
+classpath. The run stopped before JNI compilation and kept its failure
+receipt. The second attempt passed with the same source and tool pins,
+including Gradle lint, native dependency checks for all three ABIs, APK
+alignment and Android manifest checks. Independent readback matched the
+hosted artifact digest and APK checksum, verified the ABI inventory, and
+confirmed the APK was unsigned. The report and archive are retained under
+`reports/distribution-phase-3/fdroid-native-48039456283/` in workspace output.
+The APK SHA-256 is
+`64fc301a1db195f1817235e8d1a1b67c12e67bd3007641f656f14c0daa3c1e4d`.
+[Successful hosted attempt](https://github.com/emulebb/emulebb-build/actions/runs/48039456283/attempts/2)
+
+Builder `b24e93d` can stage a disabled source recipe before a matching
+production APK exists. Run `python -B -m emule_workspace.fdroid_preparation`
+from the selected Builder checkout with an external output root, the clean
+Rust checkout, both full commit IDs, and the exact Nightly version and
+`versionCode`. It emits catalog metadata, three pinned source library
+entries, and the tool input receipt. The build command reuses the
+maintained native assembler and checks the unsigned APK before exporting
+it. Its Debian buildserver needs the pinned Python and Node tools, the
+verified Android archive cache, and a Rust sysroot with all three Android
+targets. A draft generated at Rust `2601cdca` passed local
+`fdroid lint` with fdroidserver 2.4.6. The catalog scanner also prepared
+that exact recipe and its three source libraries, then reported zero
+source errors and four warnings for DER fixtures used in TLS tests. No
+scanner rule was suppressed. The F-Droid binary scanner also passed on the
+verified hosted unsigned APK from Rust `fd9353d6`, using the pinned Android
+Build Tools 37.0.0 `dexdump`. This is separate from the final APK scan on
+the catalog buildserver.
+
+Builder `38d438c` adds a hosted Ubuntu rehearsal of the generated recipe
+commands. It uses the same Rust commit and Android version code as the
+successful direct native build. The rehearsal passed. Independent readback
+verified both Actions archive digests, the disabled recipe and its source
+library metadata, and compared the two APKs byte for byte. The 190,816,809
+bytes matched with SHA-256
+`64fc301a1db195f1817235e8d1a1b67c12e67bd3007641f656f14c0daa3c1e4d`.
+The readback is retained in
+`reports/distribution-phase-3/fdroid-recipe-48045005243/`.
+[Hosted recipe rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48045005243)
+
+Builder `3d9d23c` adds a Debian 13 x64 OCI rehearsal using Debian's
+fdroidserver package. It runs `fdroid build --test --scan-binary` on a
+scratch copy of the recipe and requires both scanners to run. The first
+run stopped before checkout because fdroidserver 2.4.2 requires a Git
+timestamp at startup. Builder `7e902a1` records the pinned Rust commit's
+timestamp on the scratch metadata commit for the retry.
+[Initial rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48053392972)
+· [Timestamp retry](https://github.com/emulebb/emulebb-build/actions/runs/48054016130)
+
+On 2026-12-08, the retry completed both source and binary scans using
+Debian fdroidserver 2.4.2-1. Readback of artifact `16165562893` verified
+the recipe and source-library metadata hashes, the scanner log, and the
+190,816,809-byte APK. Its SHA-256 is
+`64fc301a1db195f1817235e8d1a1b67c12e67bd3007641f656f14c0daa3c1e4d`.
+A streaming comparison matched every byte of the independently retained
+APK from native run `48039456283`, attempt 2, for Rust `fd9353d6` and
+versionCode `218862630`. The receipt is retained in
+`reports/distribution-phase-3/fdroid-debian-48054016130/verified-readback.json`.
+[Debian source and APK scanner artifact](https://github.com/emulebb/emulebb-build/actions/runs/48054016130/artifacts/16165562893)
+
+The catalog buildserver still needs a Debian Trixie guest with the exact
+tools provisioned under the guest build user's login environment. The
+stock server invokes a guest login shell and does not pass arbitrary
+variables from the host. F-Droid's upstream buildserver revision
+`e9dcaa11bccec6c0376563055756f7d96eb45ce5` pins the Debian Trixie
+Vagrant box `13.20260519.1`. Use an x64 Linux host with working libvirt
+and KVM. Provision Python, Node, npm and the Rust toolchain from the
+recipe's exact inputs in the reusable guest image, then check their
+versions in the `vagrant` user's login shell. Leave Debian's system
+Python available for the stock F-Droid launcher and set
+`FDROID_EMULEBB_PYTHON` to the recipe's Python.
+[Pinned upstream buildserver](https://gitlab.com/fdroid/fdroidserver/-/tree/e9dcaa11bccec6c0376563055756f7d96eb45ce5)
+
+From Builder `9ca1848` or later, run
+`python -B -m emule_workspace.android_toolchain --output-root <scratch>`
+with an existing directory outside the sources. Set
+`FDROID_EMULEBB_ANDROID_CACHE` in the build guest to the resulting
+`<scratch>/cache/android-tool-inputs` directory. The command verifies the
+same pinned archives as the managed build. Its local readback reused the
+eight cached archives and reproduced the existing receipt byte for byte.
+
+In a disposable copy of the catalog metadata, remove the disabled flag
+only for the rehearsal and run
+`fdroid build --server --test --scan-binary org.emulebb.android:<versionCode>`.
+This lets scanner errors fail the rehearsal. F-Droid's `--force` option
+allows source scanner errors and is suitable for inspecting disabled
+metadata only when checking the scanner result separately.
+[F-Droid build server setup](https://f-droid.org/en/docs/Build_Server_Setup/)
+
+For the catalog handoff, keep the December 8 production APK and its manifest
+as the schema-147 upgrade baseline. Its source predates the external
+WebUI build staging required by the F-Droid recipe. For the new release,
+run `prepare-rust-fdroid-candidate` from its exact Builder checkout with
+`--source-checkout` set to the clean Rust checkout and `--apk` set to the
+downloaded signed APK. Supply the published manifest, its SHA-256, the
+APK SHA-256 and the approved signing certificate SHA-256. The command
+writes disabled `metadata/` and `srclibs/` for one build, with a receipt
+binding their digests to the published APK, source revisions and Android
+tool inputs.
+[Builder catalog draft](https://github.com/emulebb/emulebb-build/commit/0adb59c)
+
+Confirm the new release's schema,
+production certificate, app ID and higher `versionCode` before running the
+maintained Android compatible-update probe on a test installation it owns.
+Keep that receipt with the F-Droid buildserver result and the signed APK
+comparison. Enable the metadata build only for the release proved by
+those receipts.
+
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.

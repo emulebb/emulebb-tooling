@@ -150,23 +150,413 @@ existing Arch ARM64 lane, as the Phase 2 rehearsal candidates. The PR scope
 still requires operator selection. The distribution hold is independent of
 the Client, Indexer and Arr gates and the Beta 3 certification hold.
 
-| Candidate | Local evidence | First missing hosted proof |
+### Phase 3 tools and exact-package checks
+
+The [December 8 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261208.ga983370f)
+published Debian OCI and plain Compose on x64 and ARM64. The production Arch
+ARM64 guest completed the offline dependency transaction and started all 16
+fixture peers before its full-system timeout. Its package remains held for a
+fresh hosted run.
+
+The [focused hosted replay](https://github.com/emulebb/emulebb-build/actions/runs/48019564373)
+finished its signed package installation and reached the 16-transfer fixture
+on the December 8 source. Nine transfers completed before one fully received
+download failed while delivering. The guest logged the same missing resident
+storage on retry as the earlier Windows x86 run and powered itself down.
+The December 8 payload predates the delivery recovery fix. Repeat this
+qualification on a package built from the fixed source and retain its exact
+package and lifecycle receipt before admitting Arch ARM64.
+
+The [first fixed-source build](https://github.com/emulebb/emulebb-build/actions/runs/48030892234)
+produced the native musl archive for `7adc8f94` but stopped at the input
+check. The diagnostic omitted `RELEASE_CHANNEL`, so the producer used its
+`candidate` default. The corrected
+[hosted replay](https://github.com/emulebb/emulebb-build/actions/runs/48034747166)
+selected the Nightly channel explicitly and completed native package production
+on the same source. Independent readback verified the native musl producer,
+the derived Arch package, their manifests and SBOM, and the full-system
+guest receipt from artifacts `16158555716`, `16158646456`, and
+`16158779930`. The ARM64 QEMU guest ran without a network interface and
+passed all 16 parallel 4 MiB transfers, restart checks, uninstall with
+17 profiles retained, and graceful shutdown. The package SHA-256 is
+`0d9002e4aa162184c0b6995e6bda523c25da365fe3a35cfcb322a3767a8f189b`.
+The proof covers Rust `7adc8f94` and its exact diagnostic package. The
+official same-run qualification remains a separate release gate.
+
+On 2026-12-08, the exact PE32 ZIP from the [December 8 Actions run](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
+passed the local QEMU replay on native 32-bit Windows 10 LTSC build 19044.
+The fresh-profile smoke verified REST and WebUI, 16 parallel fixture transfers,
+profile restart, and graceful daemon shutdown. The verified ZIP SHA-256 was
+`1b5de608c03c9c3df076e1644a2e865625dbafd39da38ef7992371ddab0705ae`.
+The replay was started interactively. The unattended same-run production
+receipt remains pending.
+
+The unattended local replay of the same ZIP started from a fresh overlay
+and shut the guest down on its own. The cold disk check passed. During the
+16-transfer fixture, one fully received download entered Failed while
+delivering. The retained logs show transfer-persistence admission pressure
+and a delivery retry without a resident storage view. Keep the Windows x86
+publication gate closed until a fresh unattended lifecycle passes.
+
+On the same day, a fresh unattended replay of the locally built
+`56f36ec1` ZIP passed on Windows 10 LTSC x86 build 19044 after the delivery
+recovery fix. It completed all 16 hash-verified fixture transfers, retained the
+profile across restart, and shut down without keyboard input. QEMU and the
+cold disk check both exited with code zero. Builder independently verified
+the native receipt against ZIP SHA-256
+`6bb512b3a2bfecf7d266e8945bbf7a8cc70cd5fd9ebda6358d3ba5a9156ff1b9`.
+The published release still requires proof of the exact hosted package from
+the same Nightly run.
+
+| Work | Maintained entry point and proof |
+| --- | --- |
+| Portable GNU producer | Builder `package-rust-linux-port` and `package-rust-linux-port-ci` stage an archive and exact source and ABI metadata. |
+| FreeBSD producer | Builder `package-rust-freebsd-port` and `package-rust-freebsd-port-ci` verify the selected official sysroot and the archive ABI. Native QEMU proof remains separate. |
+| GNU and FreeBSD guest replay | Build Tests `python -B -m emule_test_harness.portable_guest_replay TARGET --help` selects a declared guest, the pinned boot inputs and a fresh overlay. Its serial reader recognizes guest shutdown separately from lifecycle success. |
+| PPC64LE, IBM Z, and i686 fixture media | Build Tests `python -B -m emule_test_harness.portable_cidata_media TARGET --help` validates the original disc and rebuilds it with the selected package and Git inputs. |
+| ARMv7 and RISC-V64 initramfs | Build Tests `python -B -m emule_test_harness.portable_initramfs_media TARGET --help` verifies the retained native guest archive and replaces the selected package and source inputs. Its digest feeds the portable guest runner. |
+| LoongArch64 guest | Build Tests `prepare-loongarch-replay-media.py` and `smoke-loongarch-guest.py` retain the specific LoongArch boot path and use the shared serial receipt checks. |
+| FreeBSD ARM64 media | Build Tests `python -B -m emule_test_harness.freebsd_arm64_replay_media --help` verifies the native package order and ISO member bytes. Native execution is a separate step in the portable guest runner. |
+| ARM64 plain Compose and Gluetun replay | Builder `python -B -m emule_workspace.arm64_compose_replay --help` verifies the retained OCI archive, ARM64 child, both Debian inputs, and exact guest sources. Build Tests `arm64_compose_receipt` verified the retained local serial and host reports. |
+| ARM64 Compose guest media | Build Tests `arm64_compose_media` seals both read-only discs. Run them with `portable_guest_replay arm64-compose`. The optional digest-pinned helper receipt permits an offline replay from a prepared parent. A fresh guest qualification is pending. |
+| Packaged Gluetun profile initialization | Build Tests `python -B -m emule_test_harness.gluetun_profile_init --help` checks default and customized DNS and preservation across initializer reentry in an offline container. It uses an already loaded image. |
+| Arch ARM64 guest | Builder runs the Build Tests `arch_arm_guest_smoke` module with the signed rootfs and offline dependencies. Direct kernel boot records the transaction, peer startup, lifecycle, and shutdown stages. |
+| Windows 10 x86 guest | Build Tests `prepare-windows-x86-replay-media.py`, `run-windows-x86-replay.py`, and `read-windows-x86-replay.py` verify the PE32 ZIP and extract the exact native guest receipt. `control-windows-x86-replay.py` operates the isolated local replay. |
+| Windows ARM64 Chocolatey guest | Build Tests `run-chocolatey-guest.py` verifies the native ARM64 interpreter and pinned MSI and catalog digests before calling the maintained lifecycle smoke. The current package downloads its payload from the published release over HTTPS. |
+| F-Droid unsigned reproducibility | Builder `verify-rust-android-reproduction` can compare two independent unsigned universal APKs against their source-bound build receipts. The retained pair matched byte for byte. Production signing remains a separate qualification. |
+
+For the Windows x86 hosted witness, use the empty `rust-release-x86` runner
+group with access limited to the Rust repository and its reusable release
+workflow on `main`. Configure a disposable Windows x64 runner in that group
+with the retained QEMU tools and the licensed Windows 10 x86 base.
+
+1. Assemble the local replay disc with `prepare-windows-x86-replay-media.py --provision-startup`
+   and boot a fresh provisioning overlay with `run-windows-x86-replay.py`.
+2. Use `control-windows-x86-replay.py provision-startup` with the overlay's
+   running receipt and inspect the guest's UAC prompt before approving it.
+   The installer copies the maintained boot script into ProgramData and
+   creates a SYSTEM task with a startup trigger.
+3. After the guest shuts down, use `seal-windows-x86-startup-base.py` to
+   flatten the provisioning overlay to a new standalone base, compare its
+   sectors, and check its disk integrity. Keep the original licensed base
+   and the new receipt.
+4. Assemble a regular read-only replay disc and boot a fresh overlay with
+   `run-windows-x86-replay.py --unattended`. Before registering the runner,
+   verify the serial lifecycle receipt and the clean guest shutdown and cold
+   disk check with no keyboard input.
+
+Configure the runner process with `EMULEBB_WINDOWS_X86_QEMU_DIR`,
+`EMULEBB_WINDOWS_X86_BASE`, `EMULEBB_WINDOWS_X86_BASE_RECEIPT`,
+`EMULEBB_WINDOWS_X86_TOOLS`, and `EMULEBB_WINDOWS_X86_TOOLS_RECEIPT`.
+Store those paths and the associated media with the operator. Deregister the
+temporary Windows runner after the release. The expanded Nightly requires
+same-run receipts for Arch Linux ARM64, native Windows 10 x86, IBM Z Linux
+s390x, and LoongArch64 Linux GNU alongside the base matrix.
+The generated optical disc and writable overlay are placed beside the
+verified guest base.
+
+Use the signed November 30 Debian LoongArch64 media retained by the Builder
+intake. Register the one-shot Windows x64 intake runner in
+`rust-release-loongarch-media`, restricted to the Builder repository and
+`rust-loongarch-media-intake.yml` on `main`. Set
+`EMULEBB_LOONGARCH_MEDIA_INPUT_ROOT` in the runner process to a directory
+containing the ISO as `debian-testing-loong64-netinst.iso`, plus
+`SHA256SUMS` and `SHA256SUMS.sign`. The Rust workflow's optional
+`EMULEBB_LOONGARCH_MEDIA_READ_TOKEN` needs Actions read access to Builder
+for the cross-repository ZIP. The media artifact expires after seven days.
+Remove the intake runner after the upload.
+
+The retained ISO SHA-256 is
+`971bd671f5b55bfd36901ec18d729ca457c213127308f759f34907e7f56e79b3` and its
+Debian-signed checksum list SHA-256 is
+`61ee4785e5fe88ce71e79695464b46c66918a6b76035af59121c0c3001d43c42`.
+Pass those values as `loongarch_iso_sha256` and `loongarch_checksums_sha256`.
+Pass the successful Builder run ID, exact artifact ID, and artifact ZIP
+SHA-256 as `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
+`loongarch_media_artifact_digest`. Use the retained artifact while it is live.
+The LoongArch64 lane verifies Debian's signature and the ISO independently
+before installing the guest and testing the exact candidate archive.
+
+1. Dispatch the exact ready Rust PR branch with `publish=false`,
+   `force=true`, `rehearse_optional_distributions=true`, and all five
+   media inputs. Verify the candidate includes Arch ARM64, IBM Z, and
+   LoongArch64.
+2. After the merge and required source checks, dispatch `main` with
+   `publish=true`, `force=true`, `require_phase3_ports=true`, and the same
+   five media inputs. The protected Windows x86 guest runs in this publication
+   and must supply its native lifecycle receipt before the seal succeeds.
+
+[Arch ARM64 diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48153440747) ·
+[IBM Z diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48153440883)
+
+### Hosted Gluetun recovery
+
+The December 8 Nightly source `a983370f` passed the controlled recovery
+workload against the exact Debian image published by that run. The native
+x64 and ARM64 receipts each cover two consecutive tunnel resets with VPN
+Guard off and two with it in block mode. The tunnel interface index and
+IPv4 address changed on every reset. The same daemon process kept serving
+authenticated REST and recovered eD2K High ID, a verified Kad exchange,
+and finite TCP and UDP NAT-PMP grants. The probes observed zero off-tunnel
+peer or discovery DNS packets during the outages. They also verified
+manual disconnect, Kad cold restore from SQLite, and deliberate contact
+clears. The independently verified receipts are in
+`gluetun-hosted-47976610177/verified-matrix.json` under the Phase 3 reports.
+[Hosted Nightly](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
+
+An exact real-provider recovery receipt is still required to publish the
+Gluetun example. The earlier Hide.me observation used Nightly `27d5902a`.
+The private diagnostic can still stop the containers and restart Rust to
+rejoin the recovered namespace. The release path uses the authenticated
+loopback control server in an isolated Compose project to stop and start
+only OpenVPN. It requires a new `tun0` interface index, the original daemon
+and namespace, continuous authenticated REST, eD2K High ID, open and connected
+Kad, new TCP and UDP NAT-PMP grants, and zero off-tunnel peer or discovery DNS
+traffic. Use a private OpenVPN configuration with one explicit numeric
+IPv4 remote so the capture can identify the exact provider carrier. The
+public receipt carries only allowlisted facts and exact release identities.
+The new path passed focused tests and an exact Compose render check. It
+still needs a live run against the selected Hide.me endpoint.
+[Gluetun v3.41.3 control route](https://github.com/qdm12/gluetun/blob/v3.41.3/internal/server/vpn.go)
+
+The December 8 OCI archive, staged provider authority, and both controlled
+reports passed a second readback from the original Actions artifacts.
+`gluetun-hosted-47976610177/provider-input-readback.json` records their exact
+identities under the Phase 3 reports. That historical candidate specifies
+its original Harness. Select a new candidate with the in-place Harness pin
+to qualify a provider release receipt.
+
+### Chocolatey catalog preparation
+
+`prepare-rust-windows-catalogs` packed and read back the candidate for the
+[December 8 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261208.ga983370f)
+on 2026-12-08. It bound both public Windows ZIP SHA-256 digests, verified the
+NuGet package metadata and embedded installer recipe, and recorded the
+`.nupkg` hash in `candidate.json`. The candidate has the Windows x64 and
+ARM64 payloads. The [hosted Chocolatey matrix](https://github.com/emulebb/emulebb-build/actions/runs/48025738885)
+passed on native Windows x64 build 26100 and ARM64 build 26200. Both guests
+installed the same `.nupkg`, verified the WebUI and authenticated REST,
+resumed and hash-verified a 12 MiB transfer with the same profile, and
+uninstalled with the profile retained. The qualified package SHA-256 is
+`e857b11ddc68c9b280479f0b8050a779a4bad3f6877d9b66a0537bcad873f204`.
+Use the qualified package bytes for further checks.
+
+Use the December 8 release as the upgrade and rollback baseline once a
+second exact release with unchanged schema 147 is available. The December 5
+release uses schema 136 and belongs to a separate fresh-profile test. Verify
+that both exact catalog packages preserve the profile and the already
+downloaded file through upgrade, explicit rollback and uninstall before
+submitting to the Chocolatey Community Repository. Catalog submission and
+moderation come after these checks.
+
+Set `chocolatey_only` and `chocolatey_update_rollback` in Builder's manual
+Rust distribution workflow and select the newer published Nightly. The
+workflow installs the retained December 8 package before upgrading. It uses
+the original package from artifact `16150743593`, scheduled to expire on
+2027-03-08 at 09:04 UTC. Both runners must return an `update-rollback-proof`
+artifact covering the same release pair. A local copy of the original
+package remains in the Phase 3 evidence archive.
+
+The Phase 3 Rust branch at `2601cdca` has the same schema-147 definition
+and schema source tree as the December 8 baseline. After publication,
+check the schema and public ZIP digests again using the final release.
+Retain the packed candidate and two native transition receipts with
+the catalog review. Windows 10 x86 qualification uses a separate ZIP and
+does not add an x86 payload to this Chocolatey package.
+
+Builder `d878b45` adds the official HTTPS PNG to the nuspec for Chocolatey
+moderation. A local Chocolatey 2.7.5 pack and Builder readback verified the
+new metadata, the unchanged installer script, and both unchanged Windows ZIP
+digests. Its package bytes differ from the native baseline above. Use the
+original baseline and test the new release's newly packed candidate on both
+native runners.
+[Chocolatey icon validation](https://docs.chocolatey.org/en-us/community-repository/moderation/package-validator/rules/cpmr0033/)
+
+| Candidate | Local evidence | Hosted outcome and remaining gate |
 | --- | --- | --- |
-| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The independent OCI producer now supports Debian and Alpine while retaining the prepared native image and Builder. Qualify both images and plain Compose in an unpublished ordinary Nightly on the exact reviewed revision. |
-| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | The workflow selects Builder `70a16633` with the full-lifecycle changes from `48d77591`. Require a same-run receipt for the hosted package. |
+| Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The December 8 Nightly published native Debian OCI and plain Compose proof for x64 and ARM64. Qualify Gluetun against its separate controlled tunnel and recovery workload. |
+| Arch ARM64 | Rust `aff460bf` passed a signed offline Pacman transaction and native guest lifecycle. | The [fixed-source diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48034747166) passed the full guest lifecycle on `7adc8f94`. Require the same proof on the next Nightly's own package. |
 
 The following work returns in Distribution Phase 3 after operator selection.
 Retain the current implementation and local proof for each lane.
 
 | Held lane | Retained evidence and re-entry |
 | --- | --- |
-| GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. IBM Z reached systemd power-off and passed its cold disk check while the outer collector missed its shutdown marker. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
-| Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
+| GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
+| Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload and the unattended replay on `56f36ec1`, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
 | FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
-| Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. A [real Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart after a tunnel reset. Hosted evidence on both CPUs and automatic recovery on the real tunnel remain open. |
+| Gluetun | [Native hosted recovery](#hosted-gluetun-recovery) passed on x64 and ARM64 with Guard off and in block mode. Qualify automatic recovery against a real provider with the exact candidate before publishing the example. The [earlier Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart. |
 | Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
-| Chocolatey | Exact Windows x64 installation passed locally. Resume native ARM64 after an authorized licensed guest is available, and qualify update and rollback with a compatible version pair. |
+| Chocolatey | The same December 8 candidate passed native x64 and ARM64. Qualify upgrade and rollback with a compatible version pair before catalog submission. |
 | Further target screening | Return to the first missing verified toolchain or runtime for each candidate. Preserve independent appliance [#228](RUST-FEAT-058.md), Chromebook [#230](RUST-FEAT-060.md) and other Unix [#231](RUST-FEAT-061.md) qualification. |
+
+The current serial reader recovered the IBM Z systemd power-off marker
+from the unchanged Phase 2 console and reconstructed the original package
+receipt byte for byte. It also confirmed LoongArch64 power-down and matched
+that receipt after normalizing JSON formatting. Both original runs recorded
+clean QEMU exits, clean cold disk checks, and unchanged bases. The independent
+payload readbacks verified all 16 transfers and 9,728,000 retained bytes after
+restart on each target. LoongArch64 conservatively left one delivery unowned.
+The evidence is bound in `phase-2-7da3b9d2-portable-serial-readback.json` under
+the Phase 3 reports. The maintained IBM Z media builder now generates its
+NoCloud fixture from tracked sources and 14 hash-pinned Ubuntu packages.
+It requires the exact Actions repository, workflow, run, and attempt when
+admitting a hosted Nightly archive. The tracked fixture passed a media
+readback with the retained `7da3b9d2` package. A hosted Nightly still needs
+a fresh guest run on each same-run archive and a hosted LoongArch64 fixture
+with independently verified artifact bindings.
+
+Builder's manual `ibm_z_source_sha` mode builds a GNU package and schedules
+the full-system replay from that exact Actions attempt. It uses the pinned
+Ubuntu Noble IBM Z cloud image and its offline tool packages. The first run
+selected Rust `fd9353d6` and retains diagnostic evidence separately from
+Nightly publication.
+[Hosted IBM Z diagnostic](https://github.com/emulebb/emulebb-build/actions/runs/48040120894)
+
+The retained failure log from the next run identified `core_detect` as a
+missing AMD64 host build dependency during offline Cargo compilation. A
+locked-fetch replay reproduced the missing dependency with the IBM Z target
+alone and fetched it when the AMD64 host target was included. Builder
+`c87e47f` now fetches both targets and compiles offline. The corrected hosted
+retry uses the same Rust source.
+[Retained failure](https://github.com/emulebb/emulebb-build/actions/runs/48040637273) ·
+[Corrected retry](https://github.com/emulebb/emulebb-build/actions/runs/48042026822)
+
+The corrected retry produced the IBM Z GNU archive. Independent readback
+verified the Actions artifact digest, the archive, manifest and SBOM hashes,
+and the exact source. The QEMU job stopped during host setup because Ubuntu
+24.04 packages the s390x emulator separately. Builder `f245313` installs
+`qemu-system-s390x` and records the package and tool versions. The next
+run passed with native s390x on Ubuntu 24.04. It verified authenticated
+REST and WebUI assets, one direct transfer with restart, all 16 parallel
+4 MiB transfers, daemon and guest shutdown, and the cold disk check.
+Independent readback verified the archive, manifest, SBOM and the exact
+receipt recovered from the guest console. The archive SHA-256 is
+`785a3f9ad524f9b63229f97ae08625b77824a7d4b917f5196cca594d71dada8a`.
+This qualifies the diagnostic archive from Rust `fd9353d6`. Nightly
+publication still requires admission of its own archive and receipt.
+[IBM Z guest retry](https://github.com/emulebb/emulebb-build/actions/runs/48044175736)
+
+Builder `6bbc81f` adds a separate Actions job that verifies the exact
+package and guest artifacts after replay. It reconstructs the package
+receipt from the raw serial console, then checks same-attempt provenance,
+the native ABI, transfer and restart evidence, and the cold disk result.
+The verifier accepted the retained diagnostic artifacts and rejected an
+altered smoke receipt that disagreed with the console.
+
+The hosted package, QEMU replay, and independent verifier all passed on
+December 8 for Rust `2601cdca`. The verifier confirmed the same-attempt
+GNU archive, native s390x ABI, direct transfer and restart, parallel
+transfer workload, and clean shutdown and disk check. The archive
+SHA-256 is
+`c571422dc7ec0d6d324b181fc31c5a0e5ada5992ae83e032c7decac8c77a915b`.
+Readback of package artifact `16165512845` and guest artifact
+`16165424700` reproduced the verified receipt in artifact `16166477130`.
+The readback is retained under
+`reports/distribution-phase-3/ibm-z-48055176557/`. Nightly admission
+still needs proof for the exact asset produced by the publication run.
+[IBM Z package, guest, and verifier](https://github.com/emulebb/emulebb-build/actions/runs/48055176557)
+
+Build Tests `37113401` admits SHA-256-pinned Linux QEMU tools, firmware and
+LoongArch64 fixtures. A retained real guest console verified the resealed
+`7da3b9d2` manifest and SBOM, all 16 transfers and graceful shutdown. A
+new Linux-hosted guest run is still required. Debian Trixie backports
+supplies the x64 QEMU 11.1.3 host tools, the upstream firmware at QEMU
+`005c61c0` matches the two original firmware inputs, and the signed
+December 6 Forky snapshot retains the guest tool index. Build Tests
+`730ebdf7` verifies the installed binary and firmware bytes before
+checking QEMU's `virt` machine and `la464` CPU. These checks passed in
+an isolated Debian 13 x64 container. Use the backports target and select
+`qemu-system-misc`, `qemu-utils`, `qemu-system-common`, and
+`qemu-system-data` at `1:11.1.3+ds-2~bpo13+1` so APT installs a
+matching QEMU dependency set. The retained
+November 30 Forky install ISO has no verified public immutable URL.
+Qualify the current signed Forky installer as a new base or use the
+retained installed disk, its installed NVRAM and its first-boot receipt.
+[Debian snapshot](https://snapshot.debian.org/archive/debian/20261206T060000Z/dists/forky/InRelease) ·
+[Forky weekly installer](https://cdimage.debian.org/cdimage/weekly-builds/loong64/iso-cd/)
+
+Build Tests `verify-loongarch-install.py` reads the pinned installer and
+first-boot serial logs and their QEMU exit records. The retained Phase 2
+logs pass its checks for a finished unattended install, disk-only UEFI
+boot, native `loongarch64`/`loong64`, an ext4 root, and clean shutdown.
+Use this verifier on the new base before admitting a hosted package
+replay.
+
+The Builder distribution workflow can now run the install and first boot
+alone. Build Tests `4bfa431b` verifies the selected Debian CD signature
+and ISO, extracts the native EFI kernel and appends the locked-account
+preseed. The readback of the retained November 30 ISO reproduced the
+successful initrd byte for byte. The hosted run selects the signed
+December 7 ISO at SHA-256
+`313d1a109396ead11895f3ee9e6da86799144d0b780b1dee593e4b998bca283d`.
+It records guest installation and first-boot evidence independently of
+the eMuleBB package lifecycle.
+[LoongArch installer run](https://github.com/emulebb/emulebb-build/actions/runs/48050602685)
+
+The December 7 image stopped at Debian's interactive missing-modules
+prompt. QEMU reached the 80-minute deadline before first boot. Readback
+of the exact signed ISO showed an installer initrd for
+`7.3.7+deb14-loong64` and 42 installer module packages for
+`7.3.8+deb14-loong64`. Build Tests `2418d10d` now checks the installer
+ABI against the package index before QEMU. It rejected that exact image
+and accepted the retained November 30 image with matching `7.3.6`
+modules. Select signed media with a matching installer ABI for the next
+hosted attempt. The retained full-system November evidence stays valid
+for its original package and media.
+[Failed installer evidence](https://github.com/emulebb/emulebb-build/actions/runs/48050602685/artifacts/16169805160)
+
+On December 8, Debian's daily GRUB, GTK and netboot installer builds also
+failed. The GRUB log still requested `7.3.7+deb14-loong64` modules that
+APT could no longer locate. The signed weekly netinst checksum still
+identified the failed December 7 image. Wait for replacement signed
+media that passes the ABI check before spending another hosted run.
+[Daily build overview](https://d-i.debian.org/daily-images/loong64/20261208-00:02/overview.log) ·
+[GRUB build log](https://d-i.debian.org/daily-images/loong64/20261208-00:02/build_cdrom_grub.log) ·
+[Weekly signed checksum list](https://cdimage.debian.org/cdimage/weekly-builds/loong64/iso-cd/SHA256SUMS)
+
+The official June netboot mini ISO has matching `7.0.13` installer modules
+in Debian's signed June 29 Forky snapshot. Its SHA-256 is
+`6a8338419b129c87488c14570f704c4737e5d9c51502760f9f532a81433e164b`.
+Using it would require a separate archive-signature check and a networked
+installer pinned to the immutable snapshot. The existing offline CD test
+uses disc modules and disables the guest network during installation. The
+June media remains a diagnostic option pending installation, cold boot and
+exact archive replay with the current test toolset.
+[Official mini ISO](https://snapshot.debian.org/archive/debian/20260629T100000Z/dists/sid/main/installer-loong64/20260628/images/netboot/mini.iso) ·
+[Signed Forky snapshot](https://snapshot.debian.org/archive/debian/20260629T100000Z/dists/forky/InRelease)
+
+The optional `loongarch_source_sha` mode adds an exact GNU archive and
+full package replay to the same workflow. It consumes the direct GitHub
+artifact from that attempt, stages the pinned 95-package Debian tools
+disc from a signed snapshot, and seals the source, manifest, SBOM and
+OpenAPI contract into the package fixture. The replay uses a fresh
+overlay of the newly installed disk. The runner retains the install and
+runtime receipts under the same workflow identity. The hosted package
+lifecycle remains a separate check from the install-only run above.
+
+The package job for Rust `2601cdca` passed in run `48052215006`,
+attempt 1. Readback of artifact `16163359222` verified the archive,
+manifest, and SBOM against the exact run and source. The GNU archive's
+SHA-256 is
+`b3ec7c79acf3f48cad6f896e05eb722661db158fe6d7161f964f2e5fccb87a54`.
+The install in that run hit the same ABI mismatch and stopped before
+package execution. The run retained the exact archive independently of
+the failed guest setup.
+[LoongArch package and guest run](https://github.com/emulebb/emulebb-build/actions/runs/48052215006)
+
+On December 8, Build Tests `0cb51016` replayed that exact hosted archive
+on a local overlay of the retained November Debian guest. The native
+LoongArch64 executables, authenticated REST and WebUI, direct transfer
+and restart, and all 16 parallel 4 MiB fixture transfers passed. QEMU
+exited after guest shutdown, the cold overlay check found zero errors,
+and the guest base was unchanged. A second readback decoded the raw
+serial log and matched the saved receipt to the hosted archive,
+manifest, and SBOM. The receipt is retained in
+`reports/distribution-phase-3/loongarch-48052215006/local-replay/verified-local-replay.json`.
+Final Nightly qualification still requires compatible signed installer
+media and a package receipt from the publication run.
+[Retained-package replay tooling](https://github.com/emulebb/emulebb-build-tests/commit/0cb51016)
 
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests

@@ -339,6 +339,43 @@ to aMule's wx interface.
 [Metrics discussion](https://github.com/amule-org/amule/issues/1662) ·
 [Desktop draft](https://github.com/amule-org/amule/pull/2346)
 
+#### December 8 source refresh
+
+The official checkout fast-forwarded from `4fe0cfb8` to
+[`aebaa92d`](https://github.com/amule-org/amule/tree/aebaa92d49eaeae85f4b435c352fd535ab2df633).
+The managed server still contains upstream `10c5ff6a`. Native executable
+receipts remain bound to the revisions that produced them.
+
+- aMule now sorts download pages by completed bytes, effective priority,
+  category and total sources. Rust currently pages by descending job ID.
+  Use the upstream result as a design input for bounded queue ordering under
+  [the REST contract owner](RUST-REF-027.md). Compare cursor behavior when
+  priority and transfer counters move during paging.
+  [aMule download sort](https://github.com/amule-org/amule/pull/2767)
+- aMule exposes existing received and requested Kad Buddy and direct
+  NAT-T counters in its statistics tree. Use the served and requested
+  distinctions when comparing [the reference rendezvous fixture](RUST-CI-057.md).
+  [aMule diagnostics](https://github.com/amule-org/amule/pull/2765)
+- Its open dual-stack UDP change widens wildcard binds while preserving
+  explicit addresses. Native IPv6 datagram handling is a later change.
+  Keep this reference with [opt-in IPv6 discovery](RUST-FEAT-149.md).
+  [aMule UDP socket PR](https://github.com/amule-org/amule/pull/2768)
+- aMule merged its publisher-expiry change, which drops entries whose
+  publisher list has become empty and covers reload. Rust's keyword cache currently expires
+  individual publisher observations and can still restore a keyword row with
+  no observations. Compare last-publisher expiry and SQLite reopen under
+  [the Indexer owner](RUST-FEAT-002.md) before recording a parity outcome.
+  [aMule keyword reload PR](https://github.com/amule-org/amule/pull/2771)
+- aMule now rejects IPv6 literals in its IPv4 address field and explains
+  when setting that field disables IPv6. Include both explicit-address
+  and interface selection when comparing binding in
+  [opt-in IPv6 discovery](RUST-FEAT-149.md).
+  [aMule binding change](https://github.com/amule-org/amule/pull/2776)
+- aMule now locks every writer to its desktop ED2KLinks handoff file.
+  Use the concurrent link delivery case as a reference when reviewing
+  [the Downloads route](RUST-FEAT-169.md).
+  [aMule link handoff change](https://github.com/amule-org/amule/pull/2779)
+
 ## Exact-artifact protocol sign-off
 
 Follow the source and deterministic intake in [RUST-CI-031](RUST-CI-031.md#protocol-review-qualification).
