@@ -26,13 +26,14 @@ release notes list the exact packages and CPU variants that qualified for that b
 | Linux, portable GNU | x64 / ARM64 | `-linux-x86_64.AppImage` / `-linux-aarch64.AppImage` |
 | Linux, static musl | x64 / ARM64 | `-linux-amd64-musl.tar.zst` / `-linux-arm64-musl.tar.zst` |
 | Fedora | x86_64 / ARM64 | `-linux-x86_64.rpm` / `-linux-aarch64.rpm` |
-| Arch Linux | x86_64 | `-linux-x86_64-arch.pkg.tar.zst` |
+| Arch Linux | x86_64 | `-linux-x86_64-arch.pkg.tar.zst`. Check the release for a qualified Arch Linux ARM64 package. |
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
 | Android phones, Android TV, and compatible Fire OS devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
-| Containers and generic NAS | Linux amd64 / arm64 | Published OCI image or `-nas-compose.zip` |
+| Linux containers (OCI) | Linux amd64 / arm64 | Debian 13 or Alpine image from GHCR |
+| Docker Compose and generic NAS | Linux amd64 / arm64 | `-compose.zip` for a direct Debian deployment, or `-nas-compose.zip` for a generic NAS |
 
 After launch, open `http://127.0.0.1:20017/` on the daemon host and enter the
 packaged starter key `change_me_123change_me_123change_me_123`. The listener
@@ -237,21 +238,18 @@ reboot. If you launch the daemon directly, use the same persistent
 
 Pull runnable images from
 [`ghcr.io/emulebb/emulebb-rust`](https://github.com/emulebb/emulebb-rust/pkgs/container/emulebb-rust).
-The December 5 Nightly publishes Ubuntu and Alpine for Linux `amd64` and
+Current Nightlies publish Debian 13 and Alpine images for Linux `amd64` and
 `arm64`. Check the selected Nightly's image inventory when choosing a tag.
 
 | Tag | Meaning |
 | --- | --- |
-| `<VERSION>-ubuntu`, `<VERSION>` | Versioned Ubuntu variant; Ubuntu is the default |
+| `<VERSION>-debian`, `<VERSION>` | Versioned Debian image, including the default |
 | `<VERSION>-alpine` | Versioned Alpine variant |
-| `nightly-ubuntu`, `nightly` | Moving nightly Ubuntu aliases |
+| `nightly-debian`, `nightly` | Moving Debian Nightly aliases |
 | `nightly-alpine` | Moving nightly Alpine alias |
 
-After the Debian cutover, the Debian 13 image will use `<VERSION>-debian` and
-`nightly-debian`. The unqualified `<VERSION>` and `nightly` tags will follow
-Debian starting with that release. Published Ubuntu version tags and the last
-`nightly-ubuntu` image will remain available. The Alpine tags retain their
-meaning.
+Historical Ubuntu version tags and the last `nightly-ubuntu` image are still
+available. Use the release notes to identify the default for an older version.
 
 There is no published `latest` alias. Use a verified `@sha256:<digest>` reference
 for an exact deployment; moving nightly tags can change. An `.oci.tar.manifest.json`
@@ -264,13 +262,13 @@ the profile at `/config/emulebb-rust`, completed downloads at `/data/incoming`
 and temporary pieces at `/data/temp`.
 
 For example, in a Linux shell replace `VERSION_FROM_RELEASE` with a published
-version and choose `ubuntu`, `alpine`, or `debian` when that variant appears
+version and choose `debian` or `alpine` when that variant appears
 in its release notes. Set PUID/PGID to the intended volume
 owner; Docker chooses the native CPU from the image's multiarchitecture index.
 
 ```sh
 version='VERSION_FROM_RELEASE'
-variant='ubuntu'
+variant='debian'
 docker run --detach --name emulebb-rust \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -p 20017:20017/tcp -p 20019:20019/tcp -p 20020:20020/udp \
