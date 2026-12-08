@@ -173,6 +173,16 @@ delivering. The retained logs show transfer-persistence admission pressure
 and a delivery retry without a resident storage view. Keep the Windows x86
 publication gate closed until a fresh unattended lifecycle passes.
 
+On the same day, a fresh unattended replay of the locally built
+`56f36ec1` ZIP passed on Windows 10 LTSC x86 build 19044 after the delivery
+recovery fix. It completed all 16 hash-verified fixture transfers, retained the
+profile across restart, and shut down without keyboard input. QEMU and the
+cold disk check both exited with code zero. Builder independently verified
+the native receipt against ZIP SHA-256
+`6bb512b3a2bfecf7d266e8945bbf7a8cc70cd5fd9ebda6358d3ba5a9156ff1b9`.
+The published release still requires proof of the exact hosted package from
+the same Nightly run.
+
 | Work | Maintained entry point and proof |
 | --- | --- |
 | Portable GNU producer | Builder `package-rust-linux-port` and `package-rust-linux-port-ci` stage an archive and exact source and ABI metadata. |
