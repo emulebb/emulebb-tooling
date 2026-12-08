@@ -941,6 +941,12 @@ The readback is retained in
 `reports/distribution-phase-3/fdroid-recipe-48045005243/`.
 [Hosted recipe rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48045005243)
 
+Builder `3d9d23c` adds a Debian 13 x64 OCI rehearsal using Debian's
+fdroidserver package. It runs `fdroid build --test --scan-binary` on a
+scratch copy of the recipe and requires both scanners to run. This is
+the next source and APK check before the catalog buildserver VM.
+[Debian F-Droid rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48053392972)
+
 The catalog buildserver still needs a Debian Trixie guest with the exact
 tools provisioned under the guest build user's login environment. The
 stock server invokes a guest login shell and does not pass arbitrary

@@ -404,6 +404,13 @@ This qualifies the diagnostic archive from Rust `fd9353d6`. Nightly
 publication still requires admission of its own archive and receipt.
 [IBM Z guest retry](https://github.com/emulebb/emulebb-build/actions/runs/48044175736)
 
+Builder `6bbc81f` adds a separate Actions job that verifies the exact
+package and guest artifacts after replay. It reconstructs the package
+receipt from the raw serial console, then checks same-attempt provenance,
+the native ABI, transfer and restart evidence, and the cold disk result.
+The verifier accepted the retained diagnostic artifacts and rejected an
+altered smoke receipt that disagreed with the console.
+
 Build Tests `37113401` admits SHA-256-pinned Linux QEMU tools, firmware and
 LoongArch64 fixtures. A retained real guest console verified the resealed
 `7da3b9d2` manifest and SBOM, all 16 transfers and graceful shutdown. A
