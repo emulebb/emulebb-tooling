@@ -900,6 +900,13 @@ box. Upstream describes its CI container as a simulation of the guest.
 [Stock provisioning source](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/makebuildserver) ·
 [Upstream CI definition](https://gitlab.com/fdroid/fdroidserver/-/blob/e9dcaa11bccec6c0376563055756f7d96eb45ce5/.gitlab-ci.yml)
 
+On 2026-12-08, stock `makebuildserver` provisioned and registered the
+libvirt buildserver box using Debian Trixie `13.20260519.1`. Readback
+confirmed the exact upstream commit, the registered box, and 72 GiB free
+after packaging. This establishes the stock VM prerequisite. The app build
+and scanners run separately. [Stock box run](https://github.com/emulebb/emulebb-build/actions/runs/48100089483) ·
+[Provisioning receipt](https://github.com/emulebb/emulebb-build/actions/runs/48100089483/artifacts/16187074365)
+
 Builder `ce7ac00` adds `fdroid_recipe=stock-unsigned` to the Android debug
 APK smoke workflow. Supply `rust_sha`, `stock_recipe_builder_sha`, and
 `native_version_code` from the APK comparison or the exact release under
