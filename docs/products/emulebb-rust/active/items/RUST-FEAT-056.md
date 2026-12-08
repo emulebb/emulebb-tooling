@@ -860,6 +860,17 @@ that share an app ID, signer and profile schema, with an increasing
 December 5 and December 8 profiles use different schema versions.
 [F-Droid reproducible builds](https://f-droid.org/en/docs/Reproducible_Builds/)
 
+Use the F-Droid Linux buildserver to build one unsigned APK from the release
+source. Stage MiniUPnP, PCP/NAT-PMP and the shared Builder recipe as pinned
+source libraries. Build the WebUI from its lockfile, build the three JNI
+libraries with the pinned NDK, stage the same license notices, and assemble
+the unsigned APK with strict Gradle dependency verification. Share these
+steps with the upstream producer. The buildserver recipe needs regular
+workspace directories and must not depend on the upstream Docker mounts.
+Verify the selected toolchain and any source dependency fetching on the
+buildserver before enabling the metadata entry.
+[F-Droid build metadata](https://f-droid.org/en/docs/Build_Metadata_Reference/)
+
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.
