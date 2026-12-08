@@ -341,8 +341,8 @@ to aMule's wx interface.
 
 #### December 8 source refresh
 
-The official checkout fast-forwarded to
-[4fe0cfb8](https://github.com/amule-org/amule/tree/4fe0cfb8248cdf28379e6a6f8a262f6f5eb7646b).
+The official checkout fast-forwarded from `4fe0cfb8` to
+[`aebaa92d`](https://github.com/amule-org/amule/tree/aebaa92d49eaeae85f4b435c352fd535ab2df633).
 The managed server still contains upstream `10c5ff6a`. Native executable
 receipts remain bound to the revisions that produced them.
 
@@ -360,12 +360,21 @@ receipts remain bound to the revisions that produced them.
   explicit addresses. Native IPv6 datagram handling is a later change.
   Keep this reference with [opt-in IPv6 discovery](RUST-FEAT-149.md).
   [aMule UDP socket PR](https://github.com/amule-org/amule/pull/2768)
-- Its open publisher-expiry change drops entries whose publisher list has
-  become empty and covers reload. Rust's keyword cache currently expires
+- aMule merged its publisher-expiry change, which drops entries whose
+  publisher list has become empty and covers reload. Rust's keyword cache currently expires
   individual publisher observations and can still restore a keyword row with
   no observations. Compare last-publisher expiry and SQLite reopen under
   [the Indexer owner](RUST-FEAT-002.md) before recording a parity outcome.
   [aMule keyword reload PR](https://github.com/amule-org/amule/pull/2771)
+- aMule now rejects IPv6 literals in its IPv4 address field and explains
+  when setting that field disables IPv6. Include both explicit-address
+  and interface selection when comparing binding in
+  [opt-in IPv6 discovery](RUST-FEAT-149.md).
+  [aMule binding change](https://github.com/amule-org/amule/pull/2776)
+- aMule now locks every writer to its desktop ED2KLinks handoff file.
+  Use the concurrent link delivery case as a reference when reviewing
+  [the Downloads route](RUST-FEAT-169.md).
+  [aMule link handoff change](https://github.com/amule-org/amule/pull/2779)
 
 ## Exact-artifact protocol sign-off
 
