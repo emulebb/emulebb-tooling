@@ -908,9 +908,11 @@ and scanners run separately. [Stock box run](https://github.com/emulebb/emulebb-
 [Provisioning receipt](https://github.com/emulebb/emulebb-build/actions/runs/48100089483/artifacts/16187074365)
 
 Builder `ce7ac00` adds `fdroid_recipe=stock-unsigned` to the Android debug
-APK smoke workflow. Supply `rust_sha`, `stock_recipe_builder_sha`, and
-`native_version_code` from the APK comparison or the exact release under
-review. The recipe Builder pin selects the app build and tool inputs
+APK smoke workflow. As of Builder `192ec4b`, supply `rust_sha`,
+`stock_recipe_builder_sha`, `stock_release_version`, and `native_version_code`
+from the APK comparison or the exact release under review. The version name
+must match the APK even when its release date differs from the commit date.
+The recipe Builder pin selects the app build and tool inputs
 independently of the VM controller. The workflow provisions the verified
 stock box on the same runner, stages the pinned tools in its disposable
 guest, and runs the source and binary scans through `fdroid build --server`.
