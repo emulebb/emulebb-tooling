@@ -835,6 +835,24 @@ qualifications below. [Published APK](https://github.com/emulebb/emulebb-rust/re
   production-signed APK and verify byte-for-byte reconstruction and a
   compatible same-signer upgrade. Catalog submission remains separate.
 
+### F-Droid candidate inputs
+
+On 2026-12-08, Builder `prepare-rust-fdroid-candidate` verified the exact
+[published production APK and manifest](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261208.ga983370f)
+against independently selected SHA-256 values. Android Build Tools verified
+the APK's v3 signature and the single approved production certificate. The
+local draft identifies `org.emulebb.android`, Android 9 or newer, the three
+release ABIs, and the exact upstream binary and signer. Its F-Droid build
+entry remains disabled.
+
+Prove a working F-Droid recipe at that exact source. Rebuild the unsigned
+APK independently, transplant the production signature while preserving ZIP
+layout, and require byte equality with the published APK. Use two releases
+that share an app ID, signer and profile schema, with an increasing
+`versionCode`, to verify that an upgrade retains the profile and files. The
+December 5 and December 8 profiles use different schema versions.
+[F-Droid reproducible builds](https://f-droid.org/en/docs/Reproducible_Builds/)
+
 The evidence index in the workspace output at
 `reports/distribution-phase-2/PHASE-2-EVIDENCE-INDEX.json` identifies the local
 readbacks and their hashes. Resume new qualification after Phase 3 selection.

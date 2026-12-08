@@ -166,6 +166,13 @@ profile restart, and graceful daemon shutdown. The verified ZIP SHA-256 was
 The replay was started interactively. The unattended same-run production
 receipt remains pending.
 
+The unattended local replay of the same ZIP started from a fresh overlay
+and shut the guest down on its own. The cold disk check passed. During the
+16-transfer fixture, one fully received download entered Failed while
+delivering. The retained logs show transfer-persistence admission pressure
+and a delivery retry without a resident storage view. Keep the Windows x86
+publication gate closed until a fresh unattended lifecycle passes.
+
 | Work | Maintained entry point and proof |
 | --- | --- |
 | Portable GNU producer | Builder `package-rust-linux-port` and `package-rust-linux-port-ci` stage an archive and exact source and ABI metadata. |
@@ -210,6 +217,24 @@ Nightly with `require_phase3_ports=true` when both platform receipts are
 required. The workflow waits for the native Windows guest, binds the report
 to the same-run package and verifies the sealed manifest contains both
 packages before publishing. Deregister the temporary runner afterward.
+
+### Chocolatey catalog preparation
+
+`prepare-rust-windows-catalogs` packed and read back the candidate for the
+[December 8 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261208.ga983370f)
+on 2026-12-08. It bound both public Windows ZIP SHA-256 digests, verified the
+NuGet package metadata and embedded installer recipe, and recorded the
+`.nupkg` hash in `candidate.json`. The candidate has the Windows x64 and
+ARM64 payloads. Native ARM64 installation, startup, transfer, restart and
+removal still need an exact guest receipt.
+
+Use the December 8 release as the upgrade and rollback baseline once a
+second exact release with unchanged schema 147 is available. The December 5
+release uses schema 136 and belongs to a separate fresh-profile test. Verify
+that both exact catalog packages preserve the profile and the already
+downloaded file through upgrade, explicit rollback and uninstall before
+submitting to the Chocolatey Community Repository. Catalog submission and
+moderation come after these checks.
 
 | Candidate | Local evidence | First missing hosted proof |
 | --- | --- | --- |
