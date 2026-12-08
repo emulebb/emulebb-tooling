@@ -335,9 +335,13 @@ clean QEMU exits, clean cold disk checks, and unchanged bases. The independent
 payload readbacks verified all 16 transfers and 9,728,000 retained bytes after
 restart on each target. LoongArch64 conservatively left one delivery unowned.
 The evidence is bound in `phase-2-7da3b9d2-portable-serial-readback.json` under
-the Phase 3 reports. A hosted Nightly still needs a fresh replay of each
-same-run archive, including admission for hosted IBM Z media and a hosted
-LoongArch64 fixture with independently verified artifact bindings.
+the Phase 3 reports. The maintained IBM Z media builder now generates its
+NoCloud fixture from tracked sources and 14 hash-pinned Ubuntu packages.
+It requires the exact Actions repository, workflow, run, and attempt when
+admitting a hosted Nightly archive. The tracked fixture passed a media
+readback with the retained `7da3b9d2` package. A hosted Nightly still needs
+a fresh guest run on each same-run archive and a hosted LoongArch64 fixture
+with independently verified artifact bindings.
 
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
