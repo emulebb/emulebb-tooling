@@ -256,7 +256,17 @@ The generated optical disc and writable overlay are placed beside the
 verified guest base.
 
 Use the signed November 30 Debian LoongArch64 media retained by the Builder
-intake. Its ISO SHA-256 is
+intake. Register the one-shot Windows x64 intake runner in
+`rust-release-loongarch-media`, restricted to the Builder repository and
+`rust-loongarch-media-intake.yml` on `main`. Set
+`EMULEBB_LOONGARCH_MEDIA_INPUT_ROOT` in the runner process to a directory
+containing the ISO as `debian-testing-loong64-netinst.iso`, plus
+`SHA256SUMS` and `SHA256SUMS.sign`. The Rust workflow's optional
+`EMULEBB_LOONGARCH_MEDIA_READ_TOKEN` needs Actions read access to Builder
+for the cross-repository ZIP. The media artifact expires after seven days.
+Remove the intake runner after the upload.
+
+The retained ISO SHA-256 is
 `971bd671f5b55bfd36901ec18d729ca457c213127308f759f34907e7f56e79b3` and its
 Debian-signed checksum list SHA-256 is
 `61ee4785e5fe88ce71e79695464b46c66918a6b76035af59121c0c3001d43c42`.
