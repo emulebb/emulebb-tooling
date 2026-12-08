@@ -980,7 +980,18 @@ metadata only when checking the scanner result separately.
 [F-Droid build server setup](https://f-droid.org/en/docs/Build_Server_Setup/)
 
 For the catalog handoff, keep the December 8 production APK and its manifest
-as the schema-147 upgrade baseline. Confirm the new release's schema,
+as the schema-147 upgrade baseline. Its source predates the external
+WebUI build staging required by the F-Droid recipe. For the new release,
+run `prepare-rust-fdroid-candidate` from its exact Builder checkout with
+`--source-checkout` set to the clean Rust checkout and `--apk` set to the
+downloaded signed APK. Supply the published manifest, its SHA-256, the
+APK SHA-256 and the approved signing certificate SHA-256. The command
+writes disabled `metadata/` and `srclibs/` for one build, with a receipt
+binding their digests to the published APK, source revisions and Android
+tool inputs.
+[Builder catalog draft](https://github.com/emulebb/emulebb-build/commit/0adb59c)
+
+Confirm the new release's schema,
 production certificate, app ID and higher `versionCode` before running the
 maintained Android compatible-update probe on a test installation it owns.
 Keep that receipt with the F-Droid buildserver result and the signed APK
