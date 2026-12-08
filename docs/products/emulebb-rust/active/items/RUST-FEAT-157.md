@@ -383,10 +383,26 @@ retry uses the same Rust source.
 [Retained failure](https://github.com/emulebb/emulebb-build/actions/runs/48040637273) ·
 [Corrected retry](https://github.com/emulebb/emulebb-build/actions/runs/48042026822)
 
+The corrected retry produced the IBM Z GNU archive. Independent readback
+verified the Actions artifact digest, the archive, manifest and SBOM hashes,
+and the exact source. The QEMU job stopped during host setup because Ubuntu
+24.04 packages the s390x emulator separately. Builder `f245313` installs
+`qemu-system-s390x` and records the package and tool versions. The next run
+still needs full guest evidence.
+[IBM Z guest retry](https://github.com/emulebb/emulebb-build/actions/runs/48044175736)
+
 Build Tests `37113401` admits SHA-256-pinned Linux QEMU tools, firmware and
 LoongArch64 fixtures. A retained real guest console verified the resealed
 `7da3b9d2` manifest and SBOM, all 16 transfers and graceful shutdown. A
-new Linux-hosted guest run is still required.
+new Linux-hosted guest run is still required. Debian Trixie backports
+supplies the x64 QEMU 11.1.3 host tools, the upstream firmware at QEMU
+`005c61c0` matches the two original firmware inputs, and the signed
+December 6 Forky snapshot retains the guest tool index. The retained
+November 30 Forky install ISO has no verified public immutable URL.
+Qualify the current signed Forky installer as a new base or use the
+retained installed disk, its installed NVRAM and its first-boot receipt.
+[Debian snapshot](https://snapshot.debian.org/archive/debian/20261206T060000Z/dists/forky/InRelease) ·
+[Forky weekly installer](https://cdimage.debian.org/cdimage/weekly-builds/loong64/iso-cd/)
 
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
