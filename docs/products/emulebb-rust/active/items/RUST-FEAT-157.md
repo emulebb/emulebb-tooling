@@ -393,8 +393,15 @@ The corrected retry produced the IBM Z GNU archive. Independent readback
 verified the Actions artifact digest, the archive, manifest and SBOM hashes,
 and the exact source. The QEMU job stopped during host setup because Ubuntu
 24.04 packages the s390x emulator separately. Builder `f245313` installs
-`qemu-system-s390x` and records the package and tool versions. The next run
-still needs full guest evidence.
+`qemu-system-s390x` and records the package and tool versions. The next
+run passed with native s390x on Ubuntu 24.04. It verified authenticated
+REST and WebUI assets, one direct transfer with restart, all 16 parallel
+4 MiB transfers, daemon and guest shutdown, and the cold disk check.
+Independent readback verified the archive, manifest, SBOM and the exact
+receipt recovered from the guest console. The archive SHA-256 is
+`785a3f9ad524f9b63229f97ae08625b77824a7d4b917f5196cca594d71dada8a`.
+This qualifies the diagnostic archive from Rust `fd9353d6`. Nightly
+publication still requires admission of its own archive and receipt.
 [IBM Z guest retry](https://github.com/emulebb/emulebb-build/actions/runs/48044175736)
 
 Build Tests `37113401` admits SHA-256-pinned Linux QEMU tools, firmware and
