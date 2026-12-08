@@ -26,7 +26,9 @@ release notes list the exact packages and CPU variants that qualified for that b
 | Linux, portable GNU | x64 / ARM64 | `-linux-x86_64.AppImage` / `-linux-aarch64.AppImage` |
 | Linux, static musl | x64 / ARM64 | `-linux-amd64-musl.tar.zst` / `-linux-arm64-musl.tar.zst` |
 | Fedora | x86_64 / ARM64 | `-linux-x86_64.rpm` / `-linux-aarch64.rpm` |
-| Arch Linux | x86_64 | `-linux-x86_64-arch.pkg.tar.zst`. Check the release for a qualified Arch Linux ARM64 package. |
+| Arch Linux and Arch Linux ARM | x86_64 / ARM64 | `-linux-x86_64-arch.pkg.tar.zst` / `-linux-aarch64-arch.pkg.tar.zst` when listed for your CPU |
+| IBM Z Linux | s390x | `-linux-s390x-gnu.tar.zst` when listed in the Nightly release notes |
+| LoongArch Linux | LoongArch64 (`loong64`) | `-linux-loong64-gnu.tar.zst` when listed in the Nightly release notes |
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
@@ -168,6 +170,16 @@ Its launcher opens the browser and selects `$XDG_CONFIG_HOME/emulebb-rust` or
 packages the GNU daemon; host kernel, libraries and AppImage runtime/FUSE
 compatibility still matter. An exact oldest distribution or FUSE requirement
 has not been established here.
+
+### Portable GNU Archives for IBM Z and LoongArch64
+
+On GNU/Linux, choose `-linux-s390x-gnu.tar.zst` for IBM Z or
+`-linux-loong64-gnu.tar.zst` for LoongArch64. Match the archive to `uname -m`,
+which reports `s390x` or `loongarch64`. Extract the complete archive with a
+tar/zstd-capable tool and keep the bundled WebUI beside the daemon. Use a
+writable profile directory. The selected Nightly's asset table links the
+guest evidence for the exact archive, including the tested distribution and
+runtime checks.
 
 ### Static musl Archive
 
