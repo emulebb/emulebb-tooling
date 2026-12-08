@@ -943,14 +943,27 @@ The readback is retained in
 
 Builder `3d9d23c` adds a Debian 13 x64 OCI rehearsal using Debian's
 fdroidserver package. It runs `fdroid build --test --scan-binary` on a
-scratch copy of the recipe and requires both scanners to run. This is
-the next source and APK check before the catalog buildserver VM.
-[Debian F-Droid rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48053392972)
+scratch copy of the recipe and requires both scanners to run. The first
+run stopped before checkout because fdroidserver 2.4.2 requires a Git
+timestamp at startup. Builder `7e902a1` records the pinned Rust commit's
+timestamp on the scratch metadata commit for the retry.
+[Initial rehearsal](https://github.com/emulebb/emulebb-build/actions/runs/48053392972)
+· [Timestamp retry](https://github.com/emulebb/emulebb-build/actions/runs/48054016130)
 
 The catalog buildserver still needs a Debian Trixie guest with the exact
 tools provisioned under the guest build user's login environment. The
 stock server invokes a guest login shell and does not pass arbitrary
-variables from the host. From Builder `9ca1848` or later, run
+variables from the host. F-Droid's upstream buildserver revision
+`e9dcaa11bccec6c0376563055756f7d96eb45ce5` pins the Debian Trixie
+Vagrant box `13.20260519.1`. Use an x64 Linux host with working libvirt
+and KVM. Provision Python, Node, npm and the Rust toolchain from the
+recipe's exact inputs in the reusable guest image, then check their
+versions in the `vagrant` user's login shell. Leave Debian's system
+Python available for the stock F-Droid launcher and set
+`FDROID_EMULEBB_PYTHON` to the recipe's Python.
+[Pinned upstream buildserver](https://gitlab.com/fdroid/fdroidserver/-/tree/e9dcaa11bccec6c0376563055756f7d96eb45ce5)
+
+From Builder `9ca1848` or later, run
 `python -B -m emule_workspace.android_toolchain --output-root <scratch>`
 with an existing directory outside the sources. Set
 `FDROID_EMULEBB_ANDROID_CACHE` in the build guest to the resulting
