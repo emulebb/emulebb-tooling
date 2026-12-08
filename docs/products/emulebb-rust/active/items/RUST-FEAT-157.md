@@ -167,6 +167,14 @@ The December 8 payload predates the delivery recovery fix. Repeat this
 qualification on a package built from the fixed source and retain its exact
 package and lifecycle receipt before admitting Arch ARM64.
 
+The [first fixed-source build](https://github.com/emulebb/emulebb-build/actions/runs/48030892234)
+produced the native musl archive for `7adc8f94` but stopped at the input
+check. The diagnostic omitted `RELEASE_CHANNEL`, so the producer used its
+`candidate` default. The corrected
+[hosted replay](https://github.com/emulebb/emulebb-build/actions/runs/48034747166)
+selects the Nightly channel explicitly and keeps the same source and guest
+workload. The official same-run qualification is a separate release gate.
+
 On 2026-12-08, the exact PE32 ZIP from the [December 8 Actions run](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
 passed the local QEMU replay on native 32-bit Windows 10 LTSC build 19044.
 The fresh-profile smoke verified REST and WebUI, 16 parallel fixture transfers,
@@ -240,6 +248,24 @@ packages before publishing. Deregister the temporary runner afterward.
 The generated optical disc and writable overlay are placed beside the
 verified guest base.
 
+### Hosted Gluetun recovery
+
+The December 8 Nightly source `a983370f` passed the controlled recovery
+workload against the exact Debian image published by that run. The native
+x64 and ARM64 receipts each cover two consecutive tunnel resets with VPN
+Guard off and two with it in block mode. The tunnel interface index and
+IPv4 address changed on every reset. The same daemon process kept serving
+authenticated REST and recovered eD2K High ID, a verified Kad exchange,
+and finite TCP and UDP NAT-PMP grants. The probes observed zero off-tunnel
+peer or discovery DNS packets during the outages. They also verified
+manual disconnect, Kad cold restore from SQLite, and deliberate contact
+clears. The independently verified receipts are in
+`gluetun-hosted-47976610177/verified-matrix.json` under the Phase 3 reports.
+[Hosted Nightly](https://github.com/emulebb/emulebb-rust/actions/runs/47976610177)
+
+An exact real-provider recovery receipt is still required to publish the
+Gluetun example. The earlier Hide.me observation used Nightly `27d5902a`.
+
 ### Chocolatey catalog preparation
 
 `prepare-rust-windows-catalogs` packed and read back the candidate for the
@@ -284,7 +310,7 @@ Retain the current implementation and local proof for each lane.
 | GNU portable Linux | Exact `7da3b9d2` guests verified 16 transfers and restart on RISC-V64, ARMv7 hard float, PPC64LE, IBM Z and LoongArch64. ARMv7 also wrote beyond 4 GiB. i686 completed 10 of 16 transfers and remains unqualified. Wire exact-package full-system proof and admission into a hosted Nightly before attaching these archives. Reproduce the i686 source wait before admission. |
 | Native Windows 10 x86 | Native LTSC build 19044 passed the exact `7da3b9d2` PE32 ZIP workload, including 16 parallel transfers. Resume with a trusted same-run native Windows 10 x86 receipt for the hosted ZIP. |
 | FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
-| Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. A [real Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart after a tunnel reset. Hosted evidence on both CPUs and automatic recovery on the real tunnel remain open. |
+| Gluetun | [Native hosted recovery](#hosted-gluetun-recovery) passed on x64 and ARM64 with Guard off and in block mode. Qualify automatic recovery against a real provider with the exact candidate before publishing the example. The [earlier Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart. |
 | Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
 | Chocolatey | The same December 8 candidate passed native x64 and ARM64. Qualify upgrade and rollback with a compatible version pair before catalog submission. |
 | Further target screening | Return to the first missing verified toolchain or runtime for each candidate. Preserve independent appliance [#228](RUST-FEAT-058.md), Chromebook [#230](RUST-FEAT-060.md) and other Unix [#231](RUST-FEAT-061.md) qualification. |
