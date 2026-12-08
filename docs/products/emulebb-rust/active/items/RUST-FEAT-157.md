@@ -180,12 +180,22 @@ receipt remains pending.
 For the Windows x86 hosted witness, use the empty `rust-release-x86` runner
 group with access limited to the Rust repository and its reusable release
 workflow on `main`. Configure a disposable Windows x64 runner in that group
-with the retained QEMU tools and the licensed
-Windows 10 x86 base and its cold-check receipt. Within that dedicated base,
-install the tracked `scripts/windows-x86-replay/boot.cmd` as the elevated
-startup task. Verify that it selects the read-only replay disc, runs the
-package smoke, and shuts down a fresh disposable overlay without keyboard
-input before registering the runner.
+with the retained QEMU tools and the licensed Windows 10 x86 base.
+
+1. Assemble the local replay disc with `prepare-windows-x86-replay-media.py --provision-startup`
+   and boot a fresh provisioning overlay with `run-windows-x86-replay.py`.
+2. Use `control-windows-x86-replay.py provision-startup` with the overlay's
+   running receipt and inspect the guest's UAC prompt before approving it.
+   The installer copies the maintained boot script into ProgramData and
+   creates a SYSTEM task with a startup trigger.
+3. After the guest shuts down, use `seal-windows-x86-startup-base.py` to
+   flatten the provisioning overlay to a new standalone base, compare its
+   sectors, and check its disk integrity. Keep the original licensed base
+   and the new receipt.
+4. Assemble a regular read-only replay disc and boot a fresh overlay with
+   `run-windows-x86-replay.py --unattended`. Before registering the runner,
+   verify the serial lifecycle receipt and the clean guest shutdown and cold
+   disk check with no keyboard input.
 
 Configure the runner process with `EMULEBB_WINDOWS_X86_QEMU_DIR`,
 `EMULEBB_WINDOWS_X86_BASE`, `EMULEBB_WINDOWS_X86_BASE_RECEIPT`,
