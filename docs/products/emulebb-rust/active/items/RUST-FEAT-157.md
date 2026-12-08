@@ -416,6 +416,13 @@ retained installed disk, its installed NVRAM and its first-boot receipt.
 [Debian snapshot](https://snapshot.debian.org/archive/debian/20261206T060000Z/dists/forky/InRelease) ·
 [Forky weekly installer](https://cdimage.debian.org/cdimage/weekly-builds/loong64/iso-cd/)
 
+Build Tests `verify-loongarch-install.py` reads the pinned installer and
+first-boot serial logs and their QEMU exit records. The retained Phase 2
+logs pass its checks for a finished unattended install, disk-only UEFI
+boot, native `loongarch64`/`loong64`, an ext4 root, and clean shutdown.
+Use this verifier on the new base before admitting a hosted package
+replay.
+
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
 `02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
