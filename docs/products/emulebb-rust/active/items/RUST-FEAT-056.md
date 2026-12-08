@@ -845,6 +845,13 @@ local draft identifies `org.emulebb.android`, Android 9 or newer, the three
 release ABIs, and the exact upstream binary and signer. Its F-Droid build
 entry remains disabled.
 
+The December 8 APK's three JNI libraries contain its producer's Cargo
+build path. The matching independent unsigned pair used a different
+revision. The reviewed producer `75b7a112` uses the same stable Cargo and
+Gradle paths for signed and unsigned builds. Qualify the next signed
+candidate under the existing APK and emulator gates, then compare it with
+the independently rebuilt unsigned input.
+
 Prove a working F-Droid recipe at that exact source. Rebuild the unsigned
 APK independently, transplant the production signature while preserving ZIP
 layout, and require byte equality with the published APK. Use two releases
