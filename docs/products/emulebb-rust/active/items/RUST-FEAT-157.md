@@ -265,6 +265,14 @@ clears. The independently verified receipts are in
 
 An exact real-provider recovery receipt is still required to publish the
 Gluetun example. The earlier Hide.me observation used Nightly `27d5902a`.
+The existing provider script stops the Gluetun container and restarts Rust
+to rejoin the recovered network namespace. Its receipt covers that manual
+recovery. The automatic provider check must recreate `tun0` inside the
+running Gluetun container, preserve the daemon process and VPN firewall,
+and witness eD2K High ID, live Kad traffic, and new TCP and UDP NAT-PMP grants.
+The pinned Gluetun version supports stopping and starting only the VPN
+through its authenticated control server.
+[Gluetun v3.41.3 control route](https://github.com/qdm12/gluetun/blob/v3.41.3/internal/server/vpn.go)
 
 ### Chocolatey catalog preparation
 
