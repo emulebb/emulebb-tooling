@@ -430,6 +430,17 @@ boot, native `loongarch64`/`loong64`, an ext4 root, and clean shutdown.
 Use this verifier on the new base before admitting a hosted package
 replay.
 
+The Builder distribution workflow can now run the install and first boot
+alone. Build Tests `4bfa431b` verifies the selected Debian CD signature
+and ISO, extracts the native EFI kernel and appends the locked-account
+preseed. The readback of the retained November 30 ISO reproduced the
+successful initrd byte for byte. The hosted run selects the signed
+December 7 ISO at SHA-256
+`313d1a109396ead11895f3ee9e6da86799144d0b780b1dee593e4b998bca283d`.
+It records guest installation and first-boot evidence independently of
+the eMuleBB package lifecycle.
+[LoongArch installer run](https://github.com/emulebb/emulebb-build/actions/runs/48050602685)
+
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
 Builder `48d77591f02f9908fd481007827b48984f09c9d9`, Build Tests
 `02e871c3f84d1e840b7f4e5aa430931fc3151299`, and Tooling
