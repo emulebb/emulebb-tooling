@@ -325,6 +325,14 @@ release. Retain the packed candidate and two native transition receipts with
 the catalog review. Windows 10 x86 qualification uses a separate ZIP and
 does not add an x86 payload to this Chocolatey package.
 
+Builder `d878b45` adds the official HTTPS PNG to the nuspec for Chocolatey
+moderation. A local Chocolatey 2.7.5 pack and Builder readback verified the
+new metadata, the unchanged installer script, and both unchanged Windows ZIP
+digests. Its package bytes differ from the native baseline above. Use the
+original baseline and test the new release's newly packed candidate on both
+native runners.
+[Chocolatey icon validation](https://docs.chocolatey.org/en-us/community-repository/moderation/package-validator/rules/cpmr0033/)
+
 | Candidate | Local evidence | Hosted outcome and remaining gate |
 | --- | --- | --- |
 | Debian and plain Compose | Rust `7da3b9d2` passed authenticated operation, transfer, restart or replacement on both architectures. The x64 migration preserved a compatible Ubuntu profile. OCI index `sha256:d9b26e287e6ede31eb847b05b19f02e59129523a915ad9219d267af8557bd64c`. | The December 8 Nightly published native Debian OCI and plain Compose proof for x64 and ARM64. Qualify Gluetun against its separate controlled tunnel and recovery workload. |
