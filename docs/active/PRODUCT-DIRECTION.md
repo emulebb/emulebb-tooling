@@ -1,6 +1,6 @@
 # Product Direction
 
-Status: current organization-wide product direction. Updated 2026-12-02.
+Status: current organization-wide product direction. Updated 2026-12-08.
 
 This document is the single current lifecycle and direction authority for the
 eMuleBB organization. Product-specific scope and engineering detail remain in
@@ -49,7 +49,10 @@ classification does not remove any required CI or selected release check.
 Use `emulebb-main` for diagnostics and parity support under the
 [MFC agent policy](../products/emulebb-mfc/reference/AGENT-POLICY.md). The frozen
 `emulebb-community-baseline` supplies stock-derived comparisons. Product
-evolution belongs to Rust. Published MFC releases remain historical evidence.
+evolution and public releases belong to Rust. Published MFC releases remain
+historical evidence. MFC's GitHub Nightly and release publisher are disabled.
+Run hosted MFC smoke or workspace validation manually when a Rust
+compatibility investigation needs it.
 
 ## Retired Directions
 
