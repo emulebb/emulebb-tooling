@@ -938,8 +938,16 @@ successful direct native build so the outputs can be compared by checksum.
 The catalog buildserver still needs a Debian Trixie guest with the exact
 tools provisioned under the guest build user's login environment. The
 stock server invokes a guest login shell and does not pass arbitrary
-variables from the host. In a disposable copy of the catalog metadata,
-remove the disabled flag only for the rehearsal and run
+variables from the host. From Builder `9ca1848` or later, run
+`python -B -m emule_workspace.android_toolchain --output-root <scratch>`
+with an existing directory outside the sources. Set
+`FDROID_EMULEBB_ANDROID_CACHE` in the build guest to the resulting
+`<scratch>/cache/android-tool-inputs` directory. The command verifies the
+same pinned archives as the managed build. Its local readback reused the
+eight cached archives and reproduced the existing receipt byte for byte.
+
+In a disposable copy of the catalog metadata, remove the disabled flag
+only for the rehearsal and run
 `fdroid build --server --test --scan-binary org.emulebb.android:<versionCode>`.
 This lets scanner errors fail the rehearsal. F-Droid's `--force` option
 allows source scanner errors and is suitable for inspecting disabled
