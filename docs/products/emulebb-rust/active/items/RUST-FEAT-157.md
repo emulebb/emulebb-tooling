@@ -225,8 +225,14 @@ packages before publishing. Deregister the temporary runner afterward.
 on 2026-12-08. It bound both public Windows ZIP SHA-256 digests, verified the
 NuGet package metadata and embedded installer recipe, and recorded the
 `.nupkg` hash in `candidate.json`. The candidate has the Windows x64 and
-ARM64 payloads. Native ARM64 installation, startup, transfer, restart and
-removal still need an exact guest receipt.
+ARM64 payloads. The [hosted ARM64 qualification](https://github.com/emulebb/emulebb-build/actions/runs/48023706409)
+passed on native Windows build 26200. It installed the exact package packed
+in that run, verified the WebUI and authenticated REST, resumed and
+hash-verified a 12 MiB fixture transfer with the same profile, and uninstalled
+with the profile retained. Its `.nupkg` SHA-256 is
+`71d4843594f632e71d58776e2170a48248f4f4dc0a1f0d7be43d92ee2ad5f7df`.
+Use the qualified package bytes for further checks. The current release still
+needs an equivalent native x64 receipt.
 
 Use the December 8 release as the upgrade and rollback baseline once a
 second exact release with unchanged schema 147 is available. The December 5
@@ -251,7 +257,7 @@ Retain the current implementation and local proof for each lane.
 | FreeBSD x64 and ARM64 | Retain the earlier x64 ABI and ARM64 archive lifecycle receipts. Build and qualify both current archives and their UFS, routing, shutdown and service behavior under [#229](RUST-FEAT-059.md). |
 | Gluetun | Controlled x64 and ARM64 guests passed startup, tunnel traffic, isolation and recovery. Fresh-profile settings used `tun0`, blocking VPN Guard and a VPN-reachable DNS endpoint. A [real Hide.me observation on a Pi](#raspberry-pi-with-gluetun-on-2026-12-06) required a daemon restart after a tunnel reset. Hosted evidence on both CPUs and automatic recovery on the real tunnel remain open. |
 | Android and F-Droid | Preserve the exact Android 9 x86 debug startup and supplemental retail evidence. Resume release x86 transfer, restart and signing, fresh-profile signed SHIELD TV Pro proof, and production-signed F-Droid reproduction under [#226](RUST-FEAT-056.md). |
-| Chocolatey | Exact Windows x64 installation passed locally. Resume native ARM64 after an authorized licensed guest is available, and qualify update and rollback with a compatible version pair. |
+| Chocolatey | Retain the historical local x64 pass and the hosted December 8 ARM64 receipt. Verify the same candidate on native x64, then qualify update and rollback with a compatible version pair. |
 | Further target screening | Return to the first missing verified toolchain or runtime for each candidate. Preserve independent appliance [#228](RUST-FEAT-058.md), Chromebook [#230](RUST-FEAT-060.md) and other Unix [#231](RUST-FEAT-061.md) qualification. |
 
 The local evidence set binds Rust `7da3b9d280d43a17fd3cd924269f590696a56b5d`,
