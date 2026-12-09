@@ -190,6 +190,24 @@ because the harness passed a valid collection envelope to its single-object
 reader. This replay has no populated-run completion or restart receipt.
 Local report `reports/linux-containers/library/f408d90b28b84adfa0a740a39262889b/container-result.json`.
 
+### Full constrained Linux passes
+
+Rust `6a48ef48`, Build Tests `5cf1c8ef`, Builder `ae8188fc`, and Tooling
+`388b56f6` passed both GNU amd64 workload tiers. Both used archive
+SHA-256 `b88455b4c4c36ac52fba564df448b945480beb496acbad7c6be34dfa443dbeb0`,
+one CPU, zero swap, and 100,000 retained download jobs. Each completed an
+owned 64 MiB transfer with a matching SHA-256, all four watcher phases, and
+final restart recovery of the catalog, storage, and retained-download cohort.
+Neither run recorded a REST error or a kernel OOM event.
+
+| RAM | Shared files | Transfer overlap observations | Cursor traversals during hashing / total | Successful upload-list reads | Kad targets persisted per family after restart |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 512 MiB | 50,000 | 2 | 3 / 60 | 1,968 | 107 |
+| 1 GiB | 100,000 | 4 | 5 / 59 | 1,972 | 98 |
+
+- `reports/linux-containers/library/e2096ac6ee7f453090b90e68c11afadf/report.json`
+- `reports/linux-containers/library/75e9e428b8d94e1ab82ce56ca9c6b126/report.json`
+
 ### Shared-root reload under active serving
 
 During verified serving, time bounded authenticated reads and ordinary
