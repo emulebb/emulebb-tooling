@@ -175,6 +175,21 @@ lookup window. Compare Kad off and on with the same direct hint and resource
 limits, then qualify the full 100,000-job cohort with verified transfer
 overlap.
 
+The December 9 GNU amd64 replay at Rust `6a48ef48` and Build Tests `43bbebfe`
+passed the empty-library preflight under one CPU, 512 MiB, and zero swap. The
+probe received remembered-source admission, completed the SHA-256-verified
+64 MiB payload, and passed the negative overlap control. The paced fixture
+recorded 127 acknowledged and persisted publications in each of the three Kad
+families, including 63 per family at high occupancy. Neither daemon exited with
+an error, and the kernel recorded no OOM events.
+
+The populated run hashed all 50,000 files (5 GiB), passed the four watcher
+phases and reused all 50,000 files on the no-change reload. The coupled transfer
+started and received 1,105,920 bytes. The first library cursor read then failed
+because the harness passed a valid collection envelope to its single-object
+reader. This replay has no populated-run completion or restart receipt.
+Local report `reports/linux-containers/library/f408d90b28b84adfa0a740a39262889b/container-result.json`.
+
 ### Shared-root reload under active serving
 
 During verified serving, time bounded authenticated reads and ordinary
