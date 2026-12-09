@@ -350,7 +350,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         state, steps = job_state(job)
         kind = failure_kind(job)
         disposition, queue, duration = timings[job["id"]]
-        if (exact_failed_job(run, job) and disposition != "reused"
+        if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
+                and exact_failed_job(run, job) and disposition != "reused"
                 and (state != "cancelled" or kind == "hosted-runner-assignment")):
             retryable_job_ids.append(job["id"])
         snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,

@@ -76,10 +76,12 @@ class TestRecovery(unittest.TestCase):
         copied = self.cancelled_job(id=35, name="Copied test", conclusion="failure",
                                     created_at="2026-11-25T00:57:40Z", started_at="2026-11-25T00:28:39Z")
         jobs = [assignment, manual_cancel, failed_test, older, copied]
-        for status, ids in (("in_progress", []), ("completed", [31, 33])):
-            with self.subTest(status=status), TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+        cases = (("in_progress", None, []), ("completed", "failure", [31, 33]), ("completed", "success", []))
+        for status, conclusion, ids in cases:
+            with (self.subTest(status=status, conclusion=conclusion), TemporaryDirectory() as directory,
+                  redirect_stdout(StringIO()) as display):
                 target = Path(directory) / "attempt.json"
-                WATCHER["report_attempt"]({**run, "status": status}, jobs, {}, [], target)
+                WATCHER["report_attempt"]({**run, "status": status, "conclusion": conclusion}, jobs, {}, [], target)
                 receipt = json.loads(target.read_bytes())
                 self.assertEqual(receipt["retryableJobIds"], ids)
                 self.assertIn("kind=hosted-runner-assignment", display.getvalue())

@@ -306,11 +306,13 @@ python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id
 python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --attempt <attempt> --retry-job <job-id>
 ```
 
-Wait until the current attempt is complete. Use the attempt and job ID printed
-by the status command. Retry requests are explicit and target the failed job
-and its dependents in the same workflow run. If GitHub does not confirm the
-request, observe that run before submitting it again. Successful jobs can be
-reused only within that run where the existing provenance checks admit them.
+Wait until the current attempt is complete. A failed attempt prints the exact
+retry coordinates. A successful attempt can include a failed optional lane and
+displays its evidence without a retry prompt. Retry requests are explicit and
+target the failed job and its dependents in the same workflow run. If GitHub
+does not confirm the request, observe that run before submitting it again.
+Successful jobs can be reused only within that run where the existing
+provenance checks admit them.
 The candidate seal and publication jobs still need their required current-attempt
 proof. A source change requires a new exact-source run.
 
