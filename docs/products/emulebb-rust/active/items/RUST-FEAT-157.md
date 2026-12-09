@@ -255,6 +255,17 @@ s390x, and LoongArch64 Linux GNU alongside the base matrix.
 The generated optical disc and writable overlay are placed beside the
 verified guest base.
 
+Before dispatching expanded publication, run this check from the exact Rust
+checkout with the operator's authenticated GitHub CLI:
+
+```powershell
+python -B tools/check_release_access.py --windows-x86-runner
+```
+
+The check requires the restricted group, Rust repository, exact release
+workflow allowlist, and an idle online Windows x64 runner. Keep runner-group
+administration credentials on the operator host.
+
 Use the signed November 30 Debian LoongArch64 media retained by the Builder
 intake. Register the one-shot Windows x64 intake runner in
 `rust-release-loongarch-media`, restricted to the Builder repository and
@@ -274,8 +285,41 @@ Pass those values as `loongarch_iso_sha256` and `loongarch_checksums_sha256`.
 Pass the successful Builder run ID, exact artifact ID, and artifact ZIP
 SHA-256 as `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
 `loongarch_media_artifact_digest`. Use the retained artifact while it is live.
+Nightly verifies the selected intake and authenticated archive download access
+before starting release packaging.
 The LoongArch64 lane verifies Debian's signature and the ISO independently
 before installing the guest and testing the exact candidate archive.
+
+### Recover a failed Nightly attempt
+
+Inspect the existing run from the Tooling checkout. The status command marks
+a cancelled job as `hosted-runner-assignment` when GitHub reports a failed
+hosted runner assignment and no runner steps ran. Cancellations without that
+evidence need separate inspection. For test, dependency, or artifact failures,
+inspect the reported step and its evidence before deciding whether to retry.
+The Dec 9 Nightly recovered from Maven Central rate limiting, a hosted macOS
+runner assignment cancellation, and a transient Android 16 guest visibility
+failure. [Publication run](https://github.com/emulebb/emulebb-rust/actions/runs/48263889747/attempts/3)
+
+```powershell
+python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --once
+python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --attempt <attempt> --retry-job <job-id>
+```
+
+Wait until the current attempt is complete. Use the attempt and job ID printed
+by the status command. Retry requests are explicit and target the failed job
+and its dependents in the same workflow run. If GitHub does not confirm the
+request, observe that run before submitting it again. Successful jobs can be
+reused only within that run where the existing provenance checks admit them.
+The candidate seal and publication jobs still need their required current-attempt
+proof. A source change requires a new exact-source run.
+
+Verify an unpublished rehearsal with `--candidate-pr <pr-number>` and a
+published run with `--publication-tag <exact-tag>`. Source CI, CodeQL, and
+Optional Platform CI must be green for the exact full Nightly source. Expanded
+publication also requires its four port receipts. The scheduled persistence
+qualification is a separate campaign. Its preflight transfer stall is tracked
+in [#351](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7543561161).
 
 1. Dispatch the exact ready Rust PR branch with `publish=false`,
    `force=true`, `rehearse_optional_distributions=true`, and all five

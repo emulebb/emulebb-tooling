@@ -36,6 +36,7 @@ RUN_FAILURE_CONCLUSIONS = {
     "startup_failure",
     "timed_out",
 }
+HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type hosted even after multiple attempts"
 RUST_REPO = "emulebb/emulebb-rust"
 RUST_CI_WORKFLOW = "ci.yml"
 RUST_CI_LANES = ("full", "preflight", "linux-rest", "windows", "musl")
@@ -195,12 +196,35 @@ def job_state(job: dict[str, Any]) -> tuple[str, tuple[str, ...]]:
     return state, failed
 
 
+def observe_runner_assignment(repo: str, job: dict[str, Any], observed: dict[int, bool]) -> dict[str, Any]:
+    """Read the check annotation once for a cancellation before any runner steps."""
+    if job.get("conclusion") != "cancelled" or job.get("runner_id") or job.get("steps"):
+        return job
+    job_id = job["id"]
+    if job_id not in observed:
+        # WHY: user and concurrency cancellations can have the same job shape.
+        # Require GitHub's explicit assignment-failure annotation before labeling a capacity failure.
+        endpoint = f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100"
+        try:
+            annotations = run_gh(["api", "--paginate", "--slurp", endpoint])
+        except (OSError, RuntimeError, subprocess.TimeoutExpired):
+            annotations = None
+        observed[job_id] = isinstance(annotations, list) and any(
+            isinstance(row, dict) and row.get("annotation_level") == "failure"
+            and row.get("message") == HOSTED_RUNNER_ASSIGNMENT_FAILURE
+            for page in annotations if isinstance(page, list) for row in page
+        )
+    return {**job, "hosted_runner_assignment_failure": True} if observed[job_id] else job
+
+
 def failure_kind(job: dict[str, Any]) -> str | None:
     """Classify only failures with a useful signal in the job metadata."""
     state, steps = job_state(job)
     first = steps[0].lower() if steps else ""
     if state == "skipped":
         return "skipped"
+    if state == "cancelled" and job.get("hosted_runner_assignment_failure") is True:
+        return "hosted-runner-assignment"
     if state in {"queued", "waiting", "pending", "requested"} and not job.get("runner_id"):
         return "waiting-for-runner"
     if state in {"startup_failure", "timed_out"} and not job.get("runner_id") and not steps:
@@ -321,13 +345,18 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
           f" maxQueue={max_queue if max_queue is not None else '?'}s"
           f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
+    retryable_job_ids = []
     for job in jobs:
         state, steps = job_state(job)
+        kind = failure_kind(job)
         disposition, queue, duration = timings[job["id"]]
+        if (exact_failed_job(run, job) and disposition != "reused"
+                and (state != "cancelled" or kind == "hosted-runner-assignment")):
+            retryable_job_ids.append(job["id"])
         snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
-                         "failureKind": failure_kind(job), "url": job.get("html_url")})
+                         "failureKind": kind, "url": job.get("html_url")})
         if previous.get(job["id"]) == (state, steps) or state == "skipped":
             continue
         if not previous and state in {"success", "neutral"} and disposition != "rerun":
@@ -335,15 +364,18 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         name = job["name"].rsplit(" / ", 1)[-1]
         suffix = f" step={', '.join(steps)}" if steps else ""
         if state in RUN_FAILURE_CONCLUSIONS:
-            suffix += f" {job.get('html_url') or ''}"
+            suffix += f" kind={kind} {job.get('html_url') or ''}"
         print(f"  {name}: {state} ({disposition}) queue={queue if queue is not None else '?'}s"
               f" execution={duration if duration is not None else '?'}s{suffix}", flush=True)
+    for job_id in retryable_job_ids:
+        print(f"  explicit retry: --run {run['id']} --attempt {run['run_attempt']} --retry-job {job_id}", flush=True)
     if destination is not None:
         payload = {"id": run["id"], "attempt": run["run_attempt"], "sourceSha": run.get("head_sha"),
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
                    "observedAt": now.isoformat(), "jobs": snapshot, "url": run.get("html_url"),
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
+                   "retryableJobIds": retryable_job_ids,
                    "reusedJobCount": disposition_counts["reused"],
                    "phases": phases,
                    "earlierFailures": [
@@ -355,13 +387,18 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         write_snapshot(destination, payload)
 
 
+def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
+    return (run["status"] == "completed" and job.get("run_attempt") == run["run_attempt"]
+            and job.get("conclusion") in RUN_FAILURE_CONCLUSIONS)
+
+
 def retry_job(repo: str, run_id: int, attempt: int, job_id: int) -> None:
     """Request one job rerun after verifying its current failed attempt."""
     run = read_run(repo, run_id)
     if run["run_attempt"] != attempt or run["status"] != "completed":
         raise RuntimeError("Retry requires the requested run attempt to be current and completed")
     job = next((row for row in read_attempt_jobs(repo, run) if row["id"] == job_id), None)
-    if not job or job["run_attempt"] != attempt or job.get("conclusion") not in RUN_FAILURE_CONCLUSIONS:
+    if not job or not exact_failed_job(run, job):
         raise RuntimeError("Retry requires a failed job from that exact attempt")
     try:
         run_gh(["api", "--method", "POST", f"repos/{repo}/actions/jobs/{job_id}/rerun"], json_output=False)
@@ -767,6 +804,7 @@ def main() -> int:
         last_attempt = None
         last_jobs: dict[int, tuple[str, tuple[str, ...]]] = {}
         history: list[dict[str, Any]] = []
+        runner_assignments: dict[int, bool] = {}
         stable_since = time.monotonic()
 
         while True:
@@ -794,9 +832,11 @@ def main() -> int:
             if signature != last_signature:
                 if args.run is not None:
                     if run["run_attempt"] != last_attempt:
-                        history = previous_jobs(repo, run)
+                        history = [observe_runner_assignment(repo, job, runner_assignments)
+                                   for job in previous_jobs(repo, run)]
                         last_jobs = {}
-                    report_attempt(run, jobs, last_jobs, history, destination)
+                    reported_jobs = [observe_runner_assignment(repo, job, runner_assignments) for job in jobs]
+                    report_attempt(run, reported_jobs, last_jobs, history, destination)
                     last_attempt, last_jobs = run["run_attempt"], job_states
                 else:
                     print_summary(checks, runs)

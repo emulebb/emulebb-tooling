@@ -2,7 +2,9 @@ import json
 import runpy
 import unittest
 from argparse import Namespace
+from contextlib import redirect_stdout
 from datetime import datetime
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -29,6 +31,72 @@ class TestAttemptTiming(unittest.TestCase):
 
 
 class TestRecovery(unittest.TestCase):
+    repo = "emulebb/emulebb-rust"
+
+    def cancelled_job(self, **overrides):
+        return {"id": 31, "name": "Package smoke macOS ARM64", "run_attempt": 2,
+                "status": "completed", "conclusion": "cancelled", "runner_id": 0, "steps": []} | overrides
+
+    def test_hosted_assignment_classification_requires_github_failure_annotation(self):
+        observe = WATCHER["observe_runner_assignment"]
+        message = WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]
+        for annotations, expected in (
+            ([[{"annotation_level": "failure", "message": message}]], "hosted-runner-assignment"),
+            ([[{"annotation_level": "notice", "message": message}]], "unknown"),
+            ([[{"annotation_level": "failure", "message": "The operation was canceled."}]], "unknown"),
+            (None, "unknown"),
+        ):
+            with self.subTest(annotations=annotations):
+                gh = Mock(return_value=annotations)
+                seen = {}
+                with patch.dict(observe.__globals__, {"run_gh": gh}):
+                    for _ in range(2):
+                        job = observe(self.repo, self.cancelled_job(), seen)
+                        self.assertEqual(WATCHER["failure_kind"](job), expected)
+                gh.assert_called_once_with(["api", "--paginate", "--slurp",
+                                            f"repos/{self.repo}/check-runs/31/annotations?per_page=100"])
+
+    def test_unavailable_annotation_and_started_tests_keep_normal_classification(self):
+        observe = WATCHER["observe_runner_assignment"]
+        test = self.cancelled_job(conclusion="failure", runner_id=11,
+                                  steps=[{"name": "Run conformance tests", "conclusion": "failure"}])
+        gh = Mock(side_effect=RuntimeError("HTTP 403"))
+        with patch.dict(observe.__globals__, {"run_gh": gh}):
+            self.assertEqual(WATCHER["failure_kind"](observe(self.repo, test, {})), "product-or-test")
+            gh.assert_not_called()
+            self.assertEqual(WATCHER["failure_kind"](observe(self.repo, self.cancelled_job(), {})), "unknown")
+            gh.assert_called_once()
+
+    def test_report_identifies_only_current_retry_jobs_after_completion(self):
+        run = {"id": 9, "run_attempt": 2, "status": "completed"}
+        assignment = self.cancelled_job(hosted_runner_assignment_failure=True)
+        manual_cancel = self.cancelled_job(id=32, name="Manual cancellation")
+        failed_test = self.cancelled_job(id=33, name="Test", conclusion="failure", runner_id=11)
+        older = self.cancelled_job(id=34, name="Old test", conclusion="failure", run_attempt=1)
+        copied = self.cancelled_job(id=35, name="Copied test", conclusion="failure",
+                                    created_at="2026-11-25T00:57:40Z", started_at="2026-11-25T00:28:39Z")
+        jobs = [assignment, manual_cancel, failed_test, older, copied]
+        for status, ids in (("in_progress", []), ("completed", [31, 33])):
+            with self.subTest(status=status), TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+                target = Path(directory) / "attempt.json"
+                WATCHER["report_attempt"]({**run, "status": status}, jobs, {}, [], target)
+                receipt = json.loads(target.read_bytes())
+                self.assertEqual(receipt["retryableJobIds"], ids)
+                self.assertIn("kind=hosted-runner-assignment", display.getvalue())
+                self.assertEqual(display.getvalue().count("explicit retry:"), len(ids))
+                for job_id in ids:
+                    self.assertIn(f"--run 9 --attempt 2 --retry-job {job_id}", display.getvalue())
+
+    def test_explicit_retry_refuses_job_from_superseded_attempt(self):
+        retry = WATCHER["retry_job"]
+        gh = Mock()
+        with patch.dict(retry.__globals__, {"run_gh": gh,
+                                           "read_run": Mock(return_value={"run_attempt": 2, "status": "completed"}),
+                                           "read_attempt_jobs": Mock(return_value=[self.cancelled_job(run_attempt=1)])}):
+            with self.assertRaisesRegex(RuntimeError, "failed job from that exact attempt"):
+                retry(self.repo, 9, 2, 31)
+        gh.assert_not_called()
+
     def test_ambiguous_retry_only_observes_the_run_after_one_request(self):
         retry = WATCHER["retry_job"]
         run = {"run_attempt": 1, "status": "completed", "html_url": "example"}
