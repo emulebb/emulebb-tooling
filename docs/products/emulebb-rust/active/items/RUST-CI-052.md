@@ -160,14 +160,20 @@ source progress before starting the full workload.
 
 The December 9 scheduled comparison again stalled before its first verified
 byte, with two occupied preparation slots and zero active payloads. The
-retained logs lacked the selected job IDs. Test whether older jobs with no
-sources hold those slots while waiting for Kad discovery. Compare Kad off
-and on in fresh profiles with eight older Started jobs and the same retained
-direct hint, one-CPU limit, 512 MiB cap, and zero swap. Record preparation
-ownership, discovery timing, and the first verified byte for the target. The
-full qualification still requires the 100,000-job cohort and verified
-transfer overlap. [Scheduled run](https://github.com/emulebb/emulebb-rust/actions/runs/48246680804) ·
-[Source preparation analysis](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7558549498)
+retained logs lacked the selected job IDs. The instrumented GNU amd64 replay
+at Rust `c23390ba` identified the owners under one CPU, 512 MiB, and zero
+swap. Four older jobs held the two slots in pairs for about 44.6 seconds
+per Kad lookup and returned no sources. Two more acquired the slots before
+the deadline. Probe job 100001 received no slot, made no direct peer attempt,
+and acquired zero payload bytes. Both daemons exited cleanly.
+[Scheduled run](https://github.com/emulebb/emulebb-rust/actions/runs/48246680804) ·
+[Instrumented replay](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7565517299)
+
+Give jobs with remembered direct candidates prompt preparation while
+preserving fairness for jobs that need discovery and retaining Kad's
+lookup window. Compare Kad off and on with the same direct hint and resource
+limits, then qualify the full 100,000-job cohort with verified transfer
+overlap.
 
 ### Shared-root reload under active serving
 
