@@ -66,6 +66,16 @@ The retained timing covers the request as a whole. Distinguishing a wait
 for the SQLite connection from initial projection refresh and counting
 requires stage timing on a fresh profile.
 
+The December 9 Windows run at Rust `c0219761` captured that breakdown on a
+fresh profile. After hashing 100,000 files (10,485,760,000 bytes), the client
+timed out at 10.019 seconds. The daemon completed in 16.520 seconds, with
+15.209 seconds in presence projection, 1.273 seconds in name projection, and
+33 milliseconds in the exact SQL count. SQLite connection wait was under
+1 millisecond, and scan-status requests stayed under 38 milliseconds. The
+receiver stopped cleanly before mixed load. Retain the 10-second gate and
+measure the first upload-statistics sort separately when changing when
+its indexes are refreshed. [Windows timing](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7559932261)
+
 The separate Windows mixed-transfer action at the same revision verified
 a 64 MiB delivery while polling both upload endpoints on both daemons.
 It completed 2,422 reads with zero errors or 503 responses. The slowest
@@ -125,6 +135,17 @@ provides no fixed-versus-adaptive result.
 Resume with that preflight on a source-matched archive for the selected
 revision. Check whether the current eD2K admission retry changes restore
 source progress before starting the full workload.
+
+The December 9 scheduled comparison again stalled before its first verified
+byte, with two occupied preparation slots and zero active payloads. The
+retained logs lacked the selected job IDs. Test whether older jobs with no
+sources hold those slots while waiting for Kad discovery. Compare Kad off
+and on in fresh profiles with eight older Started jobs and the same retained
+direct hint, one-CPU limit, 512 MiB cap, and zero swap. Record preparation
+ownership, discovery timing, and the first verified byte for the target. The
+full qualification still requires the 100,000-job cohort and verified
+transfer overlap. [Scheduled run](https://github.com/emulebb/emulebb-rust/actions/runs/48246680804) ·
+[Source preparation analysis](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7558549498)
 
 ### Shared-root reload under active serving
 
