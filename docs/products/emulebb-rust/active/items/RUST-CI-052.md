@@ -82,10 +82,21 @@ page returned in 0.229 seconds, both measured at the REST client. All 25
 library traversals, four watcher operations, and the unchanged reload
 passed. The mixed workload reproduced the separate 3-second timeout on
 the download-detail read. The last sample showed 5,160,960 bytes present
-and zero verified, and both daemons exited cleanly. Trace worker admission,
-metadata connection wait, and query time during a root commit before
-changing read scheduling. [Follow-up receipt](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7561994577) ·
-[Timeout analysis](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7561485485)
+and zero verified, and both daemons exited cleanly. A controlled test held a
+root commit open and reproduced the timeout. A dedicated read-only WAL
+connection allowed download details, parts, and transfer counts to read a
+committed snapshot during the write. [Follow-up receipt](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7561994577) ·
+[Contention reproduction](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7562667569)
+
+The full Windows x64 campaign passed at Rust `cb4cc84d` with Harness
+`e7fd7dd1`. It hashed all 100,000 files, traversed the library, passed all
+watcher phases, and verified 64 MiB of delivery during mixed load. The
+REST client measured 4.731 seconds for the first exact count and 0.198
+seconds for the first upload-statistics page. All 315 pre-retirement
+download-detail reads returned HTTP 200, with zero timeouts. The final
+restart restored all 100,000 shares and preserved the 100,000 retained jobs
+after the fixture job and its output were removed. The one-CPU Linux
+container tiers and their Kad witness remain open. [Full Windows receipt](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7564882835)
 
 The earlier Windows mixed-transfer action at `ec661893` verified
 a 64 MiB delivery while polling both upload endpoints on both daemons.
