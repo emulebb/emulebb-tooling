@@ -76,7 +76,18 @@ receiver stopped cleanly before mixed load. Retain the 10-second gate and
 measure the first upload-statistics sort separately when changing when
 its indexes are refreshed. [Windows timing](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7559932261)
 
-The separate Windows mixed-transfer action at the same revision verified
+The follow-up at Rust `7627f38a` used the same fresh 100,000-file workload.
+The exact count returned in 4.489 seconds, and the first upload-statistics
+page returned in 0.229 seconds, both measured at the REST client. All 25
+library traversals, four watcher operations, and the unchanged reload
+passed. The mixed workload reproduced the separate 3-second timeout on
+the download-detail read. The last sample showed 5,160,960 bytes present
+and zero verified, and both daemons exited cleanly. Trace worker admission,
+metadata connection wait, and query time during a root commit before
+changing read scheduling. [Follow-up receipt](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7561994577) ·
+[Timeout analysis](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7561485485)
+
+The earlier Windows mixed-transfer action at `ec661893` verified
 a 64 MiB delivery while polling both upload endpoints on both daemons.
 It completed 2,422 reads with zero errors or 503 responses. The slowest
 page took 153 ms, and both upload lists recovered. This action used an
