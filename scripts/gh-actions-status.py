@@ -452,7 +452,10 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
     if comparison["merge_base_commit"]["sha"] != base["sha"]:
         raise RuntimeError("PR candidate head must contain the current base")
     phases = nightly_phases(run, jobs)
-    seal_required = any(job["name"].rsplit(" / ", 1)[-1] == NIGHTLY_SEAL_JOB for job in jobs)
+    # A build-only run emits the final candidate directly. GitHub can still
+    # list its conditional distribution seal as a skipped job.
+    seal_required = any(job["name"].rsplit(" / ", 1)[-1] == NIGHTLY_SEAL_JOB
+                        and job.get("conclusion") != "skipped" for job in jobs)
     distribution = "passed" if seal_required else "not-run"
     publishing = [job for job in jobs if job["name"].rsplit(" / ", 1)[-1] in NIGHTLY_PUBLICATION_JOBS]
     if (phases.get("qualification") != "success"

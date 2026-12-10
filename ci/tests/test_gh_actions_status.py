@@ -278,10 +278,12 @@ class TestNightlyPhases(unittest.TestCase):
         asset = {"name": "emulebb-rust-release-candidate", "expired": False, "digest": "sha256:" + "b" * 64}
         base_asset = {**asset, "name": "emulebb-rust-base-candidate"}
         seal = {**assembly, "name": WATCHER["NIGHTLY_SEAL_JOB"]}
+        skipped_seal = {**seal, "conclusion": "skipped"}
         cases = [
             (run, [assembly, *publish], [asset], None),
+            (run, [assembly, skipped_seal, *publish], [asset], None),
             (run, [assembly, seal, *publish], [base_asset, asset], None),
-            (run, [assembly, {**seal, "conclusion": "skipped"}, *publish], [base_asset, asset], "publication skipped"),
+            (run, [assembly, skipped_seal, *publish], [base_asset, asset], "same-run candidate seal"),
             (run, [assembly, *publish], [base_asset, asset], "same-run candidate seal"),
             ({**run, "head_sha": "c" * 40}, [assembly, *publish], [asset], "exact same-repository head"),
             (run, [assembly, *publish[1:]], [asset], "publication skipped"),
