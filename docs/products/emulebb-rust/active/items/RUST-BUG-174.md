@@ -220,3 +220,11 @@ The local OCI index digest was
 The hosted exact-image gate on Linux x64 and ARM64, separately admitted
 provider evidence, and physical deployment remain open. The Raspberry Pi
 stays on its current installation.
+
+### HTTP response admission
+
+Rust `ba90df0f` requires a successful HTTP/1.x response and a complete
+header boundary before taking an IPv4 address from the body. The bound TCP
+leg still participates in independent STUN corroboration. Nine focused
+Windows checks passed, including malformed framing, redirects, error
+statuses and an address present only in the headers.
