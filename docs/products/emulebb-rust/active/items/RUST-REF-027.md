@@ -58,6 +58,11 @@ contract and reuse the same selected-job UI.
 
 ## Branch qualification
 
+Build Tests `4d130f90` checks the native OpenAPI extensions for UTF-8 byte
+bounds, exact decimal maxima, compact JSON size, and unique settings keys.
+All 297 focused Python route and response tests passed, and static
+conformance matched the selected Rust routes and OpenAPI artifact.
+
 Rust `02d77e93` passed 185 REST unit tests. The registered Windows daemon
 campaign `20261201T090925Z` exercised 90 routes and verified settings,
 persistence, and graceful shutdown. Harness `0674b43c` qualified schema

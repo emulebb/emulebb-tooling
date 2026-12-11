@@ -358,3 +358,16 @@ that purges its retired job. The focused Windows Metadata case verifies that
 the live retired job keeps its path until purge, another category reference
 keeps it afterward, and both the configured temp root and durable cancellation
 outcome survive.
+
+### First delivery destination
+
+Rust `9a6ee440` selects the current native category path from SQLite, using
+the running incoming directory when the category has no override. The
+first journal insert checks that path in its write transaction. A stale
+preflight error can set a storage fault only while its path and job
+generation still own the next delivery. Existing journals and recorded
+outputs keep their selected paths.
+
+The focused Windows Metadata regression passed, along with 36 Core transfer
+lifecycle cases and 14 eD2K delivery-attempt cases. The checks cover changed
+destinations, genuine disk faults, and retained journal recovery.
