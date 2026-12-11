@@ -601,3 +601,12 @@ substring filtering. Ordinary size and statistics pages can use a cold
 name projection. Twelve Windows Metadata cases passed, including first and
 continuation pages on a cold projection, name-filtered reads, and indexed
 queries across 100,000 hashes.
+
+### Download creation receipts
+
+Rust `12aeca29` reserves response capacity before admitting both direct
+and search-origin download creation. The exact encoded response stays
+charged until the last body reference is released. Four Windows Core cases
+cover refusal before a new row, exact JSON escaping, and retained body
+slices. Three Windows REST cases cover 201 with Location, 200 for duplicate
+requests, and the search-origin handoff.
