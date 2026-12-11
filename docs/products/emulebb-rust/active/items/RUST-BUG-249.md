@@ -42,3 +42,15 @@ Share stock-style per-peer and current-file description state across standalone 
 ## Validation
 
 Add a source-pinned stock witness under #164. Keep peer comments distinct from the existing search metadata and rating filtering requirements. [Parity fixtures #164](https://github.com/emulebb/emulebb-rust/issues/164) · [Search metadata #29](https://github.com/emulebb/emulebb-rust/issues/29) · [Rating criteria #285](https://github.com/emulebb/emulebb-rust/issues/285)
+
+### Phase 4 checkpoint
+
+Rust `5a3fea50` applies one description state per peer session. A
+successful file selection updates that state. Standalone filename replies
+and upload startup emit an eligible changed rating or comment, with
+repeat requests suppressed for the current file.
+
+Seven focused Windows tests passed. They cover inbound and outbound
+upload startup, multipacket selection of a second file, repeated
+requests, and receiving a description during download. The independent
+stock witness remains pending.

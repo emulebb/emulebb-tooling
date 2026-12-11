@@ -290,3 +290,15 @@ and the later storage-only recheck. Eight focused Windows cases passed.
 The new case exhausted the native byte budget while leaving room to read
 the job. The probe deferred without reserving space or recording a
 durable failure.
+
+### Uncertain finalization
+
+Rust `3cdd3bd3` uses the same commit-outcome handling for finalization as
+for Stop and Remove. A failed SQLite commit invalidates cached sharing
+authority under the content fence and closes mutation admission. The
+caller receives an uncertain outcome and no completion event.
+
+Three focused Windows finalization tests passed. The new fixture forces
+a deferred foreign-key failure at commit and confirms that the existing
+delivery and payload survive while the finalization timestamp and retirement
+journal roll back. Native lifecycle qualification remains pending.
