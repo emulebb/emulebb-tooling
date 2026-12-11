@@ -290,6 +290,30 @@ before starting release packaging.
 The LoongArch64 lane verifies Debian's signature and the ISO independently
 before installing the guest and testing the exact candidate archive.
 
+### Check GNU-port inputs before a full guest run
+
+Run the existing Harness CI LoongArch verifier smoke when changing the
+verifier, serial reader, or its runner setup. It runs the verifier CLI
+against a small evidence archive and checks that missing inherited workspace
+state fails before a receipt is written.
+
+Use Builder's **GNU port preflight** dispatch to select IBM Z or LoongArch64
+before a package and guest rehearsal. For LoongArch64, supply the exact
+Harness SHA and independently selected ISO and signed checksum list digests.
+Add the retained Builder artifact selectors when qualifying that intake path.
+The preflight verifies the media and host tools without booting a guest.
+For IBM Z, it probes the actual s390x QEMU machine and fetches the SHA-256
+pinned cloud image and offline packages. To check the GNU producer's
+lockfile inputs locally, use Builder's `preflight-rust-linux-port --target
+<target> --check-dependencies` with the selected source set.
+
+Keep one owner for each independent port and one integrator for shared
+Builder code, provider pins, and release dispatch. Give each port owner a
+disjoint checkout or serialize writes to a shared one. Report the first
+failed stage, exact source and companion SHAs, shortest reproduction,
+and the evidence used to verify the repair. Diagnostic readiness is
+separate from the exact package, fresh guest, and release seal gates.
+
 ### Recover a failed Nightly attempt
 
 Inspect the existing run from the Tooling checkout. The status command marks

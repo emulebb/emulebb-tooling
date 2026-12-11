@@ -29,6 +29,44 @@ class TestAttemptTiming(unittest.TestCase):
         queued = {**job, "status": "queued", "conclusion": None, "completed_at": None}
         self.assertEqual(observe(queued, prior, now), ("rerun", 1940, None))
 
+    def test_report_distinguishes_port_jobs_and_times_the_first_actionable_failure(self):
+        start = "2026-11-25T01:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress", "run_started_at": start}
+        leaf = "package / Build the exact portable GNU archive"
+        ibm = {"id": 31, "name": f"Nightly / Qualify IBM Z / {leaf}", "run_attempt": 2,
+               "status": "completed", "conclusion": "failure", "created_at": start,
+               "started_at": "2026-11-25T01:00:02Z", "completed_at": "2026-11-25T01:02:00Z",
+               "steps": [{"name": "Resolve locked dependencies", "conclusion": "failure"}],
+               "html_url": "https://example.com/job/31"}
+        loongarch = {**ibm, "id": 32, "name": f"Nightly / Qualify LoongArch64 / {leaf}",
+                     "completed_at": "2026-11-25T01:02:05Z", "html_url": "https://example.com/job/32",
+                     "steps": [{"name": "Verify pinned media", "conclusion": "failure",
+                                "completed_at": "2026-11-25T01:01:30Z"}]}
+        cancelled = {**ibm, "id": 33, "name": "Cancelled", "conclusion": "cancelled",
+                     "completed_at": "2026-11-25T01:00:05Z", "steps": []}
+        copied = {**ibm, "id": 34, "name": "Copied", "started_at": "2026-11-25T00:40:00Z",
+                  "completed_at": "2026-11-25T00:42:00Z", "steps": []}
+        older = {**ibm, "id": 35, "name": "Earlier attempt", "run_attempt": 1,
+                 "completed_at": "2026-11-25T01:00:10Z", "steps": []}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            WATCHER["report_attempt"](run, [ibm, loongarch, cancelled, copied, older], {}, [], target)
+            receipt = json.loads(target.read_bytes())
+
+        lines = display.getvalue().splitlines()
+        ibm_line = next(line for line in lines if ibm["name"] in line)
+        self.assertIn("failedAt=120s", ibm_line)
+        self.assertIn(ibm["html_url"], ibm_line)
+        loongarch_line = next(line for line in lines if loongarch["name"] in line)
+        self.assertIn("step=Verify pinned media firstFailureAt=90s", loongarch_line)
+        self.assertIn(loongarch["html_url"], loongarch_line)
+        self.assertEqual(sum("firstFailureAt=" in line for line in lines), 1)
+        self.assertEqual(receipt["firstFailure"]["id"], loongarch["id"])
+        self.assertEqual(receipt["firstFailure"]["failureElapsedSeconds"], 90)
+        self.assertEqual(receipt["firstFailure"]["firstFailedStep"], "Verify pinned media")
+        self.assertTrue(all(job["failureElapsedSeconds"] is None for job in receipt["jobs"][2:]))
+
 
 class TestRecovery(unittest.TestCase):
     repo = "emulebb/emulebb-rust"

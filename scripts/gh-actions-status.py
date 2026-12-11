@@ -256,6 +256,19 @@ def elapsed_seconds(start: str | None, end: str | None, now: datetime) -> int | 
     return max(0, int((finished - started).total_seconds()))
 
 
+def job_failure_elapsed(run_start: str | None, job: dict[str, Any], now: datetime) -> int | None:
+    """@brief Measure a terminal failure from its first failed step or job completion."""
+    conclusion = job.get("conclusion")
+    if conclusion not in RUN_FAILURE_CONCLUSIONS:
+        return None
+    if conclusion == "cancelled" and job.get("hosted_runner_assignment_failure") is not True:
+        return None
+    failed = next((step for step in job.get("steps") or []
+                   if step.get("conclusion") in RUN_FAILURE_CONCLUSIONS), {})
+    ended = failed.get("completed_at") or job.get("completed_at")
+    return elapsed_seconds(run_start, ended, now) if ended else None
+
+
 def job_timing(job: dict[str, Any], prior_names: set[str], now: datetime) -> tuple[str, int | None, int | None]:
     """Distinguish queue and execution time from copied Actions job records."""
     if job.get("conclusion") == "skipped":
@@ -333,6 +346,15 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     count_summary = " ".join(f"{name}={count}" for name, count in sorted(counts.items()))
     prior_names = {row["name"] for row in history}
     timings = {job["id"]: job_timing(job, prior_names, now) for job in jobs}
+    leaf_names = {job["id"]: job["name"].rsplit(" / ", 1)[-1] for job in jobs}
+    leaf_counts = Counter(leaf_names.values())
+    failure_times = {}
+    for job in jobs:
+        if job.get("run_attempt") == run["run_attempt"] and timings[job["id"]][0] != "reused":
+            failure_elapsed = job_failure_elapsed(run.get("run_started_at"), job, now)
+            if failure_elapsed is not None:
+                failure_times[job["id"]] = failure_elapsed
+    first_failure_id = min(failure_times, key=lambda job_id: (failure_times[job_id], job_id), default=None)
     disposition_counts = Counter(state for state, _, _ in timings.values())
     max_queue = max((queue for _, queue, _ in timings.values() if queue is not None), default=None)
     max_execution = max((execution for state, _, execution in timings.values()
@@ -357,14 +379,19 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
-                         "failureKind": kind, "url": job.get("html_url")})
+                         "failureKind": kind, "failureElapsedSeconds": failure_times.get(job["id"]),
+                         "url": job.get("html_url")})
         if previous.get(job["id"]) == (state, steps) or state == "skipped":
             continue
         if not previous and state in {"success", "neutral"} and disposition != "rerun":
             continue
-        name = job["name"].rsplit(" / ", 1)[-1]
+        leaf = leaf_names[job["id"]]
+        name = job["name"] if leaf_counts[leaf] > 1 else leaf
         suffix = f" step={', '.join(steps)}" if steps else ""
         if state in RUN_FAILURE_CONCLUSIONS:
+            if job["id"] in failure_times:
+                label = "firstFailureAt" if job["id"] == first_failure_id else "failedAt"
+                suffix += f" {label}={failure_times[job['id']]}s"
             suffix += f" kind={kind} {job.get('html_url') or ''}"
         print(f"  {name}: {state} ({disposition}) queue={queue if queue is not None else '?'}s"
               f" execution={duration if duration is not None else '?'}s{suffix}", flush=True)
@@ -374,6 +401,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         payload = {"id": run["id"], "attempt": run["run_attempt"], "sourceSha": run.get("head_sha"),
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
                    "observedAt": now.isoformat(), "jobs": snapshot, "url": run.get("html_url"),
+                   "firstFailure": next((job for job in snapshot if job["id"] == first_failure_id), None),
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
                    "retryableJobIds": retryable_job_ids,
