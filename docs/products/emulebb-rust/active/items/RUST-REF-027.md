@@ -574,6 +574,11 @@ charged through the last HTTP frame reference. The response still uses the
 existing root document and continuation. Five focused Core and four
 REST checks passed on Windows.
 
+Rust `9fdfd3e0` also reserves response capacity before root creation or
+watch changes. The grouped Windows run passed 50 Core and eight REST
+cases, including the maximum native path, full profile quota, final HTTP
+frame release, create scan ownership, and watch subscription behavior.
+
 ### Library mutation receipts
 
 Rust `3c800308` preserves earlier tag batch outcomes when an item's commit is
