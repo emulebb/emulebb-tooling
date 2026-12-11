@@ -297,8 +297,9 @@ verifier, serial reader, or its runner setup. It runs the verifier CLI
 against a small evidence archive and checks that missing inherited workspace
 state fails before a receipt is written.
 
-Use Builder's **GNU port preflight** dispatch to select IBM Z or LoongArch64
-before a package and guest rehearsal. For LoongArch64, supply the exact
+Use the GNU port preflight option in Builder's **Rust distribution
+candidates** dispatch to select IBM Z or LoongArch64 before a package and
+guest rehearsal. For LoongArch64, supply the exact
 Harness SHA and independently selected ISO and signed checksum list digests.
 Add the retained Builder artifact selectors when qualifying that intake path.
 The preflight verifies the media and host tools without booting a guest.
