@@ -218,7 +218,7 @@ def observe_runner_assignment(repo: str, job: dict[str, Any], observed: dict[int
 
 
 def failure_kind(job: dict[str, Any]) -> str | None:
-    """Classify only failures with a useful signal in the job metadata."""
+    """Identify the failed stage or an observed runner failure from job metadata."""
     state, steps = job_state(job)
     first = steps[0].lower() if steps else ""
     if state == "skipped":
@@ -231,6 +231,10 @@ def failure_kind(job: dict[str, Any]) -> str | None:
         return "runner-startup"
     if state not in RUN_FAILURE_CONCLUSIONS:
         return None
+    if first == "require every ci job":
+        return "required-verdict"
+    if first in ("check workspace clippy before platform fanout", "check webui types before compiler fanout"):
+        return "source-check"
     if first.startswith(("download ", "install ", "restore ", "set up ")):
         return "dependency-setup"
     if any(word in first for word in ("test", "smoke", "conformance")):
@@ -256,12 +260,17 @@ def elapsed_seconds(start: str | None, end: str | None, now: datetime) -> int | 
     return max(0, int((finished - started).total_seconds()))
 
 
-def job_failure_elapsed(run_start: str | None, job: dict[str, Any], now: datetime) -> int | None:
-    """@brief Measure a terminal failure from its first failed step or job completion."""
+def actionable_job_failure(job: dict[str, Any]) -> bool:
+    """Exclude cancellation without an observed runner assignment failure."""
     conclusion = job.get("conclusion")
-    if conclusion not in RUN_FAILURE_CONCLUSIONS:
-        return None
-    if conclusion == "cancelled" and job.get("hosted_runner_assignment_failure") is not True:
+    return conclusion in RUN_FAILURE_CONCLUSIONS and (
+        conclusion != "cancelled" or job.get("hosted_runner_assignment_failure") is True
+    )
+
+
+def job_failure_elapsed(run_start: str | None, job: dict[str, Any], now: datetime) -> int | None:
+    """Measure a terminal failure from its first failed step or job completion."""
+    if not actionable_job_failure(job):
         return None
     failed = next((step for step in job.get("steps") or []
                    if step.get("conclusion") in RUN_FAILURE_CONCLUSIONS), {})
@@ -348,13 +357,24 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     timings = {job["id"]: job_timing(job, prior_names, now) for job in jobs}
     leaf_names = {job["id"]: job["name"].rsplit(" / ", 1)[-1] for job in jobs}
     leaf_counts = Counter(leaf_names.values())
+    kinds = {job["id"]: failure_kind(job) for job in jobs}
+    actionable_ids = {
+        job["id"] for job in jobs
+        if job.get("run_attempt") == run["run_attempt"] and timings[job["id"]][0] != "reused"
+        and actionable_job_failure(job)
+    }
+    primary_ids = {job_id for job_id in actionable_ids if kinds[job_id] != "required-verdict"}
+    # A lone verdict can still identify a broken workflow decision. When there
+    # are direct failures, prefer those jobs while retaining the verdict record.
+    focus_ids = primary_ids or actionable_ids
     failure_times = {}
     for job in jobs:
-        if job.get("run_attempt") == run["run_attempt"] and timings[job["id"]][0] != "reused":
+        if job["id"] in actionable_ids:
             failure_elapsed = job_failure_elapsed(run.get("run_started_at"), job, now)
             if failure_elapsed is not None:
                 failure_times[job["id"]] = failure_elapsed
-    first_failure_id = min(failure_times, key=lambda job_id: (failure_times[job_id], job_id), default=None)
+    first_failure_id = min(focus_ids, key=lambda job_id: (job_id not in failure_times,
+                                                         failure_times.get(job_id, 0), job_id), default=None)
     disposition_counts = Counter(state for state, _, _ in timings.values())
     max_queue = max((queue for _, queue, _ in timings.values() if queue is not None), default=None)
     max_execution = max((execution for state, _, execution in timings.values()
@@ -370,11 +390,10 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     retryable_job_ids = []
     for job in jobs:
         state, steps = job_state(job)
-        kind = failure_kind(job)
+        kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
         if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
-                and exact_failed_job(run, job) and disposition != "reused"
-                and (state != "cancelled" or kind == "hosted-runner-assignment")):
+                and exact_failed_job(run, job) and job["id"] in focus_ids):
             retryable_job_ids.append(job["id"])
         snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,

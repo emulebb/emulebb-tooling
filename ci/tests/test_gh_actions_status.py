@@ -157,6 +157,58 @@ class TestRecovery(unittest.TestCase):
                 for job_id in ids:
                     self.assertIn(f"--run 9 --attempt 2 --retry-job {job_id}", display.getvalue())
 
+    def test_source_check_takes_priority_over_the_follow_up_required_verdict(self):
+        started = "2026-12-11T17:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+               "run_started_at": started, "updated_at": "2026-12-11T17:02:15Z"}
+        source = {"id": 31, "name": "Clippy + WebUI typecheck preflight", "run_attempt": 2,
+                  "status": "completed", "conclusion": "failure", "started_at": started,
+                  "completed_at": "2026-12-11T17:02:14Z",
+                  "steps": [{"name": "Check workspace Clippy before platform fanout", "conclusion": "failure"}],
+                  "html_url": "https://example.com/jobs/31"}
+        verdict = {**source, "id": 32, "name": "Ad-hoc CI (preflight)",
+                   "completed_at": "2026-12-11T17:02:13Z", "html_url": "https://example.com/jobs/32",
+                   "steps": [{"name": "Require every CI job", "conclusion": "failure"}]}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [verdict, source], {}, [], target))
+            receipt = json.loads(target.read_bytes())
+
+        self.assertEqual(receipt["conclusion"], "failure")
+        self.assertEqual(receipt["firstFailure"]["id"], 31)
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "source-check")
+        self.assertEqual(receipt["jobs"][0]["failureKind"], "required-verdict")
+        self.assertEqual(receipt["jobs"][0]["failureElapsedSeconds"], 133)
+        self.assertEqual(receipt["retryableJobIds"], [31])
+        self.assertIn("kind=required-verdict https://example.com/jobs/32", display.getvalue())
+        self.assertIn("firstFailureAt=134s kind=source-check", display.getvalue())
+        self.assertNotIn("--retry-job 32", display.getvalue())
+
+    def test_standalone_required_verdict_remains_actionable_and_retryable(self):
+        started = "2026-12-11T17:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+               "run_started_at": started, "updated_at": "2026-12-11T17:01:10Z"}
+        verdict = {"id": 32, "name": "Required CI", "run_attempt": 2, "status": "completed",
+                   "conclusion": "failure", "created_at": started, "started_at": started,
+                   "completed_at": "2026-12-11T17:01:09Z",
+                   "steps": [{"name": "Require every CI job", "conclusion": "failure"}]}
+        copied = {**verdict, "id": 33, "name": "Clippy + WebUI typecheck preflight",
+                  "started_at": "2026-12-11T16:58:00Z", "completed_at": "2026-12-11T16:59:00Z",
+                  "steps": [{"name": "Check workspace Clippy before platform fanout", "conclusion": "failure"}]}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [copied, verdict], {}, [], target))
+            receipt = json.loads(target.read_bytes())
+
+        self.assertEqual(receipt["firstFailure"]["id"], 32)
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "required-verdict")
+        self.assertEqual(receipt["jobs"][0]["disposition"], "reused")
+        self.assertEqual(receipt["retryableJobIds"], [32])
+        self.assertIn("firstFailureAt=69s kind=required-verdict", display.getvalue())
+        self.assertIn("explicit retry: --run 9 --attempt 2 --retry-job 32", display.getvalue())
+
     def test_explicit_retry_refuses_job_from_superseded_attempt(self):
         retry = WATCHER["retry_job"]
         gh = Mock()

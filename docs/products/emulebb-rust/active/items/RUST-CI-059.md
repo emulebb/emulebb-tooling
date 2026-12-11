@@ -53,6 +53,18 @@ python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id
 ```
 
 Select `preflight`, `linux-rest`, `windows`, `musl`, or `full`.
+Use `preflight` after changes to cross-crate Rust types, platform-specific
+code, or the embedded WebUI. Local `--lib` runs exercise unit tests and skip
+integration targets. The source-owned `python -B tools/rust_quality_gate.py clippy`
+gate compiles all workspace targets without executing them.
+
+With `--fail-fast`, the monitor returns failure when it sees an actionable
+failure in the selected attempt. It reports the Clippy or WebUI source check
+and the aggregate verdict separately. When both fail, the retry hint names
+the source job. A standalone verdict still gets its own hint. Twenty-one
+monitor tests passed. On the recorded run, Clippy failed 144 seconds after
+dispatch. [Hosted preflight](https://github.com/emulebb/emulebb-rust/actions/runs/48833337961)
+
 Use `--dispatch-rest-replay category-reopen` with the verified producer run
 ID, attempt, artifact ID and artifact archive SHA-256 as `--input` values.
 Use `--producer-source-sha` if the daemon source precedes the dispatch
