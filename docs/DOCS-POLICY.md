@@ -41,7 +41,7 @@ once the durable conclusions are recorded.
 
 - New Rust backlog items live in GitHub Issues and Project #3. Existing
   Markdown items stay in the owning product's `active/items/` directory and
-  active index until resolved.
+  active index until resolved or reconciled into the owning GitHub issue.
 - Every active product item has an open owning issue and current Project #3
   placement unless policy explicitly marks it local-only infrastructure.
 - Active directories may contain only `OPEN`, `IN_PROGRESS`, or `BLOCKED`

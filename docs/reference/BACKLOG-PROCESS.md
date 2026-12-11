@@ -42,6 +42,12 @@ their own scope and verification details. Historical catalogs reserve old IDs.
   Follow the roadmap check's metadata rules while those items remain active.
 - Keep progress, blockers, and PR links in the owning GitHub issue. Delete
   temporary branch plans after reconciliation.
+- To move an existing open Rust item into GitHub, reconcile its scope,
+  acceptance criteria, and evidence links in the owning issue. Link to an
+  immutable copy of the previous specification and verify the issue and
+  Project #3 fields before removing the Markdown record and index entry.
+  Keep documents that other current specs or tooling still reference until
+  their durable content has a new reference and its consumers are updated.
 - For Rust intake, record mandatory core Client versus explicitly optional
   distribution/environment expansion under the product release scope. Keep the
   owning phase and current required CI/release checks unchanged. Use existing
