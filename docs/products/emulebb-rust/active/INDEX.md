@@ -108,24 +108,10 @@ and Rust repository page after integration.
 | [RUST-CI-054](items/RUST-CI-054.md) | Evidence | Qualify final-block takeover latency and aMule interoperation |
 | [RUST-CI-055](items/RUST-CI-055.md) | Evidence | Qualify Kad checkpoint cadence and import-only lifecycle |
 | [RUST-FEAT-147](items/RUST-FEAT-147.md) | Feature | Distribute verified Windows daemon packages through Scoop |
-| [RUST-BUG-169](items/RUST-BUG-169.md) | Bug | Honor negotiated secure-ident V2 support and LowID challenge addressing |
-| [RUST-BUG-172](items/RUST-BUG-172.md) | Bug | Omit unavailable MD4 sections from modern hashset answers |
-| [RUST-BUG-173](items/RUST-BUG-173.md) | Bug | Reject file sizes outside representable ED2K hashset geometry |
 | [RUST-BUG-174](items/RUST-BUG-174.md) | Bug | Require authenticated or corroborated public-IP evidence for VPN Guard |
-| [RUST-BUG-177](items/RUST-BUG-177.md) | Bug | Bound remote control-plane admission and authentication abuse |
-| [RUST-BUG-180](items/RUST-BUG-180.md) | Bug | Bound Kad tracker population under source churn |
-| [RUST-BUG-182](items/RUST-BUG-182.md) | Bug | Honor ID3 flags before publishing derived text |
-| [RUST-BUG-183](items/RUST-BUG-183.md) | Bug | Verify and upstream the PCP socket-initialization allocation leak |
 | [RUST-CI-008](items/RUST-CI-008.md) | Evidence | Prove Unicode and long-path large-library behavior across platforms |
-| [RUST-CI-028](items/RUST-CI-028.md) | Evidence | Make Windows manifest embedding target-aware |
 | [RUST-CI-030](items/RUST-CI-030.md) | Evidence | Verify Rust FFI layouts against vendored C headers |
 | [RUST-CI-031](items/RUST-CI-031.md) | Evidence | Consolidate deterministic eD2K and Kad protocol-parity testing |
-| [RUST-CI-036](items/RUST-CI-036.md) | Evidence | Add issue and PR evidence templates |
-| [RUST-CI-037](items/RUST-CI-037.md) | Evidence | Produce a read-only issue and release-readiness digest |
-| [RUST-CI-038](items/RUST-CI-038.md) | Evidence | Report bundled SQLite version in build evidence |
-| [RUST-CI-039](items/RUST-CI-039.md) | Evidence | Measure initial source discovery including hostname-added servers |
-| [RUST-CI-040](items/RUST-CI-040.md) | Evidence | Verify download limits charge payload rather than control overhead |
-| [RUST-CI-041](items/RUST-CI-041.md) | Evidence | Verify per-address limits when upload slots are immediately available |
 | [RUST-FEAT-025](items/RUST-FEAT-025.md) | Feature | Validate conformant duplicate-block rejection diagnostics |
 | [RUST-FEAT-039](items/RUST-FEAT-039.md) | Feature | Size ED2K request depth from measured RTT and bandwidth |
 | [RUST-FEAT-040](items/RUST-FEAT-040.md) | Feature | Carry ED2K and Kad search metadata end to end |
@@ -136,11 +122,7 @@ and Rust repository page after integration.
 | [RUST-FEAT-060](items/RUST-FEAT-060.md) | Feature | Support ChromeOS through Android and Crostini lanes |
 | [RUST-FEAT-061](items/RUST-FEAT-061.md) | Feature | Support illumos, NetBSD, and OpenBSD as portable Unix targets |
 | [RUST-FEAT-063](items/RUST-FEAT-063.md) | Feature | Carry semantic profile state into a fresh current-schema profile |
-| [RUST-FEAT-064](items/RUST-FEAT-064.md) | Feature | Address unusual native paths through lossless API locators |
 | [RUST-FEAT-065](items/RUST-FEAT-065.md) | Feature | Expose AICH trust integrity and recovery health to operators |
-| [RUST-FEAT-066](items/RUST-FEAT-066.md) | Feature | Weight Kad user estimates by observed firewall and version ratios |
-| [RUST-FEAT-067](items/RUST-FEAT-067.md) | Feature | Define supported search text syntax and rating criteria |
-| [RUST-FEAT-068](items/RUST-FEAT-068.md) | Feature | Make non-Windows legacy encoding policy explicit |
 | [RUST-BUG-189](items/RUST-BUG-189.md) | Bug | Preserve eD2K SX2 hybrid IDs and callback routes |
 | [RUST-FEAT-148](items/RUST-FEAT-148.md) | Feature | Serve and browse eD2K peer shared-file lists |
 | [RUST-FEAT-149](items/RUST-FEAT-149.md) | Feature | Add opt-in IPv6 peer TCP through eD2K server discovery |
@@ -208,14 +190,11 @@ and Rust repository page after integration.
 | [RUST-REF-008](items/RUST-REF-008.md) | Refactor | Reduce large-library metadata and scan I/O amplification |
 | [RUST-REF-009](items/RUST-REF-009.md) | Refactor | Use native storage domains for cross-platform library scheduling |
 | [RUST-REF-010](items/RUST-REF-010.md) | Refactor | Bound watcher reconciliation I/O for large shared libraries |
-| [RUST-REF-011](items/RUST-REF-011.md) | Refactor | Consolidate duplicated ED2K opcode and capability constants |
 | [RUST-REF-018](items/RUST-REF-018.md) | Refactor | Keep shared-root filesystem work outside async state locks |
 | [RUST-REF-019](items/RUST-REF-019.md) | Refactor | Offload remaining transfer and large-library CPU bursts |
 | [RUST-REF-020](items/RUST-REF-020.md) | Refactor | Reuse validated incoming AICH recovery proofs within bounded ownership |
 | [RUST-REF-021](items/RUST-REF-021.md) | Refactor | Reduce delivery verification reads without weakening publication authority |
 | [RUST-REF-022](items/RUST-REF-022.md) | Refactor | Restrict incomplete download rechecks to verified payload ranges |
-| [RUST-REF-023](items/RUST-REF-023.md) | Refactor | Move fork-only PCP ownership and route integration into consumers |
-| [RUST-REF-024](items/RUST-REF-024.md) | Refactor | Replace unchecked AICH geometry narrowing with bounded conversions |
 | [RUST-REF-025](items/RUST-REF-025.md) | Refactor | Replace Chrono with time |
 | [RUST-REF-026](items/RUST-REF-026.md) | Refactor | Consolidate accepted content identity and download lifecycle storage |
 | [RUST-REF-027](items/RUST-REF-027.md) | Refactor | Unify native contract tokens and persisted state |
