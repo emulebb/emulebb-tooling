@@ -302,3 +302,7 @@ Three focused Windows finalization tests passed. The new fixture forces
 a deferred foreign-key failure at commit and confirms that the existing
 delivery and payload survive while the finalization timestamp and retirement
 journal roll back. Native lifecycle qualification remains pending.
+
+Rust `d665e3b7` fences native write admission before the caller can receive
+the uncertain retirement receipt. The Windows finalization case confirms that
+a following Stop is refused immediately, before drain.

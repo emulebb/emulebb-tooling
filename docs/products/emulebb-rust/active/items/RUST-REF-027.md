@@ -587,3 +587,9 @@ writes, the retained transfer worker and SQLite. The existing JSON and
 SQLite tokens retain their spelling. Five Core and seven REST cases cover
 the native read/write path. Eight earlier transfer cases cover the SQL,
 cache and publication behavior of a priority change.
+
+Rust `d665e3b7` applies the Library sharing commit fence to priority and
+note edits. The Windows Core cases confirm that an uncertain commit refuses
+subsequent profile writes and rolls back the edit and the Kad note schedule
+together. The successful disconnected-caller case still publishes both
+network updates.
