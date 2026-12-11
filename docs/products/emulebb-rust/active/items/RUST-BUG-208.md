@@ -52,3 +52,15 @@ unverified requests through production paths in both Rust/aMule directions.
 Require the matched TCP connect-back as success evidence. Keep the legacy
 requester fallback under [#468](https://github.com/emulebb/emulebb-rust/issues/468).
 [aMule receiver proof](https://github.com/amule-org/amule/pull/2536)
+
+Rust `4958c568` requires receiver proof before the production dispatcher
+starts the modern responder. The focused Windows loopback fixture sees
+neither a UDP reply nor a TCP callback for a request without proof. A keyed
+request receives the UDP reply and completes the accepted TCP callback on
+the mapped port and again on the listener port after mapping expiry.
+
+Official aMule `master` at `52fd370a64306f330b403468e0c1199a27068643`
+includes the proof requirement. Release 3.2.0 predates it. Cross-client
+qualification in both directions remains open.
+[Development source](https://github.com/amule-org/amule/blob/52fd370a64306f330b403468e0c1199a27068643/src/kademlia/net/KademliaUDPListener.cpp)
+· [Release](https://github.com/amule-org/amule/releases/tag/3.2.0)

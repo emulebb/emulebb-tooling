@@ -71,6 +71,13 @@ This mode compiles and runs library unit tests. The default test command
 continues to use all applicable targets. Twenty focused Builder checks
 and the CLI help smoke passed.
 
+Builder `f09c406` fails an explicit filter when no selected executable
+reports a match. It streams one Cargo invocation and counts matches across
+its executables, including ignored tests. A wrong filter can no longer
+produce a successful zero-test checkpoint. All 165 focused Python checks
+passed. The registered Windows runner accepted a real Core fixture and
+rejected a deliberately unmatched filter with the diagnostic.
+
 ### Static OpenAPI validation
 
 Build Tests `2932550d` shares a bounded, content-keyed parser between the
