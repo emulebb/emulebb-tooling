@@ -11,6 +11,9 @@ its runtime never consults imported or staging tables.
 - Close stock/MFC after its hashing finishes. Save a backup of its configuration.
 - Obtain a checkout of `emulebb-build-tests` and Python 3.10 or later.
   Python 3.10 additionally needs `python -m pip install "tomli>=2"`.
+  For a numbered release, use the commit linked as **Matching importer
+  checkout** in the release notes. If you already cloned the repository, run
+  `git -C emulebb-build-tests checkout --detach COMMIT` with the linked commit.
 - Obtain the current Rust executable/image with portable SQLite imports and full
   AICH recovery sets.
 - Choose a fresh or supported stopped destination profile. If the Rust build
