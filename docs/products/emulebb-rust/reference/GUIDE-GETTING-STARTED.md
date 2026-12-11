@@ -178,9 +178,11 @@ baseline.
 
 When a build supports the existing profile schema, its first startup backs up
 the database and any existing bootstrap TOML before applying a required
-upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile. A nightly can
-upgrade a stable profile. Returning to stable after a nightly upgrade requires
-restoring the original stable backup with the matching stable binary.
+upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile.
+If a Nightly upgrades a profile previously used for startup or import with
+Stable, restore the original stable backup with the matching binary when
+switching back. If the profile has only been used with Nightlies, Stable can
+open it when it supports the schema.
 
 To restore an upgrade backup, stop every process using the profile. Preserve
 the current database, any of its SQLite `-wal`, `-shm`, or `-journal` files, the
