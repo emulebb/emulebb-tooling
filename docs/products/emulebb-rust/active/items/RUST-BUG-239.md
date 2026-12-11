@@ -36,3 +36,12 @@ address-change proof remains pending.
   single-reply success and a missing-current-reply timeout. Coordinate
   the shared helper with [tagged metadata](RUST-BUG-248.md).
   [Rust status path](https://github.com/emulebb/emulebb-rust/blob/d4247e1ecb319124c3c05f3ecd11617f1bfd0a8a/crates/emulebb-ed2k/src/ed2k_server/server_description_poll.rs#L333-L380) · [#164](https://github.com/emulebb/emulebb-rust/issues/164) · [#31](https://github.com/emulebb/emulebb-rust/issues/31)
+
+## Detached UDP sender evidence
+
+Rust `a5af3580` binds detached UDP metadata replies to the polled server's
+recognized plain, crypt-ping or advertised obfuscation endpoint. Only a reply
+with the current challenge can finish a challenged request. Six focused
+Windows eD2K cases passed, including unrelated same-IP ports, stale
+challenges, fallback from crypt ping, the original timeout and generation
+replacement. Independent server interoperability remains open.
