@@ -548,6 +548,10 @@ Windows passed 12 metadata and 11 persistence-owner tests, including exact
 document readback, two already-prepared writers, replay rejection, rollback,
 uncertain commit handling, and live publication after caller disconnect.
 
+Rust `16ccafc9` runs CLI single-key changes through the same typed edit
+as REST. Candidate validation checks the encoded byte limit without
+allocating a second settings document. All 34 Windows settings cases passed.
+
 ### Library mutation receipts
 
 Rust `3c800308` preserves earlier tag batch outcomes when an item's commit is
@@ -570,3 +574,16 @@ reports the uncertain item, marks remaining hashes as unattempted, and
 closes profile admission. Twenty-one focused Windows cases passed, including
 the sharing response with all three outcomes, native publication invalidation,
 and ordinary statement rollback.
+
+### Category paths and upload priority
+
+Rust `0a895db1` uses the same field-presence decoder for category paths
+and download category changes. In a category patch, omission keeps the
+configured path and JSON null clears it. The 18 focused Windows checks
+cover both forms, invalid input and persisted paths after restart.
+
+Rust `26cfb87f` uses one six-mode upload priority in Library reads and
+writes, the retained transfer worker and SQLite. The existing JSON and
+SQLite tokens retain their spelling. Five Core and seven REST cases cover
+the native read/write path. Eight earlier transfer cases cover the SQL,
+cache and publication behavior of a priority change.

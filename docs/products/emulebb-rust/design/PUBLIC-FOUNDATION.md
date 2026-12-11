@@ -932,7 +932,8 @@ into the indexed range. Reserve 128 KiB preparation separately from the 1 MiB
 result reply. Limits are 1..200, default 100; byte budgets can shorten a page.
 Follow `hasMore`/`nextCursor`. Traversal is weakly consistent during live summary
 changes; rows can move across a boundary. No per-client snapshots are retained.
-An absent anchor in a retained session yields an empty page.
+A removed anchor in a retained session returns HTTP 409 `CURSOR_EXPIRED`.
+Start again with the first page.
 
 Use these independent resources:
 
