@@ -47,7 +47,15 @@ REST_REPLAY_INPUTS = {
 }
 
 
-def run_gh(arguments: list[str], *, json_output: bool = True) -> Any:
+class GhApiError(RuntimeError):
+    """A failed GitHub API call with the HTTP status reported by gh."""
+
+    def __init__(self, message: str, http_status: int | None):
+        super().__init__(message)
+        self.http_status = http_status
+
+
+def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 60) -> Any:
     """Run GitHub CLI and return parsed JSON or stripped text."""
 
     result = subprocess.run(
@@ -56,17 +64,24 @@ def run_gh(arguments: list[str], *, json_output: bool = True) -> Any:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        timeout=60,
+        timeout=timeout,
     )
     output = result.stdout.strip()
+    if result.returncode != 0:
+        detail = result.stderr.strip() or output or f"exit code {result.returncode}"
+        message = f"gh {' '.join(arguments)} failed: {detail}"
+        if arguments[:1] == ["api"]:
+            # WHY: gh api writes JSON error bodies to stdout. They cannot be
+            # used as data, unlike gh pr checks JSON for a failed check suite.
+            status = re.search(r"\(HTTP ([1-5][0-9]{2})\)", result.stderr)
+            raise GhApiError(message, int(status[1]) if status else None)
+        if not (json_output and output):
+            raise RuntimeError(message)
     if json_output and output:
         try:
             return json.loads(output)
         except json.JSONDecodeError as exc:
             raise RuntimeError(f"gh returned invalid JSON: {output}") from exc
-    if result.returncode != 0:
-        detail = result.stderr.strip() or output or f"exit code {result.returncode}"
-        raise RuntimeError(f"gh {' '.join(arguments)} failed: {detail}")
     if json_output:
         return None
     return output
@@ -146,13 +161,25 @@ def read_head_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
     return value["workflow_runs"]
 
 
-def read_run(repo: str, run_id: int) -> dict[str, Any]:
+def read_run(repo: str, run_id: int, *, timeout: float = 60) -> dict[str, Any]:
     """Return one exact workflow run."""
 
-    value = run_gh(["api", f"repos/{repo}/actions/runs/{run_id}"])
+    value = run_gh(["api", f"repos/{repo}/actions/runs/{run_id}"], timeout=timeout)
     if not isinstance(value, dict) or not value.get("id"):
         raise RuntimeError(f"workflow run {run_id} returned invalid data")
     return value
+
+
+def read_dispatched_run(repo: str, run_id: int) -> dict[str, Any]:
+    """Wait briefly for an accepted run ID to become visible to the read API."""
+    for delay in (1, 2):
+        try:
+            return read_run(repo, run_id, timeout=5)
+        except GhApiError as error:
+            if error.http_status != 404:
+                raise
+            time.sleep(delay)
+    return read_run(repo, run_id, timeout=5)
 
 
 def read_attempt_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
@@ -233,7 +260,8 @@ def failure_kind(job: dict[str, Any]) -> str | None:
         return None
     if first == "require every ci job":
         return "required-verdict"
-    if first in ("check workspace clippy before platform fanout", "check webui types before compiler fanout"):
+    if first in ("check workspace clippy before platform fanout", "check webui types before compiler fanout",
+                 "check pinned rest contract before native tool setup"):
         return "source-check"
     if first.startswith(("download ", "install ", "restore ", "set up ")):
         return "dependency-setup"
@@ -634,7 +662,7 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
     payload.update(runId=run_id, url=url, status="submitted")
     write_snapshot(receipt, payload)
     try:
-        run = read_run(repo, run_id)
+        run = read_dispatched_run(repo, run_id)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"Dispatched {url}; run identity is unverified. Receipt: {receipt}. {exc}") from exc
     payload.update(observedSourceSha=run.get("head_sha"), observedRef=run.get("head_branch"),

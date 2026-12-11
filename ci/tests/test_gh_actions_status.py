@@ -6,6 +6,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
+from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
@@ -14,6 +15,12 @@ WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-a
 
 
 class TestAttemptTiming(unittest.TestCase):
+    def test_rest_contract_preflight_is_a_source_check(self):
+        self.assertEqual(WATCHER["failure_kind"]({
+            "conclusion": "failure",
+            "steps": [{"name": "Check pinned REST contract before native tool setup", "conclusion": "failure"}],
+        }), "source-check")
+
     def test_fail_fast_exits_before_parallel_jobs_finish(self):
         start = "2026-11-25T01:00:00Z"
         run = {"id": 9, "run_attempt": 2, "status": "in_progress", "run_started_at": start}
@@ -299,6 +306,51 @@ class TestValidationDispatch(unittest.TestCase):
         self.assertEqual(evidence["runId"], 42)
         self.assertEqual(evidence["sourceSha"], self.sha)
         self.assertEqual(evidence["observedSourceSha"], self.sha)
+
+    def test_dispatch_retries_only_exact_run_reads_when_github_has_not_exposed_the_run(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        not_found = CompletedProcess(
+            [], 1, stdout='{"message":"Not Found","status":"404"}', stderr="gh: Not Found (HTTP 404)",
+        )
+        forbidden = CompletedProcess(
+            [], 1, stdout='{"message":"Forbidden","status":"403"}', stderr="gh: Forbidden (HTTP 403)",
+        )
+        visible = CompletedProcess([], 0, stdout=json.dumps(self.run_record()), stderr="")
+        for reads, delays, expected_status, http_error in (
+            ([not_found, visible], [1], "verified", None),
+            ([not_found, not_found, not_found], [1, 2], "submitted", "HTTP 404"),
+            ([forbidden], [], "submitted", "HTTP 403"),
+        ):
+            with self.subTest(expected_status=expected_status, http_error=http_error):
+                gh = Mock(side_effect=[
+                    CompletedProcess([], 0, stdout=json.dumps(self.branch()), stderr=""),
+                    CompletedProcess([], 0, stdout='{"workflow_run_id":42}', stderr=""),
+                    *reads,
+                ])
+                sleep = Mock()
+                with TemporaryDirectory() as directory, patch("subprocess.run", gh), patch("time.sleep", sleep):
+                    receipt = Path(directory) / "dispatch.json"
+                    if http_error is None:
+                        dispatch(self.repo, self.options(), receipt)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, http_error):
+                            dispatch(self.repo, self.options(), receipt)
+                    evidence = json.loads(receipt.read_bytes())
+                self.assertEqual(evidence["status"], expected_status)
+                self.assertEqual(evidence["runId"], 42)
+                self.assertEqual(evidence["url"], f"https://github.com/{self.repo}/actions/runs/42")
+                self.assertEqual(sum("POST" in call.args[0] for call in gh.call_args_list), 1)
+                self.assertEqual([call.args[0] for call in gh.call_args_list[2:]], [
+                    ["gh", "api", f"repos/{self.repo}/actions/runs/42"],
+                ] * len(reads))
+                self.assertTrue(all(call.kwargs["timeout"] == 5 for call in gh.call_args_list[2:]))
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], delays)
+
+    def test_pull_request_check_json_survives_unsuccessful_exit(self):
+        checks = [{"name": "Required CI", "state": "FAILURE"}]
+        result = CompletedProcess([], 1, stdout=json.dumps(checks), stderr="")
+        with patch("subprocess.run", return_value=result):
+            self.assertEqual(WATCHER["read_checks"](self.repo, 1), checks)
 
     def test_changed_remote_head_prevents_dispatch(self):
         dispatch = WATCHER["dispatch_rust_validation"]
