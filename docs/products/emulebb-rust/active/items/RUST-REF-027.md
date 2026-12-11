@@ -567,6 +567,12 @@ encoding, only the exact wire bytes remain charged through the final HTTP frame
 reference. Windows passed 27 focused tests, including a full quota, delivery of
 100 ordered per-item errors, and the existing settings write response checks.
 
+Rust `fd7b357d` reserves wire capacity for tag replies before SQL. The encoder
+returns the unused allowance and charges the exact JSON bytes through the final
+HTTP frame reference. Five Windows Core and five REST cases passed, including
+serialization with a full quota, create location, scoped paging and ordered
+batch outcomes under commit uncertainty.
+
 Rust `d2c21a5f` applies the same uncertain-commit behavior to Library
 sharing. The native worker marks cached sharing authorization for revalidation
 before releasing the affected hash. The batch preserves earlier successes,

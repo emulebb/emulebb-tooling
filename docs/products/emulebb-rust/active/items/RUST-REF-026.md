@@ -350,3 +350,11 @@ Rust `61c57fc3` validates the running temp fallback before activation.
 The existing restart case confirms that an invalid relative fallback leaves
 the job's stored fault and fixed storage intact. All 430 Windows Metadata
 unit cases passed on fresh schema 149.
+
+### Retired storage path reclamation
+
+Rust `fef8c384` reclaims an unowned internal storage path in the transaction
+that purges its retired job. The focused Windows Metadata case verifies that
+the live retired job keeps its path until purge, another category reference
+keeps it afterward, and both the configured temp root and durable cancellation
+outcome survive.
