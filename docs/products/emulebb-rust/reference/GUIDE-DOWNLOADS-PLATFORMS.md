@@ -2,11 +2,11 @@
 
 Choose a runnable package for the operating system and CPU that will keep
 eMuleBB Rust running. You can control downloads and seeding in a browser on
-another device. The newest dated Nightly is the public beta download, and
-prebuilt packages need no Rust toolchain.
-[Nightly downloads](https://github.com/emulebb/emulebb-rust/releases)
+another device. Prebuilt packages need no Rust toolchain. Choose the newest
+numbered Stable release when available. Dated Nightly builds are listed as
+prereleases on the same page.
+[GitHub downloads](https://github.com/emulebb/emulebb-rust/releases)
 
-**Active beta.** Beta 3 is the next development target, without a release date.
 See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 [release scope](../RELEASE-SCOPE.md) for the current holds and compatibility rules.
 
@@ -15,8 +15,8 @@ See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 The filenames below are suffixes following `emulebb-rust-v<VERSION>`. `x64`,
 `x86_64` and `amd64` refer to the same CPU family; `ARM64` and `aarch64` refer to
 the other native family. Match the package to the system running the daemon,
-which can differ from the computer displaying its browser console. The Nightly
-release notes list the exact packages and CPU variants that qualified for that build.
+which can differ from the computer displaying its browser console. The
+selected release's notes list the exact packages and CPU variants that qualified.
 
 | System | CPU | Runnable package |
 | --- | --- | --- |
@@ -250,8 +250,8 @@ reboot. If you launch the daemon directly, use the same persistent
 
 Pull runnable images from
 [`ghcr.io/emulebb/emulebb-rust`](https://github.com/emulebb/emulebb-rust/pkgs/container/emulebb-rust).
-Current Nightlies publish Debian 13 and Alpine images for Linux `amd64` and
-`arm64`. Check the selected Nightly's image inventory when choosing a tag.
+Check the selected release's image inventory for the Debian 13 and Alpine
+tags available for Linux `amd64` and `arm64`.
 
 | Tag | Meaning |
 | --- | --- |
@@ -303,7 +303,7 @@ The daemon serves plain HTTP; remote TLS belongs at a reverse proxy. P2P TCP/UDP
 routing and reachability need deliberate host/router configuration in addition
 to the port mappings.
 
-For a Nightly that includes the Gluetun bundle, use its pinned Debian OCI index
+When a release includes the Gluetun bundle, use its pinned Debian OCI index
 in `EMULEBB_IMAGE`. On a fresh profile the packaged initializer sets
 `network.p2p.bindInterface` to `tun0`, `security.vpnGuard.mode` to `block`,
 and `network.hostnameLookup.dnsServers` to the configured VPN-reachable IPv4
@@ -355,10 +355,10 @@ For a native Android shell, choose the archive matching your CPU.
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-Use a signed Nightly that lists Android 9 or newer (API 28+). The universal
-APK includes ARM64, ARMv7, and x86_64. Check the lifecycle receipt for the exact
-build's runtime coverage. The December 5 Nightly exercised x86_64 emulators on
-Android 9 through 17 (API 28–37), and a signed build passed the
+Use a signed APK from a release that supports Android 9 or later (API 28+).
+The universal APK includes ARM64, ARMv7, and x86_64. Check the lifecycle receipt
+for the exact build's runtime coverage. The December 5 Nightly exercised x86_64
+emulators on Android 9 through 17 (API 28–37), and a signed build passed the
 [24-hour standby check on the 2019 SHIELD TV Pro](#signed-shield-standby).
 
 [Rust releases](https://github.com/emulebb/emulebb-rust/releases) ·
@@ -372,9 +372,9 @@ checks. Termux and Fire OS runtime qualification remain open.
 
 ### Android 9 and TV
 
-For a Nightly that lists Android 9+, the single APK includes `arm64-v8a`,
-`armeabi-v7a`, and `x86_64`. The device installer selects the ABI. The Nightly's
-qualification covers fresh profiles and lists the ABI that executed in the
+For a release that lists Android 9+, the single APK includes `arm64-v8a`,
+`armeabi-v7a`, and `x86_64`. The device installer selects the ABI. Check the
+release's lifecycle receipt for the ABI and profile scenarios tested in the
 emulators. The three-slice debug APK passed authenticated startup and shutdown on
 x86_64 phone emulators for Android 9, 10, and 11 in Actions. The unpublished
 production-signed candidate passed the basic lifecycle on those three versions
