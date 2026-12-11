@@ -1,38 +1,17 @@
-# eMuleBB Help
+# Quick Help
 
-This is the shortest path into the eMuleBB manuals. It is written for users who
-already understand eMule-style clients and want exact operating guidance.
+Use the [first-launch guide](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md) to start eMuleBB Rust and open the WebUI.
 
-## I Want To...
-
-| Task | Start Here |
-|---|---|
-| Understand what eMuleBB is and why it exists | [Product Guide](reference/GUIDE-EMULEBB.md) |
-| Learn eMule from zero before tuning a serious profile | [Power User Manual](reference/GUIDE-POWER-USERS.md) |
-| Set up a fresh profile | [Setup Guide](reference/GUIDE-SETUP.md#new-profile-recipe) |
-| Use an existing eMule profile | [Setup Guide](reference/GUIDE-SETUP.md#existing-profile-recipe) |
-| Launch with an isolated `-c` profile | [Setup Guide](reference/GUIDE-SETUP.md#isolated-profile-recipe) |
-| Fix Low ID, Kad firewalled, or bind problems | [Network Guide](reference/GUIDE-NETWORK.md) |
-| Improve search and download workflow | [Downloads And Search](reference/GUIDE-DOWNLOADS-SEARCH.md) |
-| Share a large library deliberately | [Sharing Guide](reference/GUIDE-SHARING.md) |
-| Wire eMuleBB into Prowlarr or Arr apps | [Stack Integration Guide](reference/GUIDE-STACK-INTEGRATIONS.md) |
-| Make the first REST API call | [REST Quickstart](rest/REST-API-QUICKSTART.md) |
-| Diagnose a crash, hang, slow startup, or REST failure | [Troubleshooting Guide](reference/GUIDE-TROUBLESHOOTING.md) and [Diagnostics Guide](reference/GUIDE-DIAGNOSTICS.md) |
-| Translate user-facing docs or homepage text | [Translations And Localization](reference/GUIDE-TRANSLATIONS.md) |
-
-## Safe First Steps
-
-1. Keep the application directory separate from the profile directory.
-2. Back up an existing profile before first launch.
-3. Use `emulebb.exe -c <profile-dir>` when testing a package or copied profile.
-4. Confirm temp, incoming, and shared directories before starting downloads.
-5. Verify the desktop app before enabling REST, Prowlarr, Radarr, or Sonarr.
-
-## Power User Notes
-
-eMuleBB keeps the classic eMule desktop workflow while adding maintained
-broadband defaults, diagnostics, large-library handling, and trusted local
-controller surfaces.
-
-The desktop app owns live state. Controllers and adapters should read or mutate
-that state through documented APIs; they do not replace the native client.
+- **Pick a build.** Use the [platform guide](products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS.md)
+  to find your package on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases).
+- **Connect to eD2K and Kad.** Follow
+  [network setup and reachability checks](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md#connect-and-check-reachability).
+- **Find, download, and share files.** Set your incoming and shared folders in
+  the WebUI. [Search and sharing](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md#search-download-and-share)
+- **Reuse hashes from a stock eMule or MFC profile.** Follow the
+  [profile import guide](products/emulebb-rust/reference/GUIDE-PROFILE-IMPORT.md).
+- **Fix startup, listeners, or logging.** Check
+  [common problems](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md#common-problems) and
+  [logging and listener troubleshooting](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md#logging-and-listener-troubleshooting).
+- **Automate a task.** Follow the
+  [authenticated REST API quickstart](products/emulebb-rust/api/GUIDE-API-CONSUMERS.md).

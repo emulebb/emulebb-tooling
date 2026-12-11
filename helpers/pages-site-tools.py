@@ -33,7 +33,8 @@ LOCALIZED_RELEASE_STATUS_PATTERN = re.compile(
     re.IGNORECASE,
 )
 PRODUCT_CAPABILITY_TERMS = (
-    "ed2k/kad client",
+    "the universal emule daemon",
+    "ed2k and kad client",
     "search",
     "downloads",
     "uploads",
@@ -130,6 +131,10 @@ CANONICAL_PAGES = (
 )
 LANGUAGE_PAGE = PageSpec("en", "en", "languages", "0.7")
 ANDROID_PAGE = PageSpec("en", "en", "android", "0.9")
+PLATFORM_PAGES = (ANDROID_PAGE, *(PageSpec("en", "en", slug, "0.9") for slug in (
+    "android-tv", "nvidia-shield", "fire-tv", "windows", "windows-32-bit", "macos",
+    "linux", "raspberry-pi", "linux-on-ibm-z", "loongarch", "openwrt", "docker", "nas",
+)))
 RUST_REDIRECT_FILE = Path("rust") / "index.html"
 FAQ_LOCALE_DIRECTORIES = (
     ("en", "en", "faq"),
@@ -428,8 +433,9 @@ def validate_images(relative_file: Path, parsed: ParsedPage, errors: list[str], 
         expect(errors, "alt" in attrs, f"{relative_file}: image requires explicit alt text")
         expect(errors, attrs.get("width") == str(asset["width"]) and attrs.get("height") == str(asset["height"]),
                f"{relative_file}: image intrinsic dimensions differ from the approved asset")
-    english_social = relative_file.as_posix() in {
-        "index.html", "faq/index.html", "languages/index.html", "android/index.html"
+    english_social = relative_file in {
+        Path("index.html"), Path("faq/index.html"), LANGUAGE_PAGE.relative_file,
+        *(page.relative_file for page in PLATFORM_PAGES),
     }
     if branding and english_social:
         social = SITE_BASE_URL + "/" + branding["social_path"]
@@ -511,21 +517,26 @@ def validate_faq_page(pages_root: Path, page: PageSpec, errors: list[str], brand
     validate_images(page.relative_file, parsed, errors, branding)
 
 
-def validate_android_page(pages_root: Path, errors: list[str], branding: dict | None = None) -> None:
-    """Validate the English Android download page when published."""
-    relative = ANDROID_PAGE.relative_file
+def validate_platform_page(pages_root: Path, page: PageSpec, errors: list[str], branding: dict | None = None) -> None:
+    """Validate the English platform download page when published."""
+    relative = page.relative_file
     path = pages_root / relative
     if not path.is_file():
         return
 
     parsed = parse_page(path)
-    expect(errors, parsed.html_lang == ANDROID_PAGE.html_lang, f"{relative}: html lang should be en")
+    expect(errors, parsed.html_lang == page.html_lang, f"{relative}: html lang should be en")
     expect(errors, parsed.robots == ["index,follow"], f"{relative}: robots should be index,follow")
-    expect(errors, parsed.canonicals == [ANDROID_PAGE.url], f"{relative}: canonical should be {ANDROID_PAGE.url}")
-    expect(errors, parsed.og_urls == [ANDROID_PAGE.url], f"{relative}: og:url should be {ANDROID_PAGE.url}")
+    expect(errors, parsed.canonicals == [page.url], f"{relative}: canonical should be {page.url}")
+    expect(errors, parsed.og_urls == [page.url], f"{relative}: og:url should be {page.url}")
     expect(errors, parsed.sitemaps == [f"{SITE_BASE_URL}/sitemap.xml"], f"{relative}: sitemap link mismatch")
-    expect(errors, parsed.alternates == {"en": ANDROID_PAGE.url, "x-default": ANDROID_PAGE.url},
+    expect(errors, parsed.alternates == {"en": page.url, "x-default": page.url},
            f"{relative}: English alternates must be self-referencing")
+    expect(errors, "https://github.com/emulebb/emulebb-rust/releases" in parsed.hrefs,
+           f"{relative}: missing stable releases link")
+    for href in parsed.hrefs:
+        if href.startswith("#"):
+            expect(errors, href[1:] in parsed.ids, f"{relative}: missing anchor target {href}")
     validate_images(relative, parsed, errors, branding)
 
 
@@ -581,10 +592,15 @@ def validate_release_positioning(pages_root: Path, errors: list[str]) -> None:
         )
 
 
-def sitemap_pages(include_android: bool) -> tuple[PageSpec, ...]:
+def sitemap_pages(include_android: bool, platforms: tuple[PageSpec, ...] = ()) -> tuple[PageSpec, ...]:
     """Return the expected indexable routes in their sitemap order."""
     pages = (*CANONICAL_PAGES, LANGUAGE_PAGE, *FAQ_PAGES)
-    return (*pages, ANDROID_PAGE) if include_android else pages
+    return (*pages, *(platforms or ((ANDROID_PAGE,) if include_android else ())))
+
+
+def published_platform_pages(pages_root: Path) -> tuple[PageSpec, ...]:
+    """Find platform pages in the supported sitemap order."""
+    return tuple(page for page in PLATFORM_PAGES if (pages_root / page.relative_file).is_file())
 
 
 def validate_sitemap(pages_root: Path, errors: list[str]) -> None:
@@ -603,7 +619,7 @@ def validate_sitemap(pages_root: Path, errors: list[str]) -> None:
 
     namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [node.text or "" for node in root.findall(".//sm:loc", namespace)]
-    pages = sitemap_pages((pages_root / ANDROID_PAGE.relative_file).is_file())
+    pages = sitemap_pages(False, published_platform_pages(pages_root))
     expected_locs = [page.url for page in pages]
     expect(errors, locs == expected_locs, "sitemap.xml: loc list does not match canonical locale order")
     priorities = [node.text or "" for node in root.findall(".//sm:priority", namespace)]
@@ -639,7 +655,7 @@ def validate_prohibited_assets(pages_root: Path, errors: list[str], branding: di
     paths = [pages_root / "styles.css", pages_root / "index.html", pages_root / LANGUAGE_PAGE.relative_file]
     paths.extend(pages_root / page.relative_file for page in CANONICAL_PAGES if page.directory)
     paths.extend(pages_root / page.relative_file for page in FAQ_PAGES)
-    paths.append(pages_root / ANDROID_PAGE.relative_file)
+    paths.extend(pages_root / page.relative_file for page in PLATFORM_PAGES)
     for path in paths:
         if not path.is_file():
             continue
@@ -676,7 +692,8 @@ def validate_site(pages_root: Path, contract_path: Path | None = None) -> int:
     validate_language_page(pages_root, errors, branding)
     for page in FAQ_PAGES:
         validate_faq_page(pages_root, page, errors, branding)
-    validate_android_page(pages_root, errors, branding)
+    for page in published_platform_pages(pages_root):
+        validate_platform_page(pages_root, page, errors, branding)
     validate_rust_redirect(pages_root, errors)
     validate_release_positioning(pages_root, errors)
     validate_sitemap(pages_root, errors)
@@ -690,12 +707,12 @@ def validate_site(pages_root: Path, contract_path: Path | None = None) -> int:
     return 0
 
 
-def render_sitemap(lastmod: str, *, include_android: bool = False) -> str:
+def render_sitemap(lastmod: str, *, include_android: bool = False, platforms: tuple[PageSpec, ...] = ()) -> str:
     """Render sitemap.xml from the canonical page table."""
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
     lines.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
-    for page in sitemap_pages(include_android):
+    for page in sitemap_pages(include_android, platforms):
         lines.extend(
             [
                 "  <url>",
@@ -719,7 +736,7 @@ def write_sitemap(pages_root: Path, lastmod: str, check: bool) -> int:
         raise SystemExit(f"--lastmod must be an ISO date, got {lastmod!r}") from exc
 
     path = pages_root / "sitemap.xml"
-    rendered = render_sitemap(lastmod, include_android=(pages_root / ANDROID_PAGE.relative_file).is_file())
+    rendered = render_sitemap(lastmod, platforms=published_platform_pages(pages_root))
     existing = path.read_text(encoding="utf-8") if path.exists() else ""
     if check:
         if existing != rendered:

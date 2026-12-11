@@ -97,7 +97,7 @@ class BrandValidationTests(unittest.TestCase):
             sitemap = root / "sitemap.xml"
             sitemap.write_text(site.render_sitemap("2026-12-06"), encoding="utf-8")
             errors = []
-            site.validate_android_page(root, errors)
+            site.validate_platform_page(root, site.ANDROID_PAGE, errors)
             site.validate_sitemap(root, errors)
             self.assertEqual(errors, [])
 
@@ -111,9 +111,10 @@ class BrandValidationTests(unittest.TestCase):
 <link rel="sitemap" href="{site.SITE_BASE_URL}/sitemap.xml">
 <link rel="alternate" hreflang="en" href="{android_url}">
 <link rel="alternate" hreflang="x-default" href="{android_url}">
+<a href="https://github.com/emulebb/emulebb-rust/releases">Downloads</a>
 """
             page.write_text(document, encoding="utf-8")
-            site.validate_android_page(root, errors)
+            site.validate_platform_page(root, site.ANDROID_PAGE, errors)
             self.assertEqual(errors, [])
             site.validate_sitemap(root, errors)
             self.assertTrue(any("loc list" in error for error in errors))
@@ -123,6 +124,6 @@ class BrandValidationTests(unittest.TestCase):
             site.validate_sitemap(root, errors)
             self.assertEqual(errors, [])
             page.write_text(document.replace(android_url, "https://emulebb.org/"), encoding="utf-8")
-            site.validate_android_page(root, errors)
+            site.validate_platform_page(root, site.ANDROID_PAGE, errors)
             self.assertTrue(any("canonical" in error for error in errors))
             self.assertTrue(any("English alternates" in error for error in errors))

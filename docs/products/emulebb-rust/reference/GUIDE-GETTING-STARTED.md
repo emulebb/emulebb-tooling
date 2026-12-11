@@ -1,6 +1,7 @@
 # Getting Started
 
-Start with a matching Nightly package and verify its checksum. Keep the
+eMuleBB Rust is the universal eMule daemon. Start with a matching Nightly
+package and verify its checksum. Keep the
 complete extracted layout, including `webui`, for native archives. Once the
 daemon is running, use its browser console or authenticated REST API to
 search eD2K and Kad, manage downloads, and share your libraries.
@@ -19,7 +20,7 @@ Controlled Windows x64 candidate-package capture from
 
 Use the [platform download and run guide](GUIDE-DOWNLOADS-PLATFORMS.md) to select
 and launch the matching Windows ZIP, Linux DEB/AppImage/musl archive, macOS app,
-Ubuntu/Alpine container, signed Android 12+ APK, or native Android shell
+Debian/Alpine container, signed Android 9+ APK, or native Android shell
 archive. Installed CLI paths require an explicit writable profile. On Android,
 grant storage access and tap **Start**. The app provides a generated API key
 and an **Open WebUI** action. If trying a native shell archive in Termux, keep
