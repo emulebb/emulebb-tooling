@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/410
 title: Prepare optional platform packages through GitHub builds
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: feature
 labels: [rust, distribution-expansion]

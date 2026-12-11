@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/258
 title: Add dependency-aware early Rust checks without weakening pre-push coverage
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: ci
 labels: [rust, ci, tests, workflow]

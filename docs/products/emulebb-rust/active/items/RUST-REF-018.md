@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 1
 github_issue: https://github.com/emulebb/emulebb-rust/issues/240
 title: Keep shared-root filesystem work outside async state locks
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: refactor
 labels: [rust, sharing, async, io, concurrency]

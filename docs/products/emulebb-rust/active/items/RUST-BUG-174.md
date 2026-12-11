@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 1
 github_issue: https://github.com/emulebb/emulebb-rust/issues/276
 title: Require authenticated or corroborated public-IP evidence for VPN Guard
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: bug
 labels: [rust, audit]

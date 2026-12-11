@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/497
 title: Show connection route and discovery source in Downloads
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: feature
 labels: []

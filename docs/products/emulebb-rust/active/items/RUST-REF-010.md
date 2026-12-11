@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 1
 github_issue: https://github.com/emulebb/emulebb-rust/issues/98
 title: Bound watcher reconciliation I/O for large shared libraries
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: refactor
 labels: [rust, sharing, watcher, io, concurrency, portability]
