@@ -12243,6 +12243,9 @@ components:
     CategoryCreateRequest:
       type: object
       additionalProperties: false
+      description: >-
+        Each resolved storage path uses at most 65,536 native bytes.
+        Windows counts UTF-16 storage bytes and Unix counts native path bytes.
       required: [name]
       properties:
         name:
@@ -12268,6 +12271,9 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
+      description: >-
+        Each resolved storage path uses at most 65,536 native bytes.
+        Windows counts UTF-16 storage bytes and Unix counts native path bytes.
       properties:
         tempDir:
           type:
