@@ -86,3 +86,11 @@ listener supply the port in order.
 Focused Windows checks cover a disconnected browse across a live IPv4
 change, an expired gateway lease, peer startup, and accepted listeners.
 The staged stock and official aMule campaign remains open.
+
+### Source publication dispatch
+
+Rust `3d503ad8` uses one current firewall observation for the route verdict
+and UDP port when constructing source publication tags. The translated-port
+case keeps the same public binding and open verdict while omitting the stale
+internal `SOURCEUPORT`. Twelve focused Windows Core cases passed, including
+stale-binding and relay coverage.
