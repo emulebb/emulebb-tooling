@@ -60,6 +60,17 @@ conflict checks. A representative change in `emulebb-kad-proto` selected 11
 of 18 packages from the locked Cargo workspace graph. Full same-revision
 qualification remains open.
 
+For a focused Rust library fixture, use the explicit Cargo target selector
+added by Builder `bc56082`.
+
+```powershell
+python -B -m emule_workspace test rust-unit --workstream distribution-phase-4 --package emulebb-core --lib --filter library_metadata
+```
+
+This mode compiles and runs library unit tests. The default test command
+continues to use all applicable targets. Twenty focused Builder checks
+and the CLI help smoke passed.
+
 ### Static OpenAPI validation
 
 Build Tests `2932550d` shares a bounded, content-keyed parser between the
