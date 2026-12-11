@@ -337,8 +337,8 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
 
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    previous: dict[int, tuple[str, tuple[str, ...]]], history: list[dict[str, Any]],
-                   destination: Path | None) -> None:
-    """Print job transitions and optionally persist the same snapshot as compact JSON."""
+                   destination: Path | None) -> bool:
+    """Report transitions and return whether this attempt has an actionable failure."""
     now = datetime.now(timezone.utc)
     elapsed = elapsed_seconds(run.get("run_started_at"),
                               run.get("updated_at") if run.get("status") == "completed" else None, now)
@@ -414,6 +414,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                        for row in history if row.get("conclusion") in RUN_FAILURE_CONCLUSIONS
                    ]}
         write_snapshot(destination, payload)
+    return first_failure_id is not None
 
 
 def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
@@ -749,6 +750,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="Diagnostic or replay workflow input.")
     parser.add_argument("--repo", help="OWNER/REPO. Defaults to emulebb/emulebb-rust for Rust dispatch, otherwise the current checkout.")
     parser.add_argument("--once", action="store_true", help="Print one snapshot without waiting.")
+    parser.add_argument("--fail-fast", action="store_true",
+                        help="With --run, exit on the first actionable failure in the current attempt.")
     parser.add_argument("--snapshot", type=Path, help="Save status or a dispatch receipt under the inherited output root.")
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
@@ -775,6 +778,8 @@ def validate_timing(args: argparse.Namespace) -> None:
         raise RuntimeError("--settle-seconds must not be negative")
     if args.timeout_seconds <= 0:
         raise RuntimeError("--timeout-seconds must be positive")
+    if args.fail_fast and (args.run is None or args.retry_job is not None):
+        raise RuntimeError("--fail-fast requires --run monitoring")
     if args.retry_job is not None:
         if args.run is None or not args.attempt or args.attempt < 1 or args.retry_job < 1 or args.once or args.snapshot:
             raise RuntimeError("--retry-job requires --run and a positive --attempt in place of monitoring options")
@@ -868,7 +873,10 @@ def main() -> int:
                                    for job in previous_jobs(repo, run)]
                         last_jobs = {}
                     reported_jobs = [observe_runner_assignment(repo, job, runner_assignments) for job in jobs]
-                    report_attempt(run, reported_jobs, last_jobs, history, destination)
+                    attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination)
+                    if args.fail_fast and attempt_failed:
+                        print("An actionable job failed in the current attempt.", file=sys.stderr)
+                        return 1
                     last_attempt, last_jobs = run["run_attempt"], job_states
                 else:
                     print_summary(checks, runs)

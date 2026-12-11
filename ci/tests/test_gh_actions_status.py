@@ -2,7 +2,7 @@ import json
 import runpy
 import unittest
 from argparse import Namespace
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
@@ -14,6 +14,36 @@ WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-a
 
 
 class TestAttemptTiming(unittest.TestCase):
+    def test_fail_fast_exits_before_parallel_jobs_finish(self):
+        start = "2026-11-25T01:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress", "run_started_at": start}
+        failed = {
+            "id": 31, "name": "Verify archive inputs", "run_attempt": 2,
+            "status": "completed", "conclusion": "failure", "created_at": start,
+            "started_at": start, "completed_at": "2026-11-25T01:01:30Z",
+        }
+        active = {
+            "id": 32, "name": "Qualify parallel target", "run_attempt": 2,
+            "status": "in_progress", "conclusion": None, "created_at": start,
+        }
+        copied = {**failed, "started_at": "2026-11-25T00:40:00Z",
+                  "completed_at": "2026-11-25T00:42:00Z"}
+        main = WATCHER["main"]
+        for job, fail_fast, expected in ((failed, True, 1), (failed, False, 8), (copied, True, 8)):
+            with self.subTest(job=job, fail_fast=fail_fast):
+                argv = ["gh-actions-status.py", "--run", "9", "--repo", "example/repo", "--once"]
+                if fail_fast:
+                    argv.append("--fail-fast")
+                with patch("sys.argv", argv), patch.dict(main.__globals__, {
+                    "read_run": Mock(return_value=run),
+                    "read_attempt_jobs": Mock(return_value=[job, active]),
+                    "previous_jobs": Mock(return_value=[]),
+                }), redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr:
+                    self.assertEqual(main(), expected)
+                if expected == 1:
+                    self.assertIn("Verify archive inputs", stdout.getvalue())
+                    self.assertIn("An actionable job failed", stderr.getvalue())
+
     def test_distinguishes_copied_records_from_jobs_that_ran_again(self):
         now = datetime.fromisoformat("2026-11-25T01:30:00Z")
         job = {"name": "APK runtime", "status": "completed", "conclusion": "success",

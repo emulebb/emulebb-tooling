@@ -165,6 +165,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   For a manual dispatch, rerun, or another workflow run sharing a commit with
   older failures, monitor only that run with
   `python scripts/gh-actions-status.py --run <run-id> --repo <owner/repo>`.
+  Add `--fail-fast` when any actionable job failure in that attempt should
+  end the wait. The poller reports the failed job and leaves the hosted run
+  active.
   Run monitoring reports the current attempt, elapsed time, job transitions,
   and failed steps with job links. Use `--snapshot reports/<name>.json` to
   persist compact state under the inherited output root. The snapshot includes
