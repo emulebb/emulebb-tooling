@@ -752,6 +752,12 @@ or null for uncategorized. An omitted add selector defaults to uncategorized;
 an omitted PATCH selector retains the assignment. Transfer filtering uses
 `category`, with omission selecting All.
 
+`GET /categories` returns bounded pages in creation order. The envelope
+holds a category array and the shared continuation metadata. Use the opaque
+cursor to advance while `hasMore` is true. A deleted anchor still advances
+past its original position. A page can return fewer rows than requested to
+stay within the response budget.
+
 Phase 2a also requires bounded category sharing publication: order SQL and
 immediate authoritative caches, then retain the mutation receipt through a
 tracked continuation in the existing sharing/health owner. A large filesystem

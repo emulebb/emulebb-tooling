@@ -666,11 +666,19 @@ paths:
     get:
       tags: [Categories]
       summary: List download categories.
-      description: Returns stored categories only; All is a transfer filter, not a category resource.
+      description: >-
+        Lists stored categories in creation order. All is a transfer filter.
+        Follow nextCursor while hasMore is true. A page can be shorter than
+        limit to stay within the 2 MiB JSON response budget. A category
+        that cannot fit alone returns 413. Deleting the last category of
+        a page does not invalidate its continuation.
       operationId: listCategories
+      parameters:
+        - $ref: "#/components/parameters/CategoryLimit"
+        - $ref: "#/components/parameters/CategoryCursor"
       responses:
         "200":
-          $ref: "#/components/responses/CategoryListResponse"
+          $ref: "#/components/responses/CategoryPageResponse"
         "400":
           $ref: "#/components/responses/ErrorResponse"
         "401":
@@ -680,6 +688,8 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowedResponse"
         "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
           $ref: "#/components/responses/ErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
@@ -3891,6 +3901,24 @@ components:
         minimum: 1
         maximum: 200
         default: 100
+    CategoryCursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+      description: Opaque live continuation scoped to the category collection.
+    CategoryLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 100
     CategoryName:
       name: categoryName
       in: path
@@ -4459,15 +4487,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/DownloadEventDiagnosticsEnvelope"
-    CategoryListResponse:
-      description: Category collection envelope.
+    CategoryPageResponse:
+      description: Bounded category page with a live continuation.
       headers:
         X-Contract-Version:
           $ref: "#/components/headers/ContractVersionHeader"
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/CategoryListEnvelope"
+            $ref: "#/components/schemas/CategoryPageEnvelope"
     CategoryResponse:
       description: Category envelope.
       headers:
@@ -12196,23 +12224,19 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/Category"
-    CategoryListEnvelope:
-      unevaluatedProperties: false
-      allOf:
-        - $ref: "#/components/schemas/EnvelopeBase"
-        - type: object
-          properties:
-            data:
-              $ref: "#/components/schemas/CategoryList"
-    CategoryList:
+    CategoryPageEnvelope:
       type: object
       additionalProperties: false
-      required: [items]
+      x-maxSerializedBytes: 2097152
+      required: [data, meta]
       properties:
-        items:
+        data:
           type: array
+          maxItems: 100
           items:
             $ref: "#/components/schemas/Category"
+        meta:
+          $ref: "#/components/schemas/CursorPageMeta"
     CategoryName:
       type: string
       minLength: 1

@@ -365,6 +365,12 @@ the live retired job keeps its path until purge, another category reference
 keeps it afterward, and both the configured temp root and durable cancellation
 outcome survive.
 
+Rust `5eddf52e` applies the same ownership boundary when a category replaces
+or clears its temp directory. The edit or deletion and any reclamation share
+one SQLite transaction. Thirteen Windows Metadata cases passed, including
+retention for fixed jobs, other category owners, session verification and
+retired destination roots. A missing-category update creates no path rows.
+
 ### First delivery destination
 
 Rust `9a6ee440` selects the current native category path from SQLite, using
