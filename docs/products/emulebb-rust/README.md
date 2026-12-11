@@ -1,8 +1,10 @@
 # eMuleBB Rust
 
-**The universal eMule daemon.** A headless eD2K/Kad client built for
-resource-efficient sharing, large libraries, and unattended operation. Manage
-it through its embedded WebUI or authenticated REST API.
+**The universal eMule daemon.** eMuleBB Rust runs as a headless daemon and
+acts as a client on the eD2K and Kad networks. Use the embedded WebUI or
+authenticated REST API to find, download, and share files. Leave the daemon
+running on an Android phone, a PC, a NAS, or Linux on IBM Z and manage it
+from a browser on another device.
 
 **Active beta, led by CI-gated nightly builds.** Beta 3 is the next development
 target, without a release date. Its publication hold remains in force.
@@ -14,6 +16,19 @@ target, without a release date. Its publication hold remains in force.
   [Downloads and platforms](reference/GUIDE-DOWNLOADS-PLATFORMS.md)
 - Launch the daemon, open the WebUI, and set up networking and sharing.
   [Getting started](reference/GUIDE-GETTING-STARTED.md)
+
+## Built to run unattended
+
+Linux stress tests verified a 50,000-file shared library at 512 MiB and a
+100,000-file library at 1 GiB. Both ran with one CPU, no swap, and 100,000
+retained download jobs. They verified a transfer, Kad activity, and restart
+recovery. These are workload results, rather than minimum hardware specs.
+[Mixed-load qualification](https://github.com/emulebb/emulebb-rust/issues/351)
+
+[GitHub Actions](https://github.com/emulebb/emulebb-rust/actions) builds and
+qualifies release packages. Release assets include checksums, software bills of
+materials (SBOMs), and package reports where available. Dependabot proposes
+dependency updates and CodeQL scans the source.
 
 ## Develop With eMuleBB Rust
 

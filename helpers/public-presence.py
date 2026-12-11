@@ -322,6 +322,12 @@ def render_org_profile(payload: dict[str, Any]) -> str:
         f'- **{routes["develop"]["label"]}** · [Contributor guide]({routes["develop"]["url"]}) · '
         f'[REST API]({routes["develop"]["api_url"]}) · [Roadmap]({roadmap_url})',
         '',
+        '## Built to run unattended',
+        '',
+        '- Linux stress tests exercised 50,000 and 100,000 shared files, transfers, Kad activity, and restart recovery.',
+        '- GitHub Actions builds and qualifies releases. Packages publish SHA-256 checksums and SBOMs where available.',
+        '- Dependabot proposes dependency updates, and CodeQL checks the code.',
+        '',
         '## Repositories',
         '',
     ])
