@@ -32,9 +32,8 @@ when they do not add dormant production paths or distract from the active gate.
   contracts, or security and reproducible qualification. State the outcome
   and how it will be measured in the owning backlog item.
 - Keep one daemon, profile, SQLite database, and first-party control contract.
-  Use fresh profiles for pre-stable refactoring. Keep database structure,
-  settings, and REST/OpenAPI naming consistent so upgrades can preserve
-  library data and public contracts as they stabilize.
+  Use fresh profiles across incompatible pre-stable changes. Keep database
+  structure, settings, and REST/OpenAPI naming consistent as they evolve.
 - Tie engineering claims to evidence from exact builds. Use stock and aMule
   interoperability, security checks, API conformance, restart tests, and
   sustained load receipts. Keep the one-CPU, no-swap 50,000-file / 512 MiB
@@ -177,12 +176,11 @@ an older supported baseline; do not infer Debian 12 or Ubuntu 22.04 support.
 Scoop is the first new package-manager lane under
 [#324](active/items/RUST-FEAT-147.md), consuming immutable verified Windows ZIPs.
 Use explicitly selected beta versions, preserve complete WebUI payloads and
-leave profile/data ownership unchanged. Package updates must not migrate or
-reset a database, erase state, promise cross-schema resume, or silently follow
-a moving nightly. Preserve matching old binary/profile pairs for explicit
-rollback. Uninstall preserves operator state. Semantic continuity stays with
-[#234](active/items/RUST-FEAT-063.md); unfinished continuity is not permission
-to add a package-script conversion path.
+leave profile/data ownership unchanged. Install, update and uninstall preserve
+operator state. The daemon owns supported profile upgrades at startup. Retain
+matching old binary/profile pairs for rollback and select nightly versions
+explicitly. [#234](active/items/RUST-FEAT-063.md) owns semantic profile
+portability.
 
 Linux-service implementation is deferred. The bounded
 [#325 review](active/items/RUST-CI-049.md) must recommend user versus system
@@ -219,28 +217,30 @@ degraded-network execution, VPN behavior and the 24-hour soak remain open under
 that owner. Optional environment expansion is tracked separately from the core
 Client gate.
 
-### Beta contract policy
+### First stable release
 
-The first-party API and database schema are deliberately unstable through the
-Client, Indexer, and Arr phases. Breaking changes are
-allowed when they improve the long-term model, but each change must update all
-owned consumers, OpenAPI, examples, validators, and tests together.
+Before publication, the operator selects the stable version and the oldest
+supported source release for profile upgrades. Qualify that baseline on
+unpublished candidates. Profiles that predate the selected baseline require a
+fresh profile. The operator authorizes publication.
 
-- Minimal TOML bootstrap configuration has a separate stability goal. Preserve
-  its keys and semantics by default; mutable settings belong in SQLite.
-  [Persistence Policy](reference/PERSISTENCE-POLICY.md) owns the contract,
-  including read-only `server.met` and `nodes.dat` imports. Configuration/API
-  coherence and database ownership landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349). Release remains held.
-  Incompatible schemas still require a fresh profile.
-- `/api/v1` remains the native namespace. The accepted
-  [Public Foundation](design/PUBLIC-FOUNDATION.md) defines the fresh-profile DB, settings, CLI and REST contracts and plans future consumers. No shims, aliases, remapping or retired-input
-  handling/tests; validate the current model.
-- Product code accepts only the exact current SQLite schema. Any incompatible
-  schema change fails startup and requires a completely fresh profile. There
-  is no end-user migration, reset, repair, or partial index rebuild path.
-- One profile contains one database. An index-only schema break therefore also
-  invalidates identity, credits, transfers, settings, and all other profile
-  state; this is an accepted beta tradeoff.
+- Qualify automatic database and settings upgrades before release under
+  [RUST-FEAT-510](https://github.com/emulebb/emulebb-rust/issues/510). Follow the
+  [Persistence Policy](reference/PERSISTENCE-POLICY.md) for the profile lease,
+  verified backup, preservation of durable state, and recovery. Nightly
+  upgrades from a stable profile retain its original stable backup. Returning
+  to the stable channel requires restoring that matching binary/profile pair.
+- Verify the existing stock eMule and eMuleBB MFC completed-library import
+  with the packaged daemon and the documented Python importer. Verify
+  `shareddir.dat` through the existing profile workflow. Exercise upgrading an
+  existing destination before applying import on the current schema.
+- Review public CLI behavior before release and aim to preserve documented
+  invocations. The native `/api/v1` contract may evolve without shims. Update
+  owned consumers, OpenAPI, validators and tests together. Internal refactors
+  preserve supported workflows and upgrade guarantees.
+- Publish numbered stable releases on GitHub as the default download, with the
+  qualified full Nightly package inventory. Keep dated Nightly builds
+  available as on-demand prereleases.
 
 ### Frozen intentional differences
 
@@ -396,10 +396,9 @@ Arr integration begins only after the Indexer gate closes.
 - Keep selection rules, schedules, media management, and post-processing in
   external controllers.
 
-The accepted [Public Foundation](design/PUBLIC-FOUNDATION.md) supersedes the
-proposal to defer coherent API/database design until the Arr gate. Automatic
-upgrade machinery remains deferred; this round uses fresh profiles. Adapter
-implementation and its actual qualification still obey their phase gates.
+The accepted [Public Foundation](design/PUBLIC-FOUNDATION.md) defines the
+shared API and database foundation. Adapter implementation and qualification
+follow their phase gates.
 
 ## Cross-phase non-goals
 

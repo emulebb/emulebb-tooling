@@ -25,13 +25,16 @@ silently omit durable records, truncate results, discard knowledge or make
 otherwise valid files permanently ineligible. Sixteen active downloads is an
 initial qualification baseline, not a permanent capability ceiling.
 
-Start with fresh profiles. Do not implement migrations, compatibility shims,
-aliases, old-schema readers, remapping, retired-name lists, special rejection
-paths or tests preserving removed inputs. Remove superseded active code,
-configuration, fixtures and documentation. Validate the current contract normally.
-Current parsers know only supported commands, fields and settings keys; unknown
-input receives their ordinary validation error. Do not recognize removed names
-to provide a tailored error or preserve removed-input test cases.
+Use fresh profiles across incompatible pre-stable changes. The
+[Persistence Policy](../reference/PERSISTENCE-POLICY.md) defines the
+first-stable upgrade baseline, including the startup migration boundary and
+backup and recovery rules. Keep version-specific conversion in that boundary
+and use the current schema and settings model at runtime.
+
+The native REST API uses the current contract without compatibility shims,
+aliases, remapping or retired-name handling. Remove superseded code,
+configuration, fixtures and documentation. Ordinary input validation applies
+to current commands, fields and settings keys.
 Maintained product documentation and specifications describe the current
 foundation only. Remove obsolete examples, superseded inventories, comparison
 tables and explanations of removed behavior rather than archiving or documenting
@@ -44,9 +47,9 @@ components, approved offline commands and the existing test harness use the
 canonical database services under their established ownership/lease rules.
 
 The stable release objective is adoption of new versions while preserving
-public contracts, settings and library data. Before stable, refactor where it
-improves the long-term schema, settings structure or public contract.
-Cross-version migration remains a separate scope decision.
+durable profile state and settings. Review the public CLI before release and
+aim to preserve documented invocations. Evolve the native API and refactor
+internals as needed. Keep the owned consumers and validation in sync.
 
 The standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md) and
 [PM Coordination Policy](../../../reference/PM-COORDINATION-POLICY.md) govern
@@ -1320,8 +1323,9 @@ the accepted bounded Qui workflow in its future adapter specification, using
 current canonical completion/category/removal behavior.
 
 Arr/Qui/qBittorrent/Torznab implementations, autonomous indexing, broad protocol
-emulation, new import scope and automatic database upgrades are outside this
-round. Their requirements shape the foundation now.
+emulation and new import scope are outside round one. The
+[first-stable release work](../RELEASE-SCOPE.md#first-stable-release) owns
+qualification of automatic profile upgrades.
 
 ### Fresh-profile network discovery
 

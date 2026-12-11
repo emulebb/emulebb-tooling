@@ -13,9 +13,12 @@ its runtime never consults imported or staging tables.
   Python 3.10 additionally needs `python -m pip install "tomli>=2"`.
 - Obtain the current Rust executable/image with portable SQLite imports and full
   AICH recovery sets.
-- Choose a fresh or current, stopped destination profile. Existing profiles
-  receive an additive merge: compatible missing data is enriched, existing file
-  preferences are retained, and conflicting path/hash bindings are reported.
+- Choose a fresh or supported stopped destination profile. If the Rust build
+  supports upgrading the destination, it first backs up and upgrades its
+  database and settings under the profile lock. Import then applies the
+  archive to the current schema. Existing profiles receive an additive merge:
+  compatible missing data is enriched, existing file preferences are retained,
+  and conflicting path/hash bindings are reported.
 - For Docker, have the image loaded locally and the Docker daemon running.
   Windows uses Docker through the selected WSL distribution. Linux uses a local
   Docker daemon; remote Docker contexts are unsupported because bind paths are
