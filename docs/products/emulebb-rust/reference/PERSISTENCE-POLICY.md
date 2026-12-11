@@ -21,10 +21,16 @@ schemas, or profile compatibility.
   public projections. Verify fresh creation, writes and restart with retained
   settings and library data when persistence changes.
 - Select the oldest supported source release and its schema before publishing
-  the first stable release. Implement and qualify one step per schema revision.
-  Keep the support floor separate from the migration steps so steps below a
-  raised floor can be removed independently. Profiles older than the selected
-  baseline require a fresh profile.
+  the first stable release. Record both in the release notes. Release numbers
+  identify builds. The database stores a separate schema revision, so multiple
+  releases can share a revision.
+- Implement and qualify one step per schema revision. A profile at revision 149
+  reaches revision 151 by running 149 to 150, then 150 to 151. To move the floor
+  to 150, raise `MIN_SUPPORTED_SCHEMA` and remove the step and fixtures for
+  source revision 149. Keep the 150 to 151 step and qualify the oldest retained
+  release against the candidate. The registry test checks that the retained
+  steps cover every revision from the floor to the current schema. Profiles
+  older than the selected baseline require a fresh profile.
 - Startup upgrades supported database and settings versions under the
   exclusive profile lease, before starting normal services. Verify a
   recoverable backup of the SQLite database and any existing bootstrap TOML
