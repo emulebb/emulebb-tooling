@@ -677,3 +677,15 @@ Search extensions, filename-family inference and suffix filtering. Both
 slash forms mark a filename component boundary. The focused eD2K and REST
 checks cover dotted directory names, compound suffixes and exact display
 text.
+
+### Library filter identity and configured server addresses
+
+Rust `bfcdb639` uses the indexed query's effective search and tag filters
+to scope Library cursors. The Windows route fixture resumed the same page
+sequence through case and whitespace aliases and rejected changed filters.
+
+Rust `fce165ec` rejects NUL in an explicitly configured server address
+at REST and direct Metadata admission. The Windows validation and CRUD
+fixtures passed. They cover HTTP 400 with an empty saved catalog and a
+successful padded numeric address. Tooling `ff4d8c4e` carries the matching
+OpenAPI address and Library filter constraints.

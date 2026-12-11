@@ -383,3 +383,12 @@ outputs keep their selected paths.
 The focused Windows Metadata regression passed, along with 36 Core transfer
 lifecycle cases and 14 eD2K delivery-attempt cases. The checks cover changed
 destinations, genuine disk faults, and retained journal recovery.
+
+### Download metadata commit errors
+
+Rust `e1debc72` fences profile persistence and native transfer mutations
+when SQLite cannot establish the outcome of a changed download PATCH.
+The Windows regression injects a deferred constraint failure at commit
+and verifies that the saved job survives with its original values, the
+failed update publishes no event, and a later start is refused.
+Eleven focused Core and Metadata patch cases passed.
