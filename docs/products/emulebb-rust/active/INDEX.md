@@ -103,7 +103,6 @@ and Rust repository page after integration.
 | [RUST-CI-032](items/RUST-CI-032.md) | Evidence | Add dependency-aware early Rust checks without weakening pre-push coverage |
 | [RUST-CI-046](items/RUST-CI-046.md) | Evidence | Complete coordinated public presence and release download guidance |
 | [RUST-CI-049](items/RUST-CI-049.md) | Evidence | Review the Linux daemon service and ownership contract |
-| [RUST-CI-051](items/RUST-CI-051.md) | Evidence | Make runtime dependencies explicit and portable packages self-contained |
 | [RUST-CI-052](items/RUST-CI-052.md) | Evidence | Qualify the Rust foundation under sustained mixed load |
 | [RUST-CI-054](items/RUST-CI-054.md) | Evidence | Qualify final-block takeover latency and aMule interoperation |
 | [RUST-CI-055](items/RUST-CI-055.md) | Evidence | Qualify Kad checkpoint cadence and import-only lifecycle |
@@ -126,13 +125,7 @@ and Rust repository page after integration.
 | [RUST-BUG-189](items/RUST-BUG-189.md) | Bug | Preserve eD2K SX2 hybrid IDs and callback routes |
 | [RUST-FEAT-148](items/RUST-FEAT-148.md) | Feature | Serve and browse eD2K peer shared-file lists |
 | [RUST-FEAT-149](items/RUST-FEAT-149.md) | Feature | Add opt-in IPv6 peer TCP through eD2K server discovery |
-| [RUST-FEAT-150](items/RUST-FEAT-150.md) | Feature | Learn eligible eD2K requesters as passive sources |
-| [RUST-FEAT-151](items/RUST-FEAT-151.md) | Feature | Apply bounded Smart ID to automatic eD2K selection |
-| [RUST-FEAT-152](items/RUST-FEAT-152.md) | Feature | Use validated MD4 part hashes from eD2K file links |
-| [RUST-FEAT-153](items/RUST-FEAT-153.md) | Feature | Qualify Kad-buddy callback for queued LowID upload promotion |
-| [RUST-FEAT-154](items/RUST-FEAT-154.md) | Feature | Support stock and aMule eD2K link source hints |
 | [RUST-FEAT-155](items/RUST-FEAT-155.md) | Feature | Retain bounded alternate eD2K routes for one known peer |
-| [RUST-FEAT-156](items/RUST-FEAT-156.md) | Feature | Evaluate verified release discovery and opt-in updates |
 | [RUST-FEAT-157](items/RUST-FEAT-157.md) | Feature | Prepare optional platform packages through GitHub builds |
 | [RUST-FEAT-159](items/RUST-FEAT-159.md) | Feature | Queue selected search results together |
 | [RUST-FEAT-161](items/RUST-FEAT-161.md) | Feature | Accept eD2K links with unknown size |
@@ -140,7 +133,6 @@ and Rust repository page after integration.
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
 | [RUST-CI-059](items/RUST-CI-059.md) | Evidence | Offload pre-PR Rust builds and validation to GitHub Actions |
-| [RUST-BUG-198](items/RUST-BUG-198.md) | Bug | Preserve Kad keyword load deferrals across restarts |
 | [RUST-BUG-204](items/RUST-BUG-204.md) | Bug | Advertise the peer TCP port in Kad bootstrap replies |
 | [RUST-BUG-205](items/RUST-BUG-205.md) | Bug | Scope restrictive Kad search work to the requested keyword |
 | [RUST-BUG-206](items/RUST-BUG-206.md) | Bug | Exclude stale contacts from Kad routing replies |
