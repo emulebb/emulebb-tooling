@@ -332,3 +332,16 @@ The Windows Core regression covers an overlapping category, an ordinary
 neighbor with the same filename, database reopen, a retirement-style rename
 and the original job's verified partial ranges. Ten Windows eD2K cases cover
 the final reader behavior, including ordinary stale-copy withdrawal.
+
+### First storage allocation and capacity admission
+
+Rust `f3735d2d` fixes the first temp directory in the SQLite activation
+transaction using the job's current persisted category. Categories with no
+override use the daemon's startup-effective temp directory. Discovery can
+run without storage, and fixed paths and their markers survive stop and reopen.
+
+The scheduler compares the actual temp and incoming paths with the paths
+covered by its first disk-space check. Equal paths reuse the result. Changed
+paths require a fresh check before the first payload, and a second path
+change defers the attempt. One Windows Metadata case and eight Core
+disk-guard cases passed, including both path changes and the fast path.
