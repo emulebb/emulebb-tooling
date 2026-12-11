@@ -567,6 +567,14 @@ Rust `16ccafc9` runs CLI single-key changes through the same typed edit
 as REST. Candidate validation checks the encoded byte limit without
 allocating a second settings document. All 34 Windows settings cases passed.
 
+Rust `2493119d` validates saved incoming and temp directories against one
+native byte limit after profile-relative resolution. REST and offline edits
+keep the original path spelling and share the candidate check after the
+revision comparison. Startup and container staging use the directory that
+will own the running profile. The grouped Windows run passed 56 cases,
+including startup refusal, exact Settings conflict and validation responses,
+the saved-document limit, and retained HTTP bytes.
+
 ### Library root reads
 
 Rust `72bb99c9` keeps the library root point and page response bytes
