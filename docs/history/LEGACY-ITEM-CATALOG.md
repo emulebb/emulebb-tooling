@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # Legacy MFC And Integration Item Catalog
 
 This compact catalog preserves every legacy central backlog ID removed from the

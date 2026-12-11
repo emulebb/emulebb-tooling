@@ -11,8 +11,10 @@ determined by path and lifecycle, not by age or filename alone.
   backlog records.
 - `docs/reference/`, `docs/rest/`, and `docs/dependencies/` own durable current
   specialist references and contracts.
-- `docs/history/` is a curated archive overview and essential evidence set. It
-  is never workflow or product-direction authority.
+- `docs/history/` is the archive for release and source provenance. The
+  [MFC archive](products/emulebb-mfc/README.md) links to frozen contracts and
+  old manuals. MFC diagnostics and parity remain governed by the workspace
+  policy and its routed annex.
 
 The canonical organization-wide lifecycle and focus document is
 `docs/active/PRODUCT-DIRECTION.md`. Other current documents link to it instead
@@ -95,6 +97,11 @@ closed statuses are `DONE`, `PASSED`, and `WONT_DO`. `DEFERRED` remains valid
 only as an archival recorded status; it is not an active-work state.
 
 ## Validation And Publishing
+
+Keep the published homepage and user navigation focused on eMuleBB Rust.
+Use the Archive entry for legacy releases and manuals. Keep archived guides
+in Git history and preserve compatibility URLs used by maintained pages or
+tools. Keep legacy guide pointers out of site search.
 
 Run these checks after documentation changes:
 

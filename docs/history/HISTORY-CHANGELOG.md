@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # eMule Community Build — Code Review: v0.60d → v0.70b → v0.72a
 
 **Repository:** `eMule\analysis\bbclean7\eMule`

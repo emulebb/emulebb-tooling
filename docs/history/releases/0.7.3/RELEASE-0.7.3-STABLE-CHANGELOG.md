@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # eMuleBB 0.7.3 Stable Changelog
 
 Status: PUBLISHED on 2026-07-05. The selected app head is `9402251c`; the
