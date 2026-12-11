@@ -616,3 +616,9 @@ a download and preparing its execution. Raw network observations retain
 their own text and go through repair at intake. The Windows stopped-intent
 route case confirms that Search, the creation receipt, Download detail and
 Library detail use the same name. The AICH admission case also passed.
+
+Rust `eaf2ad1c` uses one platform-independent filename rule for native
+Search extensions, filename-family inference and suffix filtering. Both
+slash forms mark a filename component boundary. The focused eD2K and REST
+checks cover dotted directory names, compound suffixes and exact display
+text.
