@@ -133,37 +133,11 @@ and Rust repository page after integration.
 | [RUST-CI-057](items/RUST-CI-057.md) | Evidence | Assess negotiated eD2K LowID rendezvous |
 | [RUST-CI-058](items/RUST-CI-058.md) | Evidence | Assess negotiated extended eD2K source exchange |
 | [RUST-CI-059](items/RUST-CI-059.md) | Evidence | Offload pre-PR Rust builds and validation to GitHub Actions |
-| [RUST-BUG-204](items/RUST-BUG-204.md) | Bug | Advertise the peer TCP port in Kad bootstrap replies |
 | [RUST-BUG-205](items/RUST-BUG-205.md) | Bug | Scope restrictive Kad search work to the requested keyword |
-| [RUST-BUG-206](items/RUST-BUG-206.md) | Bug | Exclude stale contacts from Kad routing replies |
-| [RUST-BUG-207](items/RUST-BUG-207.md) | Bug | Retain pre-login metadata from the winning eD2K connection |
 | [RUST-BUG-208](items/RUST-BUG-208.md) | Bug | Use the helper receiver key for Kad TCP firewall checks |
 | [RUST-BUG-209](items/RUST-BUG-209.md) | Bug | Require verification before crediting a pinned eD2K identity |
-| [RUST-BUG-210](items/RUST-BUG-210.md) | Bug | Honor negotiated eD2K UDP reask version and obfuscation |
-| [RUST-BUG-211](items/RUST-BUG-211.md) | Bug | Use stock tags and UTF-8 names for eD2K server offers |
-| [RUST-BUG-212](items/RUST-BUG-212.md) | Bug | Keep canonical eD2K server identity across TCP transports |
-| [RUST-BUG-213](items/RUST-BUG-213.md) | Bug | Honor disabled obfuscation on eD2K server UDP |
-| [RUST-BUG-214](items/RUST-BUG-214.md) | Bug | Honor Kad HELLO verification and reply envelopes |
-| [RUST-BUG-215](items/RUST-BUG-215.md) | Bug | Validate Kad bootstrap responders and referred contacts |
-| [RUST-BUG-216](items/RUST-BUG-216.md) | Bug | Preserve stock buddy ID order in eD2K UDP reasks |
-| [RUST-BUG-217](items/RUST-BUG-217.md) | Bug | Refuse mismatched extended filename part counts without disconnecting |
-| [RUST-BUG-218](items/RUST-BUG-218.md) | Bug | Enforce the live IP filter and shared bans at Kad UDP ingress |
 | [RUST-BUG-219](items/RUST-BUG-219.md) | Bug | Advertise verified public endpoints consistently in Kad |
-| [RUST-BUG-220](items/RUST-BUG-220.md) | Bug | Honor disabled obfuscation on inbound eD2K peer TCP |
-| [RUST-BUG-221](items/RUST-BUG-221.md) | Bug | Retain eD2K credits after successful reauthentication |
-| [RUST-BUG-222](items/RUST-BUG-222.md) | Bug | Keep distinct eD2K peers behind shared NAT from banning each other |
-| [RUST-BUG-223](items/RUST-BUG-223.md) | Bug | Preserve an established eD2K server session on zero IDCHANGE |
-| [RUST-BUG-224](items/RUST-BUG-224.md) | Bug | Use stock part geometry in version-4 eD2K UDP reasks |
-| [RUST-BUG-225](items/RUST-BUG-225.md) | Bug | Select Kad request encryption from the route and negotiated version |
 | [RUST-BUG-226](items/RUST-BUG-226.md) | Bug | Activate an eD2K login while another server awaits DNS |
-| [RUST-BUG-227](items/RUST-BUG-227.md) | Bug | Settle Kad keyword publication using complete acknowledgement evidence |
-| [RUST-BUG-228](items/RUST-BUG-228.md) | Bug | Apply the sharing gate to standalone legacy AICH root requests |
-| [RUST-BUG-229](items/RUST-BUG-229.md) | Bug | Exhaust encrypted eD2K servers before automatic plaintext fallback |
-| [RUST-BUG-230](items/RUST-BUG-230.md) | Bug | Decode exact Kad keyword result sizes from eight-byte BSOB tags |
-| [RUST-BUG-231](items/RUST-BUG-231.md) | Bug | Require the selected Kad primary filename token in keyword results |
-| [RUST-BUG-232](items/RUST-BUG-232.md) | Bug | Keep peer TCP sessions open after an invalid packed frame |
-| [RUST-BUG-233](items/RUST-BUG-233.md) | Bug | Ignore unsupported eD2K EXT2 request identifiers without closing peer TCP |
-| [RUST-BUG-234](items/RUST-BUG-234.md) | Bug | Use stock eD2K peer credit units for compressed transfers |
 | [RUST-BUG-244](items/RUST-BUG-244.md) | Bug | Preserve observed Kad source addresses |
 | [RUST-BUG-245](items/RUST-BUG-245.md) | Bug | Refresh Kad source advertisements after a verified Buddy route change |
 | [RUST-BUG-246](items/RUST-BUG-246.md) | Bug | Confirm Kad UDP recovery with two distinct testers |
@@ -175,7 +149,6 @@ and Rust repository page after integration.
 | [RUST-FEAT-167](items/RUST-FEAT-167.md) | Feature | Complete Overview and sharing operations in the phone WebUI |
 | [RUST-FEAT-168](items/RUST-FEAT-168.md) | Feature | Complete network and administrative operations in the phone WebUI |
 | [RUST-FEAT-169](items/RUST-FEAT-169.md) | Feature | Show connection route and discovery source in Downloads |
-| [RUST-FEAT-162](items/RUST-FEAT-162.md) | Feature | Assess paced eviction of full-queue eD2K sources |
 | [RUST-REF-005](items/RUST-REF-005.md) | Refactor | Decompose oversized Rust modules by responsibility |
 | [RUST-REF-006](items/RUST-REF-006.md) | Refactor | Consolidate Rust NAT and runtime safety internals |
 | [RUST-REF-007](items/RUST-REF-007.md) | Refactor | Review Rust upload hot-path performance candidates |
