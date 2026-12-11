@@ -345,3 +345,8 @@ covered by its first disk-space check. Equal paths reuse the result. Changed
 paths require a fresh check before the first payload, and a second path
 change defers the attempt. One Windows Metadata case and eight Core
 disk-guard cases passed, including both path changes and the fast path.
+
+Rust `61c57fc3` validates the running temp fallback before activation.
+The existing restart case confirms that an invalid relative fallback leaves
+the job's stored fault and fixed storage intact. All 430 Windows Metadata
+unit cases passed on fresh schema 149.
