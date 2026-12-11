@@ -615,6 +615,13 @@ and download category changes. In a category patch, omission keeps the
 configured path and JSON null clears it. The 18 focused Windows checks
 cover both forms, invalid input and persisted paths after restart.
 
+Rust `c4feb40a` uses the download job native-byte limit for resolved
+category temp and destination paths. Oversized create and patch requests
+fail before SQLite writes. The 38 focused Windows checks include profile
+expansion, null clearing and a storage inventory whose individually valid
+paths exceed the aggregate response budget. Tooling `bc5306b8` records
+the resolved byte limit in OpenAPI.
+
 Rust `26cfb87f` uses one six-mode upload priority in Library reads and
 writes, the retained transfer worker and SQLite. The existing JSON and
 SQLite tokens retain their spelling. Five Core and seven REST cases cover
