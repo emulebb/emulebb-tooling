@@ -64,10 +64,11 @@ remains separate.
 ## Retain a usable same-endpoint observation
 
 KAD2-01 is the integrated source-type and observed-address gate. KAD2-02
-tracks ordering at the producer and consumer boundary. A record that fails
-transfer-route admission can claim the producer's deduplication key before
-a later usable record for the same endpoint arrives. Qualify both the active
-download and passive replay consumers. [Reviewed paths and counterpart evidence](RUST-CI-031.md#protocol-review-qualification)
+tracks ordering at the producer and consumer boundary. Rust `59a82e1c`
+forwards parseable source observations within the raw stream cap. Active
+downloads and passive replay filter for usable routes before merging each
+endpoint. Deterministic regressions cover both arrival orders, a distinct
+usable endpoint, and passive SQLite provenance. [Reviewed paths and counterpart evidence](RUST-CI-031.md#protocol-review-qualification)
 
 First use an unusable record followed by an actionable record for the same
 endpoint. Reverse the order, include an independently usable endpoint, and
