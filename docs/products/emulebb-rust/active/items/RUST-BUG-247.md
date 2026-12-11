@@ -57,3 +57,11 @@ reader. The local Windows fixture checks a biased reply, then completes
 metadata on the same TCP connection. The established-download fixture also
 passed. This is loopback protocol evidence. Provider and packaged-daemon
 reachability runs remain open.
+
+### One-shot receiver key
+
+Rust `74aea271` captures the announced receiver key once for both advertised
+ports under the current public IPv4 binding. A zero announcement uses
+plaintext. Both responses leave the cached peer key intact. Three focused
+Windows eD2K cases passed, including a keyed reply and a zero-key reply on
+each advertised port.
