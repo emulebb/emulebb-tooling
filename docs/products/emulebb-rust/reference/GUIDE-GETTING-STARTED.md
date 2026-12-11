@@ -154,19 +154,29 @@ directory; review the files it contains before sharing.
 
 Stop gracefully using the console/API shutdown operation or the process/service's
 normal stop. Preserve the stopped profile, payloads and old binary before an
-update. Inspect the selected nightly's schema warning and source revision.
+update. Check the selected build's release notes for the supported upgrade
+baseline.
 
-Minimal TOML bootstrap settings have a stability goal separate from the beta's
-explicitly unstable API/database. An incompatible schema is visibly rejected
-and requires an **entirely fresh profile**. The client does not migrate, reset,
-delete, move or partially repair the old profile. Keep it and its payloads intact
-for explicit rollback with the matching old binary. Do not edit schema markers,
-delete the database, use internal harness migrations or promise automatic
-continuation of unfinished transfers in a new incompatible profile.
+When a build supports the existing profile schema, its first startup backs up
+the database and bootstrap TOML before applying any required upgrade. The
+backup lives under the profile in `.emulebb-upgrade-<id>/backup`. A nightly can
+upgrade a stable profile. Returning to stable after a nightly upgrade requires
+restoring the original stable backup with the matching stable binary.
 
-The stock/MFC importer is a separate read-only source import into the current
-Rust schema. It does not provide cross-version Rust database migration or carry
-unfinished downloads. See [the import guide](GUIDE-PROFILE-IMPORT.md).
+To restore an upgrade backup, stop every process using the profile. Preserve
+the current database, any of its SQLite `-wal`, `-shm`, or `-journal` files, the
+current bootstrap TOML, and any pending `.emulebb-profile-upgrade.json` in a
+separate location. Copy `emulebb-rust-metadata.db` and
+`emulebb-rust-settings.toml` from the same backup into the original profile
+directory. Then start the matching earlier build against that profile. Keep
+payloads and shared files in their existing locations. Restoring the backup
+also restores recorded settings and transfer progress to that point in time.
+
+An unsupported older schema requires a fresh profile. Keep the previous
+profile and binary available to access its state. The stock/MFC importer
+reads the old eMule configuration and applies completed-library data to a
+current Rust profile after any supported destination upgrade. See
+[the import guide](GUIDE-PROFILE-IMPORT.md).
 
 ## Logging And Listener Troubleshooting
 

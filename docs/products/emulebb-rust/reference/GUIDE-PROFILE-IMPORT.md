@@ -43,9 +43,11 @@ Edit the paths and executable/image, then run:
 python -B scripts/import-emule-profile.py --config import.toml
 ```
 
-The same command works for all three examples. It exports, imports, checks
-imported hashes and native path bindings, and exits. It never launches the
-ordinary client or executes pending hashing. Keep real jobs and reports private.
+The same command works for all three examples. It exports the source archive,
+prepares an existing destination with the Rust binary, then captures the audit
+baseline on the current schema. It applies the archive, checks hashes and
+native path bindings, and exits. Keep the destination stopped throughout the
+job. Keep real jobs and reports private.
 
 ## Job fields and mappings
 

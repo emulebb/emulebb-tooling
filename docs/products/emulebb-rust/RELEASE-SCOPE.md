@@ -238,9 +238,10 @@ fresh profile. The operator authorizes publication.
   invocations. The native `/api/v1` contract may evolve without shims. Update
   owned consumers, OpenAPI, validators and tests together. Internal refactors
   preserve supported workflows and upgrade guarantees.
-- Publish numbered stable releases on GitHub as the default download, with the
-  qualified full Nightly package inventory. Keep dated Nightly builds
-  available as on-demand prereleases.
+- Publish numbered stable releases on GitHub as the default download under
+  [RUST-CI-511](https://github.com/emulebb/emulebb-rust/issues/511), with the
+  qualified full Nightly package inventory. Keep dated Nightly builds available
+  as on-demand prereleases.
 
 ### Frozen intentional differences
 
