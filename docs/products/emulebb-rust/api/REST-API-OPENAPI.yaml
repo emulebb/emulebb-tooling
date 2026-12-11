@@ -4049,10 +4049,8 @@ components:
       in: query
       required: true
       schema:
-        type: string
-        minLength: 1
-        maxLength: 255
-      description: File-name glob pattern to remove. Paths are not accepted.
+        $ref: "#/components/schemas/SharedFileIgnoreGlob"
+      description: File-name glob pattern to remove.
     SharedFileIgnoreRuleKey:
       name: ruleKey
       in: path
@@ -12689,15 +12687,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SharedFileIgnoreRule"
+    SharedFileIgnoreGlob:
+      type: string
+      minLength: 1
+      maxLength: 255
+      x-maxUtf8Bytes: 255
+      description: Case-insensitive file-name glob of 1 to 255 UTF-8 bytes. Include a wildcard, use no path separator, and omit surrounding whitespace.
     SharedFileIgnorePatternEntry:
       type: object
       additionalProperties: false
       required: [pattern]
       properties:
         pattern:
-          type: string
-          minLength: 1
-          maxLength: 255
+          $ref: "#/components/schemas/SharedFileIgnoreGlob"
     SharedFileIgnoreRule:
       type: object
       additionalProperties: false
@@ -12720,10 +12722,7 @@ components:
       required: [pattern]
       properties:
         pattern:
-          type: string
-          minLength: 1
-          maxLength: 255
-          description: Case-insensitive glob applied to each file name; must contain a wildcard and no path separator.
+          $ref: "#/components/schemas/SharedFileIgnoreGlob"
     SharedFileIgnoreRuleUpdate:
       type: object
       additionalProperties: false
