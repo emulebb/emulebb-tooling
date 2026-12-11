@@ -398,6 +398,11 @@ paginated locations resource. Support multiple locations for serving and
 availability without adding duplicate discovery, naming reconciliation or
 deduplication features. Users manage duplicates with external tools.
 
+Daemon-owned download directories stay outside local sharing even when they
+are within a configured sharing root. Persisted native directory identity
+preserves that ownership after restart and during retirement. The transfer
+engine can still serve verified partial ranges under the original job's hash.
+
 The accepted library-view boundaries are:
 
 - Present: verified copies under currently configured accessible roots.

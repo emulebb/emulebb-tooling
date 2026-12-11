@@ -319,3 +319,16 @@ Windows passed 429 Metadata unit checks, four integration checks, and the
 focused native REST request. The indexed lookup fixture keeps its bound
 with 20,000 incompatible receipts for the same hash. Delivered-outcome
 evidence still comes from verified delivery and accepted content identity.
+
+### Private download storage under sharing roots
+
+Rust `c3526bc6` keeps daemon-owned job directories out of local sharing
+when they fall within a configured root. Fresh-profile schema 149 indexes
+live directory identity. The allocation reservation covers the interval
+before that identity is recorded. Scans, watch recovery, restored catalog
+copies and local uploads verify ownership before admitting a complete share.
+
+The Windows Core regression covers an overlapping category, an ordinary
+neighbor with the same filename, database reopen, a retirement-style rename
+and the original job's verified partial ranges. Ten Windows eD2K cases cover
+the final reader behavior, including ordinary stale-copy withdrawal.
