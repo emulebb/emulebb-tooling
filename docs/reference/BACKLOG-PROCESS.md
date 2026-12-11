@@ -1,7 +1,7 @@
 # Backlog Process
 
-Active product work is GitHub-primary and documented in the owning product
-section. Historical catalogs reserve old IDs but do not represent current work.
+GitHub Issues and Project #3 are the working backlog. New Rust issues carry
+their own scope and verification details. Historical catalogs reserve old IDs.
 
 ## Create Or Activate Work
 
@@ -9,17 +9,28 @@ section. Historical catalogs reserve old IDs but do not represent current work.
    and the owning product's scope.
 2. Reject speculative, retired-product, or low-value work instead of parking it
    indefinitely.
-3. Allocate the next unused product ID against both active and retained history.
-4. Create the owning repository issue and add it to eMuleBB Roadmap Project #3.
-5. Add the local engineering specification under the product's `active/items/`
-   directory and link it from that product's active index.
-6. Record constraints, acceptance criteria, validation, and required evidence;
-   do not create a parallel plan or review ledger.
+3. Create the owning repository issue and add it to
+   [eMuleBB Roadmap Project #3](https://github.com/orgs/emulebb/projects/3).
+4. For products that still use Markdown items, allocate the next unused
+   product ID against active and retained history. Link the local specification
+   from the product's active index.
+5. New MFC maintenance work uses an open `emulebb/emulebb` issue and explicit
+   Project #3 placement. MFC Project #2 remains archival.
 
-Rust items use `RUST-<CLASS>-<NNN>`. The migrated `CI-054` item retains its
-legacy ID and must not be renumbered. New MFC maintenance work requires a new
-open `emulebb/emulebb` issue and explicit Project #3 placement; the archived
-MFC Project #2 is never reactivated for forward work.
+### New Rust issues
+
+- Use `RUST-<CLASS>-<ISSUE_NUMBER> - <title>` as the final issue title. Open the
+  issue to obtain its number, then use that number in the title. Use `BUG`
+  for defects, `FEAT` for features, `REF` for refactors, and `CI` for CI or
+  qualification work. Keep existing IDs, including `CI-054`.
+- Include `Summary`, `Acceptance`, and `Validation and evidence` in the issue
+  body. Add `Operator handoff` when external publishing or an operator
+  decision is required. Link durable specs, test receipts, and related issues.
+- Use GitHub Issue Type for Bug, Feature, or Task. Use assignees, milestones,
+  labels, dependencies, and linked PRs for their existing roles.
+- Set Project #3 `Product` to `emulebb-rust` and use its `Status`, `Phase`, and
+  `Priority` fields. Use the product lifecycle phase for `Phase`. Record
+  distribution follow-up order and blockers in the owning issue.
 
 ## Update Active Work
 
@@ -27,10 +38,10 @@ MFC Project #2 is never reactivated for forward work.
   discussion, and pull request linkage.
 - Set the native GitHub Issue Type to Bug for defects, Feature for new product
   functionality, or Task for CI, investigation, and other engineering work.
-- The local item mirrors required metadata and owns durable implementation
-  detail and evidence.
-- Keep acceptance criteria and evidence in the owning item. Delete temporary
-  branch plans after reconciliation.
+- Existing Markdown items retain their durable implementation details.
+  Follow the roadmap check's metadata rules while those items remain active.
+- Keep progress, blockers, and PR links in the owning GitHub issue. Delete
+  temporary branch plans after reconciliation.
 - For Rust intake, record mandatory core Client versus explicitly optional
   distribution/environment expansion under the product release scope. Keep the
   owning phase and current required CI/release checks unchanged. Use existing
@@ -42,8 +53,11 @@ MFC Project #2 is never reactivated for forward work.
 1. Revalidate the result against current `main`.
 2. Update the owning issue and Project #3 status.
 3. Record final implementation, evidence, decision, or rejection rationale.
-4. Move detailed closed Rust records to the Rust history directory and remove
-   them from the active index.
+4. For an existing Rust Markdown item, remove its active index entry after
+   recording the outcome in GitHub. Move the file to Rust history if it holds
+   unique evidence or a durable decision. Otherwise remove the completed file
+   and keep the stable ID and final disposition in its issue. Preserve
+   or update links that users and engineers still rely on.
 5. For a retired or consolidated product family, add the stable ID and archival
    disposition to its compact catalog and remove the standalone item file.
 6. Do not keep `DEFERRED`, closed, ownerless, or superseded items under an

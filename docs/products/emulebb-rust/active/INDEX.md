@@ -1,9 +1,9 @@
 # emulebb-rust Active Backlog
 
-This index lists only open emulebb-rust work. GitHub Project fields and issue
-milestones own workflow state and roadmap placement; each linked Markdown item
-owns the durable engineering spec, constraints, acceptance criteria, and
-retained evidence.
+This index links existing open Markdown records. The
+[eMuleBB Roadmap](https://github.com/orgs/emulebb/projects/3) and owning GitHub
+issues track current work, including new items without a Markdown record.
+Linked Markdown items retain their durable specs and evidence.
 
 ## Current Operator Hold And Work Priority (2026-11-15)
 
@@ -65,11 +65,9 @@ the baseline LowID rendezvous routes after Beta 3.
 
 ## ID Policy
 
-Rust item IDs use `RUST-<CLASS>-<NNN>` with `BUG`, `FEAT`, `REF`, or `CI`.
-Allocate against both active and historical item directories; IDs are never
-reused. Parked ideas are not backlog items until explicitly activated. The
-pre-product migration item `CI-054` retains its stable ID as the only legacy
-exception; new Rust items always use the `RUST-*` form.
+Use the new Rust issue format in the
+[Backlog Process](../../../reference/BACKLOG-PROCESS.md#new-rust-issues).
+Existing item IDs, including `CI-054`, keep their original values.
 
 ## Beta 3 Release Placement
 

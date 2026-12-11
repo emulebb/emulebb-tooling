@@ -20,9 +20,11 @@ of restating portfolio or roadmap direction.
 
 For externally actionable work, the
 [eMuleBB Roadmap](https://github.com/orgs/emulebb/projects/3) (Project #3) owns
-`Status`, `Product`, `Phase`, and `Priority`. The owning product issue records
-discussion, ownership, and pull request linkage. The local item owns the
-durable specification, acceptance criteria, implementation notes, and evidence.
+`Status`, `Product`, `Phase`, and `Priority`. The owning issue records
+discussion, ownership, and pull request linkage. New Rust issues also own
+scope, acceptance criteria, and evidence links. Existing Markdown items
+retain their durable specifications and evidence while active. See the
+[Backlog Process](reference/BACKLOG-PROCESS.md) for the Rust issue format.
 [MFC Project #2](https://github.com/orgs/emulebb/projects/2) and the
 [MFC issue set](https://github.com/emulebb/emulebb/issues) serve as archive
 provenance unless bounded maintenance is approved.
@@ -37,8 +39,9 @@ once the durable conclusions are recorded.
 
 ## Active Work Rules
 
-- Active item records live only below the owning product's `active/items/`
-  directory and appear in that product's active index.
+- New Rust backlog items live in GitHub Issues and Project #3. Existing
+  Markdown items stay in the owning product's `active/items/` directory and
+  active index until resolved.
 - Every active product item has an open owning issue and current Project #3
   placement unless policy explicitly marks it local-only infrastructure.
 - Active directories may contain only `OPEN`, `IN_PROGRESS`, or `BLOCKED`
