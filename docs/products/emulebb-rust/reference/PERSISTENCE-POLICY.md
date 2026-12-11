@@ -12,6 +12,10 @@ schemas, or profile compatibility.
 - SQLite owns typed mutable settings and durable product state. Runtime-only sockets,
   timers, queues, and pending work remain in memory. Downloaded payloads, logs,
   and retained diagnostics remain files, not alternative settings authorities.
+  The typed declarations in `emulebb-settings` define the setting keys, value
+  types, defaults, and validity rules. OpenAPI 3.1 settings schemas are
+  generated from those declarations. The Rust validator also checks
+  relationships between settings when it validates a complete candidate.
 - `server.met` and `nodes.dat` are read-only compatibility import inputs.
   The Rust client must never write them. [RUST-CI-055](../active/items/RUST-CI-055.md)
   tracks end-to-end qualification of the import and checkpoint lifecycle.
@@ -21,7 +25,8 @@ schemas, or profile compatibility.
   public projections. Verify fresh creation, writes and restart with retained
   settings and library data when persistence changes.
 - Select the oldest supported source release and its schema before publishing
-  the first stable release. Record both in the release notes. Release numbers
+  the first stable release. The supported upgrade window starts with the
+  operator's approved release. Record the floor in its release notes. Release numbers
   identify builds. The database stores a separate schema revision, so multiple
   releases can share a revision.
 - Implement and qualify one step per schema revision. A profile at revision 149
@@ -36,12 +41,16 @@ schemas, or profile compatibility.
   recoverable backup of the SQLite database and any existing bootstrap TOML
   before changing either. A database created through offline settings can
   predate bootstrap creation. Preserve that absence in the backup and use
-  the normal startup template for the upgraded profile. Apply ordered forward
-  migrations to SQLite and saved bootstrap settings.
-  Preserve durable profile state, explicit settings, and the meaning of unset
-  settings. Normal runtime requires the current schema. The eMule importer
-  completes any required supported upgrade before applying the library archive
-  to the current schema, under the same lease.
+  the normal startup template for the upgraded profile. Carry existing
+  bootstrap TOML forward byte for byte.
+- The SQLite schema revision also versions the format of the saved settings
+  overrides. The settings edit revision is a concurrency token. Preserve
+  durable profile state and remap explicit overrides, including explicit nulls,
+  in the same transaction as the relevant database migration. Keep unset values
+  unset so the current build can resolve them using its current defaults,
+  including computed defaults. Normal runtime requires the current schema.
+  The eMule importer completes any required upgrade before applying the library
+  archive to the current schema, under the same lease.
 - A nightly may upgrade a stable profile through a supported path under the
   same backup rules. Preserve the original stable backup across later nightly
   upgrades. Returning to the stable channel requires restoring that backup

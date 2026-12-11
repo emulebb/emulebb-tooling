@@ -195,10 +195,16 @@ Stable, restore the original stable backup with the matching binary when
 switching back. If the profile has only been used with Nightlies, Stable can
 open it when it supports the schema.
 
-To restore an upgrade backup, stop every process using the profile. Preserve
-the current database, any of its SQLite `-wal`, `-shm`, or `-journal` files, the
-current bootstrap TOML, and any pending `.emulebb-profile-upgrade.json` by
-moving them out of the profile to a separate location. Copy
+On Android, manual recovery requires direct access to the app's private profile
+directory. Android's app sandbox keeps the database, settings, and recovery
+backups outside a standard file manager's reach. Android can block installation
+of an older Stable APK over a newer Nightly. Preserve the backup outside the
+app before uninstalling, because Android removes private app data on uninstall.
+
+To restore an upgrade backup when you have profile access, stop every process
+using the profile. Move the current database, any SQLite `-wal`, `-shm`, or
+`-journal` files, the bootstrap TOML, and any pending
+`.emulebb-profile-upgrade.json` out of the profile to a separate location. Copy
 `emulebb-rust-metadata.db` from the backup into the original profile directory.
 Copy `emulebb-rust-settings.toml` from the same backup if it exists. A profile
 created through offline settings may predate bootstrap creation. Start the
