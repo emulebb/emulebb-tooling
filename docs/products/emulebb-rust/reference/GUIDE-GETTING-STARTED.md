@@ -187,6 +187,9 @@ baseline.
 When a build supports the existing profile schema, its first startup backs up
 the database and any existing bootstrap TOML before applying a required
 upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile.
+The Android app saves bootstrap settings when you tap **Save settings** or
+**Start**. If an upgrade is required, the app completes it and keeps the
+previous settings in the backup before saving your changes.
 If a Nightly upgrades a profile previously used for startup or import with
 Stable, restore the original stable backup with the matching binary when
 switching back. If the profile has only been used with Nightlies, Stable can
