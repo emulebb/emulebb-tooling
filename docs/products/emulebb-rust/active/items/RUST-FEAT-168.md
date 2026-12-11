@@ -8,7 +8,7 @@ title: Complete network and administrative operations in the phone WebUI
 status: OPEN
 priority: Major
 category: feature
-labels: [rust, enhancement]
+labels: [rust]
 milestone: ""
 created: 2026-12-06
 source: Phone WebUI audit MOB-08 and WORK-0026

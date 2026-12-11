@@ -8,7 +8,7 @@ title: Preserve eD2K server UDP poll cadence across reconnects
 status: IN_PROGRESS
 priority: Minor
 category: bug
-labels: [bug, rust, parallel-non-gating]
+labels: [rust, parallel-non-gating]
 milestone: ""
 created: 2026-12-07
 source: Stock eMule and official aMule protocol reconciliation

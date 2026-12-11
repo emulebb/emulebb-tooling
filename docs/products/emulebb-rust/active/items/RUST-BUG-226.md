@@ -8,7 +8,7 @@ title: Activate an eD2K login while another server awaits DNS
 status: IN_PROGRESS
 priority: Major
 category: bug
-labels: [bug, rust, parallel-non-gating]
+labels: [rust, parallel-non-gating]
 milestone: ""
 created: 2026-12-02
 source: Stock eMule 0.72a, official aMule, and Rust protocol audit

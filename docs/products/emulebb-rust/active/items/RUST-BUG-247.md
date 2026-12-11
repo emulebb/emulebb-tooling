@@ -8,7 +8,7 @@ title: Answer Kad UDP firewall probes consistently on established peer TCP
 status: IN_PROGRESS
 priority: Minor
 category: bug
-labels: [bug, parallel-non-gating]
+labels: [parallel-non-gating]
 milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit

@@ -8,7 +8,7 @@ title: Queue selected search results together
 status: OPEN
 priority: Minor
 category: feature
-labels: [rust, enhancement]
+labels: [rust]
 milestone: ""
 created: 2026-12-01
 source: eMuleAI search review and operator scope

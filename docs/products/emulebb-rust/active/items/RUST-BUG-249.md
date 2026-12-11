@@ -8,7 +8,7 @@ title: Deliver peer file comments at stock upload startup
 status: OPEN
 priority: Minor
 category: bug
-labels: [bug, rust, parallel-non-gating]
+labels: [rust, parallel-non-gating]
 milestone: ""
 created: 2026-12-07
 source: Stock eMule and official aMule protocol reconciliation

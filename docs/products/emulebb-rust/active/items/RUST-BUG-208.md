@@ -8,7 +8,7 @@ title: Use the helper receiver key for Kad TCP firewall checks
 status: IN_PROGRESS
 priority: Major
 category: bug
-labels: [bug, rust, parallel-non-gating]
+labels: [rust, parallel-non-gating]
 milestone: post-beta-follow-ups
 created: 2026-12-02
 source: Stock eMule 0.72a and official aMule protocol review

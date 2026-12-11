@@ -8,7 +8,7 @@ title: Preserve observed Kad source addresses
 status: IN_PROGRESS
 priority: Major
 category: bug
-labels: [bug]
+labels: []
 milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit

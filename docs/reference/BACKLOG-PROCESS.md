@@ -27,7 +27,10 @@ their own scope and verification details. Historical catalogs reserve old IDs.
   body. Add `Operator handoff` when external publishing or an operator
   decision is required. Link durable specs, test receipts, and related issues.
 - Use GitHub Issue Type for Bug, Feature, or Task. Use assignees, milestones,
-  labels, dependencies, and linked PRs for their existing roles.
+  dependencies, and linked PRs for their existing roles.
+- Use native close reasons for duplicate and not-planned issues. Reserve
+  labels for information GitHub fields do not already carry, such as a
+  platform, topic, or release gate.
 - Set Project #3 `Product` to `emulebb-rust` and use its `Status`, `Phase`, and
   `Priority` fields. Use the product lifecycle phase for `Phase`. Record
   distribution follow-up order and blockers in the owning issue.
