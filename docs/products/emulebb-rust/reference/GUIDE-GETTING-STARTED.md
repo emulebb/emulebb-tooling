@@ -153,8 +153,9 @@ directory; review the files it contains before sharing.
 ## Command Line
 
 Start with `emulebb-rust --profile PATH`. With no subcommand, Rust opens the
-profile and starts the daemon. `--help` lists the public commands and
-`--version` reports the build identity.
+profile and starts the daemon. If you omit `--profile` on startup, the daemon
+uses the directory containing the executable. `--help` lists the public
+commands and `--version` reports the build identity.
 
 Stop the daemon before using `settings get KEY`, `settings set KEY VALUE`,
 `settings reset KEY`, or `import profile EXPORT [--hashes-only]`. Pass an
@@ -164,6 +165,13 @@ prints the effective saved value, and successful `set` and `reset` commands
 produce no standard output. `import profile` prints a JSON summary. The
 [profile import guide](GUIDE-PROFILE-IMPORT.md) explains how to prepare the
 archive from stock eMule or eMuleBB MFC.
+
+Quote paths and values that contain spaces.
+
+```text
+emulebb-rust --profile "my profile" settings set network.nickname "Sample Client"
+emulebb-rust --profile "my profile" import profile "eMule library.sqlite"
+```
 
 After an upgrade, start the new build once and stop it before changing saved
 settings from the command line. Profile import can prepare the existing
