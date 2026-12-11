@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # eMuleBB MFC 0.7.3 Release Proof Summary
 
 Status: published historical release evidence.

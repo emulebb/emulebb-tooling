@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # eMule 0.70b vs 0.72a — Detailed Comparison Report
 
 **Date:** 2026-03-29

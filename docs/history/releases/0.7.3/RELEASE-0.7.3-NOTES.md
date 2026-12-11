@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # eMuleBB 0.7.3 Release Notes
 
 These are public-facing notes for the eMuleBB 0.7.3 release line. The current
@@ -99,7 +104,7 @@ release. The stable tag is `emulebb-v0.7.3`.
 4. Run one small search or transfer.
 5. Add sharing and automation only after the desktop app is healthy.
 
-Use [Setup Guide](../../../reference/GUIDE-SETUP.md) for profile setup,
-[Troubleshooting Guide](../../../reference/GUIDE-TROUBLESHOOTING.md) for support
-evidence, and [Stack Integration Guide](../../../reference/GUIDE-STACK-INTEGRATIONS.md)
+Use [Setup Guide](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SETUP.md) for profile setup,
+[Troubleshooting Guide](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-TROUBLESHOOTING.md) for support
+evidence, and [Stack Integration Guide](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-STACK-INTEGRATIONS.md)
 for aMuTorrent and Arr workflows.
