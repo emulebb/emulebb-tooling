@@ -150,6 +150,21 @@ recursive, monitored tree. There are no single-file sharing-management controls
 or non-recursive mode. Use a dedicated sample directory rather than your home
 directory; review the files it contains before sharing.
 
+## Command Line
+
+Start with `emulebb-rust --profile PATH`. With no subcommand, Rust opens the
+profile and starts the daemon. `--help` lists the public commands and
+`--version` reports the build identity.
+
+Stop the daemon before using `settings get KEY`, `settings set KEY VALUE`,
+`settings reset KEY`, or `import profile EXPORT [--hashes-only]`. Pass an
+explicit `--profile PATH` before the subcommand. Relative profile and archive
+paths resolve from the calling shell's working directory. `settings get`
+prints the effective saved value, and successful `set` and `reset` commands
+produce no standard output. `import profile` prints a JSON summary. The
+[profile import guide](GUIDE-PROFILE-IMPORT.md) explains how to prepare the
+archive from stock eMule or eMuleBB MFC.
+
 ## Shutdown, Updates And Rollback
 
 Stop gracefully using the console/API shutdown operation or the process/service's
