@@ -1193,6 +1193,10 @@ per-client collection snapshots. Never clone/filter/sort a full durable
 collection before slicing a response. Runtime queues need bounded query/index
 structures too. Separate thin list summaries from expensive details/evidence.
 
+Library file cursors use the same effective filters as the indexed query.
+Surrounding whitespace or a case change in the search text, and an ASCII
+case change in a Library tag name, keep the continuation valid.
+
 Waiting upload-queue pages use current scheduler rank, highest-ranked first,
 with stable tie-breaking and documented live traversal consistency. Ranking
 changes may move rows between page requests; do not retain per-client queue

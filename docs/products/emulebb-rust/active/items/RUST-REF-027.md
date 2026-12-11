@@ -630,6 +630,13 @@ expansion, null clearing and a storage inventory whose individually valid
 paths exceed the aggregate response budget. Tooling `bc5306b8` records
 the resolved byte limit in OpenAPI.
 
+Rust `18948b73` pages native categories in creation order. The response
+holds at most 100 rows and at most 2 MiB of JSON. A deleted anchor still
+advances the cursor. The WebUI keeps one management page and collects
+only the names it needs for Download and Search selectors. The focused
+Windows run passed 27 Core and REST tests. All 150 WebUI tests and 349
+Python harness checks passed, including the selected route inventory.
+
 Rust `26cfb87f` uses one six-mode upload priority in Library reads and
 writes, the retained transfer worker and SQLite. The existing JSON and
 SQLite tokens retain their spelling. Five Core and seven REST cases cover

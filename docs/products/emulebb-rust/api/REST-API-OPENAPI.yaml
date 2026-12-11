@@ -4192,8 +4192,10 @@ components:
     LibraryFileCursor:
       name: cursor
       in: query
-      description: Opaque cursor scoped to view, sort, order and filters. A missing anchor returns 409; refresh the
-        first page.
+      description: >-
+        Opaque cursor scoped to view, sort, order and effective filters.
+        Equivalent search text and tag name spellings keep the same scope.
+        A missing anchor returns 409. Refresh from the first page.
       schema:
         type: string
         maxLength: 512
@@ -4211,10 +4213,9 @@ components:
       name: tag
       in: query
       schema:
-        type: string
-        pattern: ^[A-Za-z0-9-]{1,64}(?![\s\S])
-        maxLength: 64
+        $ref: '#/components/schemas/LibraryTagName'
       required: false
+      description: Immutable Library tag name with ASCII case-insensitive lookup.
     LibraryFileSearch:
       name: q
       in: query
@@ -4222,8 +4223,11 @@ components:
         type: string
         minLength: 3
         maxLength: 65536
-        description: Case-insensitive literal substring of the stored display name; at most 65536 UTF-8 bytes.
+        x-maxUtf8Bytes: 65536
       required: false
+      description: >-
+        Case-insensitive literal substring of the stored display name. The
+        trimmed search text must contain at least three Unicode characters.
     LibraryFileSharingEnabled:
       name: sharingEnabled
       in: query
@@ -5307,7 +5311,7 @@ components:
       type: string
       minLength: 1
       maxLength: 64
-      pattern: ^[A-Za-z0-9][A-Za-z0-9-]{0,63}$
+      pattern: ^[A-Za-z0-9][A-Za-z0-9-]{0,63}(?![\s\S])
     LibraryTag:
       type: object
       additionalProperties: false
