@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # emulebb-mfc Agent Policy
 
 Read the [Workspace Policy](../../../WORKSPACE-POLICY.md) first. This annex

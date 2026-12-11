@@ -4,21 +4,18 @@ This is the curated provenance index for documentation intentionally retained
 on the current branch. It does not determine current product direction or
 workflow state.
 
-## Retained Evidence
+## eMuleBB MFC
 
-- [Legacy MFC and integration item catalog](LEGACY-ITEM-CATALOG.md) preserves
-  every retired central backlog ID and its recorded disposition.
-- [eMuleBB MFC 0.7.3 release notes](releases/0.7.3/RELEASE-0.7.3-NOTES.md),
-  [stable changelog](releases/0.7.3/RELEASE-0.7.3-STABLE-CHANGELOG.md), and
-  [proof summary](releases/0.7.3/RELEASE-0.7.3-PROOF-SUMMARY.md) preserve the
-  shipped release record.
-- [Community lineage changelog](HISTORY-CHANGELOG.md) and
-  [0.70b versus 0.72a comparison](HISTORY-070-VS-072.md) preserve key source
-  lineage evidence.
+The original Windows desktop client and its manuals are archived. The
+[eMuleBB MFC archive](../products/emulebb-mfc/README.md) links to release
+`0.7.3`, the frozen REST contract, the old manuals, and the GitHub repository.
+
+## Retained evidence
+
+- [Source lineage changelog](HISTORY-CHANGELOG.md) and
+  [0.70b versus 0.72a comparison](HISTORY-070-VS-072.md).
 - [Rust closed-item index](../products/emulebb-rust/history/items/INDEX.md)
-  leads to detailed records retained for the active product.
-- [Rust audit provenance](#rust-audit-provenance) records the source archive
-  and canonical destinations verified during the audit handoff.
+  and [audit provenance](#rust-audit-provenance).
 
 ## Rust audit provenance
 

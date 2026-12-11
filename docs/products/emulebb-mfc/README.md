@@ -1,16 +1,31 @@
-# emulebb-mfc
+---
+search:
+  exclude: true
+---
 
-This section contains the MFC diagnostics and parity policy and reference
-material for the published `0.7.x` line.
+# eMuleBB MFC Archive
 
-- Agent policy:
-  [`reference/AGENT-POLICY.md`](reference/AGENT-POLICY.md)
-- Frozen OpenAPI contract:
-  [`api/REST-API-OPENAPI.yaml`](api/REST-API-OPENAPI.yaml)
-- Legacy OpenAPI alias used by release tooling:
-  [`../../rest/REST-API-OPENAPI.yaml`](../../rest/REST-API-OPENAPI.yaml)
+eMuleBB MFC is the archived Windows desktop client. Its last published line is
+`0.7.3`. Current development and downloads are under
+[eMuleBB Rust](../emulebb-rust/README.md).
 
-The emulebb-mfc `0.7.3` contract is frozen. Current MFC work is limited to
-diagnostics and parity support. Product evolution belongs to emulebb-rust.
+- [Source](https://github.com/emulebb/emulebb),
+  [GitHub Releases](https://github.com/emulebb/emulebb/releases),
+  [0.7.3 release notes](../../history/releases/0.7.3/RELEASE-0.7.3-NOTES.md),
+  [changelog](../../history/releases/0.7.3/RELEASE-0.7.3-STABLE-CHANGELOG.md),
+  and [release proof](../../history/releases/0.7.3/RELEASE-0.7.3-PROOF-SUMMARY.md).
+- [Frozen OpenAPI](api/REST-API-OPENAPI.yaml) and its
+  [legacy download URL](../../rest/REST-API-OPENAPI.yaml).
+- [Windows manual](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-EMULEBB.md),
+  [setup](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SETUP.md),
+  [troubleshooting](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-TROUBLESHOOTING.md),
+  and [legacy REST contract guide](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/rest/REST-API-CONTRACT.md).
+- [Legacy issue catalog](../../history/LEGACY-ITEM-CATALOG.md) and
+  [MFC GitHub issues](https://github.com/emulebb/emulebb/issues).
 
-See the organization-wide [Product Direction](../../active/PRODUCT-DIRECTION.md).
+The [MFC agent policy](reference/AGENT-POLICY.md) covers the use of this client
+for diagnostics and Rust compatibility testing.
+
+Historical compatibility references include the
+[frozen surfaces](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/active/FROZEN-SURFACES.md) and the
+[0.7.3 controller matrix](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/active/CONTROLLER-SURFACE-MATRIX.md).

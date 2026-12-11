@@ -1,5 +1,5 @@
-site_name: eMuleBB Documentation
-site_description: Documentation for the eMuleBB Rust active beta, maintained Windows client, and eMuleBB engineering workspace.
+site_name: eMuleBB Rust Documentation
+site_description: Install, use, and contribute to eMuleBB Rust, the universal eMule daemon for eD2K and Kad.
 site_url: https://emulebb.org/emulebb-tooling/
 repo_url: https://github.com/emulebb/emulebb-tooling
 edit_uri: blob/main/docs/
@@ -64,125 +64,84 @@ plugins:
         active/plans/RELEASE-0.7.3-EXECUTION-PLAN.md: history/releases/0.7.3/RELEASE-0.7.3-PROOF-SUMMARY.md
 
 nav:
-  - Home: INDEX.md
-  - Quick Help: HELP.md
-  - eMuleBB Projects:
-      - Brand & Naming: active/BRAND-AND-NAMING.md
-      - Product Direction: active/PRODUCT-DIRECTION.md
-      - Quality Gates: active/QUALITY-GATES.md
-      - Test Strategy: active/TEST-STRATEGY.md
-      - REST API Contract Lineage: active/API-V1-COMPATIBILITY.md
-      - Roadmap Board (GitHub): https://github.com/orgs/emulebb/projects/3
-  - eMuleBB Rust:
-      - Product Section: products/emulebb-rust/README.md
-      - Downloads And Platforms: products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS.md
-      - Getting Started: products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md
-      - API Consumers: products/emulebb-rust/api/GUIDE-API-CONSUMERS.md
-      - Contributors: products/emulebb-rust/reference/GUIDE-CONTRIBUTING.md
-      - Agent Policy: products/emulebb-rust/reference/AGENT-POLICY.md
-      - API And UI Policy: products/emulebb-rust/reference/API-UI-POLICY.md
-      - Persistence Policy: products/emulebb-rust/reference/PERSISTENCE-POLICY.md
-      - Protocol Policy: products/emulebb-rust/reference/PROTOCOL-POLICY.md
-      - Stock Wire Coverage: products/emulebb-rust/reference/PROTOCOL-WIRE-COVERAGE.md
-      - Product Documentation Policy: products/emulebb-rust/reference/PRODUCT-DOCS-POLICY.md
-      - Active Backlog: products/emulebb-rust/active/INDEX.md
-      - Release Scope: products/emulebb-rust/RELEASE-SCOPE.md
-      - Architecture: products/emulebb-rust/design/architecture.md
-      - Design — Public Foundation: products/emulebb-rust/design/PUBLIC-FOUNDATION.md
-      - Stock/MFC Hash Import: products/emulebb-rust/reference/GUIDE-PROFILE-IMPORT.md
-      - Design — Integrated Suite: products/emulebb-rust/design/integrated-suite.md
-      - Nightly Builds: https://github.com/emulebb/emulebb-rust/releases
-      - Code Quality And Test Placement: products/emulebb-rust/reference/CODE-QUALITY.md
-      - Running On macOS And Linux: reference/GUIDE-CROSS-PLATFORM.md
-      - REST API — Forward OpenAPI: products/emulebb-rust/api/REST-API-OPENAPI.yaml
-      - REST API — Notes: products/emulebb-rust/api/README.md
-      - Proposed Settings Target: products/emulebb-rust/design/SETTINGS-TARGET.md
-      - Design — Kad/eD2K Indexer: products/emulebb-rust/design/kad-ed2k-indexer.md
-      - Source And Issues (GitHub): https://github.com/emulebb/emulebb-rust
-  - Product Sections:
-      - emulebb-mfc: products/emulebb-mfc/README.md
-      - emulebb-mfc Agent Policy: products/emulebb-mfc/reference/AGENT-POLICY.md
-      - emulebb-mfc Frozen OpenAPI: products/emulebb-mfc/api/REST-API-OPENAPI.yaml
-      - ed2k-server: products/ed2k-server/README.md
-  - eMuleBB Client (Windows):
-      - Product Guide: reference/GUIDE-EMULEBB.md
-      - Released Behavior Summary: reference/RELEASED-BEHAVIOR-SUMMARY.md
-      - Setup Guide: reference/GUIDE-SETUP.md
-      - Hyper-V Suite Isolation: reference/GUIDE-HYPERV-WINDOWS.md
-      - Power User Manual: reference/GUIDE-POWER-USERS.md
-      - Downloads And Search: reference/GUIDE-DOWNLOADS-SEARCH.md
-      - Sharing Guide: reference/GUIDE-SHARING.md
-      - Network Guide: reference/GUIDE-NETWORK.md
-      - Preferences Guide: reference/GUIDE-PREFERENCES.md
-      - Persistence Files: reference/GUIDE-PERSISTENCE-FILES.md
-      - IP Filters: reference/GUIDE-IP-FILTERS.md
-      - Long Paths: reference/GUIDE-LONGPATHS.md
-      - Keyboard Shortcuts: reference/KEYBOARD-SHORTCUTS.md
-      - Tools Menu: reference/GUIDE-TOOLS-MENU.md
-      - Diagnostics: reference/GUIDE-DIAGNOSTICS.md
-      - Troubleshooting: reference/GUIDE-TROUBLESHOOTING.md
-      - Translations: reference/GUIDE-TRANSLATIONS.md
-  - P2P Operations:
-      - Docker And Gluetun Migration: reference/GUIDE-DOCKER-GLUETUN-P2P-STACK.md
-  - API And Automation:
-      - REST Quickstart: rest/REST-API-QUICKSTART.md
-      - REST Contract: rest/REST-API-CONTRACT.md
-      - Adapter Notes: rest/REST-API-ADAPTERS.md
-      - Arr And Adapter Setup: reference/GUIDE-STACK-INTEGRATIONS.md
-      - Controllers And REST: reference/GUIDE-CONTROLLERS-REST.md
-      - emulebb-mfc Frozen OpenAPI: products/emulebb-mfc/api/REST-API-OPENAPI.yaml
-      - Rust Forward OpenAPI: products/emulebb-rust/api/REST-API-OPENAPI.yaml
-      - Legacy emulebb-mfc OpenAPI Alias: rest/REST-API-OPENAPI.yaml
-      - Parity Inventory: rest/REST-API-PARITY-INVENTORY.md
-      - Controller Surface Matrix: active/CONTROLLER-SURFACE-MATRIX.md
-  - MFC Maintenance And Release History:
-      - Current Work: active/INDEX.md
-      - 0.7.3 Release Notes: history/releases/0.7.3/RELEASE-0.7.3-NOTES.md
-      - 0.7.3 Stable Changelog: history/releases/0.7.3/RELEASE-0.7.3-STABLE-CHANGELOG.md
-      - 0.7.3 Proof Summary: history/releases/0.7.3/RELEASE-0.7.3-PROOF-SUMMARY.md
-      - Frozen Surfaces: active/FROZEN-SURFACES.md
-  - Developer And Workspace:
-      - Workspace Policy: WORKSPACE-POLICY.md
-      - PM Coordination Policy: reference/PM-COORDINATION-POLICY.md
-      - Workspace Operations Policy: reference/WORKSPACE-OPERATIONS-POLICY.md
-      - Public Presence Contract: reference/PUBLIC-PRESENCE-CONTRACT.md
-      - Delivery Policy: reference/DELIVERY-POLICY.md
-      - Parallel Workstreams: reference/GUIDE-PARALLEL-WORKSTREAMS.md
-      - Harness And Live Policy: reference/HARNESS-LIVE-POLICY.md
-      - Documentation Policy: DOCS-POLICY.md
-      - Agent Checklist: reference/AGENT-CHECKLIST.md
-      - Backlog Process: reference/BACKLOG-PROCESS.md
-      - Backlog Item Template: reference/BACKLOG-ITEM-TEMPLATE.md
-      - Evidence Retention: reference/EVIDENCE-RETENTION.md
-      - Workspace Repository Map: reference/WORKSPACE-REPO-MAP.md
-      - Development Guide: reference/DEVELOPMENT-GUIDE.md
-      - Test Tiers: reference/TEST-TIERS.md
-      - Test Inventory: reference/TEST-INVENTORY.md
-      - Test Curation: reference/TEST-CURATION.md
-      - CI Baseline: reference/CI-BASELINE.md
-      - Release Branching And Packaging: reference/RELEASE-BRANCHING-AND-PACKAGING.md
-      - eD2K Inventory:
-          - Dashboard: reference/ED2K-PROJECT-INVENTORY.md
-          - Servers And Bootstrap: reference/ed2k-inventory/SERVERS-AND-BOOTSTRAP.md
-          - Clients And Front Ends: reference/ed2k-inventory/CLIENTS.md
-          - Controllers And Indexers: reference/ed2k-inventory/CONTROLLERS-AND-INDEXERS.md
-          - Libraries And Utilities: reference/ed2k-inventory/LIBRARIES-AND-UTILITIES.md
-          - Protocols And Adjacent P2P: reference/ed2k-inventory/PROTOCOLS-AND-ADJACENT.md
-          - Historical Mods And Archives: reference/ed2k-inventory/HISTORICAL-AND-ARCHIVES.md
-          - Methodology And Refresh Rules: reference/ed2k-inventory/METHODOLOGY.md
-      - eD2K Forums And Sites: reference/ED2K-FORUMS-AND-SITES.md
-  - Dependencies:
-      - Status: dependencies/DEP-STATUS.md
-  - History:
-      - History Archive: history/INDEX.md
-      - Legacy Item Catalog: history/LEGACY-ITEM-CATALOG.md
-      - Source Lineage Changelog: history/HISTORY-CHANGELOG.md
-      - 0.70b vs 0.72a: history/HISTORY-070-VS-072.md
+  - Start Here: INDEX.md
+  - Use the Daemon:
+      - Quick Help: HELP.md
+      - Downloads and Platforms: products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS.md
+      - First Launch: products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md
+      - Import Existing Hashes: products/emulebb-rust/reference/GUIDE-PROFILE-IMPORT.md
+  - API:
+      - REST API Guide: products/emulebb-rust/api/GUIDE-API-CONSUMERS.md
+      - Contract Notes: products/emulebb-rust/api/README.md
+      - OpenAPI Download: products/emulebb-rust/api/REST-API-OPENAPI.yaml
+  - Engineering:
+      - Product and Roadmap:
+          - Product Overview: products/emulebb-rust/README.md
+          - Product Direction: active/PRODUCT-DIRECTION.md
+          - Release Scope: products/emulebb-rust/RELEASE-SCOPE.md
+          - GitHub Roadmap: https://github.com/orgs/emulebb/projects/3
+          - Active Specifications: products/emulebb-rust/active/INDEX.md
+      - Design and Contracts:
+          - Architecture: products/emulebb-rust/design/architecture.md
+          - Public Foundation: products/emulebb-rust/design/PUBLIC-FOUNDATION.md
+          - Settings: products/emulebb-rust/design/SETTINGS-TARGET.md
+          - Integrated Suite: products/emulebb-rust/design/integrated-suite.md
+          - Indexer: products/emulebb-rust/design/kad-ed2k-indexer.md
+          - REST Contract Lineage: active/API-V1-COMPATIBILITY.md
+      - Contributing:
+          - Contributor Guide: products/emulebb-rust/reference/GUIDE-CONTRIBUTING.md
+          - Development Guide: reference/DEVELOPMENT-GUIDE.md
+          - Agent Checklist: reference/AGENT-CHECKLIST.md
+          - Backlog Process: reference/BACKLOG-PROCESS.md
+          - Backlog Item Template: reference/BACKLOG-ITEM-TEMPLATE.md
+          - Parallel Workstreams: reference/GUIDE-PARALLEL-WORKSTREAMS.md
+          - Source and Issues: https://github.com/emulebb/emulebb-rust
+      - Testing and Delivery:
+          - Rust Code Quality: products/emulebb-rust/reference/CODE-QUALITY.md
+          - Test Strategy: active/TEST-STRATEGY.md
+          - Test Tiers: reference/TEST-TIERS.md
+          - Test Inventory: reference/TEST-INVENTORY.md
+          - Test Curation: reference/TEST-CURATION.md
+          - Quality Gates: active/QUALITY-GATES.md
+          - CI Baseline: reference/CI-BASELINE.md
+          - Evidence Retention: reference/EVIDENCE-RETENTION.md
+          - Release Branching and Packaging: reference/RELEASE-BRANCHING-AND-PACKAGING.md
+          - Supply Chain and Dependencies: dependencies/DEP-STATUS.md
+      - Policies:
+          - Workspace: WORKSPACE-POLICY.md
+          - Coordination: reference/PM-COORDINATION-POLICY.md
+          - Operations: reference/WORKSPACE-OPERATIONS-POLICY.md
+          - Delivery: reference/DELIVERY-POLICY.md
+          - Harness and Live Testing: reference/HARNESS-LIVE-POLICY.md
+          - Rust Agent Policy: products/emulebb-rust/reference/AGENT-POLICY.md
+          - Rust API and UI: products/emulebb-rust/reference/API-UI-POLICY.md
+          - Rust Persistence: products/emulebb-rust/reference/PERSISTENCE-POLICY.md
+          - Rust Protocol: products/emulebb-rust/reference/PROTOCOL-POLICY.md
+          - Stock Wire Coverage: products/emulebb-rust/reference/PROTOCOL-WIRE-COVERAGE.md
+          - Documentation: DOCS-POLICY.md
+          - Rust Product Documentation: products/emulebb-rust/reference/PRODUCT-DOCS-POLICY.md
+          - Public Presence: reference/PUBLIC-PRESENCE-CONTRACT.md
+          - Brand and Naming: active/BRAND-AND-NAMING.md
+          - Workspace Repository Map: reference/WORKSPACE-REPO-MAP.md
+      - Network References:
+          - Deterministic eD2K Server: products/ed2k-server/README.md
+          - eD2K Inventory: reference/ED2K-PROJECT-INVENTORY.md
+          - eD2K Forums and Sites: reference/ED2K-FORUMS-AND-SITES.md
+  - Archive: history/INDEX.md
+
 not_in_nav: |
-  /reference/ed2k-inventory/AGENTS.md
-  /rest/REST-API-OPENAPI.yaml
+  /active/INDEX.md
+  /history/**
+  /products/emulebb-mfc/**
   /products/emulebb-rust/active/items/**
   /products/emulebb-rust/history/items/**
+  /reference/ed2k-inventory/**
+  /reference/GUIDE-CONTROLLERS-REST.md
+  /reference/GUIDE-DOWNLOADS-SEARCH.md
+  /reference/GUIDE-EMULEBB.md
+  /reference/GUIDE-NETWORK.md
+  /reference/GUIDE-SHARING.md
+  /rest/REST-API-OPENAPI.yaml
 
 exclude_docs: |
   RESUME.md

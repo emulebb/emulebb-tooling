@@ -2,7 +2,7 @@
   "schema_version": 1,
   "organization": {
     "name": "eMuleBB",
-    "summary": "A headless eD2K/Kad client built for resource-efficient sharing, large libraries, and unattended operation. Manage it through its embedded WebUI or authenticated REST API.",
+    "summary": "A headless daemon that acts as an eD2K and Kad client. Use its WebUI or authenticated REST API to find, download, and share files. Run it on an Android phone, a PC, a NAS, or Linux on IBM Z.",
     "development_posture": "The MFC Windows client is a reference for protocol parity and diagnostics.",
     "website_url": "https://emulebb.org/",
     "docs_url": "https://emulebb.org/emulebb-tooling/",
@@ -29,7 +29,7 @@
       "key": "rust-nightly",
       "repository_key": "emulebb-rust",
       "label": "Active beta",
-      "description": "Choose the newest dated Nightly for Windows, Linux, macOS, Android, or Linux containers.",
+      "description": "Choose the newest dated Nightly for Android, Windows, macOS, Linux on PCs and servers, IBM Z, LoongArch, routers, and NAS containers.",
       "download_url": "https://github.com/emulebb/emulebb-rust/releases",
       "contributing_url": "https://github.com/emulebb/emulebb-rust/blob/main/CONTRIBUTING.md"
     },

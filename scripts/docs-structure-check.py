@@ -4,8 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-import hashlib
 import re
 import sys
 from dataclasses import dataclass
@@ -18,39 +16,8 @@ WIDE_TABLE_WARN_LIMIT = 180
 MAX_WIDE_TABLE_WARNINGS = 50
 AGENT_CHECKLIST_REL = "reference/AGENT-CHECKLIST.md"
 
-# Exact-content baseline for legacy current-doc table rows that predate the
-# strict wide-table gate.  The path plus SHA-256 digest permits only these rows;
-# edits or additional wide rows remain failures under --fail-on-wide-tables.
-WIDE_TABLE_BASELINE = (
-    (
-        "docs/active/FROZEN-SURFACES.md",
-        "cfd6fd3a937cae947313b76e652ac3cd14c4a263d9f85bb3bf4addbbba5fed2f",
-    ),
-    (
-        "docs/active/FROZEN-SURFACES.md",
-        "9822d0888233904142879627b201092104451f966a80c42175aa0cc98686124a",
-    ),
-    (
-        "docs/active/FROZEN-SURFACES.md",
-        "5272d88706fbbb34a0bb5995f941db1ab891f8cac9d579f5692e2ddcac8a2172",
-    ),
-    (
-        "docs/active/FROZEN-SURFACES.md",
-        "9c22df3730a18627571360d0055bf080f7243120e44f0a7750c8d41cfe3d8add",
-    ),
-    (
-        "docs/active/FROZEN-SURFACES.md",
-        "5a296e0ffbc300f02e39c5d4fef36a4732ed621efb78955cdf33d8aa67246452",
-    ),
-)
-
 CURRENT_DOC_DIRS = {
     "active",
-    "dependencies",
-    "reference",
-    "rest",
-}
-NAV_REQUIRED_DIRS = {
     "dependencies",
     "reference",
     "rest",
@@ -71,7 +38,6 @@ class WideTableRow:
     line_number: int
     width: int
     sample: str
-    digest: str
 
 
 def read_text(path: Path) -> str:
@@ -158,17 +124,6 @@ def check_heading(path: Path, errors: list[str]) -> None:
         )
 
 
-def check_index_navigation(errors: list[str]) -> None:
-    """Validate that current reference/rest/dependency docs are linked from docs/INDEX.md."""
-
-    index_text = read_text(DOCS / "INDEX.md")
-    for dirname in sorted(NAV_REQUIRED_DIRS):
-        for path in sorted((DOCS / dirname).glob("*.md")):
-            rel = path.relative_to(DOCS).as_posix()
-            if rel not in index_text:
-                errors.append(f"docs/INDEX.md: missing navigation link for {rel}")
-
-
 def assert_contains(path: Path, needle: str, errors: list[str], message: str) -> None:
     """Validate that a text file contains a required reference."""
 
@@ -218,7 +173,7 @@ def check_agent_checklist(errors: list[str]) -> None:
         return
     mkdocs_text = read_text(mkdocs)
     if f"Agent Checklist: {AGENT_CHECKLIST_REL}" not in mkdocs_text:
-        errors.append("mkdocs.yml: missing top-level Agent Checklist nav entry")
+        errors.append("mkdocs.yml: missing Agent Checklist nav entry")
 
 
 def check_rust_product_structure(errors: list[str]) -> None:
@@ -319,7 +274,6 @@ def find_wide_table_rows(limit: int) -> list[WideTableRow]:
                         line_number=line_number,
                         width=len(line),
                         sample=line[:160],
-                        digest=hashlib.sha256(line.encode("utf-8")).hexdigest(),
                     )
                 )
     return sorted(rows, key=lambda row: (-row.width, str(row.path), row.line_number))
@@ -356,24 +310,11 @@ def main() -> int:
     for path in current_markdown_files():
         check_filename(path, errors)
         check_heading(path, errors)
-    check_index_navigation(errors)
     check_agent_checklist(errors)
     check_rust_product_structure(errors)
 
     wide_rows = find_wide_table_rows(args.wide_table_limit)
-    baseline_remaining = Counter(WIDE_TABLE_BASELINE)
-    allowed_wide_rows: list[WideTableRow] = []
-    unallowed_wide_rows: list[WideTableRow] = []
-    for row in wide_rows:
-        key = (row.path.relative_to(ROOT).as_posix(), row.digest)
-        if baseline_remaining[key] > 0:
-            allowed_wide_rows.append(row)
-            baseline_remaining[key] -= 1
-        else:
-            unallowed_wide_rows.append(row)
-
-    reported_rows = unallowed_wide_rows if args.fail_on_wide_tables else wide_rows
-    for row in reported_rows[:MAX_WIDE_TABLE_WARNINGS]:
+    for row in wide_rows[:MAX_WIDE_TABLE_WARNINGS]:
         message = (
             f"{row.path.relative_to(ROOT)}:{row.line_number}: table row is "
             f"{row.width} chars wide: {row.sample}"
@@ -382,21 +323,15 @@ def main() -> int:
             errors.append(message)
         else:
             print(f"warning: {message}")
-    if len(reported_rows) > MAX_WIDE_TABLE_WARNINGS:
+    if len(wide_rows) > MAX_WIDE_TABLE_WARNINGS:
         print(
             "warning: "
-            f"{len(reported_rows) - MAX_WIDE_TABLE_WARNINGS} additional wide table rows suppressed"
-        )
-
-    if args.fail_on_wide_tables and allowed_wide_rows:
-        print(
-            f"allowed {len(allowed_wide_rows)} exact-content baseline wide table rows"
+            f"{len(wide_rows) - MAX_WIDE_TABLE_WARNINGS} additional wide table rows suppressed"
         )
 
     print(
         f"checked {len(current_markdown_files())} current Markdown docs, "
-        f"{len(wide_rows)} wide table rows over {args.wide_table_limit} chars "
-        f"({len(allowed_wide_rows)} baseline, {len(unallowed_wide_rows)} unallowed)"
+        f"{len(wide_rows)} wide table rows over {args.wide_table_limit} chars"
     )
 
     if errors:
