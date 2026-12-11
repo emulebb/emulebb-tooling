@@ -610,3 +610,9 @@ charged until the last body reference is released. Four Windows Core cases
 cover refusal before a new row, exact JSON escaping, and retained body
 slices. Three Windows REST cases cover 201 with Location, 200 for duplicate
 requests, and the search-origin handoff.
+
+Rust `b6da42c4` preserves the selected Search display name when admitting
+a download and preparing its execution. Raw network observations retain
+their own text and go through repair at intake. The Windows stopped-intent
+route case confirms that Search, the creation receipt, Download detail and
+Library detail use the same name. The AICH admission case also passed.
