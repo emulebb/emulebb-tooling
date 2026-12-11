@@ -49,6 +49,10 @@ Windows Kad store and DHT source-result runs passed 63 and 5 tests respectively,
 including replay and Buddy routing. Independent native interoperability remains
 part of [RUST-CI-006](RUST-CI-006.md).
 
+Rust `d8c9dd65` uses the shared 128-bit hex parser for Buddy IDs before
+route selection. Five focused Windows DHT cases passed, including a
+malformed Buddy ID followed by a valid mixed-case ID.
+
 ### Source type evidence
 
 Rust `6b0419f2` keeps missing, type 2, and reserved source types in the DHT
