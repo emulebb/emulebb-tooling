@@ -246,11 +246,13 @@ The offline import command is:
 emulebb-rust --profile PATH import profile EXPORT [--hashes-only]
 ```
 
-It imports the supported MFC SQLite export, with its limited file metadata,
-hash/hashset, upload-statistics and optional root scope. It does not import
-settings or identity, restore downloads, or migrate existing Rust profiles.
-Library root creation and scans use REST/WebUI. Cached fingerprint comparison
-and hash reuse remain part of ordinary scanning.
+It loads a portable archive of the completed library from stock eMule or
+eMuleBB MFC. The archive contains file metadata, hashes, upload statistics and
+optional sharing roots. If the Rust destination uses a supported older schema,
+the importer completes the [profile upgrade](../reference/PERSISTENCE-POLICY.md)
+before applying the archive. Source settings, identity and partial downloads
+stay in the source profile. Manage library roots and scans through REST/WebUI.
+Ordinary scans compare fingerprints and reuse cached hashes.
 
 Offline setting commands are:
 

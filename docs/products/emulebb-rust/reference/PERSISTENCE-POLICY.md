@@ -27,8 +27,11 @@ schemas, or profile compatibility.
   baseline require a fresh profile.
 - Startup upgrades supported database and settings versions under the
   exclusive profile lease, before starting normal services. Verify a
-  recoverable backup of the SQLite database and bootstrap TOML before changing
-  either. Apply ordered forward migrations to SQLite and both settings stores.
+  recoverable backup of the SQLite database and any existing bootstrap TOML
+  before changing either. A database created through offline settings can
+  predate bootstrap creation. Preserve that absence in the backup and use
+  the normal startup template for the upgraded profile. Apply ordered forward
+  migrations to SQLite and saved bootstrap settings.
   Preserve durable profile state, explicit settings, and the meaning of unset
   settings. Normal runtime requires the current schema. The eMule importer
   completes any required supported upgrade before applying the library archive

@@ -165,6 +165,10 @@ produce no standard output. `import profile` prints a JSON summary. The
 [profile import guide](GUIDE-PROFILE-IMPORT.md) explains how to prepare the
 archive from stock eMule or eMuleBB MFC.
 
+After an upgrade, start the new build once and stop it before changing saved
+settings from the command line. Profile import can prepare the existing
+destination as part of the offline operation.
+
 ## Shutdown, Updates And Rollback
 
 Stop gracefully using the console/API shutdown operation or the process/service's
@@ -173,19 +177,21 @@ update. Check the selected build's release notes for the supported upgrade
 baseline.
 
 When a build supports the existing profile schema, its first startup backs up
-the database and bootstrap TOML before applying any required upgrade. The
-backup lives under the profile in `.emulebb-upgrade-<id>/backup`. A nightly can
+the database and any existing bootstrap TOML before applying a required
+upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile. A nightly can
 upgrade a stable profile. Returning to stable after a nightly upgrade requires
 restoring the original stable backup with the matching stable binary.
 
 To restore an upgrade backup, stop every process using the profile. Preserve
 the current database, any of its SQLite `-wal`, `-shm`, or `-journal` files, the
-current bootstrap TOML, and any pending `.emulebb-profile-upgrade.json` in a
-separate location. Copy `emulebb-rust-metadata.db` and
-`emulebb-rust-settings.toml` from the same backup into the original profile
-directory. Then start the matching earlier build against that profile. Keep
-payloads and shared files in their existing locations. Restoring the backup
-also restores recorded settings and transfer progress to that point in time.
+current bootstrap TOML, and any pending `.emulebb-profile-upgrade.json` by
+moving them out of the profile to a separate location. Copy
+`emulebb-rust-metadata.db` from the backup into the original profile directory.
+Copy `emulebb-rust-settings.toml` from the same backup if it exists. A profile
+created through offline settings may predate bootstrap creation. Start the
+matching earlier build against that profile. Keep payloads and shared files in
+their existing locations. Restoring the backup also restores recorded settings
+and transfer progress to that point in time.
 
 An unsupported older schema requires a fresh profile. Keep the previous
 profile and binary available to access its state. The stock/MFC importer
