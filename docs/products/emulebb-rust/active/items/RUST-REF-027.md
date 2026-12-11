@@ -62,6 +62,9 @@ Build Tests `4d130f90` checks the native OpenAPI extensions for UTF-8 byte
 bounds, exact decimal maxima, compact JSON size, and unique settings keys.
 All 297 focused Python route and response tests passed, and static
 conformance matched the selected Rust routes and OpenAPI artifact.
+Rust `3ac164d3` pins those validators and Tooling `678b9e59` in the
+workflows that consume the contract. The focused workflow checks passed
+141 tests and 253 subtests.
 
 Rust `02d77e93` passed 185 REST unit tests. The registered Windows daemon
 campaign `20261201T090925Z` exercised 90 routes and verified settings,
@@ -163,6 +166,13 @@ production build. The evidence is
 workspace output root.
 
 ### Sharing ignore policies
+
+Rust `f7848085` reserves JSON capacity on admission for a rule snapshot or
+edit. A committed edit can encode its response while the profile quota is
+full. Only the encoded HTTP frame bytes retain the charge afterward.
+Tooling `678b9e59` describes the existing 255 UTF-8 byte limit with one
+schema shared by the query parameter, request and response. The grouped
+Windows Core and REST run passed 19 checks.
 
 Read the custom globs and built-in rule states as one SQLite snapshot through
 the bounded persistence owner. A mutation reserves scanner admission before

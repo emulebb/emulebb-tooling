@@ -78,6 +78,16 @@ produce a successful zero-test checkpoint. All 165 focused Python checks
 passed. The registered Windows runner accepted a real Core fixture and
 rejected a deliberately unmatched filter with the diagnostic.
 
+Builder `9f8e219` accepts repeated `--package` options for one Cargo build,
+scratch directory and filter result.
+
+```powershell
+python -B -m emule_workspace test rust-unit --workstream distribution-phase-4 --package emulebb-core --package emulebb-rest --lib --filter shared_file_ignore
+```
+
+All 290 focused Builder Python checks passed. This Windows invocation built
+both libraries in 2 minutes 19 seconds and passed one Core and two REST cases.
+
 ### Static OpenAPI validation
 
 Build Tests `2932550d` shares a bounded, content-keyed parser between the
