@@ -593,3 +593,11 @@ note edits. The Windows Core cases confirm that an uncertain commit refuses
 subsequent profile writes and rolls back the edit and the Kad note schedule
 together. The successful disconnected-caller case still publishes both
 network updates.
+
+### Library size and statistics pages
+
+Rust `220833ac` folds cached names only for display-name ordering or
+substring filtering. Ordinary size and statistics pages can use a cold
+name projection. Twelve Windows Metadata cases passed, including first and
+continuation pages on a cold projection, name-filtered reads, and indexed
+queries across 100,000 hashes.
