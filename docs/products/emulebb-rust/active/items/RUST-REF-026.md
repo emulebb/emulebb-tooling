@@ -64,6 +64,12 @@ eMule. Specify the durable credit byte units separately from verified file
 progress and the payload-limit counters. Keep key verification under
 [RUST-BUG-209](RUST-BUG-209.md).
 
+Rust `2c528a8e` credits all file-data bytes in an accepted overlapping
+clear reply and stores only the new tail. The identified-peer Windows
+fixture verifies 8,192 useful bytes and 10,240 credited bytes in SQLite
+after flush. The adjacent clear, split-compressed and upload checks passed.
+[Stock download accounting](https://github.com/irwir/eMule/blob/ac3d52eafd88e9f6d9e0c2204c6dbead18db750b/srchybrid/DownloadClient.cpp#L983)
+
 ## Retained download temp paths
 
 Rust `0215c9b4` lists the fixed temp path of each download that still owns
