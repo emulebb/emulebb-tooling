@@ -306,3 +306,16 @@ journal roll back. Native lifecycle qualification remains pending.
 Rust `d665e3b7` fences native write admission before the caller can receive
 the uncertain retirement receipt. The Windows finalization case confirms that
 a following Stop is refused immediately, before drain.
+
+### Search cancellation evidence
+
+Rust `f4c3de79` adds the cancelled attempt's optional AICH root to its
+durable receipt in fresh-profile schema 148. Search returns the greatest
+compatible cancellation job ID for the selected hash. Known size or root
+values must agree when both sides report them. The original cancellation
+timestamp survives job retirement and database reopen.
+
+Windows passed 429 Metadata unit checks, four integration checks, and the
+focused native REST request. The indexed lookup fixture keeps its bound
+with 20,000 incompatible receipts for the same hash. Delivered-outcome
+evidence still comes from verified delivery and accepted content identity.

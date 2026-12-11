@@ -957,6 +957,11 @@ from an unknown size. For download admission, unknown size waits for metadata
 and a known size must be within the supported 1 byte to 256 GiB range. Creation
 returns its owned receipt without a second postcommit read.
 
+Search local evidence reports the cancellation with the greatest compatible
+download ID. A receipt retains the removed job's optional size and AICH root
+after execution cleanup. A reported value must agree when it is present in
+both the selected claim and the receipt.
+
 The WebUI keeps one bounded session page, one result page and at most one selected
 50-row observation page. It uses the server's global order, opaque cursors and
 exact ID strings. First/Next replaces rows rather than accumulating caches.
