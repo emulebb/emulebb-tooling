@@ -575,6 +575,10 @@ will own the running profile. The grouped Windows run passed 56 cases,
 including startup refusal, exact Settings conflict and validation responses,
 the saved-document limit, and retained HTTP bytes.
 
+The typed Settings surface declares whether text must contain a nonblank
+character. An interface binding accepts a selector or explicit null.
+Whitespace-only input is rejected before a new saved revision is written.
+
 ### Library root reads
 
 Rust `72bb99c9` keeps the library root point and page response bytes
