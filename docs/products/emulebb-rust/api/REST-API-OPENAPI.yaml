@@ -207,6 +207,10 @@ paths:
         applies to explicit null on nullable leaves. Omitted leaves keep their saved mode.
         At startup, default-mode values resolve to the installed defaults without a write.
 
+        The incoming and temp directory settings keep their saved spelling. Each directory
+        uses at most 65,536 native bytes after profile-relative resolution. Windows counts
+        UTF-16 storage bytes and Unix counts native path bytes.
+
         `storage.minFreeProfileBytes`, `storage.minFreeTempBytes`, and
         `storage.minFreeIncomingBytes` default to `0` (automatic). The automatic reserve
         is 1% of the destination filesystem's total capacity, with a minimum of 64 MiB
