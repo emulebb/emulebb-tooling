@@ -58,9 +58,8 @@ override does not repair an incompatible database.
 The one-shot [stock/MFC importer](GUIDE-PROFILE-IMPORT.md) retains its explicit
 manifest-validation workflow.
 
-For portable updates, preserve your selected TOML/database and replace program
-files deliberately. Raw archive extraction follows the extractor's overwrite
-choice; it is not configuration merging or profile management.
+Follow the [portable update procedure](GUIDE-DOWNLOADS-PLATFORMS.md#update-a-portable-installation)
+to replace the application files and preserve the selected profile and payloads.
 
 **REST binding does not select offline P2P.** Startup may fetch trusted discovery
 inputs and start configured networking. Use a deliberately isolated configuration

@@ -112,6 +112,33 @@ WebUI shutdown or Ctrl+C in its console to stop gracefully. The ZIP does not
 install a Windows service. The hosted runner version is not an established
 oldest supported Windows version.
 
+### Update a portable installation
+
+Use this procedure for a Windows ZIP or an extracted Linux or Android shell
+archive. Keep the old archive until the new build and your profile are verified.
+
+1. Stop the daemon gracefully from the WebUI or its terminal and wait for it
+   to exit. Find the profile you normally use. This is the selected
+   `--profile` directory or, for the default portable launch, the executable
+   directory. Copy the stopped profile to a backup location. Include the
+   bootstrap TOML, all SQLite files, and transfer payloads. Include payloads
+   in any configured Temp or Incoming folders outside the profile.
+2. Verify the new archive digest against its release checksums. Extract to a
+   fresh staging directory. In the existing application directory, replace the
+   daemon executable and the complete bundled `webui` directory with the new
+   copies. Update the downloaded package's companion executables, runtime
+   libraries and documentation that are present in the staging directory.
+   Leave the live `emulebb-rust-settings.toml`, SQLite files, profile files,
+   and payload directories in place. The staged starter TOML is for a new
+   installation.
+3. Start the new executable with your usual profile selection. Allow any
+   startup migration to finish. Check the version, saved settings and transfer
+   state in the WebUI before removing the staging directory.
+4. To roll back a migrated profile, stop the new daemon and keep a copy of the
+   current state for recovery. Restore the old application files and the
+   matching offline profile and payload backup. Start the old build using the
+   restored profile.
+
 ### Keep a Windows host running
 
 On Windows 10, open **Control Panel → Hardware and Sound → Power Options →
@@ -203,6 +230,9 @@ the console at `http://127.0.0.1:20017/`. Stop through WebUI shutdown or Ctrl+C
 when launched from a terminal. These packages do not install a system service.
 The DEB/AppImage browser opener uses port 20017; if you override the REST port,
 open the matching URL manually.
+
+Use the [portable update procedure](#update-a-portable-installation) when
+replacing an extracted Linux archive.
 
 ### Keep a native Linux host running
 
