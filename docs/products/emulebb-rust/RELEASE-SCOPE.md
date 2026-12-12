@@ -243,8 +243,11 @@ fresh profile. The operator authorizes publication.
   workflows and upgrade guarantees.
 - Publish numbered stable releases on GitHub as the default download under
   [RUST-CI-511](https://github.com/emulebb/emulebb-rust/issues/511), with the
-  qualified full Nightly package inventory. Keep dated Nightly builds available
-  as on-demand prereleases.
+  qualified full Nightly package inventory. Require the extended Nightly ports
+  for the first Stable release as well. Windows 10 x86, Arch Linux ARM64, IBM Z,
+  and LoongArch64 each require a package from the Stable source and matching
+  platform qualification before publication. Keep dated Nightly builds
+  available as on-demand prereleases.
 
 ### Frozen intentional differences
 
