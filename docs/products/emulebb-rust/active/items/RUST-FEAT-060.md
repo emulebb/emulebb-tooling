@@ -45,8 +45,9 @@ state model.
 - Many Chromebooks can run Android applications, Linux/Crostini, or both, but
   architecture, filesystem exchange, port forwarding, sleep, and background
   behavior differ by device and administrator policy.
-- RUST-FEAT-056 owns the APK. Its two Android Rust compile/ELF lanes now pass
-  locally and on GitHub, but no APK or Android runtime is qualified yet.
+- RUST-FEAT-056 owns the APK. The [December 10 full Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261210.g808e0c01)
+  includes a signed universal APK and Android lifecycle evidence. ChromeOS
+  still needs its own physical-device evidence.
 - RUST-FEAT-057 adds native musl archives alongside glibc packages. The portable
   musl artifact can seed Crostini qualification without assuming the guest has
   the glibc version required by a hosted GNU build.
@@ -100,6 +101,58 @@ state model.
   transfer smokes.
 - Storage exchange, sleep/wake, network change, update, and restart campaigns.
 - Exact APK/Linux artifact and device evidence with private identifiers scrubbed.
+
+### Stable 0.1.0 tester intake
+
+Recruit one volunteer with an x86-64 Chromebook and one with an ARM64
+Chromebook. Each device needs both a working Linux development environment
+(Crostini) and an Android runtime that can install the signed release APK and
+update it in place through a supported path. Confirm those capabilities before
+booking a test. Use disposable profiles and synthetic files on a controlled
+test network. Keep volunteer contact details and device identifiers in the
+operator's private record. Obtain outreach approval before sharing the brief.
+
+> Help qualify eMuleBB Rust 0.1.0 on a Chromebook. We need one x86-64 device
+> and one ARM64 device. On each device, the volunteer will install and update
+> the signed Android app and the matching Linux package in Crostini, then
+> check the WebUI, a test download, restart and shutdown. Please share your CPU
+> architecture, ChromeOS version and channel, and whether your device permits
+> both Linux development and signed Android APK installation. Share those
+> details privately with the coordinator.
+
+For each device, the coordinator supplies the selected old and new package
+links, their SHA-256 digests, the exact candidate source and harness revisions,
+and the expected synthetic payload size and SHA-256. Use the signed universal
+APK for Android and the matching Debian package in Crostini. Check the package
+hashes before installation and check the Debian package's declared dependencies
+against the installed container. Record the actual ChromeOS version and channel,
+Crostini distribution, and Android version and ABI.
+
+1. Install the old package through each runtime's supported package route.
+   Start Android with **Start** and Crostini with `emulebb-rust --profile
+   <writable-profile>`. Use a separate disposable profile for each route.
+   Open the WebUI from Chrome and confirm the selected old build.
+2. Use the supplied local test transfer. Preserve completed history and pause
+   with a partially received payload. Set the supplied settings override and
+   leave the designated defaults unset. Stop gracefully and keep the old package
+   and an offline profile copy for restore.
+3. Replace the package through the same route. Confirm the first start takes
+   the migration backup, retains profile identity and the saved override,
+   applies the new unset defaults, and preserves the bootstrap TOML where
+   present. Attempt a concurrent start and record the ownership check.
+4. Resume the partial transfer and compare its completed size and SHA-256 with
+   the supplied values. Check ChromeOS file exchange, restart and graceful
+   stop. Restore the old package and offline profile copy in the disposable
+   environment and verify the old profile opens.
+5. Return one report per runtime with the source SHA, package digest, harness
+   revision, test session ID, OS version, CPU, device class and outcome. Include
+   the old package identity, backup order, partial byte count and final payload
+   hash. Send the coordinator a redacted report and keep personal details,
+   device identifiers and private paths out of release evidence.
+
+The 0.1.0 Stable release requires four passing physical-device rows covering
+both runtimes on both CPUs. The tester intake and procedure can be prepared
+while the exact-build transfer fixtures and receipt admission are wired.
 
 ## Dependencies
 
