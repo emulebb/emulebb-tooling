@@ -249,6 +249,21 @@ fresh profile. The operator authorizes publication.
   platform qualification before publication. Keep dated Nightly builds
   available as on-demand prereleases.
 
+- The planned 0.1.0 extension includes native package-manager artifacts for
+  FreeBSD, OpenBSD and NetBSD on x86-64 and ARM64, plus DragonFly BSD on
+  x86-64. Pin the qualified guest version for each BSD. Require each
+  package's install and manual start on the matching CPU and an upgrade
+  and restore witness on one CPU per BSD.
+- Native DSM and QTS packages on x86-64 and ARM64 extend the existing NAS
+  Compose route. The vendor packages use explicit package-manager start and
+  stop controls and a private persistent data folder. For 0.1.0, require
+  exact-source static package checks for these four artifacts. Matching DSM
+  and QTS runtime results remain unverified and need user reports.
+- Keep the signed Android APK and both Debian architectures in the release
+  inventory with their normal automated checks. Collect Chromebook Crostini
+  and Android device results after publication for each CPU and package route.
+  [Chromebook qualification](active/items/RUST-FEAT-060.md)
+
 ### Frozen intentional differences
 
 The omission and extension registries in `repos/emulebb-rust/policy` are the

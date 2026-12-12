@@ -150,9 +150,11 @@ Crostini distribution, and Android version and ABI.
    hash. Send the coordinator a redacted report and keep personal details,
    device identifiers and private paths out of release evidence.
 
-The 0.1.0 Stable release requires four passing physical-device rows covering
-both runtimes on both CPUs. The tester intake and procedure can be prepared
-while the exact-build transfer fixtures and receipt admission are wired.
+Stable 0.1.0 retains the signed Android APK and both Debian package
+architectures in its release inventory. Run available automated checks for
+the two package routes. Collect the four Chromebook device results from
+community reports after publication, with the source and package identified
+for each result.
 
 ## Dependencies
 
