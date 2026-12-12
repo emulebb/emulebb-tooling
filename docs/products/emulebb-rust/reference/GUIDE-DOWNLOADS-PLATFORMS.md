@@ -5,7 +5,7 @@ eMuleBB Rust running. You can control downloads and seeding in a browser on
 another device. Prebuilt packages need no Rust toolchain. Choose the newest
 numbered Stable release when available. Dated Nightly builds are listed as
 prereleases on the same page.
-[GitHub downloads](https://github.com/emulebb/emulebb-rust/releases)
+[Downloads](https://github.com/emulebb/emulebb-rust/releases/latest) · [All releases](https://github.com/emulebb/emulebb-rust/releases)
 
 See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 [release scope](../RELEASE-SCOPE.md) for the current holds and compatibility rules.
@@ -21,14 +21,14 @@ selected release's notes list the exact packages and CPU variants that qualified
 | System | CPU | Runnable package |
 | --- | --- | --- |
 | Windows | x64 / ARM64 | `-windows-x64.zip`, `-windows-arm64.zip`, or `-scoop.json` |
-| Windows 10 (32-bit) | x86 | `-windows-x86.zip` when listed in the Nightly release notes |
+| Windows 10 (32-bit) | x86 | `-windows-x86.zip` when listed in the release notes |
 | Debian and Ubuntu | x64 / ARM64 | `-linux-amd64.deb` / `-linux-arm64.deb` |
 | Linux, portable GNU | x64 / ARM64 | `-linux-x86_64.AppImage` / `-linux-aarch64.AppImage` |
 | Linux, static musl | x64 / ARM64 | `-linux-amd64-musl.tar.zst` / `-linux-arm64-musl.tar.zst` |
 | Fedora | x86_64 / ARM64 | `-linux-x86_64.rpm` / `-linux-aarch64.rpm` |
 | Arch Linux and Arch Linux ARM | x86_64 / ARM64 | `-linux-x86_64-arch.pkg.tar.zst` / `-linux-aarch64-arch.pkg.tar.zst` when listed for your CPU |
-| IBM Z Linux | s390x | `-linux-s390x-gnu.tar.zst` when listed in the Nightly release notes |
-| LoongArch Linux | LoongArch64 (`loong64`) | `-linux-loong64-gnu.tar.zst` when listed in the Nightly release notes |
+| IBM Z Linux | s390x | `-linux-s390x-gnu.tar.zst` when listed in the release notes |
+| LoongArch Linux | LoongArch64 (`loong64`) | `-linux-loong64-gnu.tar.zst` when listed in the release notes |
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
