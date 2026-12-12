@@ -187,6 +187,8 @@ baseline.
 When a build supports the existing profile schema, its first startup backs up
 the database and any existing bootstrap TOML before applying a required
 upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile.
+Saved settings carry forward. Settings without a saved override use the new
+build's defaults, including values it computes for your profile.
 The Android app saves bootstrap settings when you tap **Save settings** or
 **Start**. If an upgrade is required, the app completes it and keeps the
 previous settings in the backup before saving your changes.

@@ -1,10 +1,18 @@
-# Import stock eMule or eMuleBB MFC hashes
+# Import completed shares from stock eMule or eMuleBB MFC
 
-Use this offline tool to retain stock hashes when moving complete shared files
-to emulebb-rust. It imports MD4 hashes, available full AICH recovery trees,
-shared folder roots, discovered file paths, and supported lifetime upload statistics. Files stay in
-place. Python owns stock parsing. Rust applies the archive directly to live tables;
-its runtime never consults imported or staging tables.
+Run one offline import job to move your completed library into emulebb-rust.
+The job brings over shared folders, file paths, MD4 hashes, available full AICH
+recovery trees, and supported lifetime upload statistics. Your files stay in place.
+
+1. The Python script reads the old eMule configuration. It takes the shared
+   folder paths from `shareddir.dat`, uses the monitored-folder sidecars when
+   present in an eMuleBB MFC profile, and reads the cached hashes from
+   `known.met` and `known2_64.met`. It writes the result to a portable
+   `hashes.sqlite` archive.
+2. The script calls the Rust binary you selected. Rust prepares the destination
+   profile, backing up and upgrading any supported older schema first. It then
+   applies the archive to the current profile so the daemon can use the shares
+   and hashes when you start it.
 
 ## Requirements
 
@@ -46,11 +54,9 @@ Edit the paths and executable/image, then run:
 python -B scripts/import-emule-profile.py --config import.toml
 ```
 
-The same command works for all three examples. It exports the source archive,
-prepares an existing destination with the Rust binary, then captures the audit
-baseline on the current schema. It applies the archive, checks hashes and
-native path bindings, and exits. Keep the destination stopped throughout the
-job. Keep real jobs and reports private.
+The same command works for all three examples. The script checks the imported
+hashes and path bindings before it exits. Keep the destination stopped throughout
+the job and keep real jobs and reports private.
 
 ## Job fields and mappings
 
