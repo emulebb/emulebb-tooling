@@ -126,6 +126,16 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   immediately before merging. A changed head needs new qualification. Keep the
   candidate run link with the PR evidence. Nightly still qualifies the merged
   SHA and publishes the production artifacts.
+- Rehearse the numbered Stable release from `main` after integration so the
+  dedicated Windows 10 x86 runner can qualify its exact package. Set
+  `EMULEBB_LOONGARCH_ISO_SHA256` and `EMULEBB_LOONGARCH_CHECKSUMS_SHA256`
+  to the signed Debian installer inputs for the run. When using retained
+  Builder media, also set `EMULEBB_LOONGARCH_MEDIA_RUN_ID`,
+  `EMULEBB_LOONGARCH_MEDIA_ARTIFACT_ID`, and
+  `EMULEBB_LOONGARCH_MEDIA_ARTIFACT_DIGEST` to the same non-expired
+  media-intake artifact. Stable tags must point to a commit reachable from
+  `main`. Stable publication requires same-run qualification for Windows 10
+  x86, Arch Linux ARM64, IBM Z, and LoongArch64.
 - For a separately requested full local release check, require the complete native package and runtime
   inventory and both OCI variants with their native CPU evidence. The portable
   GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to
