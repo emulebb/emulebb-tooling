@@ -31,6 +31,10 @@ selected release's notes list the exact packages and CPU variants that qualified
 | LoongArch Linux | LoongArch64 (`loong64`) | `-linux-loong64-gnu.tar.zst` when listed in the release notes |
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
+| FreeBSD 15.1 | x64 / ARM64 | `-freebsd-x64.pkg` / `-freebsd-arm64.pkg` |
+| OpenBSD 8.0 | x64 / ARM64 | `-openbsd-x64.tgz` / `-openbsd-arm64.tgz` |
+| NetBSD 11.1 | x64 / ARM64 | `-netbsd-x64.tgz` / `-netbsd-arm64.tgz` |
+| DragonFly BSD 6.4.2 | x64 | `-dragonfly-x64.pkg` |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
 | Android phones, Android TV, and compatible Fire OS devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
@@ -244,6 +248,48 @@ persistent terminal session or the host's supervisor so disconnecting your
 session does not end the daemon. Relaunch after reboot unless you have
 configured the host to start the daemon under the intended account.
 [systemd service documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+
+## BSD Native Packages
+
+Download the package listed for your BSD release and CPU. Match its SHA-256
+against the release's `SHA256SUMS` before giving the package manager access to it.
+
+| System | Install a verified local package | Remove the installed package |
+| --- | --- | --- |
+| FreeBSD and DragonFly BSD | `pkg add ./PACKAGE.pkg` | `pkg delete emulebb-rust` |
+| OpenBSD | `pkg_add -D unsigned ./emulebb-rust-PKG_VERSION.tgz` | `pkg_delete emulebb-rust-PKG_VERSION` |
+| NetBSD | `pkg_add ./emulebb-rust-PKG_VERSION.tgz` | `pkg_delete emulebb-rust-PKG_VERSION` |
+
+For the two `.tgz` packages, read `pkgVersion` from the matching
+`.manifest.json`. Copy the verified archive to `emulebb-rust-PKG_VERSION.tgz`
+using that value. Check the installed version with `pkg_info` before removing
+it. Use the local unsigned-package option on OpenBSD for the verified GitHub
+archive only.
+
+Installation leaves the daemon stopped. Start it from your user account with
+an explicit writable profile. Use `/usr/pkg/bin/emulebb-rust` on NetBSD if
+`/usr/pkg/bin` is outside your PATH.
+
+```sh
+mkdir -p "$HOME/.emulebb-rust"
+chmod 700 "$HOME/.emulebb-rust"
+emulebb-rust --profile "$HOME/.emulebb-rust"
+```
+
+Open `http://127.0.0.1:20017/` on the daemon host. Follow the
+[profile and bootstrap settings guide](GUIDE-GETTING-STARTED.md#profile-and-control-plane-settings)
+for the API key and listener settings.
+
+To update or roll back, stop the daemon and back up the profile and any
+external Temp and Incoming folders. Use `pkg add -f ./PACKAGE.pkg` to
+replace the installed FreeBSD or DragonFly package with the selected version.
+For OpenBSD and NetBSD, remove the installed version, then add the verified
+replacement with the commands above. Keep both archives until you verify the
+update. Package removal preserves the writable profile and transfer data.
+Start the selected build with the same profile. For rollback after a schema
+upgrade, restore the matching database and private TOML before starting the
+earlier build.
+[Profile backup and rollback](GUIDE-GETTING-STARTED.md#shutdown-updates-and-rollback)
 
 ## macOS Intel And Apple Silicon
 

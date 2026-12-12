@@ -720,3 +720,41 @@ Builder passed 266 focused local Python checks. Rust passed 184
 workflow, preflight and publication checks and 324 subtests. Debian,
 Alpine, plain Compose and Arch ARM64 still require exact hosted artifacts
 and same-run evidence before release admission.
+
+### Native BSD qualification
+
+Use FreeBSD 15.1, OpenBSD 8.0, NetBSD 11.1, and DragonFly BSD 6.4.2 for the
+native package rows in the platform guide. FreeBSD, OpenBSD, and NetBSD each
+have x86-64 and ARM64 jobs. DragonFly has an x86-64 job.
+
+On the Builder topic branch, dispatch `rust-distribution-candidates.yml`
+with the exact Rust and Build Tests commits and a dated Nightly version
+that identifies the Rust commit. Select FreeBSD through
+`freebsd_diagnostic_architecture`, NetBSD through `netbsd-x64` or
+`netbsd-arm64`, and DragonFly through `dragonfly-x64`. For OpenBSD,
+set `openbsd_harness_sha` to the Harness SHA for x64 or prefix the SHA
+with `arm64:` for ARM64. Use the matching native runner. The jobs admit
+the official boot image, seal the compiler and source inputs, and boot a
+fresh guest against disposable disks. They install the package in the
+guest, start the daemon manually on a fresh writable profile, verify
+REST and the WebUI, shut the daemon down, and remove the package.
+The guest return proves whether its writable profile survived removal.
+
+For a native OpenBSD, NetBSD, or DragonFly upgrade replay, dispatch
+`rust-distribution-candidates.yml` with `bsd-openbsd-upgrade`,
+`bsd-netbsd-upgrade`, or `bsd-dragonfly-upgrade` in
+`freebsd_diagnostic_architecture`. Supply the exact candidate Rust and
+Harness SHAs in `freebsd_arm64_source_sha` and `freebsd_arm64_harness_sha`,
+with the corresponding dated Nightly in `release_version`.
+The first job builds the earlier schema-147 package from the recorded
+portability-backport commit on `feature/distribution-phase-4-bsd-schema147`.
+The second job admits that same-run artifact and source before it
+installs, upgrades, and rolls back the package in the matching x86-64 guest.
+Use `bsd-dragonfly-baseline` to validate its earlier package independently.
+FreeBSD x86-64 uses the existing `x64-upgrade-rebuild` diagnostic.
+
+Keep the Actions run URL, artifact ID and digest, exact source and Harness
+SHAs, guest version and CPU, and sanitized package and lifecycle receipts.
+The final Stable seal requires all seven package byte pairs and an
+x86-64 native upgrade receipt for each family. Keep the raw guest serial
+logs and writable guest disks in their managed output locations.
