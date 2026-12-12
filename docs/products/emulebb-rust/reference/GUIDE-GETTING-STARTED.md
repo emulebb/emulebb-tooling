@@ -208,7 +208,9 @@ using the profile. Move the current database, any SQLite `-wal`, `-shm`, or
 `.emulebb-profile-upgrade.json` out of the profile to a separate location. Copy
 `emulebb-rust-metadata.db` from the backup into the original profile directory.
 Copy `emulebb-rust-settings.toml` from the same backup if it exists. A profile
-created through offline settings may predate bootstrap creation. Start the
+created through offline settings may predate bootstrap creation. On Linux,
+macOS, and BSD, restore the TOML with `install -m 600 BACKUP_TOML PROFILE_TOML`
+so only the profile owner can read the API key. Start the
 matching earlier build against that profile. Keep payloads and shared files in
 their existing locations. Restoring the backup also restores recorded settings
 and transfer progress to that point in time.
