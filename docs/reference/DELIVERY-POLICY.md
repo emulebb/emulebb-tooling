@@ -133,9 +133,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   Builder media, also set `EMULEBB_LOONGARCH_MEDIA_RUN_ID`,
   `EMULEBB_LOONGARCH_MEDIA_ARTIFACT_ID`, and
   `EMULEBB_LOONGARCH_MEDIA_ARTIFACT_DIGEST` to the same non-expired
-  media-intake artifact. Stable tags must point to a commit reachable from
-  `main`. Stable publication requires same-run qualification for Windows 10
-  x86, Arch Linux ARM64, IBM Z, and LoongArch64.
+  media-intake artifact. After publication approval, create the numbered
+  `rust-vX.Y.Z` tag on the approved `main` commit. Dispatch the Release workflow
+  on `main` with that tag in `publish_stable` and the exact approved commit SHA
+  in `ref`. The tag and the selected workflow revision must resolve to the
+  same commit. Stable publication requires same-run qualification for Windows
+  10 x86, Arch Linux ARM64, IBM Z, and LoongArch64.
 - For a separately requested full local release check, require the complete native package and runtime
   inventory and both OCI variants with their native CPU evidence. The portable
   GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to
