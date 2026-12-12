@@ -127,14 +127,14 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   candidate run link with the PR evidence. Nightly still qualifies the merged
   SHA and publishes the production artifacts.
 - Rehearse the numbered Stable release from `main` after integration so the
-  dedicated Windows 10 x86 runner can qualify its exact package. Set
-  `EMULEBB_LOONGARCH_ISO_SHA256` and `EMULEBB_LOONGARCH_CHECKSUMS_SHA256`
-  to the signed Debian installer inputs for the run. When using retained
-  Builder media, also set `EMULEBB_LOONGARCH_MEDIA_RUN_ID`,
-  `EMULEBB_LOONGARCH_MEDIA_ARTIFACT_ID`, and
-  `EMULEBB_LOONGARCH_MEDIA_ARTIFACT_DIGEST` to the same non-expired
-  media-intake artifact. After publication approval, create the numbered
-  `rust-vX.Y.Z` tag on the approved `main` commit. Dispatch the Release workflow
+  dedicated Windows 10 x86 runner can qualify its exact package. Pass
+  `loongarch_iso_sha256` and `loongarch_checksums_sha256` as workflow inputs for
+  the signed Debian installer. When using retained Builder media, also pass
+  `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
+  `loongarch_media_artifact_digest` for the same unexpired media-intake artifact.
+  Use these inputs for both rehearsal and publication. After publication
+  approval, create the numbered `rust-vX.Y.Z` tag on the approved `main`
+  commit. Dispatch the Release workflow
   on `main` with that tag in `publish_stable` and the exact approved commit SHA
   in `ref`. The tag and the selected workflow revision must resolve to the
   same commit. Stable publication requires same-run qualification for Windows
