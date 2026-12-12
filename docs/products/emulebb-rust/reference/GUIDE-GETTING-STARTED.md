@@ -161,8 +161,8 @@ Stop the daemon before using `settings get KEY`, `settings set KEY VALUE`,
 `settings reset KEY`, or `import profile EXPORT [--hashes-only]`. Pass an
 explicit `--profile PATH` before the subcommand. Relative profile and archive
 paths resolve from the calling shell's working directory. `settings get`
-prints the effective saved value, and successful `set` and `reset` commands
-produce no standard output. `import profile` prints a JSON summary. The
+prints the saved value with defaults resolved. Successful `set` and `reset`
+commands produce no standard output. `import profile` prints a JSON summary. The
 [profile import guide](GUIDE-PROFILE-IMPORT.md) explains how to prepare the
 archive from stock eMule or eMuleBB MFC.
 
@@ -217,6 +217,12 @@ profile and binary available to access its state. The stock/MFC importer
 reads the old eMule configuration and applies completed-library data to a
 current Rust profile after any supported destination upgrade. See
 [the import guide](GUIDE-PROFILE-IMPORT.md).
+
+If an upgrade reports an invalid saved setting, use the previous build to
+correct it while the daemon is stopped, then retry. For a blank
+`network.p2p.bindInterface`, set a valid interface name with the previous build.
+Use `settings reset network.p2p.bindInterface` only if you want to use the
+default network interface. Pass `--profile PATH` before the settings command.
 
 ## Logging And Listener Troubleshooting
 

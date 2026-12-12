@@ -234,10 +234,13 @@ fresh profile. The operator authorizes publication.
   with the packaged daemon and the documented Python importer. Verify
   `shareddir.dat` through the existing profile workflow. Exercise upgrading an
   existing destination before applying import on the current schema.
-- Review public CLI behavior before release and aim to preserve documented
-  invocations. The native `/api/v1` contract may evolve without shims. Update
-  owned consumers, OpenAPI, validators and tests together. Internal refactors
-  preserve supported workflows and upgrade guarantees.
+- The first Stable CLI covers daemon startup with optional `--profile PATH`,
+  offline `settings get/set/reset`, `import profile` with optional
+  `--hashes-only`, and `--help` and `--version`. Aim to preserve documented
+  invocations and review changes when there is a strong need. The native
+  `/api/v1` contract may evolve without shims. Update owned consumers, OpenAPI,
+  validators and tests together. Internal refactors preserve supported
+  workflows and upgrade guarantees.
 - Publish numbered stable releases on GitHub as the default download under
   [RUST-CI-511](https://github.com/emulebb/emulebb-rust/issues/511), with the
   qualified full Nightly package inventory. Keep dated Nightly builds available
