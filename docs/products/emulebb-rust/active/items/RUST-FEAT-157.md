@@ -293,7 +293,9 @@ before installing the guest and testing the exact candidate archive.
 
 The Stable preflight computes the required public filenames from the pinned
 release validator. Stable sealing requires the approved package inventory and
-the verified direct, NAS, and Gluetun Compose bundles with their receipts.
+the verified direct and NAS Compose bundles with their receipts. The
+controlled Gluetun matrix remains a release gate. The public Gluetun bundle
+requires independent real-provider qualification.
 
 ### Release preparation follow-ups
 
