@@ -1,21 +1,35 @@
-# Import stock eMule or eMuleBB MFC hashes
+# Import completed shares from stock eMule or eMuleBB MFC
 
-Use this offline tool to retain stock hashes when moving complete shared files
-to emulebb-rust. It imports MD4 hashes, available full AICH recovery trees,
-shared folder roots, discovered file paths, and supported lifetime upload statistics. Files stay in
-place. Python owns stock parsing. Rust applies the archive directly to live tables;
-its runtime never consults imported or staging tables.
+Run one offline import job to move your completed library into emulebb-rust.
+The job brings over shared folders, file paths, MD4 hashes, available full AICH
+recovery trees, and supported lifetime upload statistics. Your files stay in place.
+
+1. The Python script reads the old eMule configuration. It takes the shared
+   folder paths from `shareddir.dat`, uses the monitored-folder sidecars when
+   present in an eMuleBB MFC profile, and reads the cached hashes from
+   `known.met` and `known2_64.met`. It writes the result to a portable
+   `hashes.sqlite` archive.
+2. The script calls the Rust binary you selected. Rust prepares the destination
+   profile, backing up and upgrading any supported older schema first. It then
+   applies the archive to the current profile so the daemon can use the shares
+   and hashes when you start it.
 
 ## Requirements
 
 - Close stock/MFC after its hashing finishes. Save a backup of its configuration.
 - Obtain a checkout of `emulebb-build-tests` and Python 3.10 or later.
   Python 3.10 additionally needs `python -m pip install "tomli>=2"`.
+  For a numbered release, use the commit linked as **Matching importer
+  checkout** in the release notes. If you already cloned the repository, run
+  `git -C emulebb-build-tests checkout --detach COMMIT` with the linked commit.
 - Obtain the current Rust executable/image with portable SQLite imports and full
   AICH recovery sets.
-- Choose a fresh or current, stopped destination profile. Existing profiles
-  receive an additive merge: compatible missing data is enriched, existing file
-  preferences are retained, and conflicting path/hash bindings are reported.
+- Choose a fresh or supported stopped destination profile. If the Rust build
+  supports upgrading the destination, it first backs up and upgrades its
+  database and settings under the profile lock. Import then applies the
+  archive to the current schema. Existing profiles receive an additive merge:
+  compatible missing data is enriched, existing file preferences are retained,
+  and conflicting path/hash bindings are reported.
 - For Docker, have the image loaded locally and the Docker daemon running.
   Windows uses Docker through the selected WSL distribution. Linux uses a local
   Docker daemon; remote Docker contexts are unsupported because bind paths are
@@ -40,9 +54,9 @@ Edit the paths and executable/image, then run:
 python -B scripts/import-emule-profile.py --config import.toml
 ```
 
-The same command works for all three examples. It exports, imports, checks
-imported hashes and native path bindings, and exits. It never launches the
-ordinary client or executes pending hashing. Keep real jobs and reports private.
+The same command works for all three examples. The script checks the imported
+hashes and path bindings before it exits. Keep the destination stopped throughout
+the job and keep real jobs and reports private.
 
 ## Job fields and mappings
 

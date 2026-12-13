@@ -64,6 +64,12 @@ eMule. Specify the durable credit byte units separately from verified file
 progress and the payload-limit counters. Keep key verification under
 [RUST-BUG-209](RUST-BUG-209.md).
 
+Rust `2c528a8e` credits all file-data bytes in an accepted overlapping
+clear reply and stores only the new tail. The identified-peer Windows
+fixture verifies 8,192 useful bytes and 10,240 credited bytes in SQLite
+after flush. The adjacent clear, split-compressed and upload checks passed.
+[Stock download accounting](https://github.com/irwir/eMule/blob/ac3d52eafd88e9f6d9e0c2204c6dbead18db750b/srchybrid/DownloadClient.cpp#L983)
+
 ## Retained download temp paths
 
 Rust `0215c9b4` lists the fixed temp path of each download that still owns
@@ -290,3 +296,99 @@ and the later storage-only recheck. Eight focused Windows cases passed.
 The new case exhausted the native byte budget while leaving room to read
 the job. The probe deferred without reserving space or recording a
 durable failure.
+
+### Uncertain finalization
+
+Rust `3cdd3bd3` uses the same commit-outcome handling for finalization as
+for Stop and Remove. A failed SQLite commit invalidates cached sharing
+authority under the content fence and closes mutation admission. The
+caller receives an uncertain outcome and no completion event.
+
+Three focused Windows finalization tests passed. The new fixture forces
+a deferred foreign-key failure at commit and confirms that the existing
+delivery and payload survive while the finalization timestamp and retirement
+journal roll back. Native lifecycle qualification remains pending.
+
+Rust `d665e3b7` fences native write admission before the caller can receive
+the uncertain retirement receipt. The Windows finalization case confirms that
+a following Stop is refused immediately, before drain.
+
+### Search cancellation evidence
+
+Rust `f4c3de79` adds the cancelled attempt's optional AICH root to its
+durable receipt in fresh-profile schema 148. Search returns the greatest
+compatible cancellation job ID for the selected hash. Known size or root
+values must agree when both sides report them. The original cancellation
+timestamp survives job retirement and database reopen.
+
+Windows passed 429 Metadata unit checks, four integration checks, and the
+focused native REST request. The indexed lookup fixture keeps its bound
+with 20,000 incompatible receipts for the same hash. Delivered-outcome
+evidence still comes from verified delivery and accepted content identity.
+
+### Private download storage under sharing roots
+
+Rust `c3526bc6` keeps daemon-owned job directories out of local sharing
+when they fall within a configured root. Fresh-profile schema 149 indexes
+live directory identity. The allocation reservation covers the interval
+before that identity is recorded. Scans, watch recovery, restored catalog
+copies and local uploads verify ownership before admitting a complete share.
+
+The Windows Core regression covers an overlapping category, an ordinary
+neighbor with the same filename, database reopen, a retirement-style rename
+and the original job's verified partial ranges. Ten Windows eD2K cases cover
+the final reader behavior, including ordinary stale-copy withdrawal.
+
+### First storage allocation and capacity admission
+
+Rust `f3735d2d` fixes the first temp directory in the SQLite activation
+transaction using the job's current persisted category. Categories with no
+override use the daemon's startup-effective temp directory. Discovery can
+run without storage, and fixed paths and their markers survive stop and reopen.
+
+The scheduler compares the actual temp and incoming paths with the paths
+covered by its first disk-space check. Equal paths reuse the result. Changed
+paths require a fresh check before the first payload, and a second path
+change defers the attempt. One Windows Metadata case and eight Core
+disk-guard cases passed, including both path changes and the fast path.
+
+Rust `61c57fc3` validates the running temp fallback before activation.
+The existing restart case confirms that an invalid relative fallback leaves
+the job's stored fault and fixed storage intact. All 430 Windows Metadata
+unit cases passed on fresh schema 149.
+
+### Retired storage path reclamation
+
+Rust `fef8c384` reclaims an unowned internal storage path in the transaction
+that purges its retired job. The focused Windows Metadata case verifies that
+the live retired job keeps its path until purge, another category reference
+keeps it afterward, and both the configured temp root and durable cancellation
+outcome survive.
+
+Rust `5eddf52e` applies the same ownership boundary when a category replaces
+or clears its temp directory. The edit or deletion and any reclamation share
+one SQLite transaction. Thirteen Windows Metadata cases passed, including
+retention for fixed jobs, other category owners, session verification and
+retired destination roots. A missing-category update creates no path rows.
+
+### First delivery destination
+
+Rust `9a6ee440` selects the current native category path from SQLite, using
+the running incoming directory when the category has no override. The
+first journal insert checks that path in its write transaction. A stale
+preflight error can set a storage fault only while its path and job
+generation still own the next delivery. Existing journals and recorded
+outputs keep their selected paths.
+
+The focused Windows Metadata regression passed, along with 36 Core transfer
+lifecycle cases and 14 eD2K delivery-attempt cases. The checks cover changed
+destinations, genuine disk faults, and retained journal recovery.
+
+### Download metadata commit errors
+
+Rust `e1debc72` fences profile persistence and native transfer mutations
+when SQLite cannot establish the outcome of a changed download PATCH.
+The Windows regression injects a deferred constraint failure at commit
+and verifies that the saved job survives with its original values, the
+failed update publishes no event, and a later start is refused.
+Eleven focused Core and Metadata patch cases passed.

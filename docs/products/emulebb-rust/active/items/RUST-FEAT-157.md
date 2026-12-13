@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/410
 title: Prepare optional platform packages through GitHub builds
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: feature
 labels: [rust, distribution-expansion]
@@ -285,10 +285,57 @@ Pass those values as `loongarch_iso_sha256` and `loongarch_checksums_sha256`.
 Pass the successful Builder run ID, exact artifact ID, and artifact ZIP
 SHA-256 as `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
 `loongarch_media_artifact_digest`. Use the retained artifact while it is live.
-Nightly verifies the selected intake and authenticated archive download access
-before starting release packaging.
+The release workflow verifies the selected intake, compares both digest
+selectors with the pinned intake workflow, and checks authenticated archive
+download access before starting release packaging.
 The LoongArch64 lane verifies Debian's signature and the ISO independently
 before installing the guest and testing the exact candidate archive.
+
+The Stable preflight computes the required public filenames from the pinned
+release validator. Stable sealing requires the approved package inventory and
+the verified direct and NAS Compose bundles with their receipts. The
+controlled Gluetun matrix remains a release gate. The public Gluetun bundle
+requires independent real-provider qualification.
+
+### Release preparation follow-ups
+
+- Have the protected media intake emit a versioned selector receipt with its
+  artifact identity and content hashes. The early gate can consume this
+  receipt directly. Keep Debian signature verification in the guest-media
+  workflow.
+- Bind rehearsal dispatch to the expected source and provider revisions at
+  admission, and retain the returned run ID and attempt in the handoff.
+  Delayed exact-source selection and transient status API responses previously
+  forced coordinator restarts and delayed safe companion-pin updates.
+- Reuse verified guest staging where exact inputs and ownership match. The
+  duplicate local OpenBSD ARM64 rehearsals tied up two mechanical disks until
+  the hosted proof finished. Keep a fallback staged only when the primary
+  runner is unavailable or its observed progress warrants parallel recovery.
+
+### Check GNU-port inputs before a full guest run
+
+Run the existing Harness CI LoongArch verifier smoke when changing the
+verifier, serial reader, or its runner setup. It runs the verifier CLI
+against a small evidence archive and checks that missing inherited workspace
+state fails before a receipt is written.
+
+Use the GNU port preflight option in Builder's **Rust distribution
+candidates** dispatch to select IBM Z or LoongArch64 before a package and
+guest rehearsal. For LoongArch64, supply the exact
+Harness SHA and independently selected ISO and signed checksum list digests.
+Add the retained Builder artifact selectors when qualifying that intake path.
+The preflight verifies the media and host tools without booting a guest.
+For IBM Z, it probes the actual s390x QEMU machine and fetches the SHA-256
+pinned cloud image and offline packages. To check the GNU producer's
+lockfile inputs locally, use Builder's `preflight-rust-linux-port --target
+<target> --check-dependencies` with the selected source set.
+
+Keep one owner for each independent port and one integrator for shared
+Builder code, provider pins, and release dispatch. Give each port owner a
+disjoint checkout or serialize writes to a shared one. Report the first
+failed stage, exact source and companion SHAs, shortest reproduction,
+and the evidence used to verify the repair. Diagnostic readiness is
+separate from the exact package, fresh guest, and release seal gates.
 
 ### Recover a failed Nightly attempt
 
@@ -695,3 +742,41 @@ Builder passed 266 focused local Python checks. Rust passed 184
 workflow, preflight and publication checks and 324 subtests. Debian,
 Alpine, plain Compose and Arch ARM64 still require exact hosted artifacts
 and same-run evidence before release admission.
+
+### Native BSD qualification
+
+Use FreeBSD 15.1, OpenBSD 8.0, NetBSD 11.1, and DragonFly BSD 6.4.2 for the
+native package rows in the platform guide. FreeBSD, OpenBSD, and NetBSD each
+have x86-64 and ARM64 jobs. DragonFly has an x86-64 job.
+
+On the Builder topic branch, dispatch `rust-distribution-candidates.yml`
+with the exact Rust and Build Tests commits and a dated Nightly version
+that identifies the Rust commit. Select FreeBSD through
+`freebsd_diagnostic_architecture`, NetBSD through `netbsd-x64` or
+`netbsd-arm64`, and DragonFly through `dragonfly-x64`. For OpenBSD,
+set `openbsd_harness_sha` to the Harness SHA for x64 or prefix the SHA
+with `arm64:` for ARM64. Use the matching native runner. The jobs admit
+the official boot image, seal the compiler and source inputs, and boot a
+fresh guest against disposable disks. They install the package in the
+guest, start the daemon manually on a fresh writable profile, verify
+REST and the WebUI, shut the daemon down, and remove the package.
+The guest return proves whether its writable profile survived removal.
+
+For a native OpenBSD, NetBSD, or DragonFly upgrade replay, dispatch
+`rust-distribution-candidates.yml` with `bsd-openbsd-upgrade`,
+`bsd-netbsd-upgrade`, or `bsd-dragonfly-upgrade` in
+`freebsd_diagnostic_architecture`. Supply the exact candidate Rust and
+Harness SHAs in `freebsd_arm64_source_sha` and `freebsd_arm64_harness_sha`,
+with the corresponding dated Nightly in `release_version`.
+The first job builds the earlier schema-147 package from the recorded
+portability-backport commit on `feature/distribution-phase-4-bsd-schema147`.
+The second job admits that same-run artifact and source before it
+installs, upgrades, and rolls back the package in the matching x86-64 guest.
+Use `bsd-dragonfly-baseline` to validate its earlier package independently.
+FreeBSD x86-64 uses the existing `x64-upgrade-rebuild` diagnostic.
+
+Keep the Actions run URL, artifact ID and digest, exact source and Harness
+SHAs, guest version and CPU, and sanitized package and lifecycle receipts.
+The final Stable seal requires all seven package byte pairs and an
+x86-64 native upgrade receipt for each family. Keep the raw guest serial
+logs and writable guest disks in their managed output locations.

@@ -2,10 +2,11 @@ import json
 import runpy
 import unittest
 from argparse import Namespace
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
+from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
@@ -14,6 +15,42 @@ WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-a
 
 
 class TestAttemptTiming(unittest.TestCase):
+    def test_rest_contract_preflight_is_a_source_check(self):
+        self.assertEqual(WATCHER["failure_kind"]({
+            "conclusion": "failure",
+            "steps": [{"name": "Check pinned REST contract before native tool setup", "conclusion": "failure"}],
+        }), "source-check")
+
+    def test_fail_fast_exits_before_parallel_jobs_finish(self):
+        start = "2026-11-25T01:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress", "run_started_at": start}
+        failed = {
+            "id": 31, "name": "Verify archive inputs", "run_attempt": 2,
+            "status": "completed", "conclusion": "failure", "created_at": start,
+            "started_at": start, "completed_at": "2026-11-25T01:01:30Z",
+        }
+        active = {
+            "id": 32, "name": "Qualify parallel target", "run_attempt": 2,
+            "status": "in_progress", "conclusion": None, "created_at": start,
+        }
+        copied = {**failed, "started_at": "2026-11-25T00:40:00Z",
+                  "completed_at": "2026-11-25T00:42:00Z"}
+        main = WATCHER["main"]
+        for job, fail_fast, expected in ((failed, True, 1), (failed, False, 8), (copied, True, 8)):
+            with self.subTest(job=job, fail_fast=fail_fast):
+                argv = ["gh-actions-status.py", "--run", "9", "--repo", "example/repo", "--once"]
+                if fail_fast:
+                    argv.append("--fail-fast")
+                with patch("sys.argv", argv), patch.dict(main.__globals__, {
+                    "read_run": Mock(return_value=run),
+                    "read_attempt_jobs": Mock(return_value=[job, active]),
+                    "previous_jobs": Mock(return_value=[]),
+                }), redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr:
+                    self.assertEqual(main(), expected)
+                if expected == 1:
+                    self.assertIn("Verify archive inputs", stdout.getvalue())
+                    self.assertIn("An actionable job failed", stderr.getvalue())
+
     def test_distinguishes_copied_records_from_jobs_that_ran_again(self):
         now = datetime.fromisoformat("2026-11-25T01:30:00Z")
         job = {"name": "APK runtime", "status": "completed", "conclusion": "success",
@@ -28,6 +65,44 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertEqual(observe({**job, "conclusion": "skipped"}, prior, now), ("skipped", None, None))
         queued = {**job, "status": "queued", "conclusion": None, "completed_at": None}
         self.assertEqual(observe(queued, prior, now), ("rerun", 1940, None))
+
+    def test_report_distinguishes_port_jobs_and_times_the_first_actionable_failure(self):
+        start = "2026-11-25T01:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress", "run_started_at": start}
+        leaf = "package / Build the exact portable GNU archive"
+        ibm = {"id": 31, "name": f"Nightly / Qualify IBM Z / {leaf}", "run_attempt": 2,
+               "status": "completed", "conclusion": "failure", "created_at": start,
+               "started_at": "2026-11-25T01:00:02Z", "completed_at": "2026-11-25T01:02:00Z",
+               "steps": [{"name": "Resolve locked dependencies", "conclusion": "failure"}],
+               "html_url": "https://example.com/job/31"}
+        loongarch = {**ibm, "id": 32, "name": f"Nightly / Qualify LoongArch64 / {leaf}",
+                     "completed_at": "2026-11-25T01:02:05Z", "html_url": "https://example.com/job/32",
+                     "steps": [{"name": "Verify pinned media", "conclusion": "failure",
+                                "completed_at": "2026-11-25T01:01:30Z"}]}
+        cancelled = {**ibm, "id": 33, "name": "Cancelled", "conclusion": "cancelled",
+                     "completed_at": "2026-11-25T01:00:05Z", "steps": []}
+        copied = {**ibm, "id": 34, "name": "Copied", "started_at": "2026-11-25T00:40:00Z",
+                  "completed_at": "2026-11-25T00:42:00Z", "steps": []}
+        older = {**ibm, "id": 35, "name": "Earlier attempt", "run_attempt": 1,
+                 "completed_at": "2026-11-25T01:00:10Z", "steps": []}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            WATCHER["report_attempt"](run, [ibm, loongarch, cancelled, copied, older], {}, [], target)
+            receipt = json.loads(target.read_bytes())
+
+        lines = display.getvalue().splitlines()
+        ibm_line = next(line for line in lines if ibm["name"] in line)
+        self.assertIn("failedAt=120s", ibm_line)
+        self.assertIn(ibm["html_url"], ibm_line)
+        loongarch_line = next(line for line in lines if loongarch["name"] in line)
+        self.assertIn("step=Verify pinned media firstFailureAt=90s", loongarch_line)
+        self.assertIn(loongarch["html_url"], loongarch_line)
+        self.assertEqual(sum("firstFailureAt=" in line for line in lines), 1)
+        self.assertEqual(receipt["firstFailure"]["id"], loongarch["id"])
+        self.assertEqual(receipt["firstFailure"]["failureElapsedSeconds"], 90)
+        self.assertEqual(receipt["firstFailure"]["firstFailedStep"], "Verify pinned media")
+        self.assertTrue(all(job["failureElapsedSeconds"] is None for job in receipt["jobs"][2:]))
 
 
 class TestRecovery(unittest.TestCase):
@@ -88,6 +163,58 @@ class TestRecovery(unittest.TestCase):
                 self.assertEqual(display.getvalue().count("explicit retry:"), len(ids))
                 for job_id in ids:
                     self.assertIn(f"--run 9 --attempt 2 --retry-job {job_id}", display.getvalue())
+
+    def test_source_check_takes_priority_over_the_follow_up_required_verdict(self):
+        started = "2026-12-11T17:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+               "run_started_at": started, "updated_at": "2026-12-11T17:02:15Z"}
+        source = {"id": 31, "name": "Clippy + WebUI typecheck preflight", "run_attempt": 2,
+                  "status": "completed", "conclusion": "failure", "started_at": started,
+                  "completed_at": "2026-12-11T17:02:14Z",
+                  "steps": [{"name": "Check workspace Clippy before platform fanout", "conclusion": "failure"}],
+                  "html_url": "https://example.com/jobs/31"}
+        verdict = {**source, "id": 32, "name": "Ad-hoc CI (preflight)",
+                   "completed_at": "2026-12-11T17:02:13Z", "html_url": "https://example.com/jobs/32",
+                   "steps": [{"name": "Require every CI job", "conclusion": "failure"}]}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [verdict, source], {}, [], target))
+            receipt = json.loads(target.read_bytes())
+
+        self.assertEqual(receipt["conclusion"], "failure")
+        self.assertEqual(receipt["firstFailure"]["id"], 31)
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "source-check")
+        self.assertEqual(receipt["jobs"][0]["failureKind"], "required-verdict")
+        self.assertEqual(receipt["jobs"][0]["failureElapsedSeconds"], 133)
+        self.assertEqual(receipt["retryableJobIds"], [31])
+        self.assertIn("kind=required-verdict https://example.com/jobs/32", display.getvalue())
+        self.assertIn("firstFailureAt=134s kind=source-check", display.getvalue())
+        self.assertNotIn("--retry-job 32", display.getvalue())
+
+    def test_standalone_required_verdict_remains_actionable_and_retryable(self):
+        started = "2026-12-11T17:00:00Z"
+        run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+               "run_started_at": started, "updated_at": "2026-12-11T17:01:10Z"}
+        verdict = {"id": 32, "name": "Required CI", "run_attempt": 2, "status": "completed",
+                   "conclusion": "failure", "created_at": started, "started_at": started,
+                   "completed_at": "2026-12-11T17:01:09Z",
+                   "steps": [{"name": "Require every CI job", "conclusion": "failure"}]}
+        copied = {**verdict, "id": 33, "name": "Clippy + WebUI typecheck preflight",
+                  "started_at": "2026-12-11T16:58:00Z", "completed_at": "2026-12-11T16:59:00Z",
+                  "steps": [{"name": "Check workspace Clippy before platform fanout", "conclusion": "failure"}]}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [copied, verdict], {}, [], target))
+            receipt = json.loads(target.read_bytes())
+
+        self.assertEqual(receipt["firstFailure"]["id"], 32)
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "required-verdict")
+        self.assertEqual(receipt["jobs"][0]["disposition"], "reused")
+        self.assertEqual(receipt["retryableJobIds"], [32])
+        self.assertIn("firstFailureAt=69s kind=required-verdict", display.getvalue())
+        self.assertIn("explicit retry: --run 9 --attempt 2 --retry-job 32", display.getvalue())
 
     def test_explicit_retry_refuses_job_from_superseded_attempt(self):
         retry = WATCHER["retry_job"]
@@ -179,6 +306,51 @@ class TestValidationDispatch(unittest.TestCase):
         self.assertEqual(evidence["runId"], 42)
         self.assertEqual(evidence["sourceSha"], self.sha)
         self.assertEqual(evidence["observedSourceSha"], self.sha)
+
+    def test_dispatch_retries_only_exact_run_reads_when_github_has_not_exposed_the_run(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        not_found = CompletedProcess(
+            [], 1, stdout='{"message":"Not Found","status":"404"}', stderr="gh: Not Found (HTTP 404)",
+        )
+        forbidden = CompletedProcess(
+            [], 1, stdout='{"message":"Forbidden","status":"403"}', stderr="gh: Forbidden (HTTP 403)",
+        )
+        visible = CompletedProcess([], 0, stdout=json.dumps(self.run_record()), stderr="")
+        for reads, delays, expected_status, http_error in (
+            ([not_found, visible], [1], "verified", None),
+            ([not_found, not_found, not_found], [1, 2], "submitted", "HTTP 404"),
+            ([forbidden], [], "submitted", "HTTP 403"),
+        ):
+            with self.subTest(expected_status=expected_status, http_error=http_error):
+                gh = Mock(side_effect=[
+                    CompletedProcess([], 0, stdout=json.dumps(self.branch()), stderr=""),
+                    CompletedProcess([], 0, stdout='{"workflow_run_id":42}', stderr=""),
+                    *reads,
+                ])
+                sleep = Mock()
+                with TemporaryDirectory() as directory, patch("subprocess.run", gh), patch("time.sleep", sleep):
+                    receipt = Path(directory) / "dispatch.json"
+                    if http_error is None:
+                        dispatch(self.repo, self.options(), receipt)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, http_error):
+                            dispatch(self.repo, self.options(), receipt)
+                    evidence = json.loads(receipt.read_bytes())
+                self.assertEqual(evidence["status"], expected_status)
+                self.assertEqual(evidence["runId"], 42)
+                self.assertEqual(evidence["url"], f"https://github.com/{self.repo}/actions/runs/42")
+                self.assertEqual(sum("POST" in call.args[0] for call in gh.call_args_list), 1)
+                self.assertEqual([call.args[0] for call in gh.call_args_list[2:]], [
+                    ["gh", "api", f"repos/{self.repo}/actions/runs/42"],
+                ] * len(reads))
+                self.assertTrue(all(call.kwargs["timeout"] == 5 for call in gh.call_args_list[2:]))
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], delays)
+
+    def test_pull_request_check_json_survives_unsuccessful_exit(self):
+        checks = [{"name": "Required CI", "state": "FAILURE"}]
+        result = CompletedProcess([], 1, stdout=json.dumps(checks), stderr="")
+        with patch("subprocess.run", return_value=result):
+            self.assertEqual(WATCHER["read_checks"](self.repo, 1), checks)
 
     def test_changed_remote_head_prevents_dispatch(self):
         dispatch = WATCHER["dispatch_rust_validation"]

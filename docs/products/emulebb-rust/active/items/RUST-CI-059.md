@@ -46,6 +46,9 @@ for the remaining workstation work.
 
 From the Tooling checkout, dispatch the selected clean and pushed Rust SHA.
 The helper records the accepted run ID without waiting for jobs.
+If the accepted run has yet to appear in the run API, the helper retries
+the exact lookup and retains the dispatch receipt. It submits the workflow
+once.
 
 ```powershell
 python -B scripts/gh-actions-status.py --dispatch-ci linux-rest --ref <topic-branch> --source-sha <full-rust-sha>
@@ -53,6 +56,23 @@ python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id
 ```
 
 Select `preflight`, `linux-rest`, `windows`, `musl`, or `full`.
+Use `preflight` after changes to cross-crate Rust types, platform-specific
+code, or the embedded WebUI. Local `--lib` runs exercise unit tests and skip
+integration targets. The source-owned `python -B tools/rust_quality_gate.py clippy`
+gate compiles all workspace targets without executing them.
+
+With `--fail-fast`, the monitor returns failure when it sees an actionable
+failure in the selected attempt. It reports the Clippy or WebUI source check
+and the aggregate verdict separately. When both fail, the retry hint names
+the source job. A standalone verdict still gets its own hint. Twenty-one
+monitor tests passed. On the recorded run, Clippy failed 144 seconds after
+dispatch. [Hosted preflight](https://github.com/emulebb/emulebb-rust/actions/runs/48833337961)
+
+The reusable preflight verifies the immutable Harness and Tooling revisions
+and the OpenAPI digest before native setup. It then checks the Rust route
+inventory against that contract. The first hosted verification completed the
+contract check in one second. [Hosted preflight](https://github.com/emulebb/emulebb-rust/actions/runs/48836014128)
+
 Use `--dispatch-rest-replay category-reopen` with the verified producer run
 ID, attempt, artifact ID and artifact archive SHA-256 as `--input` values.
 Use `--producer-source-sha` if the daemon source precedes the dispatch

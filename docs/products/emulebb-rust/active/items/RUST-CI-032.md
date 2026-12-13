@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 0
 github_issue: https://github.com/emulebb/emulebb-rust/issues/258
 title: Add dependency-aware early Rust checks without weakening pre-push coverage
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: ci
 labels: [rust, ci, tests, workflow]
@@ -59,6 +59,34 @@ Builder `e96a6bb` passed 136 focused Python cases and the CLI help and flag
 conflict checks. A representative change in `emulebb-kad-proto` selected 11
 of 18 packages from the locked Cargo workspace graph. Full same-revision
 qualification remains open.
+
+For a focused Rust library fixture, use the explicit Cargo target selector
+added by Builder `bc56082`.
+
+```powershell
+python -B -m emule_workspace test rust-unit --workstream distribution-phase-4 --package emulebb-core --lib --filter library_metadata
+```
+
+This mode compiles and runs library unit tests. The default test command
+continues to use all applicable targets. Twenty focused Builder checks
+and the CLI help smoke passed.
+
+Builder `f09c406` fails an explicit filter when no selected executable
+reports a match. It streams one Cargo invocation and counts matches across
+its executables, including ignored tests. A wrong filter can no longer
+produce a successful zero-test checkpoint. All 165 focused Python checks
+passed. The registered Windows runner accepted a real Core fixture and
+rejected a deliberately unmatched filter with the diagnostic.
+
+Builder `9f8e219` accepts repeated `--package` options for one Cargo build,
+scratch directory and filter result.
+
+```powershell
+python -B -m emule_workspace test rust-unit --workstream distribution-phase-4 --package emulebb-core --package emulebb-rest --lib --filter shared_file_ignore
+```
+
+All 290 focused Builder Python checks passed. This Windows invocation built
+both libraries in 2 minutes 19 seconds and passed one Core and two REST cases.
 
 ### Static OpenAPI validation
 

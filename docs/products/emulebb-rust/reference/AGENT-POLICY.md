@@ -26,6 +26,9 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - CI-gated nightlies from `main` are the current beta testing lane. Published
   beta tags remain immutable release evidence; do not rewrite their tags or
   artifacts, and do not promote stale tags as the current download path.
+- The first numbered stable release establishes the profile upgrade baseline
+  after qualification and operator approval. See
+  [Release Scope](../RELEASE-SCOPE.md#first-stable-release).
 - One universal headless eD2K/Kad daemon is delivered through hard-gated Client,
   Indexer and Arr phases. Production stays in Client until the mandatory core
   gate in [Release Scope](../RELEASE-SCOPE.md#client-gate) closes. Explicitly
@@ -46,13 +49,13 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future
   autonomous indexer and Arr adapters must not introduce parallel client state.
-- The [Public Foundation](../design/PUBLIC-FOUNDATION.md) governs pre-stable
-  DB, settings, CLI and REST work. Refactor where it improves the long-term
+- The [Public Foundation](../design/PUBLIC-FOUNDATION.md) governs DB, settings,
+  CLI and REST work. Refactor where it improves the long-term
   contracts and supports shared services for Arr, qBittorrent and the indexer.
-  Start with fresh profiles. Cross-version migration requires separate scope.
-  Use the [Persistence Policy](PERSISTENCE-POLICY.md) for current-schema
-  validation, naming, target defaults and ownership. Remove superseded code
-  outright; add no shims, aliases, remapping or retired-input handling/tests.
+  Use the [Persistence Policy](PERSISTENCE-POLICY.md) for fresh pre-stable
+  profiles, supported forward upgrades, current-schema validation, naming,
+  defaults and ownership. Keep the native REST API on its current contract
+  without shims, aliases, or retired-input handling.
   Follow the standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md)
   for batches and approval.
 - `policy\rust-client.toml`, its omission registry, and its extension registry

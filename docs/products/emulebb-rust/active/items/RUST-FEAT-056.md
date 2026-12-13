@@ -1029,6 +1029,20 @@ versionCode `218862630`. The receipt is retained in
 `reports/distribution-phase-3/fdroid-debian-48054016130/verified-readback.json`.
 [Debian source and APK scanner artifact](https://github.com/emulebb/emulebb-build/actions/runs/48054016130/artifacts/16165562893)
 
+The Phase 4 Debian 13 rehearsal passed the source and APK scanners with Rust
+`73af006f3133b38e0db3318489186839e120d887` and Builder
+`241cef612c66b6b84c7b2a7c9d54528bd359c04b`. The verified unsigned APK SHA-256
+is `9eeca922a2ab99abe44e983adce7f89354123a5613eb5372ef46aa6ddfa31f5b`
+at diagnostic versionCode `219229031`.
+[Phase 4 Debian rehearsal and artifact](https://github.com/emulebb/emulebb-build/actions/runs/48955009073/artifacts/16609104426)
+
+Builder accepts a numbered catalog recipe when its version equals the
+selected Rust Cargo version. Generate disabled `0.1.0` metadata from the
+exact numbered source and its approved APK version code. After GitHub
+publication, compare the rebuilt unsigned APK against the published APK using
+the signature reuse check. Qualify the in-place update using the same
+`org.emulebb.android` ID and signer and a strictly higher versionCode.
+
 The catalog buildserver still needs a Debian Trixie guest with the exact
 tools provisioned under the guest build user's login environment. The
 stock server invokes a guest login shell and does not pass arbitrary

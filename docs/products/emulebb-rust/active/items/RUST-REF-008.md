@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 1
 github_issue: https://github.com/emulebb/emulebb-rust/issues/96
 title: Reduce large-library metadata and scan I/O amplification
-status: OPEN
+status: IN_PROGRESS
 priority: Major
 category: refactor
 labels: [rust, sharing, performance, io, sqlite, storage]

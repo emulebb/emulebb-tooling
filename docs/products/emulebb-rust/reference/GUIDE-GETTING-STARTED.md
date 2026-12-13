@@ -58,9 +58,8 @@ override does not repair an incompatible database.
 The one-shot [stock/MFC importer](GUIDE-PROFILE-IMPORT.md) retains its explicit
 manifest-validation workflow.
 
-For portable updates, preserve your selected TOML/database and replace program
-files deliberately. Raw archive extraction follows the extractor's overwrite
-choice; it is not configuration merging or profile management.
+Follow the [portable update procedure](GUIDE-DOWNLOADS-PLATFORMS.md#update-a-portable-installation)
+to replace the application files and preserve the selected profile and payloads.
 
 **REST binding does not select offline P2P.** Startup may fetch trusted discovery
 inputs and start configured networking. Use a deliberately isolated configuration
@@ -150,23 +149,83 @@ recursive, monitored tree. There are no single-file sharing-management controls
 or non-recursive mode. Use a dedicated sample directory rather than your home
 directory; review the files it contains before sharing.
 
+## Command Line
+
+Start with `emulebb-rust --profile PATH`. With no subcommand, Rust opens the
+profile and starts the daemon. If you omit `--profile` on startup, the daemon
+uses the directory containing the executable. `--help` lists the public
+commands and `--version` reports the build identity.
+
+Stop the daemon before using `settings get KEY`, `settings set KEY VALUE`,
+`settings reset KEY`, or `import profile EXPORT [--hashes-only]`. Pass an
+explicit `--profile PATH` before the subcommand. Relative profile and archive
+paths resolve from the calling shell's working directory. `settings get`
+prints the saved value with defaults resolved. Successful `set` and `reset`
+commands produce no standard output. `import profile` prints a JSON summary. The
+[profile import guide](GUIDE-PROFILE-IMPORT.md) explains how to prepare the
+archive from stock eMule or eMuleBB MFC.
+
+Quote paths and values that contain spaces.
+
+```text
+emulebb-rust --profile "my profile" settings set network.nickname "Sample Client"
+emulebb-rust --profile "my profile" import profile "eMule library.sqlite"
+```
+
+After an upgrade, start the new build once and stop it before changing saved
+settings from the command line. Profile import can prepare the existing
+destination as part of the offline operation.
+
 ## Shutdown, Updates And Rollback
 
 Stop gracefully using the console/API shutdown operation or the process/service's
 normal stop. Preserve the stopped profile, payloads and old binary before an
-update. Inspect the selected nightly's schema warning and source revision.
+update. Check the selected build's release notes for the supported upgrade
+baseline.
 
-Minimal TOML bootstrap settings have a stability goal separate from the beta's
-explicitly unstable API/database. An incompatible schema is visibly rejected
-and requires an **entirely fresh profile**. The client does not migrate, reset,
-delete, move or partially repair the old profile. Keep it and its payloads intact
-for explicit rollback with the matching old binary. Do not edit schema markers,
-delete the database, use internal harness migrations or promise automatic
-continuation of unfinished transfers in a new incompatible profile.
+When a build supports the existing profile schema, its first startup backs up
+the database and any existing bootstrap TOML before applying a required
+upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile.
+Saved settings carry forward. Settings without a saved override use the new
+build's defaults, including values it computes for your profile.
+The Android app saves bootstrap settings when you tap **Save settings** or
+**Start**. If an upgrade is required, the app completes it and keeps the
+previous settings in the backup before saving your changes.
+If a Nightly upgrades a profile previously used for startup or import with
+Stable, restore the original stable backup with the matching binary when
+switching back. If the profile has only been used with Nightlies, Stable can
+open it when it supports the schema.
 
-The stock/MFC importer is a separate read-only source import into the current
-Rust schema. It does not provide cross-version Rust database migration or carry
-unfinished downloads. See [the import guide](GUIDE-PROFILE-IMPORT.md).
+On Android, manual recovery requires direct access to the app's private profile
+directory. Android's app sandbox keeps the database, settings, and recovery
+backups outside a standard file manager's reach. Android can block installation
+of an older Stable APK over a newer Nightly. Preserve the backup outside the
+app before uninstalling, because Android removes private app data on uninstall.
+
+To restore an upgrade backup when you have profile access, stop every process
+using the profile. Move the current database, any SQLite `-wal`, `-shm`, or
+`-journal` files, the bootstrap TOML, and any pending
+`.emulebb-profile-upgrade.json` out of the profile to a separate location. Copy
+`emulebb-rust-metadata.db` from the backup into the original profile directory.
+Copy `emulebb-rust-settings.toml` from the same backup if it exists. A profile
+created through offline settings may predate bootstrap creation. On Linux,
+macOS, and BSD, restore the TOML with `install -m 600 BACKUP_TOML PROFILE_TOML`
+so only the profile owner can read the API key. Start the
+matching earlier build against that profile. Keep payloads and shared files in
+their existing locations. Restoring the backup also restores recorded settings
+and transfer progress to that point in time.
+
+An unsupported older schema requires a fresh profile. Keep the previous
+profile and binary available to access its state. The stock/MFC importer
+reads the old eMule configuration and applies completed-library data to a
+current Rust profile after any supported destination upgrade. See
+[the import guide](GUIDE-PROFILE-IMPORT.md).
+
+If an upgrade reports an invalid saved setting, use the previous build to
+correct it while the daemon is stopped, then retry. For a blank
+`network.p2p.bindInterface`, set a valid interface name with the previous build.
+Use `settings reset network.p2p.bindInterface` only if you want to use the
+default network interface. Pass `--profile PATH` before the settings command.
 
 ## Logging And Listener Troubleshooting
 

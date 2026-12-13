@@ -175,6 +175,12 @@ means the attempt was refused before saving. If the response says
 `PERSISTENCE_COMMITTED` or the outcome is unknown, read the current settings
 and revision before retrying.
 
+When editing `/categories/{categoryName}`, send only the fields you intend to
+change. A comment-only body such as `{"comment":"Movies"}` retains both
+path overrides. Send `{"tempDir":null}` to clear the temporary path override,
+or send a path string to replace it. The same rule applies to
+`destinationDir`. An empty string clears the comment.
+
 Use an HTTP streaming client or browser Fetch with the `X-API-Key` header
 for SSE. Send `Last-Event-ID` when reconnecting. On `sync.reset`, refresh
 bounded `GET /downloads` pages and any `GET /downloads/{id}` details the

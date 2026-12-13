@@ -8,7 +8,7 @@ title: Preserve observed Kad source addresses
 status: IN_PROGRESS
 priority: Major
 category: bug
-labels: [bug]
+labels: []
 milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit
@@ -49,6 +49,16 @@ Windows Kad store and DHT source-result runs passed 63 and 5 tests respectively,
 including replay and Buddy routing. Independent native interoperability remains
 part of [RUST-CI-006](RUST-CI-006.md).
 
+Rust `66e59299` serves one Buddy hash tag in live and restored results.
+The projection keeps the first string up to 64 characters, as current
+official aMule does. The Windows fixture covers wrong-type and overlong
+tags, a later duplicate, and the existing first-literal source type.
+[aMule source](https://github.com/amule-org/amule/blob/52fd370a64306f330b403468e0c1199a27068643/src/kademlia/net/KademliaUDPListener.cpp#L1370)
+
+Rust `d8c9dd65` uses the shared 128-bit hex parser for Buddy IDs before
+route selection. Five focused Windows DHT cases passed, including a
+malformed Buddy ID followed by a valid mixed-case ID.
+
 ### Source type evidence
 
 Rust `6b0419f2` keeps missing, type 2, and reserved source types in the DHT
@@ -64,10 +74,11 @@ remains separate.
 ## Retain a usable same-endpoint observation
 
 KAD2-01 is the integrated source-type and observed-address gate. KAD2-02
-tracks ordering at the producer and consumer boundary. A record that fails
-transfer-route admission can claim the producer's deduplication key before
-a later usable record for the same endpoint arrives. Qualify both the active
-download and passive replay consumers. [Reviewed paths and counterpart evidence](RUST-CI-031.md#protocol-review-qualification)
+tracks ordering at the producer and consumer boundary. Rust `59a82e1c`
+forwards parseable source observations within the raw stream cap. Active
+downloads and passive replay filter for usable routes before merging each
+endpoint. Deterministic regressions cover both arrival orders, a distinct
+usable endpoint, and passive SQLite provenance. [Reviewed paths and counterpart evidence](RUST-CI-031.md#protocol-review-qualification)
 
 First use an unusable record followed by an actionable record for the same
 endpoint. Reverse the order, include an independently usable endpoint, and

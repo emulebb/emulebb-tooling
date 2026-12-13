@@ -47,7 +47,15 @@ REST_REPLAY_INPUTS = {
 }
 
 
-def run_gh(arguments: list[str], *, json_output: bool = True) -> Any:
+class GhApiError(RuntimeError):
+    """A failed GitHub API call with the HTTP status reported by gh."""
+
+    def __init__(self, message: str, http_status: int | None):
+        super().__init__(message)
+        self.http_status = http_status
+
+
+def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 60) -> Any:
     """Run GitHub CLI and return parsed JSON or stripped text."""
 
     result = subprocess.run(
@@ -56,17 +64,24 @@ def run_gh(arguments: list[str], *, json_output: bool = True) -> Any:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        timeout=60,
+        timeout=timeout,
     )
     output = result.stdout.strip()
+    if result.returncode != 0:
+        detail = result.stderr.strip() or output or f"exit code {result.returncode}"
+        message = f"gh {' '.join(arguments)} failed: {detail}"
+        if arguments[:1] == ["api"]:
+            # WHY: gh api writes JSON error bodies to stdout. They cannot be
+            # used as data, unlike gh pr checks JSON for a failed check suite.
+            status = re.search(r"\(HTTP ([1-5][0-9]{2})\)", result.stderr)
+            raise GhApiError(message, int(status[1]) if status else None)
+        if not (json_output and output):
+            raise RuntimeError(message)
     if json_output and output:
         try:
             return json.loads(output)
         except json.JSONDecodeError as exc:
             raise RuntimeError(f"gh returned invalid JSON: {output}") from exc
-    if result.returncode != 0:
-        detail = result.stderr.strip() or output or f"exit code {result.returncode}"
-        raise RuntimeError(f"gh {' '.join(arguments)} failed: {detail}")
     if json_output:
         return None
     return output
@@ -146,13 +161,25 @@ def read_head_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
     return value["workflow_runs"]
 
 
-def read_run(repo: str, run_id: int) -> dict[str, Any]:
+def read_run(repo: str, run_id: int, *, timeout: float = 60) -> dict[str, Any]:
     """Return one exact workflow run."""
 
-    value = run_gh(["api", f"repos/{repo}/actions/runs/{run_id}"])
+    value = run_gh(["api", f"repos/{repo}/actions/runs/{run_id}"], timeout=timeout)
     if not isinstance(value, dict) or not value.get("id"):
         raise RuntimeError(f"workflow run {run_id} returned invalid data")
     return value
+
+
+def read_dispatched_run(repo: str, run_id: int) -> dict[str, Any]:
+    """Wait briefly for an accepted run ID to become visible to the read API."""
+    for delay in (1, 2):
+        try:
+            return read_run(repo, run_id, timeout=5)
+        except GhApiError as error:
+            if error.http_status != 404:
+                raise
+            time.sleep(delay)
+    return read_run(repo, run_id, timeout=5)
 
 
 def read_attempt_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
@@ -218,7 +245,7 @@ def observe_runner_assignment(repo: str, job: dict[str, Any], observed: dict[int
 
 
 def failure_kind(job: dict[str, Any]) -> str | None:
-    """Classify only failures with a useful signal in the job metadata."""
+    """Identify the failed stage or an observed runner failure from job metadata."""
     state, steps = job_state(job)
     first = steps[0].lower() if steps else ""
     if state == "skipped":
@@ -231,6 +258,11 @@ def failure_kind(job: dict[str, Any]) -> str | None:
         return "runner-startup"
     if state not in RUN_FAILURE_CONCLUSIONS:
         return None
+    if first == "require every ci job":
+        return "required-verdict"
+    if first in ("check workspace clippy before platform fanout", "check webui types before compiler fanout",
+                 "check pinned rest contract before native tool setup"):
+        return "source-check"
     if first.startswith(("download ", "install ", "restore ", "set up ")):
         return "dependency-setup"
     if any(word in first for word in ("test", "smoke", "conformance")):
@@ -254,6 +286,24 @@ def elapsed_seconds(start: str | None, end: str | None, now: datetime) -> int | 
     started = datetime.fromisoformat(start)
     finished = datetime.fromisoformat(end) if end else now
     return max(0, int((finished - started).total_seconds()))
+
+
+def actionable_job_failure(job: dict[str, Any]) -> bool:
+    """Exclude cancellation without an observed runner assignment failure."""
+    conclusion = job.get("conclusion")
+    return conclusion in RUN_FAILURE_CONCLUSIONS and (
+        conclusion != "cancelled" or job.get("hosted_runner_assignment_failure") is True
+    )
+
+
+def job_failure_elapsed(run_start: str | None, job: dict[str, Any], now: datetime) -> int | None:
+    """Measure a terminal failure from its first failed step or job completion."""
+    if not actionable_job_failure(job):
+        return None
+    failed = next((step for step in job.get("steps") or []
+                   if step.get("conclusion") in RUN_FAILURE_CONCLUSIONS), {})
+    ended = failed.get("completed_at") or job.get("completed_at")
+    return elapsed_seconds(run_start, ended, now) if ended else None
 
 
 def job_timing(job: dict[str, Any], prior_names: set[str], now: datetime) -> tuple[str, int | None, int | None]:
@@ -324,8 +374,8 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
 
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    previous: dict[int, tuple[str, tuple[str, ...]]], history: list[dict[str, Any]],
-                   destination: Path | None) -> None:
-    """Print job transitions and optionally persist the same snapshot as compact JSON."""
+                   destination: Path | None) -> bool:
+    """Report transitions and return whether this attempt has an actionable failure."""
     now = datetime.now(timezone.utc)
     elapsed = elapsed_seconds(run.get("run_started_at"),
                               run.get("updated_at") if run.get("status") == "completed" else None, now)
@@ -333,6 +383,26 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     count_summary = " ".join(f"{name}={count}" for name, count in sorted(counts.items()))
     prior_names = {row["name"] for row in history}
     timings = {job["id"]: job_timing(job, prior_names, now) for job in jobs}
+    leaf_names = {job["id"]: job["name"].rsplit(" / ", 1)[-1] for job in jobs}
+    leaf_counts = Counter(leaf_names.values())
+    kinds = {job["id"]: failure_kind(job) for job in jobs}
+    actionable_ids = {
+        job["id"] for job in jobs
+        if job.get("run_attempt") == run["run_attempt"] and timings[job["id"]][0] != "reused"
+        and actionable_job_failure(job)
+    }
+    primary_ids = {job_id for job_id in actionable_ids if kinds[job_id] != "required-verdict"}
+    # A lone verdict can still identify a broken workflow decision. When there
+    # are direct failures, prefer those jobs while retaining the verdict record.
+    focus_ids = primary_ids or actionable_ids
+    failure_times = {}
+    for job in jobs:
+        if job["id"] in actionable_ids:
+            failure_elapsed = job_failure_elapsed(run.get("run_started_at"), job, now)
+            if failure_elapsed is not None:
+                failure_times[job["id"]] = failure_elapsed
+    first_failure_id = min(focus_ids, key=lambda job_id: (job_id not in failure_times,
+                                                         failure_times.get(job_id, 0), job_id), default=None)
     disposition_counts = Counter(state for state, _, _ in timings.values())
     max_queue = max((queue for _, queue, _ in timings.values() if queue is not None), default=None)
     max_execution = max((execution for state, _, execution in timings.values()
@@ -348,23 +418,27 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     retryable_job_ids = []
     for job in jobs:
         state, steps = job_state(job)
-        kind = failure_kind(job)
+        kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
         if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
-                and exact_failed_job(run, job) and disposition != "reused"
-                and (state != "cancelled" or kind == "hosted-runner-assignment")):
+                and exact_failed_job(run, job) and job["id"] in focus_ids):
             retryable_job_ids.append(job["id"])
         snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
-                         "failureKind": kind, "url": job.get("html_url")})
+                         "failureKind": kind, "failureElapsedSeconds": failure_times.get(job["id"]),
+                         "url": job.get("html_url")})
         if previous.get(job["id"]) == (state, steps) or state == "skipped":
             continue
         if not previous and state in {"success", "neutral"} and disposition != "rerun":
             continue
-        name = job["name"].rsplit(" / ", 1)[-1]
+        leaf = leaf_names[job["id"]]
+        name = job["name"] if leaf_counts[leaf] > 1 else leaf
         suffix = f" step={', '.join(steps)}" if steps else ""
         if state in RUN_FAILURE_CONCLUSIONS:
+            if job["id"] in failure_times:
+                label = "firstFailureAt" if job["id"] == first_failure_id else "failedAt"
+                suffix += f" {label}={failure_times[job['id']]}s"
             suffix += f" kind={kind} {job.get('html_url') or ''}"
         print(f"  {name}: {state} ({disposition}) queue={queue if queue is not None else '?'}s"
               f" execution={duration if duration is not None else '?'}s{suffix}", flush=True)
@@ -374,6 +448,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         payload = {"id": run["id"], "attempt": run["run_attempt"], "sourceSha": run.get("head_sha"),
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
                    "observedAt": now.isoformat(), "jobs": snapshot, "url": run.get("html_url"),
+                   "firstFailure": next((job for job in snapshot if job["id"] == first_failure_id), None),
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
                    "retryableJobIds": retryable_job_ids,
@@ -386,6 +461,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                        for row in history if row.get("conclusion") in RUN_FAILURE_CONCLUSIONS
                    ]}
         write_snapshot(destination, payload)
+    return first_failure_id is not None
 
 
 def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
@@ -586,7 +662,7 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
     payload.update(runId=run_id, url=url, status="submitted")
     write_snapshot(receipt, payload)
     try:
-        run = read_run(repo, run_id)
+        run = read_dispatched_run(repo, run_id)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"Dispatched {url}; run identity is unverified. Receipt: {receipt}. {exc}") from exc
     payload.update(observedSourceSha=run.get("head_sha"), observedRef=run.get("head_branch"),
@@ -721,6 +797,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="Diagnostic or replay workflow input.")
     parser.add_argument("--repo", help="OWNER/REPO. Defaults to emulebb/emulebb-rust for Rust dispatch, otherwise the current checkout.")
     parser.add_argument("--once", action="store_true", help="Print one snapshot without waiting.")
+    parser.add_argument("--fail-fast", action="store_true",
+                        help="With --run, exit on the first actionable failure in the current attempt.")
     parser.add_argument("--snapshot", type=Path, help="Save status or a dispatch receipt under the inherited output root.")
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
@@ -747,6 +825,8 @@ def validate_timing(args: argparse.Namespace) -> None:
         raise RuntimeError("--settle-seconds must not be negative")
     if args.timeout_seconds <= 0:
         raise RuntimeError("--timeout-seconds must be positive")
+    if args.fail_fast and (args.run is None or args.retry_job is not None):
+        raise RuntimeError("--fail-fast requires --run monitoring")
     if args.retry_job is not None:
         if args.run is None or not args.attempt or args.attempt < 1 or args.retry_job < 1 or args.once or args.snapshot:
             raise RuntimeError("--retry-job requires --run and a positive --attempt in place of monitoring options")
@@ -840,7 +920,10 @@ def main() -> int:
                                    for job in previous_jobs(repo, run)]
                         last_jobs = {}
                     reported_jobs = [observe_runner_assignment(repo, job, runner_assignments) for job in jobs]
-                    report_attempt(run, reported_jobs, last_jobs, history, destination)
+                    attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination)
+                    if args.fail_fast and attempt_failed:
+                        print("An actionable job failed in the current attempt.", file=sys.stderr)
+                        return 1
                     last_attempt, last_jobs = run["run_attempt"], job_states
                 else:
                     print_summary(checks, runs)

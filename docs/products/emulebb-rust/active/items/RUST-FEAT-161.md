@@ -8,7 +8,7 @@ title: Accept eD2K links with unknown size
 status: IN_PROGRESS
 priority: Minor
 category: feature
-labels: [rust, enhancement]
+labels: [rust]
 milestone: ""
 created: 2026-12-01
 source: File identity and link input review
