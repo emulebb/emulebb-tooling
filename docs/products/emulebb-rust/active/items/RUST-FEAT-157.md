@@ -285,10 +285,30 @@ Pass those values as `loongarch_iso_sha256` and `loongarch_checksums_sha256`.
 Pass the successful Builder run ID, exact artifact ID, and artifact ZIP
 SHA-256 as `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
 `loongarch_media_artifact_digest`. Use the retained artifact while it is live.
-Nightly verifies the selected intake and authenticated archive download access
-before starting release packaging.
+The release workflow verifies the selected intake, compares both digest
+selectors with the pinned intake workflow, and checks authenticated archive
+download access before starting release packaging.
 The LoongArch64 lane verifies Debian's signature and the ISO independently
 before installing the guest and testing the exact candidate archive.
+
+The Stable preflight computes the required public filenames from the pinned
+release validator. Stable sealing requires the approved package inventory and
+the verified direct, NAS, and Gluetun Compose bundles with their receipts.
+
+### Release preparation follow-ups
+
+- Have the protected media intake emit a versioned selector receipt with its
+  artifact identity and content hashes. The early gate can consume this
+  receipt directly. Keep Debian signature verification in the guest-media
+  workflow.
+- Bind rehearsal dispatch to the expected source and provider revisions at
+  admission, and retain the returned run ID and attempt in the handoff.
+  Delayed exact-source selection and transient status API responses previously
+  forced coordinator restarts and delayed safe companion-pin updates.
+- Reuse verified guest staging where exact inputs and ownership match. The
+  duplicate local OpenBSD ARM64 rehearsals tied up two mechanical disks until
+  the hosted proof finished. Keep a fallback staged only when the primary
+  runner is unavailable or its observed progress warrants parallel recovery.
 
 ### Check GNU-port inputs before a full guest run
 
