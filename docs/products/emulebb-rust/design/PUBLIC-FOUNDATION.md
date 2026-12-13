@@ -25,13 +25,16 @@ silently omit durable records, truncate results, discard knowledge or make
 otherwise valid files permanently ineligible. Sixteen active downloads is an
 initial qualification baseline, not a permanent capability ceiling.
 
-Start with fresh profiles. Do not implement migrations, compatibility shims,
-aliases, old-schema readers, remapping, retired-name lists, special rejection
-paths or tests preserving removed inputs. Remove superseded active code,
-configuration, fixtures and documentation. Validate the current contract normally.
-Current parsers know only supported commands, fields and settings keys; unknown
-input receives their ordinary validation error. Do not recognize removed names
-to provide a tailored error or preserve removed-input test cases.
+Use fresh profiles across incompatible pre-stable changes. The
+[Persistence Policy](../reference/PERSISTENCE-POLICY.md) defines the
+first-stable upgrade baseline, including the startup migration boundary and
+backup and recovery rules. Keep version-specific conversion in that boundary
+and use the current schema and settings model at runtime.
+
+The native REST API uses the current contract without compatibility shims,
+aliases, remapping or retired-name handling. Remove superseded code,
+configuration, fixtures and documentation. Ordinary input validation applies
+to current commands, fields and settings keys.
 Maintained product documentation and specifications describe the current
 foundation only. Remove obsolete examples, superseded inventories, comparison
 tables and explanations of removed behavior rather than archiving or documenting
@@ -44,9 +47,9 @@ components, approved offline commands and the existing test harness use the
 canonical database services under their established ownership/lease rules.
 
 The stable release objective is adoption of new versions while preserving
-public contracts, settings and library data. Before stable, refactor where it
-improves the long-term schema, settings structure or public contract.
-Cross-version migration remains a separate scope decision.
+durable profile state and settings. Review the public CLI before release and
+aim to preserve documented invocations. Evolve the native API and refactor
+internals as needed. Keep the owned consumers and validation in sync.
 
 The standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md) and
 [PM Coordination Policy](../../../reference/PM-COORDINATION-POLICY.md) govern
@@ -243,11 +246,13 @@ The offline import command is:
 emulebb-rust --profile PATH import profile EXPORT [--hashes-only]
 ```
 
-It imports the supported MFC SQLite export, with its limited file metadata,
-hash/hashset, upload-statistics and optional root scope. It does not import
-settings or identity, restore downloads, or migrate existing Rust profiles.
-Library root creation and scans use REST/WebUI. Cached fingerprint comparison
-and hash reuse remain part of ordinary scanning.
+It loads a portable archive of the completed library from stock eMule or
+eMuleBB MFC. The archive contains file metadata, hashes, upload statistics and
+optional sharing roots. If the Rust destination uses a supported older schema,
+the importer completes the [profile upgrade](../reference/PERSISTENCE-POLICY.md)
+before applying the archive. Source settings, identity and partial downloads
+stay in the source profile. Manage library roots and scans through REST/WebUI.
+Ordinary scans compare fingerprints and reuse cached hashes.
 
 Offline setting commands are:
 
@@ -397,6 +402,11 @@ observed. Match that stored display name only; names of other copies remain visi
 paginated locations resource. Support multiple locations for serving and
 availability without adding duplicate discovery, naming reconciliation or
 deduplication features. Users manage duplicates with external tools.
+
+Daemon-owned download directories stay outside local sharing even when they
+are within a configured sharing root. Persisted native directory identity
+preserves that ownership after restart and during retirement. The transfer
+engine can still serve verified partial ranges under the original job's hash.
 
 The accepted library-view boundaries are:
 
@@ -747,6 +757,12 @@ or null for uncategorized. An omitted add selector defaults to uncategorized;
 an omitted PATCH selector retains the assignment. Transfer filtering uses
 `category`, with omission selecting All.
 
+`GET /categories` returns bounded pages in creation order. The envelope
+holds a category array and the shared continuation metadata. Use the opaque
+cursor to advance while `hasMore` is true. A deleted anchor still advances
+past its original position. A page can return fewer rows than requested to
+stay within the response budget.
+
 Phase 2a also requires bounded category sharing publication: order SQL and
 immediate authoritative caches, then retain the mutation receipt through a
 tracked continuation in the existing sharing/health owner. A large filesystem
@@ -932,7 +948,8 @@ into the indexed range. Reserve 128 KiB preparation separately from the 1 MiB
 result reply. Limits are 1..200, default 100; byte budgets can shorten a page.
 Follow `hasMore`/`nextCursor`. Traversal is weakly consistent during live summary
 changes; rows can move across a boundary. No per-client snapshots are retained.
-An absent anchor in a retained session yields an empty page.
+A removed anchor in a retained session returns HTTP 409 `CURSOR_EXPIRED`.
+Start again with the first page.
 
 Use these independent resources:
 
@@ -955,6 +972,11 @@ common 503/error contract. Search evidence preserves a reported zero separately
 from an unknown size. For download admission, unknown size waits for metadata
 and a known size must be within the supported 1 byte to 256 GiB range. Creation
 returns its owned receipt without a second postcommit read.
+
+Search local evidence reports the cancellation with the greatest compatible
+download ID. A receipt retains the removed job's optional size and AICH root
+after execution cleanup. A reported value must agree when it is present in
+both the selected claim and the receipt.
 
 The WebUI keeps one bounded session page, one result page and at most one selected
 50-row observation page. It uses the server's global order, opaque cursors and
@@ -1176,6 +1198,10 @@ per-client collection snapshots. Never clone/filter/sort a full durable
 collection before slicing a response. Runtime queues need bounded query/index
 structures too. Separate thin list summaries from expensive details/evidence.
 
+Library file cursors use the same effective filters as the indexed query.
+Surrounding whitespace or a case change in the search text, and an ASCII
+case change in a Library tag name, keep the continuation valid.
+
 Waiting upload-queue pages use current scheduler rank, highest-ranked first,
 with stable tie-breaking and documented live traversal consistency. Ranking
 changes may move rows between page requests; do not retain per-client queue
@@ -1299,8 +1325,9 @@ the accepted bounded Qui workflow in its future adapter specification, using
 current canonical completion/category/removal behavior.
 
 Arr/Qui/qBittorrent/Torznab implementations, autonomous indexing, broad protocol
-emulation, new import scope and automatic database upgrades are outside this
-round. Their requirements shape the foundation now.
+emulation and new import scope are outside round one. The
+[first-stable release work](../RELEASE-SCOPE.md#first-stable-release) owns
+qualification of automatic profile upgrades.
 
 ### Fresh-profile network discovery
 

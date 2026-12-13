@@ -2,11 +2,11 @@
 
 Choose a runnable package for the operating system and CPU that will keep
 eMuleBB Rust running. You can control downloads and seeding in a browser on
-another device. The newest dated Nightly is the public beta download, and
-prebuilt packages need no Rust toolchain.
-[Nightly downloads](https://github.com/emulebb/emulebb-rust/releases)
+another device. Prebuilt packages need no Rust toolchain. Choose the newest
+numbered Stable release when available. Dated Nightly builds are listed as
+prereleases on the same page.
+[Downloads](https://github.com/emulebb/emulebb-rust/releases/latest) · [All releases](https://github.com/emulebb/emulebb-rust/releases)
 
-**Active beta.** Beta 3 is the next development target, without a release date.
 See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 [release scope](../RELEASE-SCOPE.md) for the current holds and compatibility rules.
 
@@ -15,22 +15,26 @@ See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 The filenames below are suffixes following `emulebb-rust-v<VERSION>`. `x64`,
 `x86_64` and `amd64` refer to the same CPU family; `ARM64` and `aarch64` refer to
 the other native family. Match the package to the system running the daemon,
-which can differ from the computer displaying its browser console. The Nightly
-release notes list the exact packages and CPU variants that qualified for that build.
+which can differ from the computer displaying its browser console. The
+selected release's notes list the exact packages and CPU variants that qualified.
 
 | System | CPU | Runnable package |
 | --- | --- | --- |
 | Windows | x64 / ARM64 | `-windows-x64.zip`, `-windows-arm64.zip`, or `-scoop.json` |
-| Windows 10 (32-bit) | x86 | `-windows-x86.zip` when listed in the Nightly release notes |
+| Windows 10 (32-bit) | x86 | `-windows-x86.zip` when listed in the release notes |
 | Debian and Ubuntu | x64 / ARM64 | `-linux-amd64.deb` / `-linux-arm64.deb` |
 | Linux, portable GNU | x64 / ARM64 | `-linux-x86_64.AppImage` / `-linux-aarch64.AppImage` |
 | Linux, static musl | x64 / ARM64 | `-linux-amd64-musl.tar.zst` / `-linux-arm64-musl.tar.zst` |
 | Fedora | x86_64 / ARM64 | `-linux-x86_64.rpm` / `-linux-aarch64.rpm` |
 | Arch Linux and Arch Linux ARM | x86_64 / ARM64 | `-linux-x86_64-arch.pkg.tar.zst` / `-linux-aarch64-arch.pkg.tar.zst` when listed for your CPU |
-| IBM Z Linux | s390x | `-linux-s390x-gnu.tar.zst` when listed in the Nightly release notes |
-| LoongArch Linux | LoongArch64 (`loong64`) | `-linux-loong64-gnu.tar.zst` when listed in the Nightly release notes |
+| IBM Z Linux | s390x | `-linux-s390x-gnu.tar.zst` when listed in the release notes |
+| LoongArch Linux | LoongArch64 (`loong64`) | `-linux-loong64-gnu.tar.zst` when listed in the release notes |
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
+| FreeBSD 15.1 | x64 / ARM64 | `-freebsd-x64.pkg` / `-freebsd-arm64.pkg` |
+| OpenBSD 8.0 | x64 / ARM64 | `-openbsd-x64.tgz` / `-openbsd-arm64.tgz` |
+| NetBSD 11.1 | x64 / ARM64 | `-netbsd-x64.tgz` / `-netbsd-arm64.tgz` |
+| DragonFly BSD 6.4.2 | x64 | `-dragonfly-x64.pkg` |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
 | Android phones, Android TV, and compatible Fire OS devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
@@ -111,6 +115,33 @@ described above. Keep the daemon process running while using the client; use
 WebUI shutdown or Ctrl+C in its console to stop gracefully. The ZIP does not
 install a Windows service. The hosted runner version is not an established
 oldest supported Windows version.
+
+### Update a portable installation
+
+Use this procedure for a Windows ZIP or an extracted Linux or Android shell
+archive. Keep the old archive until the new build and your profile are verified.
+
+1. Stop the daemon gracefully from the WebUI or its terminal and wait for it
+   to exit. Find the profile you normally use. This is the selected
+   `--profile` directory or, for the default portable launch, the executable
+   directory. Copy the stopped profile to a backup location. Include the
+   bootstrap TOML, all SQLite files, and transfer payloads. Include payloads
+   in any configured Temp or Incoming folders outside the profile.
+2. Verify the new archive digest against its release checksums. Extract to a
+   fresh staging directory. In the existing application directory, replace the
+   daemon executable and the complete bundled `webui` directory with the new
+   copies. Update the downloaded package's companion executables, runtime
+   libraries and documentation that are present in the staging directory.
+   Leave the live `emulebb-rust-settings.toml`, SQLite files, profile files,
+   and payload directories in place. The staged starter TOML is for a new
+   installation.
+3. Start the new executable with your usual profile selection. Allow any
+   startup migration to finish. Check the version, saved settings and transfer
+   state in the WebUI before removing the staging directory.
+4. To roll back a migrated profile, stop the new daemon and keep a copy of the
+   current state for recovery. Restore the old application files and the
+   matching offline profile and payload backup. Start the old build using the
+   restored profile.
 
 ### Keep a Windows host running
 
@@ -204,6 +235,9 @@ when launched from a terminal. These packages do not install a system service.
 The DEB/AppImage browser opener uses port 20017; if you override the REST port,
 open the matching URL manually.
 
+Use the [portable update procedure](#update-a-portable-installation) when
+replacing an extracted Linux archive.
+
 ### Keep a native Linux host running
 
 Set the desktop or laptop power policy to keep the host awake on AC, and
@@ -214,6 +248,48 @@ persistent terminal session or the host's supervisor so disconnecting your
 session does not end the daemon. Relaunch after reboot unless you have
 configured the host to start the daemon under the intended account.
 [systemd service documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+
+## BSD Native Packages
+
+Download the package listed for your BSD release and CPU. Match its SHA-256
+against the release's `SHA256SUMS` before giving the package manager access to it.
+
+| System | Install a verified local package | Remove the installed package |
+| --- | --- | --- |
+| FreeBSD and DragonFly BSD | `pkg add ./PACKAGE.pkg` | `pkg delete emulebb-rust` |
+| OpenBSD | `pkg_add -D unsigned ./emulebb-rust-PKG_VERSION.tgz` | `pkg_delete emulebb-rust-PKG_VERSION` |
+| NetBSD | `pkg_add ./emulebb-rust-PKG_VERSION.tgz` | `pkg_delete emulebb-rust-PKG_VERSION` |
+
+For the two `.tgz` packages, read `pkgVersion` from the matching
+`.manifest.json`. Copy the verified archive to `emulebb-rust-PKG_VERSION.tgz`
+using that value. Check the installed version with `pkg_info` before removing
+it. Use the local unsigned-package option on OpenBSD for the verified GitHub
+archive only.
+
+Installation leaves the daemon stopped. Start it from your user account with
+an explicit writable profile. Use `/usr/pkg/bin/emulebb-rust` on NetBSD if
+`/usr/pkg/bin` is outside your PATH.
+
+```sh
+mkdir -p "$HOME/.emulebb-rust"
+chmod 700 "$HOME/.emulebb-rust"
+emulebb-rust --profile "$HOME/.emulebb-rust"
+```
+
+Open `http://127.0.0.1:20017/` on the daemon host. Follow the
+[profile and bootstrap settings guide](GUIDE-GETTING-STARTED.md#profile-and-control-plane-settings)
+for the API key and listener settings.
+
+To update or roll back, stop the daemon and back up the profile and any
+external Temp and Incoming folders. Use `pkg add -f ./PACKAGE.pkg` to
+replace the installed FreeBSD or DragonFly package with the selected version.
+For OpenBSD and NetBSD, remove the installed version, then add the verified
+replacement with the commands above. Keep both archives until you verify the
+update. Package removal preserves the writable profile and transfer data.
+Start the selected build with the same profile. For rollback after a schema
+upgrade, restore the matching database and private TOML before starting the
+earlier build.
+[Profile backup and rollback](GUIDE-GETTING-STARTED.md#shutdown-updates-and-rollback)
 
 ## macOS Intel And Apple Silicon
 
@@ -250,8 +326,8 @@ reboot. If you launch the daemon directly, use the same persistent
 
 Pull runnable images from
 [`ghcr.io/emulebb/emulebb-rust`](https://github.com/emulebb/emulebb-rust/pkgs/container/emulebb-rust).
-Current Nightlies publish Debian 13 and Alpine images for Linux `amd64` and
-`arm64`. Check the selected Nightly's image inventory when choosing a tag.
+Check the selected release's image inventory for the Debian 13 and Alpine
+tags available for Linux `amd64` and `arm64`.
 
 | Tag | Meaning |
 | --- | --- |
@@ -303,7 +379,7 @@ The daemon serves plain HTTP; remote TLS belongs at a reverse proxy. P2P TCP/UDP
 routing and reachability need deliberate host/router configuration in addition
 to the port mappings.
 
-For a Nightly that includes the Gluetun bundle, use its pinned Debian OCI index
+When a release includes the Gluetun bundle, use its pinned Debian OCI index
 in `EMULEBB_IMAGE`. On a fresh profile the packaged initializer sets
 `network.p2p.bindInterface` to `tun0`, `security.vpnGuard.mode` to `block`,
 and `network.hostnameLookup.dnsServers` to the configured VPN-reachable IPv4
@@ -355,10 +431,10 @@ For a native Android shell, choose the archive matching your CPU.
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-Use a signed Nightly that lists Android 9 or newer (API 28+). The universal
-APK includes ARM64, ARMv7, and x86_64. Check the lifecycle receipt for the exact
-build's runtime coverage. The December 5 Nightly exercised x86_64 emulators on
-Android 9 through 17 (API 28–37), and a signed build passed the
+Use a signed APK from a release that supports Android 9 or later (API 28+).
+The universal APK includes ARM64, ARMv7, and x86_64. Check the lifecycle receipt
+for the exact build's runtime coverage. The December 5 Nightly exercised x86_64
+emulators on Android 9 through 17 (API 28–37), and a signed build passed the
 [24-hour standby check on the 2019 SHIELD TV Pro](#signed-shield-standby).
 
 [Rust releases](https://github.com/emulebb/emulebb-rust/releases) ·
@@ -372,9 +448,9 @@ checks. Termux and Fire OS runtime qualification remain open.
 
 ### Android 9 and TV
 
-For a Nightly that lists Android 9+, the single APK includes `arm64-v8a`,
-`armeabi-v7a`, and `x86_64`. The device installer selects the ABI. The Nightly's
-qualification covers fresh profiles and lists the ABI that executed in the
+For a release that lists Android 9+, the single APK includes `arm64-v8a`,
+`armeabi-v7a`, and `x86_64`. The device installer selects the ABI. Check the
+release's lifecycle receipt for the ABI and profile scenarios tested in the
 emulators. The three-slice debug APK passed authenticated startup and shutdown on
 x86_64 phone emulators for Android 9, 10, and 11 in Actions. The unpublished
 production-signed candidate passed the basic lifecycle on those three versions

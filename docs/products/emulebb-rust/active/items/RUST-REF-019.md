@@ -5,7 +5,7 @@ product: emulebb-rust
 phase: Phase 1
 github_issue: https://github.com/emulebb/emulebb-rust/issues/241
 title: Offload remaining transfer and large-library CPU bursts
-status: OPEN
+status: IN_PROGRESS
 priority: Minor
 category: refactor
 labels: [rust, async, hashing, performance, sharing]

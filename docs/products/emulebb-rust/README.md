@@ -37,10 +37,8 @@ dependency updates and CodeQL scans the source.
 - [Contributors](reference/GUIDE-CONTRIBUTING.md): find the owning repository,
   set up managed workspace branches and run supported checks.
 
-Use the [GitHub Releases page](https://github.com/emulebb/emulebb-rust/releases)
-and choose the newest dated nightly prerelease for current public testing.
-Formal beta tags remain immutable release history, not the recommended download
-path.
+Choose the latest numbered Stable release when available. For public testing,
+choose a dated Nightly prerelease. [Downloads](https://github.com/emulebb/emulebb-rust/releases/latest) · [All releases](https://github.com/emulebb/emulebb-rust/releases)
 
 ## Roadmap
 

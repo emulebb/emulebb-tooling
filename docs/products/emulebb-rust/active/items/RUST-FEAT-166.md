@@ -8,7 +8,7 @@ title: Qualify negotiated Kad Buddy Pointers
 status: OPEN
 priority: Minor
 category: feature
-labels: [enhancement, parallel-non-gating]
+labels: [parallel-non-gating]
 milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit

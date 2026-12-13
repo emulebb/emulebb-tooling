@@ -58,6 +58,14 @@ contract and reuse the same selected-job UI.
 
 ## Branch qualification
 
+Build Tests `4d130f90` checks the native OpenAPI extensions for UTF-8 byte
+bounds, exact decimal maxima, compact JSON size, and unique settings keys.
+All 297 focused Python route and response tests passed, and static
+conformance matched the selected Rust routes and OpenAPI artifact.
+Rust `3ac164d3` pins those validators and Tooling `678b9e59` in the
+workflows that consume the contract. The focused workflow checks passed
+141 tests and 253 subtests.
+
 Rust `02d77e93` passed 185 REST unit tests. The registered Windows daemon
 campaign `20261201T090925Z` exercised 90 routes and verified settings,
 persistence, and graceful shutdown. Harness `0674b43c` qualified schema
@@ -158,6 +166,13 @@ production build. The evidence is
 workspace output root.
 
 ### Sharing ignore policies
+
+Rust `f7848085` reserves JSON capacity on admission for a rule snapshot or
+edit. A committed edit can encode its response while the profile quota is
+full. Only the encoded HTTP frame bytes retain the charge afterward.
+Tooling `678b9e59` describes the existing 255 UTF-8 byte limit with one
+schema shared by the query parameter, request and response. The grouped
+Windows Core and REST run passed 19 checks.
 
 Read the custom globs and built-in rule states as one SQLite snapshot through
 the bounded persistence owner. A mutation reserves scanner admission before
@@ -548,6 +563,34 @@ Windows passed 12 metadata and 11 persistence-owner tests, including exact
 document readback, two already-prepared writers, replay rejection, rollback,
 uncertain commit handling, and live publication after caller disconnect.
 
+Rust `16ccafc9` runs CLI single-key changes through the same typed edit
+as REST. Candidate validation checks the encoded byte limit without
+allocating a second settings document. All 34 Windows settings cases passed.
+
+Rust `2493119d` validates saved incoming and temp directories against one
+native byte limit after profile-relative resolution. REST and offline edits
+keep the original path spelling and share the candidate check after the
+revision comparison. Startup and container staging use the directory that
+will own the running profile. The grouped Windows run passed 56 cases,
+including startup refusal, exact Settings conflict and validation responses,
+the saved-document limit, and retained HTTP bytes.
+
+The typed Settings surface declares whether text must contain a nonblank
+character. An interface binding accepts a selector or explicit null.
+Whitespace-only input is rejected before a new saved revision is written.
+
+### Library root reads
+
+Rust `72bb99c9` keeps the library root point and page response bytes
+charged through the last HTTP frame reference. The response still uses the
+existing root document and continuation. Five focused Core and four
+REST checks passed on Windows.
+
+Rust `9fdfd3e0` also reserves response capacity before root creation or
+watch changes. The grouped Windows run passed 50 Core and eight REST
+cases, including the maximum native path, full profile quota, final HTTP
+frame release, create scan ownership, and watch subscription behavior.
+
 ### Library mutation receipts
 
 Rust `3c800308` preserves earlier tag batch outcomes when an item's commit is
@@ -563,6 +606,12 @@ encoding, only the exact wire bytes remain charged through the final HTTP frame
 reference. Windows passed 27 focused tests, including a full quota, delivery of
 100 ordered per-item errors, and the existing settings write response checks.
 
+Rust `fd7b357d` reserves wire capacity for tag replies before SQL. The encoder
+returns the unused allowance and charges the exact JSON bytes through the final
+HTTP frame reference. Five Windows Core and five REST cases passed, including
+serialization with a full quota, create location, scoped paging and ordered
+batch outcomes under commit uncertainty.
+
 Rust `d2c21a5f` applies the same uncertain-commit behavior to Library
 sharing. The native worker marks cached sharing authorization for revalidation
 before releasing the affected hash. The batch preserves earlier successes,
@@ -570,3 +619,77 @@ reports the uncertain item, marks remaining hashes as unattempted, and
 closes profile admission. Twenty-one focused Windows cases passed, including
 the sharing response with all three outcomes, native publication invalidation,
 and ordinary statement rollback.
+
+### Category paths and upload priority
+
+Rust `0a895db1` uses the same field-presence decoder for category paths
+and download category changes. In a category patch, omission keeps the
+configured path and JSON null clears it. The 18 focused Windows checks
+cover both forms, invalid input and persisted paths after restart.
+
+Rust `c4feb40a` uses the download job native-byte limit for resolved
+category temp and destination paths. Oversized create and patch requests
+fail before SQLite writes. The 38 focused Windows checks include profile
+expansion, null clearing and a storage inventory whose individually valid
+paths exceed the aggregate response budget. Tooling `bc5306b8` records
+the resolved byte limit in OpenAPI.
+
+Rust `18948b73` pages native categories in creation order. The response
+holds at most 100 rows and at most 2 MiB of JSON. A deleted anchor still
+advances the cursor. The WebUI keeps one management page and collects
+only the names it needs for Download and Search selectors. The focused
+Windows run passed 27 Core and REST tests. All 150 WebUI tests and 349
+Python harness checks passed, including the selected route inventory.
+
+Rust `26cfb87f` uses one six-mode upload priority in Library reads and
+writes, the retained transfer worker and SQLite. The existing JSON and
+SQLite tokens retain their spelling. Five Core and seven REST cases cover
+the native read/write path. Eight earlier transfer cases cover the SQL,
+cache and publication behavior of a priority change.
+
+Rust `d665e3b7` applies the Library sharing commit fence to priority and
+note edits. The Windows Core cases confirm that an uncertain commit refuses
+subsequent profile writes and rolls back the edit and the Kad note schedule
+together. The successful disconnected-caller case still publishes both
+network updates.
+
+### Library size and statistics pages
+
+Rust `220833ac` folds cached names only for display-name ordering or
+substring filtering. Ordinary size and statistics pages can use a cold
+name projection. Twelve Windows Metadata cases passed, including first and
+continuation pages on a cold projection, name-filtered reads, and indexed
+queries across 100,000 hashes.
+
+### Download creation receipts
+
+Rust `12aeca29` reserves response capacity before admitting both direct
+and search-origin download creation. The exact encoded response stays
+charged until the last body reference is released. Four Windows Core cases
+cover refusal before a new row, exact JSON escaping, and retained body
+slices. Three Windows REST cases cover 201 with Location, 200 for duplicate
+requests, and the search-origin handoff.
+
+Rust `b6da42c4` preserves the selected Search display name when admitting
+a download and preparing its execution. Raw network observations retain
+their own text and go through repair at intake. The Windows stopped-intent
+route case confirms that Search, the creation receipt, Download detail and
+Library detail use the same name. The AICH admission case also passed.
+
+Rust `eaf2ad1c` uses one platform-independent filename rule for native
+Search extensions, filename-family inference and suffix filtering. Both
+slash forms mark a filename component boundary. The focused eD2K and REST
+checks cover dotted directory names, compound suffixes and exact display
+text.
+
+### Library filter identity and configured server addresses
+
+Rust `bfcdb639` uses the indexed query's effective search and tag filters
+to scope Library cursors. The Windows route fixture resumed the same page
+sequence through case and whitespace aliases and rejected changed filters.
+
+Rust `fce165ec` rejects NUL in an explicitly configured server address
+at REST and direct Metadata admission. The Windows validation and CRUD
+fixtures passed. They cover HTTP 400 with an empty saved catalog and a
+successful padded numeric address. Tooling `ff4d8c4e` carries the matching
+OpenAPI address and Library filter constraints.

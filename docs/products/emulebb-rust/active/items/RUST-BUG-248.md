@@ -8,7 +8,7 @@ title: Decode incoming eD2K server metadata consistently
 status: IN_PROGRESS
 priority: Minor
 category: bug
-labels: [bug, parallel-non-gating]
+labels: [parallel-non-gating]
 milestone: ""
 created: 2026-12-03
 source: Stock eMule and official aMule protocol audit

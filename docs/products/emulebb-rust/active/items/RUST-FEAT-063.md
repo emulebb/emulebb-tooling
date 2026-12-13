@@ -37,9 +37,9 @@ target version. The source binary reads only the source profile's exact current
 schema and exports logical records. The target binary reads that versioned
 bundle and writes only its own exact current schema.
 
-This is deliberately not a SQLite schema upgrader. The target must never open,
-copy, attach, migrate, or infer the source `metadata.db`, and normal daemon
-startup must never perform automatic conversion.
+The target imports the semantic bundle without opening the source
+`metadata.db`. The [first-stable release scope](../../RELEASE-SCOPE.md#first-stable-release)
+owns forward startup upgrades on supported profiles.
 
 ## Current Baseline
 
