@@ -37,6 +37,8 @@ RUN_FAILURE_CONCLUSIONS = {
     "timed_out",
 }
 HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type hosted even after multiple attempts"
+JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution time of (?:[0-9]+h)?[0-9]+m[0-9]+s")
+SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
 RUST_REPO = "emulebb/emulebb-rust"
 RUST_CI_WORKFLOW = "ci.yml"
 RUST_CI_LANES = ("full", "preflight", "linux-rest", "windows", "musl")
@@ -223,9 +225,15 @@ def job_state(job: dict[str, Any]) -> tuple[str, tuple[str, ...]]:
     return state, failed
 
 
-def observe_runner_assignment(repo: str, job: dict[str, Any], observed: dict[int, bool]) -> dict[str, Any]:
-    """Read the check annotation once for a cancellation before any runner steps."""
-    if job.get("conclusion") != "cancelled" or job.get("runner_id") or job.get("steps"):
+def job_transition(job: dict[str, Any]) -> tuple[str, tuple[str, ...], str | None]:
+    active_step = next((str(step["name"]) for step in job.get("steps") or []
+                        if step.get("name") and step.get("status") == "in_progress"), None)
+    return (*job_state(job), active_step)
+
+
+def observe_cancellation(repo: str, job: dict[str, Any], observed: dict[int, str | None]) -> dict[str, Any]:
+    """Distinguish GitHub's deadline and supersession from an unexplained cancellation."""
+    if job.get("conclusion") != "cancelled":
         return job
     job_id = job["id"]
     if job_id not in observed:
@@ -236,12 +244,20 @@ def observe_runner_assignment(repo: str, job: dict[str, Any], observed: dict[int
             annotations = run_gh(["api", "--paginate", "--slurp", endpoint])
         except (OSError, RuntimeError, subprocess.TimeoutExpired):
             annotations = None
-        observed[job_id] = isinstance(annotations, list) and any(
-            isinstance(row, dict) and row.get("annotation_level") == "failure"
-            and row.get("message") == HOSTED_RUNNER_ASSIGNMENT_FAILURE
-            for page in annotations if isinstance(page, list) for row in page
-        )
-    return {**job, "hosted_runner_assignment_failure": True} if observed[job_id] else job
+        pages = annotations if isinstance(annotations, list) else []
+        messages = [row["message"] for page in pages if isinstance(page, list) for row in page
+                    if isinstance(row, dict) and row.get("annotation_level") == "failure"
+                    and isinstance(row.get("message"), str)]
+        cause = None
+        if any(message.startswith(SUPERSEDED_RUN) for message in messages):
+            cause = "superseded_run"
+        elif any(JOB_EXECUTION_DEADLINE.fullmatch(message) for message in messages):
+            cause = "job_execution_deadline"
+        elif not job.get("runner_id") and not job.get("steps") and HOSTED_RUNNER_ASSIGNMENT_FAILURE in messages:
+            cause = "hosted_runner_assignment_failure"
+        observed[job_id] = cause
+    cause = observed[job_id]
+    return {**job, cause: True} if cause else job
 
 
 def failure_kind(job: dict[str, Any]) -> str | None:
@@ -252,13 +268,19 @@ def failure_kind(job: dict[str, Any]) -> str | None:
         return "skipped"
     if state == "cancelled" and job.get("hosted_runner_assignment_failure") is True:
         return "hosted-runner-assignment"
+    if state == "cancelled" and job.get("job_execution_deadline") is True:
+        return "job-execution-deadline"
+    if state == "cancelled" and job.get("superseded_run") is True:
+        return "superseded-run"
     if state in {"queued", "waiting", "pending", "requested"} and not job.get("runner_id"):
         return "waiting-for-runner"
     if state in {"startup_failure", "timed_out"} and not job.get("runner_id") and not steps:
         return "runner-startup"
+    if state == "timed_out":
+        return "job-execution-deadline"
     if state not in RUN_FAILURE_CONCLUSIONS:
         return None
-    if first == "require every ci job":
+    if first in {"require every ci job", "report independent platform outcomes"}:
         return "required-verdict"
     if first in ("check workspace clippy before platform fanout", "check webui types before compiler fanout",
                  "check pinned rest contract before native tool setup"):
@@ -289,10 +311,11 @@ def elapsed_seconds(start: str | None, end: str | None, now: datetime) -> int | 
 
 
 def actionable_job_failure(job: dict[str, Any]) -> bool:
-    """Exclude cancellation without an observed runner assignment failure."""
+    """Include cancellations with independently observed execution or runner failures."""
     conclusion = job.get("conclusion")
     return conclusion in RUN_FAILURE_CONCLUSIONS and (
         conclusion != "cancelled" or job.get("hosted_runner_assignment_failure") is True
+        or job.get("job_execution_deadline") is True
     )
 
 
@@ -373,7 +396,7 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
 
 
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
-                   previous: dict[int, tuple[str, tuple[str, ...]]], history: list[dict[str, Any]],
+                   previous: dict[int, tuple[str, tuple[str, ...], str | None]], history: list[dict[str, Any]],
                    destination: Path | None) -> bool:
     """Report transitions and return whether this attempt has an actionable failure."""
     now = datetime.now(timezone.utc)
@@ -386,9 +409,10 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     leaf_names = {job["id"]: job["name"].rsplit(" / ", 1)[-1] for job in jobs}
     leaf_counts = Counter(leaf_names.values())
     kinds = {job["id"]: failure_kind(job) for job in jobs}
+    superseded = run.get("conclusion") == "cancelled" and "superseded-run" in kinds.values()
     actionable_ids = {
         job["id"] for job in jobs
-        if job.get("run_attempt") == run["run_attempt"] and timings[job["id"]][0] != "reused"
+        if not superseded and job.get("run_attempt") == run["run_attempt"] and timings[job["id"]][0] != "reused"
         and actionable_job_failure(job)
     }
     primary_ids = {job_id for job_id in actionable_ids if kinds[job_id] != "required-verdict"}
@@ -417,24 +441,25 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     snapshot = []
     retryable_job_ids = []
     for job in jobs:
-        state, steps = job_state(job)
+        state, steps, active_step = job_transition(job)
         kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
         if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
-                and exact_failed_job(run, job) and job["id"] in focus_ids):
+                and kind != "job-execution-deadline" and exact_failed_job(run, job) and job["id"] in focus_ids):
             retryable_job_ids.append(job["id"])
         snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
+                         "activeStep": active_step,
                          "failureKind": kind, "failureElapsedSeconds": failure_times.get(job["id"]),
                          "url": job.get("html_url")})
-        if previous.get(job["id"]) == (state, steps) or state == "skipped":
+        if previous.get(job["id"]) == (state, steps, active_step) or state == "skipped":
             continue
         if not previous and state in {"success", "neutral"} and disposition != "rerun":
             continue
         leaf = leaf_names[job["id"]]
         name = job["name"] if leaf_counts[leaf] > 1 else leaf
-        suffix = f" step={', '.join(steps)}" if steps else ""
+        suffix = f" step={', '.join(steps)}" if steps else f" active={active_step}" if active_step else ""
         if state in RUN_FAILURE_CONCLUSIONS:
             if job["id"] in failure_times:
                 label = "firstFailureAt" if job["id"] == first_failure_id else "failedAt"
@@ -466,7 +491,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
 
 def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
     return (run["status"] == "completed" and job.get("run_attempt") == run["run_attempt"]
-            and job.get("conclusion") in RUN_FAILURE_CONCLUSIONS)
+            and actionable_job_failure(job))
 
 
 def retry_job(repo: str, run_id: int, attempt: int, job_id: int) -> None:
@@ -474,8 +499,17 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int) -> None:
     run = read_run(repo, run_id)
     if run["run_attempt"] != attempt or run["status"] != "completed":
         raise RuntimeError("Retry requires the requested run attempt to be current and completed")
-    job = next((row for row in read_attempt_jobs(repo, run) if row["id"] == job_id), None)
-    if not job or not exact_failed_job(run, job):
+    jobs = read_attempt_jobs(repo, run)
+    job = next((row for row in jobs if row["id"] == job_id and row.get("run_attempt") == attempt), None)
+    if not job:
+        raise RuntimeError("Retry requires a failed job from that exact attempt")
+    observed: dict[int, str | None] = {}
+    if run.get("conclusion") == "cancelled" and any(
+        observe_cancellation(repo, row, observed).get("superseded_run") is True
+        for row in jobs if row.get("run_attempt") == attempt
+    ):
+        raise RuntimeError("The selected workflow attempt was superseded by a newer run")
+    if not exact_failed_job(run, observe_cancellation(repo, job, observed)):
         raise RuntimeError("Retry requires a failed job from that exact attempt")
     try:
         run_gh(["api", "--method", "POST", f"repos/{repo}/actions/jobs/{job_id}/rerun"], json_output=False)
@@ -886,9 +920,9 @@ def main() -> int:
         deadline = time.monotonic() + args.timeout_seconds
         last_signature: tuple[Any, ...] | None = None
         last_attempt = None
-        last_jobs: dict[int, tuple[str, tuple[str, ...]]] = {}
+        last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
         history: list[dict[str, Any]] = []
-        runner_assignments: dict[int, bool] = {}
+        cancellation_causes: dict[int, str | None] = {}
         stable_since = time.monotonic()
 
         while True:
@@ -910,16 +944,16 @@ def main() -> int:
                 runs = read_head_runs(repo, head_sha)
             signature = snapshot_signature(head_sha, checks, runs)
             if args.run is not None:
-                job_states = {job["id"]: job_state(job) for job in jobs}
+                job_states = {job["id"]: job_transition(job) for job in jobs}
                 signature += (run["run_attempt"], tuple(sorted(job_states.items())))
             now = time.monotonic()
             if signature != last_signature:
                 if args.run is not None:
                     if run["run_attempt"] != last_attempt:
-                        history = [observe_runner_assignment(repo, job, runner_assignments)
+                        history = [observe_cancellation(repo, job, cancellation_causes)
                                    for job in previous_jobs(repo, run)]
                         last_jobs = {}
-                    reported_jobs = [observe_runner_assignment(repo, job, runner_assignments) for job in jobs]
+                    reported_jobs = [observe_cancellation(repo, job, cancellation_causes) for job in jobs]
                     attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination)
                     if args.fail_fast and attempt_failed:
                         print("An actionable job failed in the current attempt.", file=sys.stderr)
