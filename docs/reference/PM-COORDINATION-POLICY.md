@@ -168,7 +168,15 @@ public artifacts in every delivery claim.
 
 ## Local Validation Schedule
 
-Use Europe/Berlin local time, including daylight saving time.
+An explicit operator goal authorizes continuous work within its scope. For
+that goal, run needed local validation at any hour as soon as the prerequisites,
+resources and required locks are available. Continue useful independent work
+while jobs run and monitor required jobs through their result. Apply any time
+restriction the operator sets for that goal. Preserve exact source selection,
+disk leases, resource admission and separate approvals for gated actions.
+
+The clock windows below apply to ordinary Rust development outside an explicit
+operator goal. Use Europe/Berlin local time, including daylight saving time.
 
 - From 06:00 to 23:00, target five minutes of local validation per Rust
   checkpoint. Run the normal hooks and the smallest Windows check that covers
@@ -184,15 +192,16 @@ Use Europe/Berlin local time, including daylight saving time.
   prerequisites and estimated duration for each runnable entry. Mark entries
   that need preparation as pending and resolve their inputs before admitting
   them. Refresh an entry when its source changes.
-- An active parent starts heavy local runs from 23:00 to 06:00 using the
-  existing Builder and workspace lock. Select the smallest run that answers
-  the open question. Admit it only if the estimated runtime and teardown fit
-  before 06:00. Keep the selected sources frozen. For an overrun, let the
-  harness finish or use its supported stop procedure. Use independent fast
-  checks or hosted CI while the lock is held.
+- Use the existing Builder and workspace lock for heavy local validation.
+  Select the smallest run that answers the open question and keep its sources
+  frozen. Outside an explicit goal, start heavy runs from 23:00 to 06:00 when
+  execution and teardown fit before 06:00. Let an admitted run finish or use
+  the supported harness stop procedure. Use independent fast checks or hosted
+  CI while the lock is held.
 - Report passed, failed and queued work with exact revisions and evidence in
-  the morning handoff. Reduce overnight failures to focused daytime
-  reproductions when possible and queue broader reruns for the next window.
+  the handoff. For ordinary development, reduce overnight failures to focused
+  daytime reproductions when possible and queue broader reruns for the next
+  window.
   An inactive session leaves the queue pending until an agent resumes it.
 
 ## Backlog Selection
