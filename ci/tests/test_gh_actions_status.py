@@ -113,7 +113,7 @@ class TestRecovery(unittest.TestCase):
                 "status": "completed", "conclusion": "cancelled", "runner_id": 0, "steps": []} | overrides
 
     def test_hosted_assignment_classification_requires_github_failure_annotation(self):
-        observe = WATCHER["observe_runner_assignment"]
+        observe = WATCHER["observe_cancellation"]
         message = WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]
         for annotations, expected in (
             ([[{"annotation_level": "failure", "message": message}]], "hosted-runner-assignment"),
@@ -132,7 +132,7 @@ class TestRecovery(unittest.TestCase):
                                             f"repos/{self.repo}/check-runs/31/annotations?per_page=100"])
 
     def test_unavailable_annotation_and_started_tests_keep_normal_classification(self):
-        observe = WATCHER["observe_runner_assignment"]
+        observe = WATCHER["observe_cancellation"]
         test = self.cancelled_job(conclusion="failure", runner_id=11,
                                   steps=[{"name": "Run conformance tests", "conclusion": "failure"}])
         gh = Mock(side_effect=RuntimeError("HTTP 403"))
@@ -163,6 +163,46 @@ class TestRecovery(unittest.TestCase):
                 self.assertEqual(display.getvalue().count("explicit retry:"), len(ids))
                 for job_id in ids:
                     self.assertIn(f"--run 9 --attempt 2 --retry-job {job_id}", display.getvalue())
+
+    def test_report_distinguishes_deadline_from_supersession_and_ignores_verdict_retry(self):
+        observe = WATCHER["observe_cancellation"]
+        run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "cancelled"}
+        cancelled = self.cancelled_job(runner_id=1, steps=[
+            {"name": "Compile and run workspace tests", "conclusion": "cancelled"},
+        ])
+        verdict = self.cancelled_job(id=32, name="Optional Platform CI", conclusion="failure", steps=[
+            {"name": "Report independent platform outcomes", "conclusion": "failure"},
+        ])
+        for annotation, kind, has_failure in (
+            ("The job has exceeded the maximum execution time of 2h0m0s", "job-execution-deadline", True),
+            ("Canceling since a higher priority waiting request for ci-refs/pull/523/merge-qualified exists", "superseded-run", False),
+        ):
+            with (self.subTest(kind=kind), TemporaryDirectory() as directory, redirect_stdout(StringIO()),
+                  patch.dict(observe.__globals__, {"run_gh": Mock(return_value=[
+                      [{"message": annotation, "annotation_level": "failure"}],
+                  ])})):
+                target = Path(directory) / "attempt.json"
+                job = observe(self.repo, cancelled, {})
+                self.assertEqual(WATCHER["report_attempt"](run, [job, verdict], {}, [], target), has_failure)
+                receipt = json.loads(target.read_bytes())
+                self.assertEqual(receipt["jobs"][0]["failureKind"], kind)
+                self.assertEqual(receipt["retryableJobIds"], [])
+                self.assertEqual(receipt["firstFailure"]["id"] if receipt["firstFailure"] else None,
+                                 31 if has_failure else None)
+
+    def test_progress_distinguishes_steps_in_a_running_job(self):
+        changed = self.cancelled_job(status="in_progress", conclusion=None, steps=[
+            {"name": "Compile and run workspace tests", "status": "in_progress"},
+        ])
+        prior = WATCHER["job_transition"]({**changed, "steps": [
+            {"name": "Build the debug and release workspace", "status": "in_progress"},
+        ]})
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress"}
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            WATCHER["report_attempt"](run, [changed], {31: prior}, [], target)
+            self.assertIn("active=Compile and run workspace tests", display.getvalue())
+            self.assertEqual(json.loads(target.read_bytes())["jobs"][0]["activeStep"], "Compile and run workspace tests")
 
     def test_source_check_takes_priority_over_the_follow_up_required_verdict(self):
         started = "2026-12-11T17:00:00Z"
