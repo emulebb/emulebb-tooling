@@ -517,8 +517,9 @@ def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
             and actionable_job_failure(job))
 
 
-def port_retry_scope(run: dict[str, Any], job: dict[str, Any], jobs: list[dict[str, Any]]) -> str | None:
-    """Explain when a GNU port guest or verifier needs a fresh upstream package."""
+def port_package_producers(run: dict[str, Any], job: dict[str, Any],
+                           jobs: list[dict[str, Any]]) -> list[int] | None:
+    """Identify successful same-run producers for a recognized GNU port dependent."""
     if ((run.get("repository") or {}).get("full_name") != RUST_REPO
             or run.get("path") not in {".github/workflows/nightly.yml", ".github/workflows/release.yml"}):
         return None
@@ -528,16 +529,24 @@ def port_retry_scope(run: dict[str, Any], job: dict[str, Any], jobs: list[dict[s
         return None
     # WHY: These readers bind the artifact names and receipts to the producing attempt.
     producer_name = parent + " / package / Build the exact portable GNU archive"
-    producers = [row["id"] for row in jobs
-                 if row["name"] == producer_name and row["run_id"] == run["id"]
-                 and row["run_attempt"] <= run["run_attempt"] and row["conclusion"] == "success"]
+    return [row["id"] for row in jobs
+            if row["name"] == producer_name and row["run_id"] == run["id"]
+            and 0 < row["run_attempt"] <= run["run_attempt"] and row["conclusion"] == "success"]
+
+
+def port_retry_scope(run: dict[str, Any], job: dict[str, Any], jobs: list[dict[str, Any]]) -> str | None:
+    """Explain when a GNU port guest or verifier needs a fresh upstream package."""
+    producers = port_package_producers(run, job, jobs)
+    if producers is None:
+        return None
     message = f"Job {job['id']} requires its package producer in the same attempt."
     if len(producers) == 1:
-        return f"{message} Rerun upstream package job {producers[0]} with its dependents in this run."
+        return (f"{message} Rerun upstream package job {producers[0]} with its dependents in this run: "
+                f"--run {run['id']} --attempt {run['run_attempt']} --retry-job {job['id']} --with-port-package")
     return f"{message} Check the same-run package producer and its dependents before retrying."
 
 
-def retry_job(repo: str, run_id: int, attempt: int, job_id: int) -> None:
+def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_package: bool = False) -> None:
     """Request one job rerun after verifying its current failed attempt."""
     run = read_run(repo, run_id)
     if run["run_attempt"] != attempt or run["status"] != "completed":
@@ -554,10 +563,18 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int) -> None:
         raise RuntimeError("The selected workflow attempt was superseded by a newer run")
     if not exact_failed_job(run, observe_cancellation(repo, job, observed)):
         raise RuntimeError("Retry requires a failed job from that exact attempt")
-    if blocked := port_retry_scope(run, job, jobs):
+    producers = port_package_producers(run, job, jobs)
+    if with_port_package:
+        if producers is None or len(producers) != 1:
+            raise RuntimeError("Port retry requires a recognized failed guest or verifier and one successful same-run package producer")
+        target_id = producers[0]
+        print(f"Retrying upstream package job {target_id} and its dependents for failed job {job_id}", flush=True)
+    elif blocked := port_retry_scope(run, job, jobs):
         raise RuntimeError(blocked)
+    else:
+        target_id = job_id
     try:
-        run_gh(["api", "--method", "POST", f"repos/{repo}/actions/jobs/{job_id}/rerun"], json_output=False)
+        run_gh(["api", "--method", "POST", f"repos/{repo}/actions/jobs/{target_id}/rerun"], json_output=False)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
         # WHY: an unsuccessful response can follow an accepted mutation.
         current = read_run(repo, run_id)
@@ -878,6 +895,8 @@ def parse_args() -> argparse.Namespace:
                         help="With --run, exit on the first actionable failure in the current attempt.")
     parser.add_argument("--snapshot", type=Path, help="Save status or a dispatch receipt under the inherited output root.")
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
+    parser.add_argument("--with-port-package", action="store_true",
+                        help="For a failed GNU port guest or verifier, retry its exact package producer and dependents.")
     parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
     parser.add_argument("--candidate-pr", type=int, metavar="NUMBER",
@@ -909,6 +928,8 @@ def validate_timing(args: argparse.Namespace) -> None:
             raise RuntimeError("--retry-job requires --run and a positive --attempt in place of monitoring options")
     elif args.attempt is not None:
         raise RuntimeError("--attempt requires --retry-job")
+    if args.with_port_package and args.retry_job is None:
+        raise RuntimeError("--with-port-package requires --retry-job")
     if args.publication_tag and (args.run is None or args.retry_job is not None):
         raise RuntimeError("--publication-tag requires --run monitoring")
     if args.candidate_pr is not None and (args.candidate_pr < 1 or args.run is None
@@ -957,7 +978,7 @@ def main() -> int:
             dispatch_diagnostic(repo, args.dispatch_arm64, args.input)
             return 0
         if args.retry_job is not None:
-            retry_job(repo, args.run, args.attempt, args.retry_job)
+            retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package)
             return 0
         commit_sha = resolve_commit(repo, args.commit) if args.commit else None
         deadline = time.monotonic() + args.timeout_seconds
