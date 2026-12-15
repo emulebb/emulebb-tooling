@@ -90,6 +90,22 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
     return output
 
 
+def read_api(endpoint: str, *, paginate: bool = False, timeout: float = 60) -> Any:
+    """Retry transient GitHub gateway errors on bounded REST reads."""
+    # WHY: An ambiguous response to a mutation can follow an accepted dispatch or rerun.
+    arguments = ["api", "--method", "GET", *(["--paginate", "--slurp"] if paginate else []), endpoint]
+    for delay in (2, 5):
+        try:
+            return run_gh(arguments, timeout=timeout)
+        except GhApiError as error:
+            if error.http_status not in {502, 503, 504}:
+                raise
+            print(f"GitHub API read {endpoint} returned HTTP {error.http_status}. Retrying in {delay}s.",
+                  file=sys.stderr, flush=True)
+            time.sleep(delay)
+    return run_gh(arguments, timeout=timeout)
+
+
 def resolve_repo(explicit_repo: str | None) -> str:
     """Return OWNER/REPO for the current checkout or explicit override."""
 
@@ -147,18 +163,7 @@ def read_checks(repo: str, pr_number: int) -> list[dict[str, Any]]:
 def read_head_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
     """Return exact-head workflow runs, including no-job definition failures."""
 
-    value = run_gh(
-        [
-            "api",
-            "--method",
-            "GET",
-            f"repos/{repo}/actions/runs",
-            "-f",
-            f"head_sha={head_sha}",
-            "-f",
-            "per_page=100",
-        ]
-    )
+    value = read_api(f"repos/{repo}/actions/runs?head_sha={quote(head_sha, safe='')}&per_page=100")
     if not isinstance(value, dict) or not isinstance(value.get("workflow_runs"), list):
         raise RuntimeError(f"head {head_sha} returned invalid workflow run data")
     return value["workflow_runs"]
@@ -167,7 +172,7 @@ def read_head_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
 def read_run(repo: str, run_id: int, *, timeout: float = 60) -> dict[str, Any]:
     """Return one exact workflow run."""
 
-    value = run_gh(["api", f"repos/{repo}/actions/runs/{run_id}"], timeout=timeout)
+    value = read_api(f"repos/{repo}/actions/runs/{run_id}", timeout=timeout)
     if not isinstance(value, dict) or not value.get("id"):
         raise RuntimeError(f"workflow run {run_id} returned invalid data")
     return value
@@ -195,7 +200,7 @@ def read_attempt_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
 
 def read_jobs(endpoint: str, run_id: int) -> list[dict[str, Any]]:
     """Read the paginated inventory for a single run."""
-    pages = run_gh(["api", "--paginate", "--slurp", endpoint])
+    pages = read_api(endpoint, paginate=True)
     if not isinstance(pages, list) or not pages:
         raise RuntimeError("workflow attempt returned no job inventory")
     jobs = []
@@ -242,7 +247,7 @@ def observe_cancellation(repo: str, job: dict[str, Any], observed: dict[int, str
         # Require GitHub's explicit assignment-failure annotation before labeling a capacity failure.
         endpoint = f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100"
         try:
-            annotations = run_gh(["api", "--paginate", "--slurp", endpoint])
+            annotations = read_api(endpoint, paginate=True)
         except (OSError, RuntimeError, subprocess.TimeoutExpired):
             annotations = None
         pages = annotations if isinstance(annotations, list) else []
@@ -539,8 +544,8 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
     if any(job["name"].rsplit(" / ", 1)[-1] == NIGHTLY_SEAL_JOB for job in jobs) and NIGHTLY_SEAL_JOB not in executed:
         print("Publication verification requires a successful same-attempt candidate seal.")
         return False
-    release = run_gh(["api", f"repos/{repo}/releases/tags/{tag}"])
-    commit = run_gh(["api", f"repos/{repo}/commits/{tag}"])
+    release = read_api(f"repos/{repo}/releases/tags/{tag}")
+    commit = read_api(f"repos/{repo}/commits/{tag}")
     assets = release["assets"]
     if (release["draft"] or not assets or commit["sha"] != run["head_sha"]
             or any(not re.fullmatch(r"sha256:[0-9a-f]{64}", asset.get("digest") or "") for asset in assets)):
@@ -551,7 +556,7 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
 
 def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[dict[str, Any]]) -> None:
     """Require an unpublished Nightly candidate for the open PR's exact head."""
-    pr = run_gh(["api", f"repos/{repo}/pulls/{number}"])
+    pr = read_api(f"repos/{repo}/pulls/{number}")
     head, base = pr["head"], pr["base"]
     if (pr["state"] != "open" or pr["draft"] or base["ref"] != "main"
             or base["repo"]["full_name"] != repo or head["repo"]["full_name"] != repo
@@ -560,7 +565,7 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
             or run.get("path") != ".github/workflows/nightly.yml" or run.get("event") != "workflow_dispatch"
             or run.get("status") != "completed" or run.get("conclusion") != "success"):
         raise RuntimeError("Expected a successful build-only Nightly for the open PR's exact same-repository head")
-    comparison = run_gh(["api", f"repos/{repo}/compare/{base['sha']}...{head['sha']}?per_page=1"])
+    comparison = read_api(f"repos/{repo}/compare/{base['sha']}...{head['sha']}?per_page=1")
     if comparison["merge_base_commit"]["sha"] != base["sha"]:
         raise RuntimeError("PR candidate head must contain the current base")
     phases = nightly_phases(run, jobs)
@@ -575,7 +580,7 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
             or any(job.get("conclusion") != "skipped" for job in publishing)
             or phases.get("publication") != "not-run" or phases.get("distribution") != distribution):
         raise RuntimeError("PR requires the verified full candidate assembly with publication skipped")
-    artifacts = run_gh(["api", "--paginate", "--slurp", f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100"])
+    artifacts = read_api(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100", paginate=True)
     if not seal_required and any(asset["name"] == "emulebb-rust-base-candidate"
                                  for page in artifacts for asset in page["artifacts"]):
         raise RuntimeError("PR requires the completed same-run candidate seal")
@@ -605,7 +610,7 @@ def dispatch_diagnostic(repo: str, request_id: str, inputs: list[str]) -> None:
     receipt = resolve_snapshot(Path("reports/actions-dispatch") / f"{request_id}.json")
 
     def find_run() -> dict[str, Any] | None:
-        runs = run_gh(["api", f"{endpoint}/runs?event=workflow_dispatch&branch=main&per_page=100"])
+        runs = read_api(f"{endpoint}/runs?event=workflow_dispatch&branch=main&per_page=100")
         matches = [run for run in runs["workflow_runs"] if run["display_title"] == title]
         if len(matches) > 1:
             raise RuntimeError("More than one Actions run has the diagnostic request ID")
@@ -658,7 +663,7 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
         inputs.update(lane="rest-replay", scope=args.dispatch_rest_replay, source_sha=producer_sha)
     inputs["expected_source_sha"] = sha
 
-    branch = run_gh(["api", f"repos/{repo}/git/ref/heads/{quote(ref, safe='/')}"])
+    branch = read_api(f"repos/{repo}/git/ref/heads/{quote(ref, safe='/')}")
     if (not isinstance(branch, dict) or branch.get("ref") != f"refs/heads/{ref}"
             or (branch.get("object") or {}).get("sha") != sha):
         raise RuntimeError(f"{repo} branch {ref} does not point to {sha}; no dispatch was sent")
@@ -750,10 +755,8 @@ def format_counts(label: str, buckets: list[str]) -> str:
 def resolve_commit(repo: str, commit: str) -> str:
     """Resolve one commit-ish to its full repository SHA."""
 
-    value = run_gh(
-        ["api", f"repos/{repo}/commits/{commit}", "--jq", ".sha"],
-        json_output=False,
-    )
+    result = read_api(f"repos/{repo}/commits/{quote(commit, safe='/')}")
+    value = result.get("sha") if isinstance(result, dict) else None
     if not value:
         raise RuntimeError(f"unable to resolve commit {commit} in {repo}")
     return value

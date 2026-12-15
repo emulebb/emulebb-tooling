@@ -15,6 +15,33 @@ WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-a
 
 
 class TestAttemptTiming(unittest.TestCase):
+    def test_paginated_job_read_recovers_from_a_transient_gateway_failure(self):
+        run = {"id": 49467422084, "run_attempt": 1}
+        job = {"id": 319, "run_id": run["id"], "run_attempt": 1, "name": "Required CI", "conclusion": "failure"}
+        response = [
+            CompletedProcess([], 1, stdout='{"message":"Bad Gateway"}', stderr="gh: Bad Gateway (HTTP 502)"),
+            CompletedProcess([], 0, stdout=json.dumps([{"jobs": [job]}]), stderr=""),
+        ]
+        with (patch("subprocess.run", side_effect=response) as gh, patch("time.sleep") as sleep,
+              redirect_stderr(StringIO()) as diagnostics):
+            self.assertEqual(WATCHER["read_attempt_jobs"]("emulebb/emulebb-rust", run), [job])
+        endpoint = f"repos/emulebb/emulebb-rust/actions/runs/{run['id']}/attempts/1/jobs?per_page=100"
+        self.assertEqual([call.args[0] for call in gh.call_args_list],
+                         [["gh", "api", "--method", "GET", "--paginate", "--slurp", endpoint]] * 2)
+        sleep.assert_called_once_with(2)
+        self.assertIn(f"read {endpoint} returned HTTP 502", diagnostics.getvalue())
+
+    def test_rest_query_retries_are_bounded_and_require_gateway_status(self):
+        for status, attempts in ((503, 3), (504, 3), (403, 1), (404, 1), (429, 1), (500, 1)):
+            with self.subTest(status=status):
+                response = CompletedProcess([], 1, stdout='{"message":"Error"}', stderr=f"gh: Error (HTTP {status})")
+                with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+                      redirect_stderr(StringIO()), self.assertRaises(WATCHER["GhApiError"]) as failure):
+                    WATCHER["read_api"]("repos/example/repo/actions/runs/9")
+                self.assertEqual(failure.exception.http_status, status)
+                self.assertEqual(gh.call_count, attempts)
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5][:attempts - 1])
+
     def test_rest_contract_preflight_is_a_source_check(self):
         self.assertEqual(WATCHER["failure_kind"]({
             "conclusion": "failure",
@@ -141,8 +168,8 @@ class TestRecovery(unittest.TestCase):
                     for _ in range(2):
                         job = observe(self.repo, self.cancelled_job(), seen)
                         self.assertEqual(WATCHER["failure_kind"](job), expected)
-                gh.assert_called_once_with(["api", "--paginate", "--slurp",
-                                            f"repos/{self.repo}/check-runs/31/annotations?per_page=100"])
+                gh.assert_called_once_with(["api", "--method", "GET", "--paginate", "--slurp",
+                                            f"repos/{self.repo}/check-runs/31/annotations?per_page=100"], timeout=60)
 
     def test_unavailable_annotation_and_started_tests_keep_normal_classification(self):
         observe = WATCHER["observe_cancellation"]
@@ -282,14 +309,16 @@ class TestRecovery(unittest.TestCase):
     def test_ambiguous_retry_only_observes_the_run_after_one_request(self):
         retry = WATCHER["retry_job"]
         run = {"run_attempt": 1, "status": "completed", "html_url": "example"}
-        request = Mock(side_effect=RuntimeError("HTTP 500"))
+        failure = CompletedProcess([], 1, stdout="{}", stderr="gh: Bad Gateway (HTTP 502)")
         read = Mock(side_effect=[run, {**run, "status": "queued"}])
         job = {"id": 3, "run_attempt": 1, "conclusion": "failure"}
-        with patch.dict(retry.__globals__, {"run_gh": request, "read_run": read,
-                                           "read_attempt_jobs": Mock(return_value=[job])}):
+        with (patch("subprocess.run", return_value=failure) as request, patch("time.sleep") as sleep,
+              patch.dict(retry.__globals__, {"read_run": read, "read_attempt_jobs": Mock(return_value=[job])})):
             retry("emulebb/emulebb-rust", 2, 1, 3)
         self.assertEqual(read.call_count, 2)
         self.assertEqual(request.call_count, 1)
+        self.assertIn("POST", request.call_args.args[0])
+        sleep.assert_not_called()
 
     def test_unresolved_dispatch_is_not_submitted_twice(self):
         dispatch = WATCHER["dispatch_diagnostic"]
@@ -350,11 +379,11 @@ class TestValidationDispatch(unittest.TestCase):
             dispatch(self.repo, self.options(), receipt)
             evidence = json.loads(receipt.read_bytes())
         preflight, submit, read = [call.args[0] for call in gh.call_args_list]
-        self.assertEqual(preflight, ["api", f"repos/{self.repo}/git/ref/heads/{self.ref}"])
+        self.assertEqual(preflight, ["api", "--method", "GET", f"repos/{self.repo}/git/ref/heads/{self.ref}"])
         self.assertIn(f"repos/{self.repo}/actions/workflows/ci.yml/dispatches", submit)
         self.assertIn(f"inputs[expected_source_sha]={self.sha}", submit)
         self.assertIn("inputs[lane]=linux-rest", submit)
-        self.assertEqual(read, ["api", f"repos/{self.repo}/actions/runs/42"])
+        self.assertEqual(read, ["api", "--method", "GET", f"repos/{self.repo}/actions/runs/42"])
         self.assertEqual(evidence["status"], "verified")
         self.assertEqual(evidence["runId"], 42)
         self.assertEqual(evidence["sourceSha"], self.sha)
@@ -394,7 +423,7 @@ class TestValidationDispatch(unittest.TestCase):
                 self.assertEqual(evidence["url"], f"https://github.com/{self.repo}/actions/runs/42")
                 self.assertEqual(sum("POST" in call.args[0] for call in gh.call_args_list), 1)
                 self.assertEqual([call.args[0] for call in gh.call_args_list[2:]], [
-                    ["gh", "api", f"repos/{self.repo}/actions/runs/42"],
+                    ["gh", "api", "--method", "GET", f"repos/{self.repo}/actions/runs/42"],
                 ] * len(reads))
                 self.assertTrue(all(call.kwargs["timeout"] == 5 for call in gh.call_args_list[2:]))
                 self.assertEqual([call.args[0] for call in sleep.call_args_list], delays)
@@ -430,8 +459,10 @@ class TestValidationDispatch(unittest.TestCase):
 
     def test_ambiguous_dispatch_preserves_receipt_and_custom_path_prevents_duplicate(self):
         dispatch = WATCHER["dispatch_rust_validation"]
-        gh = Mock(side_effect=[self.branch(), RuntimeError("HTTP 500"), self.branch()])
-        with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}):
+        branch = CompletedProcess([], 0, stdout=json.dumps(self.branch()), stderr="")
+        failure = CompletedProcess([], 1, stdout="{}", stderr="gh: Bad Gateway (HTTP 502)")
+        with (TemporaryDirectory() as directory, patch("subprocess.run", side_effect=[branch, failure, branch]) as gh,
+              patch("time.sleep") as sleep):
             receipt = Path(directory) / "dispatch.json"
             with self.assertRaisesRegex(RuntimeError, "acceptance is unresolved"):
                 dispatch(self.repo, self.options(), receipt)
@@ -440,6 +471,7 @@ class TestValidationDispatch(unittest.TestCase):
             evidence = json.loads(receipt.read_bytes())
         self.assertEqual(evidence["status"], "acceptance-unresolved")
         self.assertEqual(sum("POST" in call.args[0] for call in gh.call_args_list), 1)
+        sleep.assert_not_called()
 
     def test_replay_accepts_an_exact_producer_record(self):
         dispatch = WATCHER["dispatch_rust_validation"]
