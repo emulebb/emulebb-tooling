@@ -38,6 +38,7 @@ RUN_FAILURE_CONCLUSIONS = {
 }
 HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type hosted even after multiple attempts"
 JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution time of (?:[0-9]+h)?[0-9]+m[0-9]+s")
+SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|exercise|package|qualify|replay|run|test)\b")
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
 RUST_REPO = "emulebb/emulebb-rust"
 RUST_CI_WORKFLOW = "ci.yml"
@@ -286,7 +287,8 @@ def failure_kind(job: dict[str, Any]) -> str | None:
                  "check pinned rest contract before native tool setup"):
         return "source-check"
     if first.startswith(("download ", "install ", "restore ", "set up ")):
-        return "dependency-setup"
+        # WHY: A combined install-and-run step gives no evidence of which phase failed.
+        return "unknown" if SETUP_WITH_EXECUTION.search(first) else "dependency-setup"
     if any(word in first for word in ("test", "smoke", "conformance")):
         return "product-or-test"
     return "unknown"

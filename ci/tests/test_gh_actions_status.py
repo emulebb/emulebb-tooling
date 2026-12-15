@@ -112,6 +112,19 @@ class TestRecovery(unittest.TestCase):
         return {"id": 31, "name": "Package smoke macOS ARM64", "run_attempt": 2,
                 "status": "completed", "conclusion": "cancelled", "runner_id": 0, "steps": []} | overrides
 
+    def test_failed_step_does_not_assume_setup_when_it_also_runs_work(self):
+        mixed = "Install from the verified ISO and run the native compiler in an isolated overlay"
+        cases = (
+            (mixed, "failure", "unknown"),
+            (mixed, "timed_out", "job-execution-deadline"),
+            ("Install pinned Python and workflow verification dependencies", "failure", "dependency-setup"),
+        )
+        for step, conclusion, expected in cases:
+            with self.subTest(step=step, conclusion=conclusion):
+                job = self.cancelled_job(conclusion=conclusion, runner_id=11,
+                                         steps=[{"name": step, "conclusion": conclusion}])
+                self.assertEqual(WATCHER["failure_kind"](job), expected)
+
     def test_hosted_assignment_classification_requires_github_failure_annotation(self):
         observe = WATCHER["observe_cancellation"]
         message = WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]
