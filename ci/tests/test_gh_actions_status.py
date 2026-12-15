@@ -317,7 +317,7 @@ class TestRecovery(unittest.TestCase):
         for path, parent, leaf, run_id, failed_id, producer_id in cases:
             with self.subTest(path=path):
                 run = {"id": run_id, "run_attempt": 2, "status": "completed", "conclusion": "failure",
-                       "path": path, "repository": {"full_name": self.repo}}
+                       "path": path, "repository": {"full_name": self.repo}, "html_url": "https://example.com/run"}
                 job = {"id": failed_id, "name": f"{parent} / {leaf}", "run_id": run_id,
                        "run_attempt": 2, "status": "completed", "conclusion": "failure"}
                 producer = {**job, "id": producer_id, "name": f"{parent} / package / Build the exact portable GNU archive",
@@ -329,6 +329,7 @@ class TestRecovery(unittest.TestCase):
                     self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["retryableJobIds"], [])
                 self.assertNotIn("explicit retry:", display.getvalue())
                 self.assertIn(f"Rerun upstream package job {producer_id}", display.getvalue())
+                self.assertIn(f"--retry-job {failed_id} --with-port-package", display.getvalue())
 
                 retry = WATCHER["retry_job"]
                 request = Mock()
@@ -337,10 +338,30 @@ class TestRecovery(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, f"Rerun upstream package job {producer_id}"):
                         retry(self.repo, run_id, 2, failed_id)
                 request.assert_not_called()
+
+                with (patch.dict(retry.__globals__, {"run_gh": request, "read_run": Mock(return_value=run),
+                                                    "read_attempt_jobs": Mock(return_value=jobs)}),
+                      redirect_stdout(StringIO())):
+                    retry(self.repo, run_id, 2, failed_id, with_port_package=True)
+                request.assert_called_once_with(
+                    ["api", "--method", "POST", f"repos/{self.repo}/actions/jobs/{producer_id}/rerun"],
+                    json_output=False,
+                )
+
                 outside_run = {**producer, "run_id": run_id + 1}
                 no_producer = WATCHER["port_retry_scope"](run, job, [job, outside_run])
                 self.assertNotIn(str(producer_id), no_producer)
                 self.assertIsNone(WATCHER["port_retry_scope"]({**run, "path": ".github/workflows/ci.yml"}, job, jobs))
+
+                for inventory in ([job, outside_run],
+                                  [job, producer, {**producer, "id": producer_id + 1}],
+                                  [job, {**producer, "run_attempt": 3}]):
+                    request.reset_mock()
+                    with (patch.dict(retry.__globals__, {"run_gh": request, "read_run": Mock(return_value=run),
+                                                        "read_attempt_jobs": Mock(return_value=inventory)}),
+                          self.assertRaisesRegex(RuntimeError, "one successful same-run package producer")):
+                        retry(self.repo, run_id, 2, failed_id, with_port_package=True)
+                    request.assert_not_called()
 
     def test_ambiguous_retry_only_observes_the_run_after_one_request(self):
         retry = WATCHER["retry_job"]
