@@ -446,8 +446,8 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
 
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    previous: dict[int, tuple[str, tuple[str, ...], str | None]], history: list[dict[str, Any]],
-                   destination: Path | None) -> bool:
-    """Report transitions and return whether this attempt has an actionable failure."""
+                   destination: Path | None, *, announce: bool = True) -> bool:
+    """Update the snapshot, optionally report transitions, and identify actionable failures."""
     now = datetime.now(timezone.utc)
     elapsed = elapsed_seconds(run.get("run_started_at"),
                               run.get("updated_at") if run.get("status") == "completed" else None, now)
@@ -482,11 +482,12 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          if state != "reused" and execution is not None), default=None)
     phases = nightly_phases(run, jobs)
     phase_summary = "".join(f" {name}={state}" for name, state in phases.items())
-    print(f"run {run['id']} attempt {run['run_attempt']}: {run.get('conclusion') or run['status']}"
-          f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}"
-          f" rerun={disposition_counts['rerun']} reused={disposition_counts['reused']}"
-          f" maxQueue={max_queue if max_queue is not None else '?'}s"
-          f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
+    if announce:
+        print(f"run {run['id']} attempt {run['run_attempt']}: {run.get('conclusion') or run['status']}"
+              f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}"
+              f" rerun={disposition_counts['rerun']} reused={disposition_counts['reused']}"
+              f" maxQueue={max_queue if max_queue is not None else '?'}s"
+              f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
     retryable_job_ids = []
     retry_scope_messages = []
@@ -509,7 +510,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          "url": job.get("html_url")})
         if "assignment_source_job" in job:
             snapshot[-1]["assignmentSourceJobId"] = job["assignment_source_job"]
-        if previous.get(job["id"]) == (state, steps, active_step) or state == "skipped":
+        if not announce or previous.get(job["id"]) == (state, steps, active_step) or state == "skipped":
             continue
         if not previous and state in {"success", "neutral"} and disposition != "rerun":
             continue
@@ -523,10 +524,11 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
             suffix += f" kind={kind} {job.get('html_url') or ''}"
         print(f"  {name}: {state} ({disposition}) queue={queue if queue is not None else '?'}s"
               f" execution={duration if duration is not None else '?'}s{suffix}", flush=True)
-    for job_id in retryable_job_ids:
-        print(f"  explicit retry: --run {run['id']} --attempt {run['run_attempt']} --retry-job {job_id}", flush=True)
-    for message in retry_scope_messages:
-        print(f"  {message}", flush=True)
+    if announce:
+        for job_id in retryable_job_ids:
+            print(f"  explicit retry: --run {run['id']} --attempt {run['run_attempt']} --retry-job {job_id}", flush=True)
+        for message in retry_scope_messages:
+            print(f"  {message}", flush=True)
     if destination is not None:
         payload = {"id": run["id"], "attempt": run["run_attempt"], "sourceSha": run.get("head_sha"),
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
@@ -1051,26 +1053,28 @@ def main() -> int:
                 job_states = {job["id"]: job_transition(job) for job in jobs}
                 signature += (run["run_attempt"], tuple(sorted(job_states.items())))
             now = time.monotonic()
-            if signature != last_signature:
-                if args.run is not None:
-                    if run["run_attempt"] != last_attempt:
-                        history = [observe_cancellation(repo, job, cancellation_causes)
-                                   for job in previous_jobs(repo, run)]
-                        last_jobs = {}
-                    reported_jobs = [inherit_runner_assignment(observe_cancellation(repo, job, cancellation_causes), history)
-                                     for job in jobs]
-                    attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination)
-                    if args.fail_fast and attempt_failed:
-                        print("An actionable job failed in the current attempt.", file=sys.stderr)
-                        return 1
-                    last_attempt, last_jobs = run["run_attempt"], job_states
-                else:
-                    print_summary(checks, runs)
-                    if destination is not None:
-                        write_snapshot(destination, {
-                            "repository": repo, "sourceSha": head_sha, "pullRequest": pr,
-                            "checks": checks, "runs": runs, "observedAt": datetime.now(timezone.utc).isoformat(),
-                        })
+            changed = signature != last_signature
+            if args.run is not None and (changed or (destination is not None and run["status"] != "completed")):
+                if run["run_attempt"] != last_attempt:
+                    history = [observe_cancellation(repo, job, cancellation_causes)
+                               for job in previous_jobs(repo, run)]
+                    last_jobs = {}
+                # Unchanged job states reuse the cached cancellation observations.
+                reported_jobs = [inherit_runner_assignment(observe_cancellation(repo, job, cancellation_causes), history)
+                                 for job in jobs]
+                attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination, announce=changed)
+                if changed and args.fail_fast and attempt_failed:
+                    print("An actionable job failed in the current attempt.", file=sys.stderr)
+                    return 1
+                last_attempt, last_jobs = run["run_attempt"], job_states
+            elif changed:
+                print_summary(checks, runs)
+                if destination is not None:
+                    write_snapshot(destination, {
+                        "repository": repo, "sourceSha": head_sha, "pullRequest": pr,
+                        "checks": checks, "runs": runs, "observedAt": datetime.now(timezone.utc).isoformat(),
+                    })
+            if changed:
                 last_signature = signature
                 stable_since = now
 
