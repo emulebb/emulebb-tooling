@@ -42,6 +42,9 @@ SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|e
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
 RUST_REPO = "emulebb/emulebb-rust"
 RUST_CI_WORKFLOW = "ci.yml"
+# Job pages include step details. The 100-job request returned HTTP 502
+# repeatedly for a large Stable rerun whose smaller pages were readable.
+JOB_PAGE_SIZE = 30
 RUST_CI_LANES = ("full", "preflight", "linux-rest", "windows", "musl")
 REST_REPLAY_SCOPES = ("full", "category-reopen")
 PERSISTENCE_SOAK_SIZES = ("50000", "100000")
@@ -195,7 +198,7 @@ def read_attempt_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
     attempt = run.get("run_attempt")
     if type(attempt) is not int or attempt < 1:
         raise RuntimeError("workflow metadata has no valid attempt")
-    return read_jobs(f"repos/{repo}/actions/runs/{run['id']}/attempts/{attempt}/jobs?per_page=100", run["id"])
+    return read_jobs(f"repos/{repo}/actions/runs/{run['id']}/attempts/{attempt}/jobs?per_page={JOB_PAGE_SIZE}", run["id"])
 
 
 def read_jobs(endpoint: str, run_id: int) -> list[dict[str, Any]]:
@@ -218,7 +221,7 @@ def previous_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
     """Read earlier executed jobs once per rerun, preserving first failures."""
     if run["run_attempt"] == 1:
         return []
-    history = read_jobs(f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=all&per_page=100", run["id"])
+    history = read_jobs(f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=all&per_page={JOB_PAGE_SIZE}", run["id"])
     return [job for job in history if job["run_attempt"] < run["run_attempt"]
             and job.get("conclusion") not in {None, "skipped"}]
 
@@ -264,6 +267,33 @@ def observe_cancellation(repo: str, job: dict[str, Any], observed: dict[int, str
         observed[job_id] = cause
     cause = observed[job_id]
     return {**job, cause: True} if cause else job
+
+
+def completion_predates_job(job: dict[str, Any]) -> bool:
+    """Recognize an earlier terminal timestamp carried into a new job record."""
+    created, completed = job.get("created_at"), job.get("completed_at")
+    return bool(created and completed and datetime.fromisoformat(completed) < datetime.fromisoformat(created))
+
+
+def assignment_history_candidates(job: dict[str, Any], history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Identify the original same-source, unassigned cancellation behind a copied record."""
+    if (job.get("conclusion") != "cancelled" or job.get("runner_id") or job.get("steps")
+            or job.get("superseded_run") or job.get("job_execution_deadline")
+            or job.get("hosted_runner_assignment_failure") or not completion_predates_job(job)
+            or not job.get("head_sha")):
+        return []
+    return [row for row in history if row["name"] == job["name"] and row.get("run_id") == job.get("run_id")
+            and row.get("head_sha") == job["head_sha"] and row["run_attempt"] < job["run_attempt"]
+            and row.get("completed_at") == job["completed_at"] and row.get("conclusion") == "cancelled"
+            and not row.get("runner_id") and not row.get("steps") and not completion_predates_job(row)]
+
+
+def inherit_runner_assignment(job: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+    """Carry only an explicitly annotated earlier hosted assignment failure."""
+    candidates = assignment_history_candidates(job, history)
+    if len(candidates) == 1 and candidates[0].get("hosted_runner_assignment_failure") is True:
+        return {**job, "hosted_runner_assignment_failure": True, "assignment_source_job": candidates[0]["id"]}
+    return job
 
 
 def failure_kind(job: dict[str, Any]) -> str | None:
@@ -343,6 +373,8 @@ def job_timing(job: dict[str, Any], prior_names: set[str], now: datetime) -> tup
     created, started, completed = (job.get(field) for field in ("created_at", "started_at", "completed_at"))
     # WHY: GitHub gives copied jobs new IDs, creation times and attempt numbers,
     # while preserving the execution timestamps of the earlier attempt.
+    if completion_predates_job(job) and (not started or datetime.fromisoformat(started) >= datetime.fromisoformat(created)):
+        return "reused", None, None
     if created and started and datetime.fromisoformat(started) < datetime.fromisoformat(created):
         return "reused", None, elapsed_seconds(started, completed, now)
     disposition = "rerun" if job["name"] in prior_names else "new"
@@ -463,7 +495,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
         if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
-                and kind != "job-execution-deadline" and exact_failed_job(run, job) and job["id"] in focus_ids):
+                and kind != "job-execution-deadline" and exact_failed_job(run, job)
+                and (job["id"] in focus_ids or job.get("assignment_source_job"))):
             if blocked := port_retry_scope(run, job, jobs):
                 retry_scope_messages.append(blocked)
             else:
@@ -474,6 +507,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          "activeStep": active_step,
                          "failureKind": kind, "failureElapsedSeconds": failure_times.get(job["id"]),
                          "url": job.get("html_url")})
+        if "assignment_source_job" in job:
+            snapshot[-1]["assignmentSourceJobId"] = job["assignment_source_job"]
         if previous.get(job["id"]) == (state, steps, active_step) or state == "skipped":
             continue
         if not previous and state in {"success", "neutral"} and disposition != "rerun":
@@ -561,7 +596,12 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_pa
         for row in jobs if row.get("run_attempt") == attempt
     ):
         raise RuntimeError("The selected workflow attempt was superseded by a newer run")
-    if not exact_failed_job(run, observe_cancellation(repo, job, observed)):
+    job = observe_cancellation(repo, job, observed)
+    if not actionable_job_failure(job) and job.get("conclusion") == "cancelled" and completion_predates_job(job):
+        original = assignment_history_candidates(job, previous_jobs(repo, run))
+        if len(original) == 1:
+            job = inherit_runner_assignment(job, [observe_cancellation(repo, original[0], observed)])
+    if not exact_failed_job(run, job):
         raise RuntimeError("Retry requires a failed job from that exact attempt")
     producers = port_package_producers(run, job, jobs)
     if with_port_package:
@@ -1017,7 +1057,8 @@ def main() -> int:
                         history = [observe_cancellation(repo, job, cancellation_causes)
                                    for job in previous_jobs(repo, run)]
                         last_jobs = {}
-                    reported_jobs = [observe_cancellation(repo, job, cancellation_causes) for job in jobs]
+                    reported_jobs = [inherit_runner_assignment(observe_cancellation(repo, job, cancellation_causes), history)
+                                     for job in jobs]
                     attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination)
                     if args.fail_fast and attempt_failed:
                         print("An actionable job failed in the current attempt.", file=sys.stderr)
