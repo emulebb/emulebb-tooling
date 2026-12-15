@@ -3,7 +3,7 @@ import runpy
 import unittest
 from argparse import Namespace
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime
+from datetime import datetime, timedelta
 from io import StringIO
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -15,6 +15,64 @@ WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-a
 
 
 class TestAttemptTiming(unittest.TestCase):
+    def test_unchanged_active_polls_refresh_snapshot_without_repeating_transitions(self):
+        start = "2026-11-25T01:00:00Z"
+        run = {"id": 9, "run_attempt": 1, "status": "in_progress", "run_started_at": start}
+        active = {
+            "id": 31, "name": "Package OpenBSD ARM64", "run_attempt": 1,
+            "status": "in_progress", "created_at": start, "started_at": start,
+            "steps": [{"name": "Compile native package", "status": "in_progress"}],
+        }
+        cancelled = {
+            "id": 32, "name": "Package macOS ARM64", "run_attempt": 1,
+            "status": "completed", "conclusion": "cancelled", "created_at": start,
+        }
+        observations = []
+        main = WATCHER["main"]
+        read_run = Mock(return_value=run)
+        jobs = [active, cancelled]
+        read_jobs = Mock(side_effect=[jobs, jobs, RuntimeError("invalid job inventory")])
+        read_previous = Mock(return_value=[])
+        read_annotations = Mock(return_value=[[{
+            "annotation_level": "failure", "message": WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"],
+        }]])
+
+        class PollClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.fromisoformat(start) + timedelta(minutes=1 + len(observations))
+
+        with TemporaryDirectory() as directory:
+            target = Path(directory) / "status.json"
+            argv = ["gh-actions-status.py", "--run", "9", "--repo", "example/repo", "--snapshot", str(target)]
+            with (patch("sys.argv", argv), patch.dict(main.__globals__, {
+                "datetime": PollClock,
+                "resolve_snapshot": Mock(return_value=target),
+                "read_run": read_run,
+                "read_attempt_jobs": read_jobs,
+                "previous_jobs": read_previous,
+                "read_api": read_annotations,
+            }), patch("time.sleep", side_effect=lambda _: observations.append(target.read_bytes())),
+                  redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr):
+                self.assertEqual(main(), 2)
+            self.assertEqual(target.read_bytes(), observations[1])
+
+        for index, raw in enumerate(observations, start=1):
+            snapshot = json.loads(raw)
+            self.assertEqual(snapshot["observedAt"], f"2026-11-25T01:0{index}:00+00:00")
+            self.assertEqual(snapshot["elapsedSeconds"], index * 60)
+            self.assertEqual(snapshot["maxExecutionSeconds"], index * 60)
+            self.assertEqual(snapshot["jobs"][0]["elapsedSeconds"], index * 60)
+            self.assertEqual(snapshot["jobs"][1]["failureKind"], "hosted-runner-assignment")
+        self.assertEqual(len(stdout.getvalue().splitlines()), 3)
+        self.assertIn("active=Compile native package", stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), "error: invalid job inventory\n")
+        self.assertEqual(read_run.call_count, 3)
+        self.assertEqual(read_jobs.call_count, 3)
+        read_previous.assert_called_once()
+        read_annotations.assert_called_once_with("repos/example/repo/check-runs/32/annotations?per_page=100",
+                                                paginate=True)
+
     def test_paginated_job_read_recovers_from_a_transient_gateway_failure(self):
         run = {"id": 49496692130, "run_attempt": 2}
         job = {"id": 319, "run_id": run["id"], "run_attempt": 2, "name": "Required CI", "conclusion": "failure"}
