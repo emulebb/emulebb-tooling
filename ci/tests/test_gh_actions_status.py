@@ -16,16 +16,17 @@ WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-a
 
 class TestAttemptTiming(unittest.TestCase):
     def test_paginated_job_read_recovers_from_a_transient_gateway_failure(self):
-        run = {"id": 49467422084, "run_attempt": 1}
-        job = {"id": 319, "run_id": run["id"], "run_attempt": 1, "name": "Required CI", "conclusion": "failure"}
+        run = {"id": 49496692130, "run_attempt": 2}
+        job = {"id": 319, "run_id": run["id"], "run_attempt": 2, "name": "Required CI", "conclusion": "failure"}
+        earlier = {**job, "id": 320, "run_attempt": 1, "name": "Reused package", "conclusion": "success"}
         response = [
             CompletedProcess([], 1, stdout='{"message":"Bad Gateway"}', stderr="gh: Bad Gateway (HTTP 502)"),
-            CompletedProcess([], 0, stdout=json.dumps([{"jobs": [job]}]), stderr=""),
+            CompletedProcess([], 0, stdout=json.dumps([{"jobs": [job]}, {"jobs": [earlier]}]), stderr=""),
         ]
         with (patch("subprocess.run", side_effect=response) as gh, patch("time.sleep") as sleep,
               redirect_stderr(StringIO()) as diagnostics):
-            self.assertEqual(WATCHER["read_attempt_jobs"]("emulebb/emulebb-rust", run), [job])
-        endpoint = f"repos/emulebb/emulebb-rust/actions/runs/{run['id']}/attempts/1/jobs?per_page=100"
+            self.assertEqual(WATCHER["read_attempt_jobs"]("emulebb/emulebb-rust", run), [job, earlier])
+        endpoint = f"repos/emulebb/emulebb-rust/actions/runs/{run['id']}/attempts/2/jobs?per_page=30"
         self.assertEqual([call.args[0] for call in gh.call_args_list],
                          [["gh", "api", "--method", "GET", "--paginate", "--slurp", endpoint]] * 2)
         sleep.assert_called_once_with(2)

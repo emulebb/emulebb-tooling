@@ -42,6 +42,9 @@ SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|e
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
 RUST_REPO = "emulebb/emulebb-rust"
 RUST_CI_WORKFLOW = "ci.yml"
+# Job pages include step details. The 100-job request returned HTTP 502
+# repeatedly for a large Stable rerun whose smaller pages were readable.
+JOB_PAGE_SIZE = 30
 RUST_CI_LANES = ("full", "preflight", "linux-rest", "windows", "musl")
 REST_REPLAY_SCOPES = ("full", "category-reopen")
 PERSISTENCE_SOAK_SIZES = ("50000", "100000")
@@ -195,7 +198,7 @@ def read_attempt_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
     attempt = run.get("run_attempt")
     if type(attempt) is not int or attempt < 1:
         raise RuntimeError("workflow metadata has no valid attempt")
-    return read_jobs(f"repos/{repo}/actions/runs/{run['id']}/attempts/{attempt}/jobs?per_page=100", run["id"])
+    return read_jobs(f"repos/{repo}/actions/runs/{run['id']}/attempts/{attempt}/jobs?per_page={JOB_PAGE_SIZE}", run["id"])
 
 
 def read_jobs(endpoint: str, run_id: int) -> list[dict[str, Any]]:
@@ -218,7 +221,7 @@ def previous_jobs(repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
     """Read earlier executed jobs once per rerun, preserving first failures."""
     if run["run_attempt"] == 1:
         return []
-    history = read_jobs(f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=all&per_page=100", run["id"])
+    history = read_jobs(f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=all&per_page={JOB_PAGE_SIZE}", run["id"])
     return [job for job in history if job["run_attempt"] < run["run_attempt"]
             and job.get("conclusion") not in {None, "skipped"}]
 
