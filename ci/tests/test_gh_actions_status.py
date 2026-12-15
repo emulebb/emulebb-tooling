@@ -183,6 +183,62 @@ class TestRecovery(unittest.TestCase):
             self.assertEqual(WATCHER["failure_kind"](observe(self.repo, self.cancelled_job(), {})), "unknown")
             gh.assert_called_once()
 
+    def test_copied_unassigned_cancellation_preserves_its_original_evidence(self):
+        source = "cdd3745431da991442de3237081fc28e24a9bfad"
+        run = {"id": 49496692130, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+               "head_sha": source, "html_url": "https://example.com/run"}
+        original = self.cancelled_job(
+            id=152388632395, name="macos-arm64 packaged lifecycle", run_attempt=1, run_id=run["id"], head_sha=source,
+            created_at="2026-12-15T08:43:55Z", started_at="2026-12-15T08:43:55Z",
+            completed_at="2026-12-15T09:19:15Z",
+        )
+        copied = {**original, "id": 152611450381, "run_attempt": 2, "runner_id": None,
+                  "created_at": "2026-12-15T14:32:25Z", "started_at": "2026-12-15T14:32:25Z"}
+        receipt = {**original, "hosted_runner_assignment_failure": True}
+        inherit = WATCHER["inherit_runner_assignment"]
+        inherited = inherit(copied, [receipt])
+        self.assertEqual(inherited["assignment_source_job"], original["id"])
+        self.assertEqual(WATCHER["failure_kind"](inherited), "hosted-runner-assignment")
+        for history in ([original], [{**receipt, "head_sha": "a" * 40}],
+                        [{**receipt, "run_id": 9}], [{**receipt, "runner_id": 99}],
+                        [receipt, {**receipt, "id": 99}]):
+            with self.subTest(history=history):
+                self.assertEqual(inherit(copied, history), copied)
+        later = {**copied, "completed_at": "2026-12-15T14:33:00Z"}
+        self.assertEqual(inherit(later, [receipt]), later)
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as output:
+            target = Path(directory) / "attempt.json"
+            self.assertFalse(WATCHER["report_attempt"](run, [inherited], {}, [receipt], target))
+            snapshot = json.loads(target.read_bytes())
+        self.assertEqual(snapshot["jobs"][0]["disposition"], "reused")
+        self.assertEqual(snapshot["jobs"][0]["assignmentSourceJobId"], original["id"])
+        self.assertEqual(snapshot["retryableJobIds"], [copied["id"]])
+        self.assertIn(f"--retry-job {copied['id']}", output.getvalue())
+
+        retry = WATCHER["retry_job"]
+        message = WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]
+        for annotation_level in ("failure", "notice"):
+            with self.subTest(annotation_level=annotation_level), redirect_stdout(StringIO()):
+                gh = Mock()
+                reads = Mock(side_effect=[[], [[{"annotation_level": annotation_level, "message": message}]]])
+                with patch.dict(retry.__globals__, {"run_gh": gh, "read_api": reads,
+                                                   "read_run": Mock(return_value=run),
+                                                   "previous_jobs": Mock(return_value=[original]),
+                                                   "read_attempt_jobs": Mock(return_value=[copied])}):
+                    if annotation_level == "failure":
+                        retry(self.repo, run["id"], 2, copied["id"])
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "failed job from that exact attempt"):
+                            retry(self.repo, run["id"], 2, copied["id"])
+                if annotation_level == "failure":
+                    gh.assert_called_once_with(
+                        ["api", "--method", "POST", f"repos/{self.repo}/actions/jobs/{copied['id']}/rerun"],
+                        json_output=False,
+                    )
+                else:
+                    gh.assert_not_called()
+
     def test_report_identifies_only_current_retry_jobs_after_completion(self):
         run = {"id": 9, "run_attempt": 2, "status": "completed"}
         assignment = self.cancelled_job(hosted_runner_assignment_failure=True)
