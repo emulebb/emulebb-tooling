@@ -358,6 +358,16 @@ NIGHTLY_PUBLICATION_JOBS = {
     "Advance both verified nightly image channels",
 }
 NIGHTLY_SEAL_JOB = "Seal base candidate and qualified optional packages"
+PORT_DEPENDENT_JOBS = {
+    "Build and independently qualify the IBM Z archive": {
+        "Replay the same IBM Z package in full-system QEMU",
+        "Verify IBM Z package and guest independently",
+    },
+    "Build and independently qualify the LoongArch64 archive": {
+        "Install and replay the LoongArch guest",
+        "Verify the LoongArch package and guest independently",
+    },
+}
 
 
 def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str, str]:
@@ -447,13 +457,17 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
           f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
     retryable_job_ids = []
+    retry_scope_messages = []
     for job in jobs:
         state, steps, active_step = job_transition(job)
         kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
         if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
                 and kind != "job-execution-deadline" and exact_failed_job(run, job) and job["id"] in focus_ids):
-            retryable_job_ids.append(job["id"])
+            if blocked := port_retry_scope(run, job, jobs):
+                retry_scope_messages.append(blocked)
+            else:
+                retryable_job_ids.append(job["id"])
         snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
@@ -476,6 +490,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
               f" execution={duration if duration is not None else '?'}s{suffix}", flush=True)
     for job_id in retryable_job_ids:
         print(f"  explicit retry: --run {run['id']} --attempt {run['run_attempt']} --retry-job {job_id}", flush=True)
+    for message in retry_scope_messages:
+        print(f"  {message}", flush=True)
     if destination is not None:
         payload = {"id": run["id"], "attempt": run["run_attempt"], "sourceSha": run.get("head_sha"),
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
@@ -501,6 +517,26 @@ def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
             and actionable_job_failure(job))
 
 
+def port_retry_scope(run: dict[str, Any], job: dict[str, Any], jobs: list[dict[str, Any]]) -> str | None:
+    """Explain when a GNU port guest or verifier needs a fresh upstream package."""
+    if ((run.get("repository") or {}).get("full_name") != RUST_REPO
+            or run.get("path") not in {".github/workflows/nightly.yml", ".github/workflows/release.yml"}):
+        return None
+    parent, _, leaf = job["name"].rpartition(" / ")
+    lane = parent.rsplit(" / ", 1)[-1]
+    if leaf not in PORT_DEPENDENT_JOBS.get(lane, ()):
+        return None
+    # WHY: These readers bind the artifact names and receipts to the producing attempt.
+    producer_name = parent + " / package / Build the exact portable GNU archive"
+    producers = [row["id"] for row in jobs
+                 if row["name"] == producer_name and row["run_id"] == run["id"]
+                 and row["run_attempt"] <= run["run_attempt"] and row["conclusion"] == "success"]
+    message = f"Job {job['id']} requires its package producer in the same attempt."
+    if len(producers) == 1:
+        return f"{message} Rerun upstream package job {producers[0]} with its dependents in this run."
+    return f"{message} Check the same-run package producer and its dependents before retrying."
+
+
 def retry_job(repo: str, run_id: int, attempt: int, job_id: int) -> None:
     """Request one job rerun after verifying its current failed attempt."""
     run = read_run(repo, run_id)
@@ -518,6 +554,8 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int) -> None:
         raise RuntimeError("The selected workflow attempt was superseded by a newer run")
     if not exact_failed_job(run, observe_cancellation(repo, job, observed)):
         raise RuntimeError("Retry requires a failed job from that exact attempt")
+    if blocked := port_retry_scope(run, job, jobs):
+        raise RuntimeError(blocked)
     try:
         run_gh(["api", "--method", "POST", f"repos/{repo}/actions/jobs/{job_id}/rerun"], json_output=False)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
