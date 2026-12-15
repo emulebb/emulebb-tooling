@@ -306,6 +306,42 @@ class TestRecovery(unittest.TestCase):
                 retry(self.repo, 9, 2, 31)
         gh.assert_not_called()
 
+    def test_port_retry_requires_the_same_run_package_producer(self):
+        cases = (
+            (".github/workflows/release.yml", "Build and independently qualify the LoongArch64 archive",
+             "Install and replay the LoongArch guest", 49406277071, 152076172578, 152069942271),
+            (".github/workflows/nightly.yml",
+             "Build and optionally publish nightly / Build and independently qualify the IBM Z archive",
+             "Verify IBM Z package and guest independently", 49406277072, 152076172580, 152069942272),
+        )
+        for path, parent, leaf, run_id, failed_id, producer_id in cases:
+            with self.subTest(path=path):
+                run = {"id": run_id, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+                       "path": path, "repository": {"full_name": self.repo}}
+                job = {"id": failed_id, "name": f"{parent} / {leaf}", "run_id": run_id,
+                       "run_attempt": 2, "status": "completed", "conclusion": "failure"}
+                producer = {**job, "id": producer_id, "name": f"{parent} / package / Build the exact portable GNU archive",
+                            "run_attempt": 1, "conclusion": "success"}
+                jobs = [job, producer]
+                with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+                    target = Path(directory) / "attempt.json"
+                    self.assertTrue(WATCHER["report_attempt"](run, jobs, {}, [], target))
+                    self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["retryableJobIds"], [])
+                self.assertNotIn("explicit retry:", display.getvalue())
+                self.assertIn(f"Rerun upstream package job {producer_id}", display.getvalue())
+
+                retry = WATCHER["retry_job"]
+                request = Mock()
+                with patch.dict(retry.__globals__, {"run_gh": request, "read_run": Mock(return_value=run),
+                                                   "read_attempt_jobs": Mock(return_value=jobs)}):
+                    with self.assertRaisesRegex(RuntimeError, f"Rerun upstream package job {producer_id}"):
+                        retry(self.repo, run_id, 2, failed_id)
+                request.assert_not_called()
+                outside_run = {**producer, "run_id": run_id + 1}
+                no_producer = WATCHER["port_retry_scope"](run, job, [job, outside_run])
+                self.assertNotIn(str(producer_id), no_producer)
+                self.assertIsNone(WATCHER["port_retry_scope"]({**run, "path": ".github/workflows/ci.yml"}, job, jobs))
+
     def test_ambiguous_retry_only_observes_the_run_after_one_request(self):
         retry = WATCHER["retry_job"]
         run = {"run_attempt": 1, "status": "completed", "html_url": "example"}
