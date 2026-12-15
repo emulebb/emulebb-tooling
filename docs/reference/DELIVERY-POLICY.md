@@ -97,6 +97,11 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   follow their own integration rules.
 - At PR intake, confirm the permitted merge method, required contexts, and
   exact cross-repository prerequisites before starting expensive validation.
+- Before expensive CI or release qualification, verify the immutable revisions
+  and artifact digests used by the actual downstream checkouts, reusable
+  workflows, and commands. Confirm their working directories and required
+  inputs in the hosted layout. For recurring input failures, reproduce the
+  failure in a compile-free preflight and run it before the build matrix.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
@@ -186,10 +191,16 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   persist compact state under the inherited output root. The snapshot includes
   job queue and execution times and distinguishes actual reruns from reused
   jobs. One executor monitors the run and owns retry decisions.
+  Let productive jobs finish. Use elapsed time to prompt a check of compiler
+  or transfer progress, guest health, or runner state. Stop or retry a job
+  only when concrete evidence shows a stall or failure, or when an upstream
+  deadline has fired. Keep required platform limits and bounded probes.
+  Give productive builds and transfers the available job budget. Preserve
+  successful jobs and artifacts when a targeted retry can reuse them.
   Do not use `gh run watch`, streamed logs, or
   newly improvised polling loops for routine monitoring. Use `--once` for a
-  non-waiting snapshot and inspect logs only after the compact poller reports a
-  failure.
+  non-waiting snapshot. Inspect targeted job evidence when the compact
+  poller reports a failure or progress and health observations warrant diagnosis.
 
 ### Prepare Squashed Pull Requests
 
