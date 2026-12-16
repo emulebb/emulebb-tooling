@@ -189,6 +189,44 @@ def read_head_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
     return value["workflow_runs"]
 
 
+def read_push_workflows(
+    repo: str, head_sha: str, branch: str, workflows: list[str]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Read the latest exact push invocation and attempt for each expected workflow."""
+    runs, missing = [], []
+    query = f"head_sha={quote(head_sha, safe='')}&branch={quote(branch, safe='')}&event=push&per_page=100"
+    for workflow in workflows:
+        value = read_api(f"repos/{repo}/actions/workflows/{workflow}/runs?{query}")
+        rows = value.get("workflow_runs") if isinstance(value, dict) else None
+        if (not isinstance(rows, list) or type(value.get("total_count")) is not int
+                or value["total_count"] != len(rows)):
+            raise RuntimeError(f"Incomplete push workflow inventory for {workflow}")
+        attempts = {}
+        run_ids = {}
+        for row in rows:
+            if (not isinstance(row, dict) or row.get("head_sha") != head_sha
+                    or row.get("head_branch") != branch or row.get("event") != "push"
+                    or row.get("path") != f".github/workflows/{workflow}"
+                    or any(type(row.get(key)) is not int or row[key] < 1
+                           for key in ("id", "run_number", "run_attempt"))):
+                raise RuntimeError(f"Unexpected push workflow identity for {workflow}")
+            status, conclusion = row.get("status"), row.get("conclusion")
+            if (status not in ("queued", "in_progress", "requested", "waiting", "pending", "completed")
+                    or (status == "completed" and (not isinstance(conclusion, str) or not conclusion))
+                    or (status != "completed" and conclusion is not None)):
+                raise RuntimeError(f"Unexpected push workflow state for {workflow}")
+            number, attempt = row["run_number"], row["run_attempt"]
+            previous = attempts.setdefault((number, attempt), row)
+            if (run_ids.setdefault(number, row["id"]) != row["id"]
+                    or (previous["status"], previous["conclusion"]) != (status, conclusion)):
+                raise RuntimeError(f"Inconsistent push workflow attempts for {workflow}")
+        if attempts:
+            runs.append(attempts[max(attempts)])
+        else:
+            missing.append(workflow)
+    return runs, missing
+
+
 def read_run(repo: str, run_id: int, *, timeout: float = 60) -> dict[str, Any]:
     """Return one exact workflow run."""
 
@@ -848,14 +886,14 @@ def check_bucket(check: dict[str, Any]) -> str:
     return "pending"
 
 
-def run_bucket(run: dict[str, Any]) -> str:
+def run_bucket(run: dict[str, Any], *, require_success: bool = False) -> str:
     """Classify one workflow run."""
 
     status = str(run.get("status") or "").lower()
     conclusion = str(run.get("conclusion") or "").lower()
     if status != "completed":
         return "pending"
-    if conclusion in RUN_FAILURE_CONCLUSIONS:
+    if conclusion in RUN_FAILURE_CONCLUSIONS or (require_success and conclusion != "success"):
         return "failed"
     return "passed"
 
@@ -914,22 +952,22 @@ def snapshot_signature(
     return head_sha, check_values, run_values
 
 
-def print_summary(checks: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
+def print_summary(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, require_success: bool = False) -> None:
     """Print one compact state line."""
 
     check_buckets = [check_bucket(item) for item in checks]
-    run_buckets = [run_bucket(item) for item in runs]
+    run_buckets = [run_bucket(item, require_success=require_success) for item in runs]
     print(f"{format_counts('checks', check_buckets)} {format_counts('head-runs', run_buckets)}", flush=True)
 
 
-def print_failures(checks: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
+def print_failures(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, require_success: bool = False) -> None:
     """Print only failed names and links."""
 
     for check in checks:
         if check_bucket(check) == "failed":
             print(f"failed check: {check.get('name') or 'unknown'} {check.get('link') or ''}".rstrip())
     for run in runs:
-        if run_bucket(run) == "failed":
+        if run_bucket(run, require_success=require_success) == "failed":
             name = run.get("name") or run.get("path") or "unknown"
             print(f"failed run: {name} {run.get('html_url') or ''}".rstrip())
 
@@ -941,6 +979,9 @@ def parse_args() -> argparse.Namespace:
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--pr", type=int, help="Pull request number to monitor.")
     target.add_argument("--commit", help="Exact commit or commit-ish to monitor.")
+    parser.add_argument("--push-branch", help="Exact branch for an explicit --commit push workflow scope.")
+    parser.add_argument("--push-workflow", action="append", default=[], metavar="FILE",
+                        help="Require this workflow filename in --commit push scope. Repeat for every expected workflow.")
     target.add_argument("--run", type=int, help="Exact workflow run ID to monitor.")
     target.add_argument("--dispatch-arm64", metavar="REQUEST_ID", help="Dispatch one correlated ARM64 diagnostic.")
     target.add_argument("--dispatch-ci", choices=RUST_CI_LANES, help="Dispatch a Rust CI lane without waiting.")
@@ -981,6 +1022,12 @@ def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
 def validate_timing(args: argparse.Namespace) -> None:
     """Reject invalid poll intervals, timing conflicts and mutation-mode options."""
 
+    if args.push_branch is not None or args.push_workflow:
+        if not args.commit or not args.push_branch or not args.push_workflow:
+            raise RuntimeError("Push workflow scope requires --commit, --push-branch and --push-workflow")
+        if (any(not re.fullmatch(r"[A-Za-z0-9_.-]+\.ya?ml", name) for name in args.push_workflow)
+                or len(set(args.push_workflow)) != len(args.push_workflow)):
+            raise RuntimeError("Provide distinct push workflow filenames ending in .yml or .yaml")
     if not math.isfinite(args.interval_seconds) or args.interval_seconds < 5:
         raise RuntimeError("--interval-seconds must be finite and at least 5")
     if not math.isfinite(args.settle_seconds) or args.settle_seconds < 0:
@@ -1050,6 +1097,7 @@ def main() -> int:
             retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package)
             return 0
         commit_sha = resolve_commit(repo, args.commit) if args.commit else None
+        scoped_push = bool(args.push_workflow)
         timeout = args.timeout_seconds if args.timeout_seconds is not None else DEFAULT_WATCH_TIMEOUT_SECONDS
         deadline = None if args.until_terminal else time.monotonic() + timeout
         last_signature: tuple[Any, ...] | None = None
@@ -1061,6 +1109,7 @@ def main() -> int:
 
         while True:
             jobs = []
+            missing = []
             if args.pr is not None:
                 pr, checks, runs = snapshot_pr(repo, args.pr)
                 head_sha = str(pr["headRefOid"])
@@ -1075,8 +1124,13 @@ def main() -> int:
                 pr = None
                 head_sha = str(commit_sha)
                 checks = []
-                runs = read_head_runs(repo, head_sha)
+                if scoped_push:
+                    runs, missing = read_push_workflows(repo, head_sha, args.push_branch, args.push_workflow)
+                else:
+                    runs = read_head_runs(repo, head_sha)
             signature = snapshot_signature(head_sha, checks, runs)
+            if scoped_push:
+                signature += (tuple(missing), tuple(run["run_attempt"] for run in runs))
             if args.run is not None:
                 job_states = {job["id"]: job_transition(job) for job in jobs}
                 signature += (run["run_attempt"], tuple(sorted(job_states.items())))
@@ -1096,26 +1150,31 @@ def main() -> int:
                     return 1
                 last_attempt, last_jobs = run["run_attempt"], job_states
             elif changed:
-                print_summary(checks, runs)
+                print_summary(checks, runs, require_success=scoped_push)
+                if missing:
+                    print(f"awaiting push workflows: {', '.join(missing)}", flush=True)
                 if destination is not None:
-                    write_snapshot(destination, {
+                    snapshot = {
                         "repository": repo, "sourceSha": head_sha, "pullRequest": pr,
                         "checks": checks, "runs": runs, "observedAt": datetime.now(timezone.utc).isoformat(),
-                    })
+                    }
+                    if scoped_push:
+                        snapshot["pushScope"] = {
+                            "branch": args.push_branch, "workflows": args.push_workflow, "missing": missing,
+                        }
+                    write_snapshot(destination, snapshot)
             if changed:
                 last_signature = signature
                 stable_since = now
 
-            failed = any(check_bucket(item) == "failed" for item in checks) or any(
-                run_bucket(item) == "failed" for item in runs
-            )
-            pending = any(check_bucket(item) == "pending" for item in checks) or any(
-                run_bucket(item) == "pending" for item in runs
-            )
+            buckets = [check_bucket(item) for item in checks] + [
+                run_bucket(item, require_success=scoped_push) for item in runs]
+            failed = "failed" in buckets
+            pending = bool(missing) or "pending" in buckets
             observed = bool(checks or runs)
 
             if failed:
-                print_failures(checks, runs)
+                print_failures(checks, runs, require_success=scoped_push)
                 return 1
             if args.publication_tag and observed and not pending:
                 return 0 if verify_nightly_publication(repo, run, jobs, args.publication_tag) else 4

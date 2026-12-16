@@ -314,6 +314,107 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertTrue(all(job["failureElapsedSeconds"] is None for job in receipt["jobs"][2:]))
 
 
+class TestPushWorkflowScope(unittest.TestCase):
+    source = "a" * 40
+    repo = "example/repo"
+    files = ["ci.yml", "codeql.yml", "optional-platforms.yml"]
+
+    def run_row(self, file, **overrides):
+        return {
+            "id": self.files.index(file) + 10, "run_number": 5, "run_attempt": 1,
+            "head_sha": self.source, "head_branch": "main", "event": "push",
+            "path": f".github/workflows/{file}", "name": file, "status": "completed", "conclusion": "success",
+        } | overrides
+
+    def test_scoped_inventory_requires_every_latest_success_and_ignores_unrelated_runs(self):
+        main = WATCHER["main"]
+        dynamic = {"id": 99, "path": "dynamic/dependabot/dependabot-updates",
+                   "event": "dynamic", "status": "completed", "conclusion": "failure"}
+        for scenario, expected in (("success", 0), ("missing", 8), ("queued", 8),
+                                   ("failure", 1), ("skipped", 1), ("default", 1)):
+            with self.subTest(scenario=scenario), TemporaryDirectory() as directory:
+                snapshot = Path(directory) / "source.json"
+                base = ["gh-actions-status.py", "--commit", self.source, "--repo", self.repo,
+                        "--once", "--snapshot", str(snapshot)]
+                scoped = ["--push-branch", "main", *[option for name in self.files
+                          for option in ("--push-workflow", name)]]
+                latest = self.run_row(self.files[0], id=1, run_number=6, run_attempt=2)
+                if scenario == "queued":
+                    latest.update(status="queued", conclusion=None)
+                elif scenario in ("failure", "skipped"):
+                    latest.update(conclusion=scenario)
+                inventory = {
+                    self.files[0]: [self.run_row(self.files[0], run_attempt=17), latest, dict(latest),
+                                    {**latest, "run_attempt": 1, "status": "completed", "conclusion": "success"}],
+                    self.files[1]: [self.run_row(self.files[1])],
+                    self.files[2]: [] if scenario == "missing" else [self.run_row(self.files[2])],
+                }
+
+                def api(endpoint):
+                    if scenario == "default":
+                        self.assertTrue(endpoint.startswith(f"repos/{self.repo}/actions/runs?"))
+                        return {"workflow_runs": [dynamic]}
+                    prefix = f"repos/{self.repo}/actions/workflows/"
+                    self.assertTrue(endpoint.startswith(prefix))
+                    workflow, search = endpoint.removeprefix(prefix).split("/runs?")
+                    self.assertEqual(search, f"head_sha={self.source}&branch=main&event=push&per_page=100")
+                    rows = inventory[workflow]
+                    return {"total_count": len(rows), "workflow_runs": rows}
+
+                api_mock = Mock(side_effect=api)
+                with (patch("sys.argv", base + ([] if scenario == "default" else scoped)),
+                      patch.dict(main.__globals__, {"read_api": api_mock,
+                          "resolve_commit": Mock(return_value=self.source), "resolve_snapshot": lambda path: path}),
+                      redirect_stdout(StringIO()) as display, redirect_stderr(StringIO())):
+                    self.assertEqual(main(), expected)
+                data = json.loads(snapshot.read_bytes())
+                if scenario == "default":
+                    self.assertEqual(data["runs"], [dynamic])
+                    self.assertNotIn("pushScope", data)
+                    continue
+                self.assertEqual(api_mock.call_count, len(self.files))
+                self.assertEqual(data["runs"][0]["run_attempt"], 2)
+                self.assertEqual(data["pushScope"], {"branch": "main", "workflows": self.files,
+                                 "missing": [self.files[2]] if scenario == "missing" else []})
+                if scenario == "missing":
+                    self.assertIn("awaiting push workflows: optional-platforms.yml", display.getvalue())
+                if scenario in ("failure", "skipped"):
+                    self.assertIn("failed run: ci.yml", display.getvalue())
+
+    def test_rejects_incomplete_foreign_and_conflicting_push_inventories(self):
+        read = WATCHER["read_push_workflows"]
+        row = self.run_row(self.files[0])
+        cases = [
+            (2, [row], "Incomplete"),
+            (1, [{**row, "head_sha": "b" * 40}], "identity"),
+            (1, [{**row, "head_branch": "other"}], "identity"),
+            (1, [{**row, "event": "dynamic"}], "identity"),
+            (1, [{**row, "path": "dynamic/dependabot/dependabot-updates"}], "identity"),
+            (1, [{**row, "conclusion": None}], "state"),
+            (2, [row, {**row, "conclusion": "failure"}], "Inconsistent"),
+            (2, [row, {**row, "id": 99, "run_attempt": 2}], "Inconsistent"),
+        ]
+        for count, rows, error in cases:
+            with (self.subTest(rows=rows), patch.dict(read.__globals__, {"read_api": Mock(
+                    return_value={"total_count": count, "workflow_runs": rows})}),
+                    self.assertRaisesRegex(RuntimeError, error)):
+                read(self.repo, self.source, "main", self.files[:1])
+
+    def test_push_scope_requires_distinct_files_an_exact_branch_and_commit_mode(self):
+        main = WATCHER["main"]
+        for args in (["--pr", "9", "--push-branch", "main", "--push-workflow", "ci.yml"],
+                     ["--commit", self.source, "--push-branch", "main"],
+                     ["--commit", self.source, "--push-workflow", "ci.yml"],
+                     ["--commit", self.source, "--push-branch", "main", "--push-workflow", "ci.yml",
+                      "--push-workflow", "ci.yml"],
+                     ["--commit", self.source, "--push-branch", "main", "--push-workflow", "../ci.yml"]):
+            api = Mock()
+            with (self.subTest(args=args), patch("sys.argv", ["gh-actions-status.py", *args]),
+                  patch.dict(main.__globals__, {"read_api": api}), redirect_stderr(StringIO())):
+                self.assertEqual(main(), 2)
+            api.assert_not_called()
+
+
 class TestRecovery(unittest.TestCase):
     repo = "emulebb/emulebb-rust"
 
