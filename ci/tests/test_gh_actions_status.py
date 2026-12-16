@@ -199,6 +199,67 @@ class TestAttemptTiming(unittest.TestCase):
                     self.assertIn("Verify archive inputs", stdout.getvalue())
                     self.assertIn("An actionable job failed", stderr.getvalue())
 
+    def test_until_terminal_observes_productive_ci_past_the_default_deadline(self):
+        main = WATCHER["main"]
+        source = "a" * 40
+        cases = (
+            ("--pr", "112", [], "success", 3, 1200),
+            ("--pr", "112", ["--once"], "success", 8, 0),
+            ("--pr", "112", ["--timeout-seconds", "60"], "success", 3, 60),
+            ("--pr", "112", ["--until-terminal"], "success", 0, 1300),
+            ("--pr", "112", ["--until-terminal"], "failure", 1, 1260),
+            ("--commit", source, ["--until-terminal"], "success", 0, 1300),
+            ("--run", "9", ["--until-terminal"], "failure", 1, 1260),
+        )
+        for mode, target, flags, result, expected, final_time in cases:
+            with self.subTest(mode=mode, flags=flags, result=result):
+                now = 0.0
+
+                def sleep(interval):
+                    nonlocal now
+                    self.assertEqual(interval, 20.0)
+                    now += interval
+
+                def read_run(*_):
+                    return {"id": 9, "run_attempt": 1, "head_sha": source, "name": "TLS Archive CI",
+                            "status": "in_progress" if now < 1260 else "completed",
+                            "conclusion": None if now < 1260 else result}
+
+                def read_pr(*_):
+                    state = "IN_PROGRESS" if now < 1260 else result.upper()
+                    return {"headRefOid": source}, [{"name": "Native archive tests", "state": state}], [read_run()]
+
+                mutation = Mock()
+                argv = ["gh-actions-status.py", mode, target, "--repo", "example/repo", *flags]
+                with (patch("sys.argv", argv), patch("time.monotonic", side_effect=lambda: now),
+                      patch("time.sleep", side_effect=sleep), patch.dict(main.__globals__, {
+                          "snapshot_pr": read_pr, "read_run": read_run,
+                          "resolve_commit": Mock(return_value=source), "read_head_runs": lambda *_: [read_run()],
+                          "read_attempt_jobs": Mock(return_value=[]), "previous_jobs": Mock(return_value=[]),
+                          "retry_job": mutation, "dispatch_diagnostic": mutation, "dispatch_rust_validation": mutation,
+                      }), redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+                    self.assertEqual(main(), expected)
+                self.assertEqual(now, final_time)
+                mutation.assert_not_called()
+
+    def test_until_terminal_rejects_conflicting_observation_and_mutation_options(self):
+        main = WATCHER["main"]
+        cases = (
+            ["--pr", "112", "--once"],
+            ["--run", "9", "--retry-job", "10", "--attempt", "1"],
+            ["--dispatch-arm64", "example"],
+            ["--dispatch-ci", "linux-rest"],
+        )
+        for selection in cases:
+            with self.subTest(selection=selection), redirect_stderr(StringIO()) as stderr:
+                with patch("sys.argv", ["gh-actions-status.py", "--until-terminal", *selection]):
+                    self.assertEqual(main(), 2)
+                self.assertIn("--until-terminal requires PR, commit or run monitoring", stderr.getvalue())
+        with (patch("sys.argv", ["gh-actions-status.py", "--commit", "main", "--until-terminal", "--timeout-seconds", "10"]),
+              redirect_stderr(StringIO()), self.assertRaises(SystemExit) as failure):
+            main()
+        self.assertEqual(failure.exception.code, 2)
+
     def test_distinguishes_copied_records_from_jobs_that_ran_again(self):
         now = datetime.fromisoformat("2026-11-25T01:30:00Z")
         job = {"name": "APK runtime", "status": "completed", "conclusion": "success",

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -28,6 +29,7 @@ CHECK_FAILURE_STATES = {
     "STARTUP_FAILURE",
     "TIMED_OUT",
 }
+DEFAULT_WATCH_TIMEOUT_SECONDS = 1200.0
 RUN_FAILURE_CONCLUSIONS = {
     "action_required",
     "cancelled",
@@ -964,7 +966,10 @@ def parse_args() -> argparse.Namespace:
                         help="Require unpublished full Nightly qualification for the current PR head in --run mode.")
     parser.add_argument("--interval-seconds", type=float, default=20.0)
     parser.add_argument("--settle-seconds", type=float, default=30.0)
-    parser.add_argument("--timeout-seconds", type=float, default=1200.0)
+    deadline = parser.add_mutually_exclusive_group()
+    deadline.add_argument("--timeout-seconds", type=float, help="Observer deadline in seconds (default: 1200).")
+    deadline.add_argument("--until-terminal", action="store_true",
+                          help="Observe PR, commit or run status without an observer deadline.")
     return parser.parse_args()
 
 
@@ -974,14 +979,17 @@ def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
 
 
 def validate_timing(args: argparse.Namespace) -> None:
-    """Reject timing values that would create a busy or unbounded poll loop."""
+    """Reject invalid poll intervals, timing conflicts and mutation-mode options."""
 
-    if args.interval_seconds < 5:
-        raise RuntimeError("--interval-seconds must be at least 5")
-    if args.settle_seconds < 0:
-        raise RuntimeError("--settle-seconds must not be negative")
-    if args.timeout_seconds <= 0:
-        raise RuntimeError("--timeout-seconds must be positive")
+    if not math.isfinite(args.interval_seconds) or args.interval_seconds < 5:
+        raise RuntimeError("--interval-seconds must be finite and at least 5")
+    if not math.isfinite(args.settle_seconds) or args.settle_seconds < 0:
+        raise RuntimeError("--settle-seconds must be finite and nonnegative")
+    if args.timeout_seconds is not None and (not math.isfinite(args.timeout_seconds) or args.timeout_seconds <= 0):
+        raise RuntimeError("--timeout-seconds must be finite and positive")
+    if args.until_terminal and (args.once or args.retry_job is not None or args.dispatch_arm64 is not None
+                                or is_rust_validation_dispatch(args)):
+        raise RuntimeError("--until-terminal requires PR, commit or run monitoring without --once")
     if args.fail_fast and (args.run is None or args.retry_job is not None):
         raise RuntimeError("--fail-fast requires --run monitoring")
     if args.retry_job is not None:
@@ -1042,7 +1050,8 @@ def main() -> int:
             retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package)
             return 0
         commit_sha = resolve_commit(repo, args.commit) if args.commit else None
-        deadline = time.monotonic() + args.timeout_seconds
+        timeout = args.timeout_seconds if args.timeout_seconds is not None else DEFAULT_WATCH_TIMEOUT_SECONDS
+        deadline = None if args.until_terminal else time.monotonic() + timeout
         last_signature: tuple[Any, ...] | None = None
         last_attempt = None
         last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
@@ -1127,7 +1136,7 @@ def main() -> int:
                     detail = f"commit {head_sha[:8]} https://github.com/{repo}/commit/{head_sha}"
                 print(f"complete: {detail}", flush=True)
                 return 0
-            if now >= deadline:
+            if deadline is not None and now >= deadline:
                 if args.pr is not None:
                     target_name = f"PR #{args.pr}"
                 elif args.run is not None:
