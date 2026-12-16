@@ -14,6 +14,13 @@ from unittest.mock import Mock, patch
 WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-actions-status.py"))
 
 
+WINSOCK_DIAL_TIMEOUT = (
+    'Get "https://api.github.com/repos/example/repo/actions/runs/9": dial tcp 192.0.2.1:443: connectex: '
+    "A connection attempt failed because the connected party did not properly respond after a period of time, "
+    "or established connection failed because connected host has failed to respond."
+)
+
+
 class TestAttemptTiming(unittest.TestCase):
     def test_unchanged_active_polls_refresh_snapshot_without_repeating_transitions(self):
         start = "2026-11-25T01:00:00Z"
@@ -91,7 +98,7 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertIn(f"read {endpoint} returned HTTP 502", diagnostics.getvalue())
 
     def test_rest_query_retries_are_bounded_and_require_gateway_status(self):
-        for status, attempts in ((503, 3), (504, 3), (403, 1), (404, 1), (429, 1), (500, 1)):
+        for status, attempts in ((503, 3), (504, 3), (401, 1), (403, 1), (404, 1), (429, 1), (500, 1)):
             with self.subTest(status=status):
                 response = CompletedProcess([], 1, stdout='{"message":"Error"}', stderr=f"gh: Error (HTTP {status})")
                 with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
@@ -100,6 +107,61 @@ class TestAttemptTiming(unittest.TestCase):
                 self.assertEqual(failure.exception.http_status, status)
                 self.assertEqual(gh.call_count, attempts)
                 self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5][:attempts - 1])
+
+    def test_windows_connection_timeout_and_gateway_share_ordered_get_retries(self):
+        endpoint = "repos/example/repo/actions/runs/9"
+        responses = [
+            CompletedProcess([], 1, stdout="", stderr=WINSOCK_DIAL_TIMEOUT),
+            CompletedProcess([], 1, stdout='{"message":"Bad Gateway"}', stderr="gh: Bad Gateway (HTTP 502)"),
+            CompletedProcess([], 0, stdout='{"id": 9}', stderr=""),
+        ]
+        with (patch("subprocess.run", side_effect=responses) as gh, patch("time.sleep") as sleep,
+              redirect_stderr(StringIO()) as diagnostics):
+            self.assertEqual(WATCHER["read_api"](endpoint, timeout=8), {"id": 9})
+        self.assertEqual([call.args[0] for call in gh.call_args_list],
+                         [["gh", "api", "--method", "GET", endpoint]] * 3)
+        self.assertEqual([call.kwargs["timeout"] for call in gh.call_args_list], [8] * 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5])
+        self.assertIn("transient connection error. Retrying in 2s", diagnostics.getvalue())
+        self.assertIn("returned HTTP 502. Retrying in 5s", diagnostics.getvalue())
+
+    def test_transient_transport_retry_is_bounded(self):
+        response = CompletedProcess([], 1, stdout="", stderr=WINSOCK_DIAL_TIMEOUT)
+        with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+              redirect_stderr(StringIO()), self.assertRaises(WATCHER["GhApiError"])):
+            WATCHER["read_api"]("repos/example/repo/actions/runs/9")
+        self.assertEqual(gh.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5])
+
+    def test_nontransport_stderr_and_invalid_json_are_not_retried(self):
+        cases = [
+            (1, "", 'Get "https://api.github.com/": x509: certificate signed by unknown authority'),
+            (1, "", "gh: Log in with gh auth login"),
+            (1, WINSOCK_DIAL_TIMEOUT, ""),  # A response body is not a transport error.
+            (1, "", WINSOCK_DIAL_TIMEOUT + " (HTTP 403)"),
+            (0, "{not-json", ""),
+        ]
+        for code, stdout, stderr in cases:
+            with self.subTest(code=code, stderr=stderr):
+                response = CompletedProcess([], code, stdout=stdout, stderr=stderr)
+                with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+                      self.assertRaises(RuntimeError)):
+                    WATCHER["read_api"]("repos/example/repo/actions/runs/9")
+                gh.assert_called_once()
+                sleep.assert_not_called()
+
+    def test_transport_failure_during_api_post_is_never_retried(self):
+        for endpoint in ("repos/example/repo/actions/jobs/9/rerun",
+                         "repos/example/repo/actions/workflows/ci.yml/dispatches"):
+            with self.subTest(endpoint=endpoint):
+                response = CompletedProcess([], 1, stdout="", stderr=WINSOCK_DIAL_TIMEOUT.replace("Get", "Post", 1))
+                arguments = ["api", "--method", "POST", endpoint]
+                with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+                      self.assertRaises(WATCHER["GhApiError"]) as failure):
+                    WATCHER["run_gh"](arguments)
+                self.assertFalse(failure.exception.transient_transport)
+                self.assertEqual([call.args[0] for call in gh.call_args_list], [["gh", *arguments]])
+                sleep.assert_not_called()
 
     def test_rest_contract_preflight_is_a_source_check(self):
         self.assertEqual(WATCHER["failure_kind"]({

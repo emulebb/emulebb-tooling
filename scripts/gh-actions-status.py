@@ -40,6 +40,15 @@ HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type h
 JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution time of (?:[0-9]+h)?[0-9]+m[0-9]+s")
 SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|exercise|package|qualify|replay|run|test)\b")
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
+TRANSIENT_GET_TRANSPORT = re.compile(
+    r'(?:gh: )?Get "https://[^"\r\n]+": (?:'
+    r'dial tcp [^\r\n]+: (?:i/o timeout|connect: (?:connection timed out|connection refused)|'
+    r'connectex: A connection attempt failed because the connected party did not properly respond after a period '
+    r'of time, or established connection failed because connected host has failed to respond\.?)|'
+    r'read tcp [^\r\n]+: read: (?:connection reset by peer|i/o timeout)|'
+    r'net/http: TLS handshake timeout)',
+    re.IGNORECASE,
+)
 RUST_REPO = "emulebb/emulebb-rust"
 RUST_CI_WORKFLOW = "ci.yml"
 # Job pages include step details. The 100-job request returned HTTP 502
@@ -54,11 +63,12 @@ REST_REPLAY_INPUTS = {
 
 
 class GhApiError(RuntimeError):
-    """A failed GitHub API call with the HTTP status reported by gh."""
+    """A failed GitHub API call with its HTTP status or classified transport failure."""
 
-    def __init__(self, message: str, http_status: int | None):
+    def __init__(self, message: str, http_status: int | None, *, transient_transport: bool = False):
         super().__init__(message)
         self.http_status = http_status
+        self.transient_transport = transient_transport
 
 
 def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 60) -> Any:
@@ -80,7 +90,9 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
             # WHY: gh api writes JSON error bodies to stdout. They cannot be
             # used as data, unlike gh pr checks JSON for a failed check suite.
             status = re.search(r"\(HTTP ([1-5][0-9]{2})\)", result.stderr)
-            raise GhApiError(message, int(status[1]) if status else None)
+            transient = (arguments[1:3] == ["--method", "GET"] and status is None
+                         and TRANSIENT_GET_TRANSPORT.fullmatch(result.stderr.strip()) is not None)
+            raise GhApiError(message, int(status[1]) if status else None, transient_transport=transient)
         if not (json_output and output):
             raise RuntimeError(message)
     if json_output and output:
@@ -94,17 +106,20 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
 
 
 def read_api(endpoint: str, *, paginate: bool = False, timeout: float = 60) -> Any:
-    """Retry transient GitHub gateway errors on bounded REST reads."""
+    """Retry transient GitHub gateway and connection errors on bounded REST reads."""
     # WHY: An ambiguous response to a mutation can follow an accepted dispatch or rerun.
     arguments = ["api", "--method", "GET", *(["--paginate", "--slurp"] if paginate else []), endpoint]
     for delay in (2, 5):
         try:
             return run_gh(arguments, timeout=timeout)
         except GhApiError as error:
-            if error.http_status not in {502, 503, 504}:
+            if error.http_status in {502, 503, 504}:
+                reason = f"returned HTTP {error.http_status}"
+            elif error.transient_transport:
+                reason = "encountered a transient connection error"
+            else:
                 raise
-            print(f"GitHub API read {endpoint} returned HTTP {error.http_status}. Retrying in {delay}s.",
-                  file=sys.stderr, flush=True)
+            print(f"GitHub API read {endpoint} {reason}. Retrying in {delay}s.", file=sys.stderr, flush=True)
             time.sleep(delay)
     return run_gh(arguments, timeout=timeout)
 
