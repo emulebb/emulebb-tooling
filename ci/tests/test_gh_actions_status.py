@@ -303,6 +303,31 @@ class TestRecovery(unittest.TestCase):
             self.assertEqual(WATCHER["failure_kind"](observe(self.repo, self.cancelled_job(), {})), "unknown")
             gh.assert_called_once()
 
+    def test_confirmed_assignment_uses_reservation_time_and_zero_execution(self):
+        job = self.cancelled_job(
+            id=153285283603, name="Build and optionally publish nightly / macos-arm64 packaged lifecycle",
+            run_attempt=1, created_at="2026-12-16T08:53:52Z", started_at="2026-12-16T08:53:52Z",
+            completed_at="2026-12-16T09:25:00Z",
+        )
+        run = {"id": 49753103070, "run_attempt": 1, "status": "completed", "conclusion": "failure"}
+        observe = WATCHER["observe_cancellation"]
+        annotation = {"annotation_level": "failure", "message": WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]}
+        with patch.dict(observe.__globals__, {"read_api": Mock(return_value=[[annotation]])}):
+            unassigned = observe(self.repo, job, {})
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as output:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [unassigned], {}, [], target))
+            snapshot = json.loads(target.read_bytes())
+        self.assertEqual(snapshot["jobs"][0]["queueSeconds"], 1868)
+        self.assertEqual(snapshot["jobs"][0]["elapsedSeconds"], 0)
+        self.assertEqual(snapshot["maxQueueSeconds"], 1868)
+        self.assertEqual(snapshot["maxExecutionSeconds"], 0)
+        self.assertEqual(snapshot["retryableJobIds"], [job["id"]])
+        self.assertIn("queue=1868s execution=0s", output.getvalue())
+        now = datetime.fromisoformat("2026-12-16T09:26:00Z")
+        self.assertEqual(WATCHER["job_timing"](job, set(), now), ("new", 0, 1868))
+        self.assertEqual(WATCHER["job_timing"]({**unassigned, "created_at": None}, set(), now), ("new", None, 0))
+
     def test_copied_unassigned_cancellation_preserves_its_original_evidence(self):
         source = "cdd3745431da991442de3237081fc28e24a9bfad"
         run = {"id": 49496692130, "run_attempt": 2, "status": "completed", "conclusion": "failure",
@@ -333,7 +358,11 @@ class TestRecovery(unittest.TestCase):
             snapshot = json.loads(target.read_bytes())
         self.assertEqual(snapshot["jobs"][0]["disposition"], "reused")
         self.assertEqual(snapshot["jobs"][0]["assignmentSourceJobId"], original["id"])
+        self.assertIsNone(snapshot["jobs"][0]["queueSeconds"])
+        self.assertEqual(snapshot["jobs"][0]["elapsedSeconds"], 0)
+        self.assertIsNone(snapshot["maxExecutionSeconds"])
         self.assertEqual(snapshot["retryableJobIds"], [copied["id"]])
+        self.assertIn("queue=?s execution=0s", output.getvalue())
         self.assertIn(f"--retry-job {copied['id']}", output.getvalue())
 
         retry = WATCHER["retry_job"]

@@ -386,13 +386,17 @@ def job_timing(job: dict[str, Any], prior_names: set[str], now: datetime) -> tup
     if job.get("conclusion") == "skipped":
         return "skipped", None, None
     created, started, completed = (job.get(field) for field in ("created_at", "started_at", "completed_at"))
+    unassigned = job.get("hosted_runner_assignment_failure") is True
     # WHY: GitHub gives copied jobs new IDs, creation times and attempt numbers,
     # while preserving the execution timestamps of the earlier attempt.
     if completion_predates_job(job) and (not started or datetime.fromisoformat(started) >= datetime.fromisoformat(created)):
-        return "reused", None, None
+        return "reused", None, 0 if unassigned else None
     if created and started and datetime.fromisoformat(started) < datetime.fromisoformat(created):
-        return "reused", None, elapsed_seconds(started, completed, now)
+        return "reused", None, 0 if unassigned else elapsed_seconds(started, completed, now)
     disposition = "rerun" if job["name"] in prior_names else "new"
+    if unassigned:
+        # The acquisition failure annotation proves that the reported start was not execution.
+        return disposition, elapsed_seconds(created, completed, now) if completed else None, 0
     if job.get("status") in {"queued", "waiting", "pending", "requested"}:
         return disposition, elapsed_seconds(created, None, now), None
     queue = elapsed_seconds(created, started, now) if started else None
