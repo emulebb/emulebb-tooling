@@ -1,14 +1,15 @@
 ---
-description: Explore the eMuleBB Rust daemon, its supported deployments, engineering evidence, and roadmap.
+description: Run the eMuleBB Rust daemon for unattended downloads and long-running sharing of large eD2K and Kad libraries. See platforms and workload evidence.
 ---
 
 # eMuleBB Rust
 
 **The universal eMule daemon.** eMuleBB Rust runs as a headless daemon and
 acts as a client on the eD2K and Kad networks. Use the embedded WebUI or
-authenticated REST API to find, download, and share files. Leave the daemon
-running on an Android phone, a PC, a NAS, or Linux on IBM Z and manage it
-from a browser on another device.
+authenticated REST API to find files and manage transfers. Keep downloads and
+large shared libraries available while you are away. The daemon can run on a
+supported PC, Android device, NAS, or server, and you can manage it from a
+browser on another device.
 
 Choose the latest numbered Stable release for regular use. Dated Nightly
 prereleases are available for testing.
