@@ -49,6 +49,34 @@ dependency inventory, SBOM, tested platform/CPU, installation flow and runtime
 results. Package managers own installed files. Launch is explicit, and
 operator data remains outside package ownership.
 
+## Stable 0.1.1 platform selection
+
+Run new targets as independent branch diagnostics. Freeze the numbered
+inventory with the targets that qualified. Keep the package's normal build
+and applicable install or launch witness attached to the exact artifact.
+Use a separate guest job when it is the available way to exercise that
+package, or when diagnosing a specific failure. A source-free media or
+toolchain preflight records readiness to build, separately from runtime
+evidence for a candidate.
+
+The 0.1.0 release already shipped Windows x86, Linux s390x and LoongArch64,
+and NetBSD ARM64. OpenBSD ARM64 is provisionally deferred for 0.1.1 while
+independent native qualification runs. The tracked Builder and Rust release
+inventory must agree before sealing. Admit the lane only after fresh native
+evidence and update that selection in both repos before the candidate freeze.
+
+For dispatch, derive the Nightly version from the pinned Rust commit's Cargo
+workspace version and the same SHA. A numbered workspace uses
+`0.1.0-nightly.DATE.gSHA`. A beta workspace uses
+`0.1.0-beta.2.nightly.DATE.gSHA`. Admit the source and its exact version on
+the short orchestration job before placing a native runner.
+
+Use the signed GNU boot/sysroot preflights for missing architectures. The
+historical ARMv7 and RISC-V runs reached transfer and restart milestones.
+Each still requires a current exact-package run that accounts for all
+requested deliveries. The historical i686 run did not complete the
+transfer batch.
+
 ## Portable target screen
 
 The pinned Rust 1.98.1 compiler lists the targets below. This screen defines
