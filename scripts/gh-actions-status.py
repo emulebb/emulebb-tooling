@@ -18,7 +18,7 @@ from pathlib import Path
 from threading import Timer
 from typing import Any
 from unicodedata import category
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
 
@@ -618,6 +618,7 @@ def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
 JOB_LOG_READ_LIMIT = 32 * 1024 * 1024
 JOB_LOG_LINE_BYTES = 8 * 1024
 JOB_LOG_ERROR_LINES = 18
+JOB_ANNOTATION_LIMIT = 10
 JOB_LOG_TAIL_LINES = 24
 TERMINAL_ESCAPE = re.compile(
     r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c|\Z)"
@@ -643,6 +644,10 @@ def sanitized_job_log_line(line: str) -> str:
     # Signed URLs may carry credentials in either the authority or the query.
     line = SENSITIVE_URL.sub("[URL redacted]", line)
     return line[:1000] + ("…" if len(line) > 1000 else "")
+
+
+class JobLogUnavailable(RuntimeError):
+    """The selected terminal job has no readable GitHub log."""
 
 
 def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list[bytes]]:
@@ -683,9 +688,43 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
             deadline.cancel()
     if status:
         # WHY: gh may emit a response containing an expiring signed URL or raw log bytes.
-        raise RuntimeError(f"Log for terminal job {job_id} is unavailable from GitHub")
+        raise JobLogUnavailable(f"Log for terminal job {job_id} is unavailable from GitHub")
     tail_indexes = {index for index, _ in tail}
     return [raw for index, raw in errors if index not in tail_indexes], [raw for _, raw in tail]
+
+
+def job_check_annotations(repo: str, job: dict[str, Any]) -> list[tuple[str, str]]:
+    """Read public-facing messages from the check run linked by the exact job."""
+    value = job.get("check_run_url")
+    if not isinstance(value, str):
+        return []
+    url = urlsplit(value)
+    endpoint = re.fullmatch(rf"/(repos/{re.escape(repo)}/check-runs/[1-9][0-9]*)", url.path, re.I)
+    if url.scheme != "https" or url.netloc != "api.github.com" or not endpoint or url.query or url.fragment:
+        return []
+    try:
+        # WHY: Requests for evidence never retry. API failures may contain private details.
+        rows = run_gh(["api", "--method", "GET",
+                       f"{endpoint[1]}/annotations?per_page={JOB_ANNOTATION_LIMIT}"], timeout=20)
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+        return []
+    if not isinstance(rows, list):
+        return []
+    messages = []
+    for row in rows[:JOB_ANNOTATION_LIMIT]:
+        if not isinstance(row, dict) or row.get("annotation_level") not in {"failure", "warning", "notice"}:
+            continue
+        message = row.get("message")
+        if isinstance(message, str) and message.strip():
+            messages.append((row["annotation_level"], message))
+    return messages
+
+
+def print_job_evidence_line(raw: str, prefix: str) -> None:
+    """Print sanitized evidence using the current pipe's encoding."""
+    if line := sanitized_job_log_line(raw):
+        encoding = sys.stdout.encoding or "utf-8"
+        print(prefix + line.encode(encoding, errors="backslashreplace").decode(encoding))
 
 
 def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> None:
@@ -696,16 +735,34 @@ def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> 
         raise RuntimeError("Job log requires a job from the exact requested run and attempt")
     if job.get("status") != "completed" or job.get("conclusion") not in RUN_FAILURE_CONCLUSIONS:
         raise RuntimeError("Job log requires a terminal job with a failure conclusion")
-    errors, tail = download_job_log_evidence(repo, job_id)
-    print(f"job {job_id} run {run_id} attempt {attempt}: {job['conclusion']} (sanitized job log)")
+    steps = job.get("steps")
+    no_executed_steps = isinstance(steps, list) and all(
+        isinstance(step, dict) and not step.get("started_at")
+        and step.get("conclusion") in {"cancelled", "skipped"} for step in steps
+    )
+    errors, tail = [], []
+    if not no_executed_steps:
+        try:
+            errors, tail = download_job_log_evidence(repo, job_id)
+        except JobLogUnavailable:
+            pass
+    title = f"job {job_id} run {run_id} attempt {attempt}: {job['conclusion']}"
+    if not (errors or tail):
+        annotations = job_check_annotations(repo, job)
+        if not annotations:
+            raise JobLogUnavailable(f"No log or check annotations are available for terminal job {job_id}")
+        reason = "no executed steps" if no_executed_steps else "log unavailable"
+        print(f"{title} ({reason}; sanitized check annotations)")
+        for level, message in annotations:
+            for raw in message[:JOB_LOG_LINE_BYTES].split("\n", maxsplit=2)[:2]:
+                print_job_evidence_line(raw, f"  | {level}: ")
+        return
+    print(f"{title} (sanitized job log)")
     for label, block in (("earlier errors and context", errors), ("log tail", tail)):
         if block:
             print(f"  {label}")
         for raw in block:
-            if line := sanitized_job_log_line(raw.decode("utf-8", errors="replace")):
-                # Preserve evidence on Windows pipes with a legacy code page.
-                encoding = sys.stdout.encoding or "utf-8"
-                print(f"  | {line.encode(encoding, errors='backslashreplace').decode(encoding)}")
+            print_job_evidence_line(raw.decode("utf-8", errors="replace"), "  | ")
 
 
 def port_package_producers(run: dict[str, Any], job: dict[str, Any],

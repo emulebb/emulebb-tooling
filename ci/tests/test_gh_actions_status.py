@@ -81,6 +81,57 @@ class TestFailedJobLog(unittest.TestCase):
                     report("example/repo", 9, 2, 31)
                 launcher.assert_not_called()
 
+    def test_canceled_job_without_steps_reads_sanitized_annotations_only(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed",
+                    "conclusion": "cancelled", "steps": [],
+                    "check_run_url": "https://api.github.com/repos/example/repo/check-runs/41"}
+        read = Mock(return_value=[
+            {"annotation_level": "failure", "message": "\x1b[31mRunner unavailable\x1b[0m",
+             "raw_details": "private body"},
+            {"annotation_level": "notice", "message": "Hosted capacity limited"},
+            {"annotation_level": "warning", "message": "Authorization: private value"},
+        ])
+        log = Mock()
+        with (patch.dict(report.__globals__, {"read_api": Mock(return_value=metadata), "run_gh": read,
+                                             "download_job_log_evidence": log}),
+              redirect_stdout(StringIO()) as output):
+            report("example/repo", 9, 2, 31)
+        log.assert_not_called()
+        read.assert_called_once_with(["api", "--method", "GET", "repos/example/repo/check-runs/41/annotations?per_page=10"],
+                                     timeout=20)
+        lines = output.getvalue().splitlines()
+        self.assertIn("no executed steps", lines[0])
+        self.assertEqual(lines[1:], ["  | failure: Runner unavailable",
+                                    "  | notice: Hosted capacity limited",
+                                    "  | warning: [credential-bearing line redacted]"])
+        self.assertNotIn("private", output.getvalue())
+        self.assertNotIn("\x1b", output.getvalue())
+
+    def test_unavailable_log_reads_linked_annotations_once(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+                    "steps": [{"conclusion": "failure", "started_at": "2026-11-25T01:00:00Z"}],
+                    "check_run_url": "https://api.github.com/repos/example/repo/check-runs/41"}
+        unavailable = WATCHER["JobLogUnavailable"]
+        read = Mock(return_value=[{"annotation_level": "failure", "message": "Build failed"}])
+        log = Mock(side_effect=unavailable("not ready"))
+        with (patch.dict(report.__globals__, {"read_api": Mock(return_value=metadata), "run_gh": read,
+                                             "download_job_log_evidence": log}),
+              redirect_stdout(StringIO()) as output):
+            report("example/repo", 9, 2, 31)
+        log.assert_called_once_with("example/repo", 31)
+        read.assert_called_once()
+        self.assertIn("log unavailable; sanitized check annotations", output.getvalue())
+
+    def test_check_annotations_refuse_wrong_repository_and_foreign_host(self):
+        annotations = WATCHER["job_check_annotations"]
+        for url in ("https://api.github.com/repos/unrelated/repo/check-runs/41",
+                    "https://example.com/repos/example/repo/check-runs/41"):
+            with self.subTest(url=url), patch.dict(annotations.__globals__, {"run_gh": Mock()}) as scope:
+                self.assertEqual(annotations("example/repo", {"check_run_url": url}), [])
+                scope["run_gh"].assert_not_called()
+
     def test_job_log_refuses_oversized_rest_response(self):
         read_log = WATCHER["download_job_log_evidence"]
         process = MagicMock()
