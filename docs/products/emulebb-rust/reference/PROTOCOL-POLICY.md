@@ -14,7 +14,7 @@ capabilities, network identity, protocol state machines, or interoperability.
   retain their required external semantics.
 - Broadband-oriented async I/O is the baseline, not a compatibility toggle.
   The Beta 3 protocol cores stay IPv4-only. After Beta 3,
-  [RUST-FEAT-149](../active/items/RUST-FEAT-149.md) owns opt-in peer TCP over
+  [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377) owns opt-in peer TCP over
   IPv6 using the aMule and eD2K-server negotiated source path.
 - Source Exchange is intentionally SX2-only. Absent `OP_REQUESTSOURCES` and
   `OP_ANSWERSOURCES` live paths are not regressions.

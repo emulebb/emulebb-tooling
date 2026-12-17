@@ -7,7 +7,7 @@ This handoff records session context (not policy). Follow the [Workspace Policy]
 [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349) merged at [7c0e5fbe](https://github.com/emulebb/emulebb-rust/commit/7c0e5fbee9adb9fcbcdbb21918e1be42268a6bff). The registered full local
 validation and hosted PR checks passed on the consolidated head.
 The [foundation contract](products/emulebb-rust/design/PUBLIC-FOUNDATION.md)
-owns fresh-profile behavior. The [proof index](products/emulebb-rust/history/items/INDEX.md)
+owns fresh-profile behavior. The [proof index](https://github.com/emulebb/emulebb-rust/issues?q=is%3Aissue+is%3Aclosed)
 links the five retired work records to exact evidence.
 
 Companion PRs and source pins
@@ -18,11 +18,11 @@ Companion PRs and source pins
 
 ## Follow-up
 
-- [RUST-CI-052](products/emulebb-rust/active/items/RUST-CI-052.md) Qualify the Rust foundation under sustained mixed load.
+- [RUST-CI-052](https://github.com/emulebb/emulebb-rust/issues/351) Qualify the Rust foundation under sustained mixed load.
 - [RUST-CI-053](products/emulebb-rust/active/items/RUST-CI-053.md) Qualify live upload and REST during SQLite writer contention.
-- [RUST-CI-054](products/emulebb-rust/active/items/RUST-CI-054.md) Qualify final-block takeover latency and aMule interoperation.
-- [RUST-CI-055](products/emulebb-rust/active/items/RUST-CI-055.md) Qualify Kad checkpoint cadence and import-only lifecycle.
-- [RUST-REF-025](products/emulebb-rust/active/items/RUST-REF-025.md) Replace Chrono with time.
+- [RUST-CI-054](https://github.com/emulebb/emulebb-rust/issues/353) Qualify final-block takeover latency and aMule interoperation.
+- [RUST-CI-055](https://github.com/emulebb/emulebb-rust/issues/354) Qualify Kad checkpoint cadence and import-only lifecycle.
+- [RUST-REF-025](https://github.com/emulebb/emulebb-rust/issues/350) Replace Chrono with time.
 
 Package publication remains on hold. Prior fixed-load and physical-capacity
 receipts apply to the revisions recorded in their proof entries.
@@ -43,7 +43,7 @@ Record the full, clean revisions actually selected before each new run.
    revision, then run the existing campaign overnight. Budget 30 minutes for
    the campaign plus staging and teardown. Keep the existing 10-second request
    deadline. Capture stage timings even if the client times out.
-   [Prior evidence](products/emulebb-rust/active/items/RUST-CI-052.md)
+   [Prior evidence](https://github.com/emulebb/emulebb-rust/issues/351)
 
    ```powershell
    python -B -m emule_workspace build clients --client emulebb-rust --workstream ipv4-callback-refusal --config Release --platform x64

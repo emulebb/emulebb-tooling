@@ -1,7 +1,7 @@
 # Backlog Process
 
-GitHub Issues and Project #3 are the working backlog. New Rust issues carry
-their own scope and verification details. Historical catalogs reserve old IDs.
+GitHub Issues and Project #3 are the working backlog. Rust issues carry scope,
+acceptance, and verification details throughout their lifecycle.
 
 ## Create Or Activate Work
 
@@ -25,7 +25,8 @@ their own scope and verification details. Historical catalogs reserve old IDs.
   qualification work. Keep existing IDs, including `CI-054`.
 - Include `Summary`, `Acceptance`, and `Validation and evidence` in the issue
   body. Add `Operator handoff` when external publishing or an operator
-  decision is required. Link durable specs, test receipts, and related issues.
+  decision is required. Link durable engineering references, test receipts,
+  and related issues.
 - Use GitHub Issue Type for Bug, Feature, or Task. Use assignees, milestones,
   dependencies, and linked PRs for their existing roles.
 - Use native close reasons for duplicate and not-planned issues. Reserve
@@ -41,16 +42,8 @@ their own scope and verification details. Historical catalogs reserve old IDs.
   discussion, and pull request linkage.
 - Set the native GitHub Issue Type to Bug for defects, Feature for new product
   functionality, or Task for CI, investigation, and other engineering work.
-- Existing Markdown items retain their durable implementation details.
-  Follow the roadmap check's metadata rules while those items remain active.
 - Keep progress, blockers, and PR links in the owning GitHub issue. Delete
   temporary branch plans after reconciliation.
-- To move an existing open Rust item into GitHub, reconcile its scope,
-  acceptance criteria, and evidence links in the owning issue. Link to an
-  immutable copy of the previous specification and verify the issue and
-  Project #3 fields before removing the Markdown record and index entry.
-  Keep documents that other current specs or tooling still reference until
-  their durable content has a new reference and its consumers are updated.
 - For Rust intake, record mandatory core Client versus explicitly optional
   distribution/environment expansion under the product release scope. Keep the
   owning phase and current required CI/release checks unchanged. Use existing
@@ -62,12 +55,9 @@ their own scope and verification details. Historical catalogs reserve old IDs.
 1. Revalidate the result against current `main`.
 2. Update the owning issue and Project #3 status.
 3. Record final implementation, evidence, decision, or rejection rationale.
-4. For an existing Rust Markdown item, remove its active index entry after
-   recording the outcome in GitHub. Move the file to Rust history if it holds
-   unique evidence or a durable decision. Otherwise remove the completed file
-   and keep the stable ID and final disposition in its issue. Preserve
-   or update links that users and engineers still rely on.
-5. For a retired or consolidated product family, add the stable ID and archival
+4. Preserve the Rust issue's stable ID and link any necessary historical
+   Markdown evidence at an immutable Git commit.
+5. For a retired or consolidated product family other than Rust, add the stable ID and archival
    disposition to its compact catalog and remove the standalone item file.
 6. Do not keep `DEFERRED`, closed, ownerless, or superseded items under an
    active directory.
@@ -78,9 +68,9 @@ their own scope and verification details. Historical catalogs reserve old IDs.
 python scripts\docs-item-taxonomy-check.py
 python scripts\docs-structure-check.py
 python scripts\github-roadmap-check.py
-python scripts\github-roadmap-check.py --product emulebb-rust
 python -m mkdocs build --strict
 ```
 
-Use `--github` with the roadmap checker when the token has project scope and
-the task includes live issue/project reconciliation.
+The roadmap checker reads live GitHub issues and Project #3. Run it with a
+token that has project read access for issue reconciliation. The docs build
+does not require that token.

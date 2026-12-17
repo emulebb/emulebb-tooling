@@ -61,8 +61,8 @@ The [Client qualification targets](design/PUBLIC-FOUNDATION.md#required-proof)
 pair 50,000 library contents with 512 MiB and 100,000 with 1 GiB. Both tiers
 use 100,000 retained download jobs, one CPU, and no swap. These are container
 qualification targets. Physical-device results have their own evidence.
-Follow [mixed load](active/items/RUST-CI-052.md) and
-[Kad checkpoint cadence and lifecycle](active/items/RUST-CI-055.md)
+Follow [mixed load](https://github.com/emulebb/emulebb-rust/issues/351) and
+[Kad checkpoint cadence and lifecycle](https://github.com/emulebb/emulebb-rust/issues/354)
 for open proof, and use the
 [SQLite contention result](https://github.com/emulebb/emulebb-rust/issues/352)
 within its recorded scope.
@@ -76,7 +76,7 @@ This is the canonical home for Rust product documentation. The shipped WebUI,
 product docs, and release notes are English-only. The organization website
 also provides localized homepages and FAQs.
 
-- Active backlog: [`active/INDEX.md`](active/INDEX.md)
+- [Rust issues](https://github.com/emulebb/emulebb-rust/issues)
 - Forward OpenAPI contract:
   [`api/REST-API-OPENAPI.yaml`](api/REST-API-OPENAPI.yaml)
 - Architecture: [`design/architecture.md`](design/architecture.md)

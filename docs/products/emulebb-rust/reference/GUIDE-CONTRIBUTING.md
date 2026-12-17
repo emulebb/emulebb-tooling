@@ -147,5 +147,5 @@ Use [private security reporting](https://github.com/emulebb/emulebb-rust/securit
 for suspected vulnerabilities; ordinary issues must contain synthetic or
 sanitized evidence. The project is [GPL-2.0-only](https://github.com/emulebb/emulebb-rust/blob/main/LICENSE);
 [third-party notices](https://github.com/emulebb/emulebb-rust/blob/main/THIRD-PARTY-LICENSES.md)
-retain their own licenses. See the [active backlog](../active/INDEX.md) and
+retain their own licenses. See the [active backlog](https://github.com/orgs/emulebb/projects/3) and
 [release scope](../RELEASE-SCOPE.md) before proposing product expansion.
