@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections import Counter
+from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Timer
@@ -616,7 +616,8 @@ def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
 
 
 JOB_LOG_READ_LIMIT = 32 * 1024 * 1024
-JOB_LOG_TAIL_BYTES = 64 * 1024
+JOB_LOG_LINE_BYTES = 8 * 1024
+JOB_LOG_ERROR_LINES = 18
 JOB_LOG_TAIL_LINES = 24
 TERMINAL_ESCAPE = re.compile(
     r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c|\Z)"
@@ -625,6 +626,11 @@ TERMINAL_ESCAPE = re.compile(
 CREDENTIAL_LINE = re.compile(r"\b(?:authorization|cookie|[a-z0-9_-]*(?:token|password|secret|api[-_]?key))\s*[:=]", re.I)
 CREDENTIAL_TOKEN = re.compile(r"\b(?:gh[pousr]_|github_pat_|glpat-|npm_)[A-Za-z0-9_-]+\b")
 SENSITIVE_URL = re.compile(r"https?://[^\s<>'\"]+", re.I)
+
+JOB_LOG_ERROR = re.compile(
+    r"(?:panicked at\b|##\[error\]|(?:^|\s)(?:error(?:\[[A-Z]\d+\])?|fatal):\s)",
+    re.I,
+)
 
 
 def sanitized_job_log_line(line: str) -> str:
@@ -639,32 +645,47 @@ def sanitized_job_log_line(line: str) -> str:
     return line[:1000] + ("…" if len(line) > 1000 else "")
 
 
-def download_job_log_tail(repo: str, job_id: int) -> bytes:
-    """Read a bounded REST job log without retaining raw output or errors on disk."""
-    tail = bytearray()
+def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list[bytes]]:
+    """Retain bounded error context and the closing log lines without spilling raw logs."""
+    errors: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_ERROR_LINES)
+    tail: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_TAIL_LINES)
+    context = 0
     received = 0
+    continued = False
     with subprocess.Popen(
-        ["gh", "api", "--method", "GET", f"repos/{repo}/actions/jobs/{job_id}/logs"],
+        # WHY: gh rejects ANSI-bearing responses unless explicitly enabled.
+        # The only destination is this pipe and every printed line is sanitized.
+        ["gh", "api", "--allow-escape-sequences", "--method", "GET", f"repos/{repo}/actions/jobs/{job_id}/logs"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
     ) as process:
         assert process.stdout is not None
         deadline = Timer(60, process.kill)
         deadline.start()
         try:
-            while chunk := process.stdout.read1(8192):
-                received += len(chunk)
+            index = 0
+            while raw := process.stdout.readline(JOB_LOG_LINE_BYTES):
+                received += len(raw)
                 if received > JOB_LOG_READ_LIMIT:
                     process.kill()
                     raise RuntimeError("Job log exceeds the read limit; inspect the job on GitHub")
-                tail.extend(chunk)
-                del tail[:-JOB_LOG_TAIL_BYTES]
+                if not continued and raw.strip():
+                    tail.append((index, raw))
+                    if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
+                        errors.append((index, raw))
+                        context = 2
+                    elif context:
+                        errors.append((index, raw))
+                        context -= 1
+                continued = not raw.endswith(b"\n")
+                index += 1
             status = process.wait()
         finally:
             deadline.cancel()
     if status:
         # WHY: gh may emit a response containing an expiring signed URL or raw log bytes.
         raise RuntimeError(f"Log for terminal job {job_id} is unavailable from GitHub")
-    return bytes(tail)
+    tail_indexes = {index for index, _ in tail}
+    return [raw for index, raw in errors if index not in tail_indexes], [raw for _, raw in tail]
 
 
 def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> None:
@@ -675,11 +696,16 @@ def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> 
         raise RuntimeError("Job log requires a job from the exact requested run and attempt")
     if job.get("status") != "completed" or job.get("conclusion") not in RUN_FAILURE_CONCLUSIONS:
         raise RuntimeError("Job log requires a terminal job with a failure conclusion")
-    lines = download_job_log_tail(repo, job_id).decode("utf-8", errors="replace").split("\n")
-    print(f"job {job_id} run {run_id} attempt {attempt}: {job['conclusion']} (sanitized log tail)")
-    for raw in [line for line in lines if line.strip()][-JOB_LOG_TAIL_LINES:]:
-        if line := sanitized_job_log_line(raw):
-            print(f"  | {line}")
+    errors, tail = download_job_log_evidence(repo, job_id)
+    print(f"job {job_id} run {run_id} attempt {attempt}: {job['conclusion']} (sanitized job log)")
+    for label, block in (("earlier errors and context", errors), ("log tail", tail)):
+        if block:
+            print(f"  {label}")
+        for raw in block:
+            if line := sanitized_job_log_line(raw.decode("utf-8", errors="replace")):
+                # Preserve evidence on Windows pipes with a legacy code page.
+                encoding = sys.stdout.encoding or "utf-8"
+                print(f"  | {line.encode(encoding, errors='backslashreplace').decode(encoding)}")
 
 
 def port_package_producers(run: dict[str, Any], job: dict[str, Any],

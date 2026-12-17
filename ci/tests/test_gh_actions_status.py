@@ -27,7 +27,10 @@ class TestFailedJobLog(unittest.TestCase):
         metadata = Mock(return_value={"id": 31, "run_id": 9, "run_attempt": 2,
                                      "status": "completed", "conclusion": "failure"})
         process = MagicMock()
-        process.stdout = BytesIO(b"old line\n" * 25 + b"\x1b[31merror: build failed\x1b[0m\n"
+        process.stdout = BytesIO(b"thread panicked at tests.rs:42:\n"
+                                 b"download JobId(2) fixture failed\n"
+                                 b"second context line\n"
+                                 + b"cleanup line\n" * 25 + b"\x1b[31merror: build failed\x1b[0m\n"
                                  b"\x1b]8;;https://example.com/signed?key=synthetic\x07link\x1b]8;;\x07\n"
                                  b"Authorization: synthetic-credential\n")
         process.wait.return_value = 0
@@ -39,14 +42,33 @@ class TestFailedJobLog(unittest.TestCase):
             self.assertEqual(main(), 0)
         metadata.assert_called_once_with("repos/example/repo/actions/jobs/31")
         self.assertEqual(launcher.call_args.args[0],
-                         ["gh", "api", "--method", "GET", "repos/example/repo/actions/jobs/31/logs"])
+                         ["gh", "api", "--allow-escape-sequences", "--method", "GET", "repos/example/repo/actions/jobs/31/logs"])
         lines = output.getvalue().splitlines()
-        self.assertEqual(len(lines), WATCHER["JOB_LOG_TAIL_LINES"] + 1)
+        self.assertEqual(len(lines), WATCHER["JOB_LOG_TAIL_LINES"] + 6)
+        self.assertIn("  earlier errors and context", lines)
+        self.assertIn("  | thread panicked at tests.rs:42:", lines)
+        self.assertIn("  | download JobId(2) fixture failed", lines)
+        self.assertIn("  | second context line", lines)
+        self.assertIn("  log tail", lines)
         self.assertIn("  | error: build failed", lines)
         self.assertIn("  | link", lines)
         self.assertIn("  | [credential-bearing line redacted]", lines)
         self.assertNotIn("\x1b", output.getvalue())
         self.assertNotIn("synthetic", output.getvalue())
+
+    def test_job_log_can_print_through_a_legacy_windows_encoding(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}
+
+        class LegacyOutput(StringIO):
+            encoding = "cp1252"
+
+        evidence = ([b"error: \xe6\xbc\xa2"], [])
+        with (patch.dict(report.__globals__, {"read_api": Mock(return_value=metadata),
+                                             "download_job_log_evidence": Mock(return_value=evidence)}),
+              redirect_stdout(LegacyOutput()) as output):
+            report("example/repo", 9, 2, 31)
+        self.assertIn(r"error: \u6f22", output.getvalue())
 
     def test_running_job_or_other_attempt_never_downloads_logs(self):
         report = WATCHER["report_failed_job_log"]
@@ -60,7 +82,7 @@ class TestFailedJobLog(unittest.TestCase):
                 launcher.assert_not_called()
 
     def test_job_log_refuses_oversized_rest_response(self):
-        read_log = WATCHER["download_job_log_tail"]
+        read_log = WATCHER["download_job_log_evidence"]
         process = MagicMock()
         process.stdout = BytesIO(b"x" * 100)
         launcher = MagicMock()
