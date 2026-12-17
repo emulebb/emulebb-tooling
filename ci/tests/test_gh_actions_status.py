@@ -4,11 +4,11 @@ import unittest
 from argparse import Namespace
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 
 WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-actions-status.py"))
@@ -19,6 +19,56 @@ WINSOCK_DIAL_TIMEOUT = (
     "A connection attempt failed because the connected party did not properly respond after a period of time, "
     "or established connection failed because connected host has failed to respond."
 )
+
+
+class TestFailedJobLog(unittest.TestCase):
+    def test_terminal_job_uses_rest_log_without_polling_the_workflow(self):
+        main = WATCHER["main"]
+        metadata = Mock(return_value={"id": 31, "run_id": 9, "run_attempt": 2,
+                                     "status": "completed", "conclusion": "failure"})
+        process = MagicMock()
+        process.stdout = BytesIO(b"old line\n" * 25 + b"\x1b[31merror: build failed\x1b[0m\n"
+                                 b"\x1b]8;;https://example.com/signed?key=synthetic\x07link\x1b]8;;\x07\n"
+                                 b"Authorization: synthetic-credential\n")
+        process.wait.return_value = 0
+        launcher = MagicMock()
+        launcher.return_value.__enter__.return_value = process
+        args = ["gh-actions-status.py", "--repo", "example/repo", "--run", "9", "--attempt", "2", "--job-log", "31"]
+        with (patch("sys.argv", args), patch.dict(main.__globals__, {"read_api": metadata}),
+              patch("subprocess.Popen", launcher), redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 0)
+        metadata.assert_called_once_with("repos/example/repo/actions/jobs/31")
+        self.assertEqual(launcher.call_args.args[0],
+                         ["gh", "api", "--method", "GET", "repos/example/repo/actions/jobs/31/logs"])
+        lines = output.getvalue().splitlines()
+        self.assertEqual(len(lines), WATCHER["JOB_LOG_TAIL_LINES"] + 1)
+        self.assertIn("  | error: build failed", lines)
+        self.assertIn("  | link", lines)
+        self.assertIn("  | [credential-bearing line redacted]", lines)
+        self.assertNotIn("\x1b", output.getvalue())
+        self.assertNotIn("synthetic", output.getvalue())
+
+    def test_running_job_or_other_attempt_never_downloads_logs(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}
+        for patch_values in ({"status": "in_progress"}, {"run_attempt": 1}, {"conclusion": "success"}):
+            with (self.subTest(patch_values=patch_values),
+                  patch.dict(report.__globals__, {"read_api": Mock(return_value={**metadata, **patch_values})}),
+                  patch("subprocess.Popen") as launcher):
+                with self.assertRaises(RuntimeError):
+                    report("example/repo", 9, 2, 31)
+                launcher.assert_not_called()
+
+    def test_job_log_refuses_oversized_rest_response(self):
+        read_log = WATCHER["download_job_log_tail"]
+        process = MagicMock()
+        process.stdout = BytesIO(b"x" * 100)
+        launcher = MagicMock()
+        launcher.return_value.__enter__.return_value = process
+        with (patch.dict(read_log.__globals__, {"JOB_LOG_READ_LIMIT": 64}), patch("subprocess.Popen", launcher),
+              self.assertRaisesRegex(RuntimeError, "exceeds the read limit")):
+            read_log("example/repo", 31)
+        process.kill.assert_called_once()
 
 
 class TestAttemptTiming(unittest.TestCase):

@@ -15,7 +15,9 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Timer
 from typing import Any
+from unicodedata import category
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -613,6 +615,73 @@ def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
             and actionable_job_failure(job))
 
 
+JOB_LOG_READ_LIMIT = 32 * 1024 * 1024
+JOB_LOG_TAIL_BYTES = 64 * 1024
+JOB_LOG_TAIL_LINES = 24
+TERMINAL_ESCAPE = re.compile(
+    r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c|\Z)"
+    r"|(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]"
+)
+CREDENTIAL_LINE = re.compile(r"\b(?:authorization|cookie|[a-z0-9_-]*(?:token|password|secret|api[-_]?key))\s*[:=]", re.I)
+CREDENTIAL_TOKEN = re.compile(r"\b(?:gh[pousr]_|github_pat_|glpat-|npm_)[A-Za-z0-9_-]+\b")
+SENSITIVE_URL = re.compile(r"https?://[^\s<>'\"]+", re.I)
+
+
+def sanitized_job_log_line(line: str) -> str:
+    """Render one remote log line without terminal controls or common credentials."""
+    line = TERMINAL_ESCAPE.sub("", line)
+    line = "".join(char for char in line if not category(char).startswith("C"))
+    if CREDENTIAL_LINE.search(line):
+        return "[credential-bearing line redacted]"
+    line = CREDENTIAL_TOKEN.sub("[credential redacted]", line)
+    # Signed URLs may carry credentials in either the authority or the query.
+    line = SENSITIVE_URL.sub("[URL redacted]", line)
+    return line[:1000] + ("…" if len(line) > 1000 else "")
+
+
+def download_job_log_tail(repo: str, job_id: int) -> bytes:
+    """Read a bounded REST job log without retaining raw output or errors on disk."""
+    tail = bytearray()
+    received = 0
+    with subprocess.Popen(
+        ["gh", "api", "--method", "GET", f"repos/{repo}/actions/jobs/{job_id}/logs"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    ) as process:
+        assert process.stdout is not None
+        deadline = Timer(60, process.kill)
+        deadline.start()
+        try:
+            while chunk := process.stdout.read1(8192):
+                received += len(chunk)
+                if received > JOB_LOG_READ_LIMIT:
+                    process.kill()
+                    raise RuntimeError("Job log exceeds the read limit; inspect the job on GitHub")
+                tail.extend(chunk)
+                del tail[:-JOB_LOG_TAIL_BYTES]
+            status = process.wait()
+        finally:
+            deadline.cancel()
+    if status:
+        # WHY: gh may emit a response containing an expiring signed URL or raw log bytes.
+        raise RuntimeError(f"Log for terminal job {job_id} is unavailable from GitHub")
+    return bytes(tail)
+
+
+def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> None:
+    """Show a failed job's log without waiting for unrelated jobs in its run."""
+    job = read_api(f"repos/{repo}/actions/jobs/{job_id}")
+    if (not isinstance(job, dict) or job.get("id") != job_id or job.get("run_id") != run_id
+            or job.get("run_attempt") != attempt):
+        raise RuntimeError("Job log requires a job from the exact requested run and attempt")
+    if job.get("status") != "completed" or job.get("conclusion") not in RUN_FAILURE_CONCLUSIONS:
+        raise RuntimeError("Job log requires a terminal job with a failure conclusion")
+    lines = download_job_log_tail(repo, job_id).decode("utf-8", errors="replace").split("\n")
+    print(f"job {job_id} run {run_id} attempt {attempt}: {job['conclusion']} (sanitized log tail)")
+    for raw in [line for line in lines if line.strip()][-JOB_LOG_TAIL_LINES:]:
+        if line := sanitized_job_log_line(raw):
+            print(f"  | {line}")
+
+
 def port_package_producers(run: dict[str, Any], job: dict[str, Any],
                            jobs: list[dict[str, Any]]) -> list[int] | None:
     """Identify successful same-run producers for a recognized GNU port dependent."""
@@ -1001,7 +1070,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--with-port-package", action="store_true",
                         help="For a failed GNU port guest or verifier, retry its exact package producer and dependents.")
-    parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
+    parser.add_argument("--job-log", type=int, metavar="JOB_ID", help="Read a bounded log tail for one failed terminal job.")
+    parser.add_argument("--attempt", type=int, help="Exact attempt for --retry-job or --job-log.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
     parser.add_argument("--candidate-pr", type=int, metavar="NUMBER",
                         help="Require unpublished full Nightly qualification for the current PR head in --run mode.")
@@ -1034,6 +1104,12 @@ def validate_timing(args: argparse.Namespace) -> None:
         raise RuntimeError("--settle-seconds must be finite and nonnegative")
     if args.timeout_seconds is not None and (not math.isfinite(args.timeout_seconds) or args.timeout_seconds <= 0):
         raise RuntimeError("--timeout-seconds must be finite and positive")
+    if args.job_log is not None:
+        if (not args.run or args.run < 1 or not args.attempt or args.attempt < 1 or args.job_log < 1
+                or args.retry_job is not None or args.once or args.snapshot or args.fail_fast
+                or args.until_terminal or args.timeout_seconds is not None or args.publication_tag
+                or args.candidate_pr is not None or args.with_port_package):
+            raise RuntimeError("--job-log requires --run and a positive --attempt in place of monitoring or retry options")
     if args.until_terminal and (args.once or args.retry_job is not None or args.dispatch_arm64 is not None
                                 or is_rust_validation_dispatch(args)):
         raise RuntimeError("--until-terminal requires PR, commit or run monitoring without --once")
@@ -1042,8 +1118,8 @@ def validate_timing(args: argparse.Namespace) -> None:
     if args.retry_job is not None:
         if args.run is None or not args.attempt or args.attempt < 1 or args.retry_job < 1 or args.once or args.snapshot:
             raise RuntimeError("--retry-job requires --run and a positive --attempt in place of monitoring options")
-    elif args.attempt is not None:
-        raise RuntimeError("--attempt requires --retry-job")
+    elif args.attempt is not None and args.job_log is None:
+        raise RuntimeError("--attempt requires --retry-job or --job-log")
     if args.with_port_package and args.retry_job is None:
         raise RuntimeError("--with-port-package requires --retry-job")
     if args.publication_tag and (args.run is None or args.retry_job is not None):
@@ -1092,6 +1168,9 @@ def main() -> int:
         repo = resolve_repo(args.repo)
         if args.dispatch_arm64 is not None:
             dispatch_diagnostic(repo, args.dispatch_arm64, args.input)
+            return 0
+        if args.job_log is not None:
+            report_failed_job_log(repo, args.run, args.attempt, args.job_log)
             return 0
         if args.retry_job is not None:
             retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package)
