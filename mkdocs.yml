@@ -50,6 +50,8 @@ plugins:
   - search
   - redirects:
       redirect_maps:
+        reference/GUIDE-SETUP.md: products/emulebb-mfc/README.md
+        reference/GUIDE-STACK-INTEGRATIONS.md: products/emulebb-mfc/README.md
         active/PRODUCT-PORTFOLIO.md: active/PRODUCT-DIRECTION.md
         reference/ROADMAP-SUMMARY.md: active/PRODUCT-DIRECTION.md
         active/FUTURE-ROADMAP.md: active/PRODUCT-DIRECTION.md

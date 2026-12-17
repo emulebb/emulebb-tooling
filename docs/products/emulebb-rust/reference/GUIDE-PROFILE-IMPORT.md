@@ -1,3 +1,7 @@
+---
+description: Reuse completed shares and existing file hashes from a stock eMule or eMuleBB MFC profile.
+---
+
 # Import completed shares from stock eMule or eMuleBB MFC
 
 Run one offline import job to move your completed library into emulebb-rust.

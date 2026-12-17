@@ -1,3 +1,7 @@
+---
+description: Download eMuleBB Rust and find first-launch, platform, and authenticated REST API guides.
+---
+
 # eMuleBB Rust Documentation
 
 <div class="docs-hero" markdown="1">
@@ -23,8 +27,8 @@ phone to Linux on IBM Z.
 - [REST API guide](products/emulebb-rust/api/GUIDE-API-CONSUMERS.md) covers authentication,
   requests, and events.
 
-The active beta ships through CI-gated Nightlies. Choose the newest dated
-Nightly for your platform on GitHub Releases.
+Choose the latest numbered Stable release for regular use. Dated Nightly
+prereleases on the same page are available for testing.
 
 ## Built to run unattended
 

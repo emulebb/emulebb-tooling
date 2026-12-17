@@ -3,7 +3,7 @@
   "organization": {
     "name": "eMuleBB",
     "summary": "A headless daemon that acts as an eD2K and Kad client. Use its WebUI or authenticated REST API to find, download, and share files. Run it on an Android phone, a PC, a NAS, or Linux on IBM Z.",
-    "development_posture": "The MFC Windows client is a reference for protocol parity and diagnostics.",
+    "development_posture": "The archived MFC Windows client remains available for protocol parity and diagnostics.",
     "website_url": "https://emulebb.org/",
     "docs_url": "https://emulebb.org/emulebb-tooling/",
     "roadmap_url": "https://github.com/orgs/emulebb/projects/3"
@@ -13,23 +13,30 @@
       "key": "emulebb-rust",
       "repository_key": "emulebb-rust",
       "display_name": "eMuleBB Rust",
-      "lifecycle_label": "Active beta",
-      "published_version": "0.1.0-beta.2",
-      "development_target": "Beta 3",
-      "development_eta": "Beta 3 is the next development target.",
-      "testing_summary": "See the platform guide for available builds, supported configurations, and the evidence for each package.",
+      "lifecycle_label": "Stable",
+      "published_version": "0.1.0",
+      "development_target": "Client reliability",
+      "development_eta": "Follow the roadmap for planned work.",
+      "testing_summary": "The platform guide describes available packages and the evidence for each platform.",
       "nightly_url": "https://github.com/emulebb/emulebb-rust/releases",
-      "release_url": "https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2",
+      "release_url": "https://github.com/emulebb/emulebb-rust/releases",
       "docs_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/",
       "issues_url": "https://github.com/emulebb/emulebb-rust/issues"
     }
   ],
   "release_channels": [
     {
+      "key": "rust-stable",
+      "repository_key": "emulebb-rust",
+      "label": "Stable",
+      "description": "Choose the latest numbered release for regular use.",
+      "download_url": "https://github.com/emulebb/emulebb-rust/releases"
+    },
+    {
       "key": "rust-nightly",
       "repository_key": "emulebb-rust",
-      "label": "Active beta",
-      "description": "Choose the newest dated Nightly for Android, Windows, macOS, Linux on PCs and servers, IBM Z, LoongArch, routers, and NAS containers.",
+      "label": "Nightly testing",
+      "description": "Choose a dated prerelease to test changes ahead of Stable.",
       "download_url": "https://github.com/emulebb/emulebb-rust/releases",
       "contributing_url": "https://github.com/emulebb/emulebb-rust/blob/main/CONTRIBUTING.md"
     },
@@ -38,7 +45,7 @@
       "repository_key": "emulebb",
       "label": "MFC 0.7.3 release archive",
       "description": "Published Windows release and installer artifacts.",
-      "download_url": "https://github.com/emulebb/emulebb/releases/tag/emulebb-v0.7.3"
+      "download_url": "https://github.com/emulebb/emulebb/releases"
     }
   ],
   "repositories": [
@@ -46,15 +53,15 @@
       "key": "emulebb-rust",
       "name": "emulebb-rust",
       "url": "https://github.com/emulebb/emulebb-rust",
-      "lifecycle": "active-beta",
-      "role": "The universal eMule daemon. Source, nightly builds, and issues."
+      "lifecycle": "active-stable",
+      "role": "The universal eMule daemon. Source, Stable releases, Nightly builds, and issues."
     },
     {
       "key": "emulebb",
       "name": "emulebb",
       "url": "https://github.com/emulebb/emulebb",
-      "lifecycle": "stable-maintenance",
-      "role": "Windows reference client for protocol parity and diagnostics."
+      "lifecycle": "archived",
+      "role": "Archived Windows client retained for protocol parity and diagnostics."
     },
     {
       "key": "ed2k-server",

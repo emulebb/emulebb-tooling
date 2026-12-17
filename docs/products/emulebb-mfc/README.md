@@ -1,6 +1,7 @@
 ---
 search:
   exclude: true
+description: Archived eMuleBB MFC Windows releases, frozen documentation, and compatibility references.
 ---
 
 # eMuleBB MFC Archive
@@ -18,6 +19,7 @@ eMuleBB MFC is the archived Windows desktop client. Its last published line is
   [legacy download URL](../../rest/REST-API-OPENAPI.yaml).
 - [Windows manual](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-EMULEBB.md),
   [setup](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SETUP.md),
+  [historical stack integration](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-STACK-INTEGRATIONS.md),
   [troubleshooting](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-TROUBLESHOOTING.md),
   and [legacy REST contract guide](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/rest/REST-API-CONTRACT.md).
 - [Legacy issue catalog](../../history/LEGACY-ITEM-CATALOG.md) and
