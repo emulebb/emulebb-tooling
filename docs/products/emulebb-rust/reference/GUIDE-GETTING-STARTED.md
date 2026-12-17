@@ -122,7 +122,7 @@ silently use hidden fallback seeds, while explicit operator bootstrap endpoints
 remain available. Validated `server.met`/`nodes.dat` input records are imported
 into SQLite; those source files are not written as profile state. Runtime
 persistence qualification remains tracked by
-[RUST-FEAT-062](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-FEAT-062.md).
+[RUST-FEAT-062](https://github.com/emulebb/emulebb-rust/issues/233).
 
 ## Search, Download And Share
 

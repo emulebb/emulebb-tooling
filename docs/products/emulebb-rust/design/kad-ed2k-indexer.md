@@ -1,7 +1,7 @@
 # Design: Autonomous Kad/eD2K Indexer
 
 Status: future Indexer-phase design owned by
-[`RUST-FEAT-002`](../active/items/RUST-FEAT-002.md). Production implementation
+[`RUST-FEAT-002`](https://github.com/emulebb/emulebb-rust/issues/2). Production implementation
 is blocked until the Client gate in [`RELEASE-SCOPE`](../RELEASE-SCOPE.md)
 closes. Torznab and qBittorrent compatibility belong to the later Arr phase and
 RUST-FEAT-004.

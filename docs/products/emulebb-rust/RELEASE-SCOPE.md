@@ -53,7 +53,7 @@ Windows 10 x86 ZIP. OpenBSD ARM64 was deferred.
 
 **Beta 3 promotion was on hold at this checkpoint.** The operator separately authorized the
 lean Android APK, JNI, continuous foreground service and signing work under
-[RUST-FEAT-056](active/items/RUST-FEAT-056.md), including additive APK publication
+[RUST-FEAT-056](https://github.com/emulebb/emulebb-rust/issues/226), including additive APK publication
 through existing nightlies. Published APK qualification covers emulators.
 Broader physical-device qualification is tracked under the Android feature.
 Play Store publication is outside scope.
@@ -65,20 +65,20 @@ The later README-only [PR #330](https://github.com/emulebb/emulebb-rust/pull/330
 also proved trusted documentation-only CI on both its real PR and actual main
 push `bc0f319d`; it did not produce new binaries. Balanced reliability leads
 the next product implementation wave, including
-the shared bounded-persistence contract under [#155](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-REF-016.md).
+the shared bounded-persistence contract under [#155](https://github.com/emulebb/emulebb-rust/issues/155).
 Existing configuration, schema and client-correctness owners retain their
 responsibilities; the checkpoint is evidence, not a recurring precondition for
 every new branch.
 
-[Scoop (#324)](active/items/RUST-FEAT-147.md) is the first accepted new
-distribution lane. [Linux services (#325)](active/items/RUST-CI-049.md) are
+[Scoop (#324)](https://github.com/emulebb/emulebb-rust/issues/324) is the first accepted new
+distribution lane. [Linux services (#325)](https://github.com/emulebb/emulebb-rust/issues/325) are
 deferred to a bounded design review; there is no authorization to implement or
 enable a service. The [Delivery Policy](../../reference/DELIVERY-POLICY.md)
 owns the batch, approval, and Nightly rules. Storage and Scoop implementation
 still require their accepted contracts and parent allocation.
 
 The Beta 3 hold prohibited candidate selection, certification, and promotion
-under [#142](active/items/RUST-CI-009.md). Separately authorized unpublished
+under [#142](https://github.com/emulebb/emulebb-rust/issues/142). Separately authorized unpublished
 packaging candidates and CI-gated Nightly prereleases followed their own gates.
 GitHub issues and Project #3 own status, priority and phase placement.
 
@@ -108,8 +108,8 @@ Use this precedence instead of a general promise to reproduce another client:
 
 Stock wire behavior wins whenever authorities conflict. A new wire extension
 requires an explicit registry entry, negotiation and downgrade rules, and a
-tracked evidence disposition. [IPv6 peer TCP](active/items/RUST-FEAT-149.md)
-and [LowID traversal](active/items/RUST-CI-057.md) are post-Beta 3 Client
+tracked evidence disposition. [IPv6 peer TCP](https://github.com/emulebb/emulebb-rust/issues/377)
+and [LowID traversal](https://github.com/emulebb/emulebb-rust/issues/389) are post-Beta 3 Client
 follow-ups. Compare QUIC and uTP within negotiated LowID traversal. Enable
 each route under the existing conditional rollout once its interoperability,
 binding, VPN Guard, resource bounds and stock TCP fallback are qualified.
@@ -126,10 +126,10 @@ tested on live eD2K/Kad networks. Beta3 release remains under the operator
 hold above while multiarchitecture/multiplatform and workspace work take
 priority. Retained evidence includes the persisted
 live-profile campaign recorded by
-[RUST-FEAT-033](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-FEAT-033.md) and exact-candidate Windows and
+[RUST-FEAT-033](https://github.com/emulebb/emulebb-rust/issues/20) and exact-candidate Windows and
 Linux campaigns from the same work. Current-head reconciliation remains tracked
-by [RUST-CI-006](active/items/RUST-CI-006.md), and immutable Beta 3 candidate
-selection remains tracked by [RUST-CI-009](active/items/RUST-CI-009.md). This
+by [RUST-CI-006](https://github.com/emulebb/emulebb-rust/issues/31), and immutable Beta 3 candidate
+selection remains tracked by [RUST-CI-009](https://github.com/emulebb/emulebb-rust/issues/142). This
 supports beta operation; it is not a stable-release certification.
 
 ### Supported surface
@@ -181,36 +181,36 @@ each claimed release. Existing inconsistent libc declarations do not establish
 an older supported baseline; do not infer Debian 12 or Ubuntu 22.04 support.
 
 Scoop is the first new package-manager lane under
-[#324](active/items/RUST-FEAT-147.md), consuming immutable verified Windows ZIPs.
+[#324](https://github.com/emulebb/emulebb-rust/issues/324), consuming immutable verified Windows ZIPs.
 Use explicitly selected beta versions, preserve complete WebUI payloads and
 leave profile/data ownership unchanged. Install, update and uninstall preserve
 operator state. The daemon owns supported profile upgrades at startup. Retain
 matching old binary/profile pairs for rollback and select nightly versions
-explicitly. [#234](active/items/RUST-FEAT-063.md) owns semantic profile
+explicitly. [#234](https://github.com/emulebb/emulebb-rust/issues/234) owns semantic profile
 portability.
 
 Linux-service implementation is deferred. The bounded
-[#325 review](active/items/RUST-CI-049.md) must recommend user versus system
+[#325 review](https://github.com/emulebb/emulebb-rust/issues/325) must recommend user versus system
 service, identity, profile/key/data ownership, listeners, logs, clean shutdown,
 profile-lock reuse and explicit enablement before implementation is considered.
 It does not block later Scoop delivery and authorizes no unit installation or automatic start.
 
-The [platform packaging roadmap](active/items/RUST-FEAT-157.md) prepares
+The [platform packaging roadmap](https://github.com/emulebb/emulebb-rust/issues/410) prepares
 optional candidates through GitHub builds. Each target qualifies independently
 before joining the nightly asset inventory. External catalog submissions and
 hosted package repositories require separate approval. APT hosting, Homebrew,
 AUR and Nix remain follow-up candidates.
 NAS qualification reuses existing OCI images under
-[#228](active/items/RUST-FEAT-058.md), not a new generic Docker implementation.
+[#228](https://github.com/emulebb/emulebb-rust/issues/228), not a new generic Docker implementation.
 BSD, Android/Fire OS and ChromeOS retain their existing owners and require
 environment-specific evidence before support claims. Native Android shell
 archives have their own compile/ELF evidence. APK runtime evidence is recorded
 separately.
 The operator's Termux launch exposed a JVM-dependent HTTPS verifier panic.
-The [native CLI repair and evidence](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-186.md)
+The [native CLI repair and evidence](https://github.com/emulebb/emulebb-rust/issues/328)
 now include accepted source-built API 37/x86_64/16 KiB emulator TLS and
 authenticated first-launch proof. Separately,
-[RUST-FEAT-056](active/items/RUST-FEAT-056.md#current-state) records bounded
+[RUST-FEAT-056](https://github.com/emulebb/emulebb-tooling/blob/7c486da38fac360687c0f85f5ec058d137036032/docs/products/emulebb-rust/active/items/RUST-FEAT-056.md#current-state) records bounded
 API 36/ARM64 physical execution of the source `54a5f220` signed APK: rendered
 WebUI, local transfer/collision/restart and system day/night theme checks. That
 candidate failed the full APK runtime matrix and was not published. The later
@@ -269,7 +269,7 @@ fresh profile. The operator authorizes publication.
 - Keep the signed Android APK and both Debian architectures in the release
   inventory with their normal automated checks. Collect Chromebook Crostini
   and Android device results after publication for each CPU and package route.
-  [Chromebook qualification](active/items/RUST-FEAT-060.md)
+  [Chromebook qualification](https://github.com/emulebb/emulebb-rust/issues/230)
 
 ### Frozen intentional differences
 
@@ -281,7 +281,7 @@ set is complete.
 | Registry ID | Disposition | Compatibility contract |
 |---|---|---|
 | `sx1-live-source-exchange` | Permanent omission | SX2 only; SX1 is unadvertised and live SX1 packets are ignored. |
-| `ipv6-ed2k-kad` | Beta 3 omission | The Beta 3 data plane remains IPv4-only. [RUST-FEAT-149](active/items/RUST-FEAT-149.md) owns post-Beta 3 IPv6 peer TCP. |
+| `ipv6-ed2k-kad` | Beta 3 omission | The Beta 3 data plane remains IPv4-only. [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377) owns post-Beta 3 IPv6 peer TCP. |
 | `peer-chat-messaging` | Permanent omission | No peer chat/captcha surface; captcha is unadvertised and bounded unsolicited packets are tolerated. |
 | `ed2k-preview` | Permanent omission | Preview is unadvertised; Rust neither requests nor answers peer media previews. |
 | `kad-flood-lan-exemption` | Permanent omission | LAN/loopback stays flood-exempt; public peers retain stock flood controls. |
@@ -318,7 +318,7 @@ Client phase ownership is retained; an owning issue and the
 `distribution-expansion` classification record the boundary. The current
 expansion owners are NAS, FreeBSD/other Unix, Android/Fire OS, ChromeOS, Scoop
 and the Linux-service design review. The optional packaging roadmap is tracked
-under [#410](active/items/RUST-FEAT-157.md). AUR and Nix remain unactivated ideas.
+under [#410](https://github.com/emulebb/emulebb-rust/issues/410). AUR and Nix remain unactivated ideas.
 
 This classification cannot exempt a core safety, integrity, privacy or wire
 defect, remove a currently required CI check, or skip a platform selected by a
@@ -332,21 +332,21 @@ items or silently deferring mandatory core work.
 
 ### Desktop and phone workflow delivery
 
-After the [unattended seeding witness](active/items/RUST-CI-052.md#unattended-seeding-witness),
+After the [unattended seeding witness](https://github.com/emulebb/emulebb-tooling/blob/7c486da38fac360687c0f85f5ec058d137036032/docs/products/emulebb-rust/active/items/RUST-CI-052.md#unattended-seeding-witness),
 deliver the embedded WebUI workflows in the following order. The Client gate
 above continues to define the phase-advancement criteria.
 
 | Order | Workflows | Acceptance owner |
 | --- | --- | --- |
-| 1 | Search and Downloads, including result selection and Queue | [Exact result queueing](active/items/RUST-FEAT-159.md), [unknown-size admission](active/items/RUST-FEAT-161.md), and [native contract](active/items/RUST-REF-027.md) |
-| 2 | Overview, Sharing, Library and Uploads | [Overview and sharing](active/items/RUST-FEAT-167.md) |
-| 3 | Network, Servers, Kad, Categories and Friends | [Phone administration, first group](active/items/RUST-FEAT-168.md) |
-| 4 | Settings, Diagnostics and Logs | [Phone administration, second group](active/items/RUST-FEAT-168.md) |
+| 1 | Search and Downloads, including result selection and Queue | [Exact result queueing](https://github.com/emulebb/emulebb-rust/issues/428), [unknown-size admission](https://github.com/emulebb/emulebb-rust/issues/431), and [native contract](https://github.com/emulebb/emulebb-rust/issues/432) |
+| 2 | Overview, Sharing, Library and Uploads | [Overview and sharing](https://github.com/emulebb/emulebb-rust/issues/495) |
+| 3 | Network, Servers, Kad, Categories and Friends | [Phone administration, first group](https://github.com/emulebb/emulebb-rust/issues/496) |
+| 4 | Settings, Diagnostics and Logs | [Phone administration, second group](https://github.com/emulebb/emulebb-rust/issues/496) |
 
 Retain an exact package and a result for each delivered workflow in desktop
 Chromium, mobile Chromium, mobile WebKit, physical iOS Safari and physical
 Android Chrome. Record the command or read and how recovery was verified.
-Use [the Android and device owner](active/items/RUST-FEAT-056.md) for physical
+Use [the Android and device owner](https://github.com/emulebb/emulebb-rust/issues/226) for physical
 device and APK handoff evidence. Keep supported native commands and
 authorization shared across both layouts.
 
@@ -361,9 +361,9 @@ exact revisions and artifact digests.
 
 Beta 3 also requires the confirmed stock peer-request, SX2, large-file,
 standalone file-status, Kad bootstrap and Kad source-publication fixes
-([RUST-BUG-187](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-187.md) through
-[RUST-BUG-192](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-BUG-192.md)), and bidirectional
-[peer share browsing](active/items/RUST-FEAT-148.md).
+([RUST-BUG-187](https://github.com/emulebb/emulebb-rust/issues/370) through
+[RUST-BUG-192](https://github.com/emulebb/emulebb-rust/issues/375)), and bidirectional
+[peer share browsing](https://github.com/emulebb/emulebb-rust/issues/376).
 
 For Beta 3, only Windows/Linux native x64 and ARM64 packages and the required
 Linux OCI variants are mandatory platform deliverables. macOS, Android/Fire

@@ -8,7 +8,7 @@ inventory.
 
 - [Canonical product direction](PRODUCT-DIRECTION.md)
 - [eMuleBB Rust product section](../products/emulebb-rust/README.md)
-- [eMuleBB Rust active backlog](../products/emulebb-rust/active/INDEX.md)
+- [eMuleBB Rust issues](https://github.com/emulebb/emulebb-rust/issues)
 - [eMuleBB Roadmap Project #3](https://github.com/orgs/emulebb/projects/3)
 
 eMuleBB Rust is the active product. [The MFC archive](../products/emulebb-mfc/README.md)

@@ -23,10 +23,9 @@ of restating portfolio or roadmap direction.
 For externally actionable work, the
 [eMuleBB Roadmap](https://github.com/orgs/emulebb/projects/3) (Project #3) owns
 `Status`, `Product`, `Phase`, and `Priority`. The owning issue records
-discussion, ownership, and pull request linkage. New Rust issues also own
-scope, acceptance criteria, and evidence links. Existing Markdown items
-retain their durable specifications and evidence while active. See the
-[Backlog Process](reference/BACKLOG-PROCESS.md) for the Rust issue format.
+discussion, ownership, and pull request linkage. [Rust issues](https://github.com/emulebb/emulebb-rust/issues)
+own scope, acceptance criteria, evidence links, and final dispositions. See
+the [Backlog Process](reference/BACKLOG-PROCESS.md) for the Rust issue format.
 [MFC Project #2](https://github.com/orgs/emulebb/projects/2) and the
 [MFC issue set](https://github.com/emulebb/emulebb/issues) serve as archive
 provenance unless bounded maintenance is approved.
@@ -41,19 +40,16 @@ once the durable conclusions are recorded.
 
 ## Active Work Rules
 
-- New Rust backlog items live in GitHub Issues and Project #3. Existing
-  Markdown items stay in the owning product's `active/items/` directory and
-  active index until resolved or reconciled into the owning GitHub issue.
-- Every active product item has an open owning issue and current Project #3
-  placement unless policy explicitly marks it local-only infrastructure.
+- Manage Rust work in GitHub Issues and Project #3 throughout its lifecycle.
+- Every active Rust item has an open owning issue and current Project #3
+  placement.
 - Active directories may contain only `OPEN`, `IN_PROGRESS`, or `BLOCKED`
   work. Completed, rejected, parked, ownerless, and indefinitely deferred work
   must not remain active.
 - Future direction without an implementation commitment belongs in concise
   product design. It does not require a backlog item or standalone idea file.
-- Rust active docs are limited to `active/INDEX.md` and `active/items/`.
-  Current scope stays in `RELEASE-SCOPE.md`; implemented structure stays in
-  `design/architecture.md`; genuinely forward design stays in `design/`.
+- Current Rust scope stays in `RELEASE-SCOPE.md`. Implemented structure
+  stays in `design/architecture.md` and genuinely forward design in `design/`.
 
 ## Archive And Retention
 
@@ -63,9 +59,9 @@ once the durable conclusions are recorded.
   plans or examples from maintained Markdown. Git preserves earlier versions.
   Keep current rules with their owner and retain only evidence needed for
   active decisions or reproducibility.
-- Retain detailed closed records for the active Rust product under
-  `docs/products/emulebb-rust/history/items/`; publish their index, not every
-  individual record.
+- Record closed Rust dispositions and evidence in their GitHub issues.
+  Earlier Markdown records remain recoverable from Git history. Use immutable
+  commit links for exact historical evidence.
 - Legacy MFC and retired integration IDs live in
   `docs/history/LEGACY-ITEM-CATALOG.md`. Their full specifications remain
   recoverable from the archival Git commit recorded there.
@@ -109,10 +105,12 @@ Run these checks after documentation changes:
 python scripts\docs-publish-check.py
 python scripts\docs-item-taxonomy-check.py
 python scripts\docs-structure-check.py
-python scripts\github-roadmap-check.py
-python scripts\github-roadmap-check.py --product emulebb-rust
 python -m mkdocs build --strict
 ```
+
+When reconciling GitHub issues, run `python scripts\github-roadmap-check.py`
+with access to the organization's GitHub Project. The docs build runs offline
+with respect to the issue tracker and Project.
 
 Generated HTML belongs below the configured output root or another ignored
 local build directory and must not be committed. GitHub Pages publishing is

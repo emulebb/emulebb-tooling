@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate current Rust item records and the compact legacy ID catalog."""
+"""Enforce the Rust GitHub-only backlog and validate the legacy ID catalog."""
 
 from __future__ import annotations
 
@@ -16,21 +16,8 @@ RUST_ACTIVE = RUST / "active" / "items"
 RUST_HISTORY = RUST / "history" / "items"
 LEGACY_CATALOG = DOCS / "history" / "LEGACY-ITEM-CATALOG.md"
 
-ACTIVE_STATUSES = {"OPEN", "IN_PROGRESS", "BLOCKED"}
-CLOSED_STATUSES = {"DONE", "PASSED", "WONT_DO"}
-RECORDED_STATUSES = ACTIVE_STATUSES | CLOSED_STATUSES | {"DEFERRED"}
-REQUIRED_ACTIVE_FIELDS = (
-    "id",
-    "title",
-    "status",
-    "priority",
-    "category",
-    "labels",
-    "milestone",
-    "created",
-    "source",
-)
-RUST_ID = re.compile(r"^RUST-(?:BUG|FEAT|REF|CI)-\d{3}$")
+RECORDED_STATUSES = {"OPEN", "IN_PROGRESS", "BLOCKED", "DONE", "PASSED", "WONT_DO", "DEFERRED"}
+RUST_ID = re.compile(r"^RUST-(?:BUG|FEAT|REF|CI)-\d{3}$", re.IGNORECASE)
 LEGACY_ID = re.compile(r"^(?:BUG|FEAT|REF|CI|AMUT|ARR)-\d{3}$")
 CATALOG_ROW = re.compile(
     r"^\| `([A-Z]+-\d{3,})` \| ([^|]+) \| ([^|]+) \| (.*?) \|$",
@@ -40,21 +27,6 @@ CATALOG_ROW = re.compile(
 
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="strict")
-
-
-def parse_frontmatter(text: str) -> dict[str, str]:
-    if not text.startswith("---\n"):
-        return {}
-    end = text.find("\n---", 4)
-    if end == -1:
-        return {}
-    fields: dict[str, str] = {}
-    for line in text[4:end].splitlines():
-        if ":" not in line:
-            continue
-        name, value = line.split(":", 1)
-        fields[name.strip()] = value.strip()
-    return fields
 
 
 def check_catalog(errors: list[str], ids: defaultdict[str, list[Path]]) -> int:
@@ -77,64 +49,18 @@ def check_catalog(errors: list[str], ids: defaultdict[str, list[Path]]) -> int:
     return len(rows)
 
 
-def check_rust_items(
-    root: Path,
-    active: bool,
-    errors: list[str],
-    ids: defaultdict[str, list[Path]],
-) -> dict[str, Path]:
-    found: dict[str, Path] = {}
-    for path in sorted(root.glob("*.md")):
-        if path.name == "INDEX.md":
-            continue
-        fields = parse_frontmatter(read_text(path))
-        item_id = fields.get("id", "")
-        status = fields.get("status", "").upper().replace("-", "_")
-        if status == "WONT_FIX":
-            status = "WONT_DO"
-        if not item_id:
-            errors.append(f"{path}: missing id frontmatter")
-            continue
-        if path.stem != item_id:
-            errors.append(f"{path}: filename stem must match id {item_id!r}")
-        if item_id != "CI-054" and not RUST_ID.fullmatch(item_id):
-            errors.append(f"{path}: invalid Rust item id {item_id!r}")
-        if item_id == "CI-054" and path.parent != RUST_ACTIVE:
-            errors.append(f"{path}: CI-054 is allowed only as the active migration exception")
-        if active:
-            missing = [name for name in REQUIRED_ACTIVE_FIELDS if not fields.get(name)]
-            if missing:
-                errors.append(f"{path}: missing active fields {', '.join(missing)}")
-            if status not in ACTIVE_STATUSES:
-                errors.append(f"{path}: active status must be OPEN, IN_PROGRESS, or BLOCKED")
-        elif status and status not in CLOSED_STATUSES:
-            errors.append(f"{path}: historical status must be closed, got {status!r}")
-        ids[item_id].append(path)
-        found[item_id] = path
-    return found
+def check_rust_issue_files(errors: list[str]) -> None:
+    """Keep Rust backlog files out of maintained Markdown."""
 
-
-def check_rust_index(active_paths: dict[str, Path], errors: list[str]) -> int:
-    text = read_text(RUST / "active" / "INDEX.md")
-    rows = {
-        match.group(1): match.group(2)
-        for match in re.finditer(
-            r"^\| \[([A-Z]+(?:-[A-Z]+)?-\d+)\]\((items/[^)]+)\) \|",
-            text,
-            re.MULTILINE,
-        )
-    }
-    for item_id, path in sorted(active_paths.items()):
-        expected = f"items/{path.name}"
-        actual = rows.get(item_id)
-        if actual != expected:
-            errors.append(
-                f"{item_id}: Rust active index link is {actual!r}, expected {expected!r}"
-            )
-    for item_id in sorted(rows):
-        if item_id not in active_paths:
-            errors.append(f"{item_id}: Rust active index row has no active item file")
-    return len(rows)
+    for path in sorted(RUST.rglob("*.md")):
+        if (
+            path.is_relative_to(RUST_ACTIVE)
+            or path.is_relative_to(RUST_HISTORY)
+            or path == RUST / "active" / "INDEX.md"
+            or path.stem == "CI-054"
+            or RUST_ID.fullmatch(path.stem)
+        ):
+            errors.append(f"{path.relative_to(ROOT)}: manage Rust issues in GitHub Issues and Project #3")
 
 
 def main() -> int:
@@ -142,9 +68,7 @@ def main() -> int:
     ids: defaultdict[str, list[Path]] = defaultdict(list)
 
     legacy_count = check_catalog(errors, ids)
-    active_paths = check_rust_items(RUST_ACTIVE, True, errors, ids)
-    history_paths = check_rust_items(RUST_HISTORY, False, errors, ids)
-    row_count = check_rust_index(active_paths, errors)
+    check_rust_issue_files(errors)
 
     obsolete_active = DOCS / "active" / "items"
     if obsolete_active.exists():
@@ -157,10 +81,7 @@ def main() -> int:
 
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
-    print(
-        f"checked {legacy_count} legacy ids, {len(active_paths)} active Rust items, "
-        f"{len(history_paths)} closed Rust items, {row_count} Rust index rows"
-    )
+    print(f"checked {legacy_count} legacy IDs and the Rust GitHub-only backlog boundary")
     if errors:
         print(f"errors: {len(errors)}", file=sys.stderr)
         return 1

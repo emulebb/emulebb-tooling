@@ -17,7 +17,7 @@ schemas, or profile compatibility.
   generated from those declarations. The Rust validator also checks
   relationships between settings when it validates a complete candidate.
 - `server.met` and `nodes.dat` are read-only compatibility import inputs.
-  The Rust client must never write them. [RUST-CI-055](../active/items/RUST-CI-055.md)
+  The Rust client must never write them. [RUST-CI-055](https://github.com/emulebb/emulebb-rust/issues/354)
   tracks end-to-end qualification of the import and checkpoint lifecycle.
   Stock MFC and upstream fixtures have their own contracts.
 - Review schema changes against the [Public Foundation](../design/PUBLIC-FOUNDATION.md).
@@ -59,7 +59,7 @@ schemas, or profile compatibility.
   migration fails or is interrupted, prevent startup with mixed database and
   settings versions and explain how to recover. Keep the profile intact
   outside supported, verified forward migrations.
-- [RUST-FEAT-063](../active/items/RUST-FEAT-063.md) owns the separate portability
+- [RUST-FEAT-063](https://github.com/emulebb/emulebb-rust/issues/234) owns the separate portability
   workflow for explicit source-version semantic export and fresh-target import.
 - The bounded-monolith product uses one SQLite database for client, future
   autonomous-index, and future adapter-owned durable state. Domain ownership is

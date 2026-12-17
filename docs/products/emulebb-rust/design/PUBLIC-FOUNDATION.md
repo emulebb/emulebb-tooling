@@ -2,8 +2,8 @@
 
 Round one landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349) on 2026-11-23. This specification records the
 operator's decisions, delivered contracts and acceptance requirements.
-The [active backlog](../active/INDEX.md) lists remaining qualification.
-The [proof archive](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/INDEX.md) links to exact source and checkpoint evidence.
+The [active backlog](https://github.com/orgs/emulebb/projects/3) lists remaining qualification.
+The [proof archive](https://github.com/emulebb/emulebb-rust/issues?q=is%3Aissue+is%3Aclosed) links to exact source and checkpoint evidence.
 
 ## Outcome and delivery boundary
 
@@ -637,7 +637,7 @@ Maximum-geometry retained-backing validation selected 128 MiB. The current
 regression keeps the eighteen-entry engineering cohort and four admitted
 replacement credits within that ceiling. This is component evidence, not full adaptive concurrency,
 total RSS or end-to-end acceptance; the owning
-[RUST-CI-052](../active/items/RUST-CI-052.md) tracks sustained workload qualification.
+[RUST-CI-052](https://github.com/emulebb/emulebb-rust/issues/351) tracks sustained workload qualification.
 
 ### Scarcity, completion and endgame
 
@@ -776,10 +776,10 @@ check the root epoch and admit an owned packet of at most the existing 200 serve
 items under a short lock, then release it before I/O. Earlier root changes
 invalidate/retry; a later change may let that one in-flight packet finish, while
 each subsequent batch rechecks. Current lifecycle evidence and remaining resource
-obligations belong in [RUST-REF-016](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-REF-016.md).
+obligations belong in [RUST-REF-016](https://github.com/emulebb/emulebb-rust/issues/155).
 [#155-A](https://github.com/emulebb/emulebb-tooling/blob/07c034bbe59462244015a00204b68df4213ad75f/docs/products/emulebb-rust/active/items/RUST-REF-016.md#planned-category-publication-continuation-phase-2a)
 owns bounded admission, leases and serving revalidation, alongside the
-[#233 shutdown contract](https://github.com/emulebb/emulebb-tooling/blob/main/docs/products/emulebb-rust/history/items/RUST-FEAT-062.md).
+[#233 shutdown contract](https://github.com/emulebb/emulebb-rust/issues/233).
 
 The local-eligibility finalizer registry tracks existing blocking
 SQL/publication units through caller abort and shutdown. Its separate limit is
@@ -1535,7 +1535,7 @@ device evidence as explicitly pending.
 
 ### Deferred follow-up
 
-[RUST-CI-052](../active/items/RUST-CI-052.md) tracks the sustained
+[RUST-CI-052](https://github.com/emulebb/emulebb-rust/issues/351) tracks the sustained
 mixed-workload soak. Use the existing Python Harness for that run and
 record its duration, workload and limits alongside the exact source bundle.
 
