@@ -1,3 +1,7 @@
+---
+description: Set up the eMuleBB Rust daemon for unattended eD2K and Kad downloads, long-running sharing, and large libraries. Find packages, WebUI help, and API guides.
+---
+
 # eMuleBB Rust Documentation
 
 <div class="docs-hero" markdown="1">
@@ -5,9 +9,10 @@
 
 ## The universal eMule daemon
 
-Run eD2K and Kad downloads and sharing in the background. Manage the daemon
-from its WebUI or authenticated REST API, on hardware ranging from an Android
-phone to Linux on IBM Z.
+Keep eD2K and Kad downloads running and large libraries available for sharing
+while you are away. Run the daemon on a supported system, from an Android
+phone or NAS to a Linux server, and manage it through the WebUI or
+authenticated REST API.
 
 [Download on GitHub](https://github.com/emulebb/emulebb-rust/releases){ .md-button .md-button--primary }
 [First launch](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md){ .md-button }
@@ -23,8 +28,8 @@ phone to Linux on IBM Z.
 - [REST API guide](products/emulebb-rust/api/GUIDE-API-CONSUMERS.md) covers authentication,
   requests, and events.
 
-The active beta ships through CI-gated Nightlies. Choose the newest dated
-Nightly for your platform on GitHub Releases.
+Choose the latest numbered Stable release for regular use. Dated Nightly
+prereleases on the same page are available for testing.
 
 ## Built to run unattended
 

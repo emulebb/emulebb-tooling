@@ -1,6 +1,6 @@
 # Product Direction
 
-Status: current organization-wide product direction. Updated 2026-12-08.
+Status: current organization-wide product direction.
 
 This document is the single current lifecycle and direction authority for the
 eMuleBB organization. Product-specific scope and engineering detail remain in
@@ -12,13 +12,12 @@ the owning product sections.
 eMule daemon for eD2K and Kad, designed for long-running downloads and seeding
 from large libraries on hardware ranging from small ARM systems to desktops
 and servers. A browser console and authenticated REST API control the
-headless daemon. Nightlies provide packages for Windows, Linux, macOS and
+headless daemon. Stable releases provide packages for Windows, Linux, macOS and
 Android, as well as Linux container images. Qualification remains specific to
 the source, platform, architecture and deployment that passed.
 
-It is an active beta led by CI-gated nightly prereleases from `main`; users
-should choose the newest dated nightly from GitHub Releases. Beta 3 promotion
-remains on hold. No implementation or release date is implied by this direction.
+Choose the latest numbered Stable release on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
+for regular use. Dated Nightly prereleases from `main` are available for testing.
 
 eMuleBB Rust, its WebUI, product documentation, and release notes are
 English-only. The organization website may localize its homepage and FAQ, but
@@ -37,7 +36,7 @@ classification does not remove any required CI or selected release check.
 
 | Repository or product | Lifecycle | Current role |
 |---|---|---|
-| `emulebb-rust` | Active beta | Universal headless eD2K/Kad daemon; nightly builds are the public testing path |
+| `emulebb-rust` | Active, Stable releases | Universal headless eD2K/Kad daemon with Nightly testing builds |
 | `emulebb` (MFC) | Archived | Retained as a diagnostics and parity reference |
 | `ed2k-server` | Harness / reference | Deterministic local eD2K server kept close to upstream; not a public service |
 | `amule-org/amule` | Reference | Interoperability and protocol-parity input; not an eMuleBB product |
@@ -61,8 +60,7 @@ harness capability and generic upstreamable fixes.
 ## Planning Rules
 
 - Project #3, **eMuleBB Roadmap**, contains current GitHub-primary work.
-- Rust Beta 3 work and its Client gate take precedence over inactive future
-  phases and legacy product proposals.
+- Rust Client work takes precedence over future phases and legacy product proposals.
 - Track accepted distribution work and its qualification on
   [Project #3](https://github.com/orgs/emulebb/projects/3) and the
   [distribution roadmap item](../products/emulebb-rust/active/items/RUST-FEAT-157.md).

@@ -1,13 +1,18 @@
+---
+description: Run the eMuleBB Rust daemon for unattended downloads and long-running sharing of large eD2K and Kad libraries. See platforms and workload evidence.
+---
+
 # eMuleBB Rust
 
 **The universal eMule daemon.** eMuleBB Rust runs as a headless daemon and
 acts as a client on the eD2K and Kad networks. Use the embedded WebUI or
-authenticated REST API to find, download, and share files. Leave the daemon
-running on an Android phone, a PC, a NAS, or Linux on IBM Z and manage it
-from a browser on another device.
+authenticated REST API to find files and manage transfers. Keep downloads and
+large shared libraries available while you are away. The daemon can run on a
+supported PC, Android device, NAS, or server, and you can manage it from a
+browser on another device.
 
-**Active beta, led by CI-gated nightly builds.** Beta 3 is the next development
-target, without a release date. Its publication hold remains in force.
+Choose the latest numbered Stable release for regular use. Dated Nightly
+prereleases are available for testing.
 
 ## Use eMuleBB Rust
 
@@ -37,13 +42,12 @@ dependency updates and CodeQL scans the source.
 - [Contributors](reference/GUIDE-CONTRIBUTING.md): find the owning repository,
   set up managed workspace branches and run supported checks.
 
-Choose the latest numbered Stable release when available. For public testing,
-choose a dated Nightly prerelease. [Downloads](https://github.com/emulebb/emulebb-rust/releases/latest) · [All releases](https://github.com/emulebb/emulebb-rust/releases)
+[GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
 
 ## Roadmap
 
 1. **Client · current.** The headless IPv4 eD2K/Kad client, embedded WebUI, and
-   authenticated `/api/v1` are available in Nightlies. The current focus is
+   authenticated `/api/v1` ship in Stable. The current focus is
    reliable unattended transfers and sharing, correct restart recovery, and
    responsive operation with large libraries on constrained hardware. The
    database, settings, and REST/OpenAPI contracts are part of this foundation.

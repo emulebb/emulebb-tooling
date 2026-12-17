@@ -9,16 +9,21 @@ making one public repository mutate another. Schema version 1 requires the
 `emulebb-rust` product record while remaining the same contract version for
 existing consumers.
 
-The Rust product record treats `nightly_url` as the current public download
-channel. `published_version` and `release_url` retain the latest immutable
-formal tag only as archival release metadata; current-facing generators must
-not render them as a baseline, call to action, or recommendation.
+The Rust product uses the display name **eMuleBB Rust**. The `rust-stable`
+channel guides readers to the latest numbered release for regular use.
+The `rust-nightly` channel describes dated prereleases for testing.
+The product's `published_version` records the verified Stable version for
+structured metadata. Both channels and both product release URL fields point
+to the generic GitHub Releases page. MFC release discovery uses its own
+generic Releases page, and the stable Windows installer retains its original
+public endpoint. Exact historical tags may appear in evidence and archive
+material.
 
 ## Reader routes and approved identity
 
 The organization summary supplies the English homepage lead and GitHub
 organization profile. Keep the Rust README lead aligned. The public routes
-direct readers to nightly downloads, first launch, the contributor guide, and
+direct readers to releases, first launch, the contributor guide, and
 the API. The public Roadmap link goes to the Roadmap section of the Rust docs
 landing page. That section links to Project #3, whose URL stays in
 `organization.roadmap_url`. Place MFC releases alongside compatibility and

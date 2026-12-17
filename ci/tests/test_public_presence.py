@@ -44,6 +44,18 @@ class PublicPresenceTests(unittest.TestCase):
         errors = presence.validate_contract(self.contract)
         self.assertTrue(any("canonical repository name and URL" in error for error in errors))
 
+    def test_stable_discovery_rejects_pinned_urls_and_mixed_channels(self):
+        for change in (
+            lambda data: data["products"][0].update(release_url=presence.RUST_RELEASES_URL + "/latest"),
+            lambda data: data["release_channels"].pop(0),
+            lambda data: data["release_channels"][1].update(label="Stable"),
+            lambda data: data["products"][0].update(display_name="eMuleBB Rust Client"),
+        ):
+            with self.subTest(change=change):
+                changed = copy.deepcopy(self.contract)
+                change(changed)
+                self.assertTrue(presence.validate_contract(changed))
+
     def test_unrelated_urls_assets_and_incomplete_brand_metadata_are_rejected(self):
         changes = (
             lambda value: value["branding"].update(selection="proposal-1"),
@@ -89,7 +101,8 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertNotIn("few more weeks", rendered)
         for retired_story in ("historical", "migration", "beta.2", "uploadqueuemigration"):
             self.assertNotIn(retired_story, rendered.lower())
-        self.assertNotIn(self.contract["products"][0]["release_url"], rendered)
+        self.assertIn(self.contract["products"][0]["release_url"], rendered)
+        self.assertNotIn("/releases/tag/", rendered)
         self.assertLess(rendered.index("## Repositories"), rendered.index("<summary>Compatibility and diagnostics</summary>"))
         for repository in self.contract["repositories"]:
             self.assertIn(repository["url"], rendered)
@@ -121,9 +134,9 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertEqual(images.sources, [
             (self.contract["branding"]["readme_logo_url"], "eMuleBB Rust pixel donkey identity", None),
             (
-                "https://img.shields.io/badge/Download-Nightly-0969DA?style=for-the-badge&logo=github",
-                "Download Nightly",
-                self.contract["products"][0]["nightly_url"],
+                "https://img.shields.io/badge/Browse-Releases-0969DA?style=for-the-badge&logo=github",
+                "Browse releases",
+                self.contract["products"][0]["release_url"],
             ),
         ])
         self.assertNotIn("<style", rendered)

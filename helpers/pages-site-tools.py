@@ -253,8 +253,8 @@ def parse_args() -> argparse.Namespace:
     )
     sitemap.add_argument(
         "--lastmod",
-        default=dt.date.today().isoformat(),
-        help="ISO date for sitemap lastmod values. Defaults to today.",
+        default=None,
+        help="Legacy option to emit a known ISO lastmod date.",
     )
     sitemap.add_argument(
         "--check",
@@ -343,7 +343,8 @@ def relative_prefix(page: PageSpec) -> str:
     return "../" * len(page.directory.split("/"))
 
 
-def validate_page(pages_root: Path, page: PageSpec, errors: list[str], branding: dict | None = None) -> None:
+def validate_page(pages_root: Path, page: PageSpec, errors: list[str], branding: dict | None = None,
+                  *, stable_version: str | None = None) -> None:
     """Validate one canonical localized HTML page."""
 
     path = pages_root / page.relative_file
@@ -401,7 +402,12 @@ def validate_page(pages_root: Path, page: PageSpec, errors: list[str], branding:
             '"downloadUrl": "https://github.com/emulebb/emulebb-rust/releases"' in text,
             "index.html: downloadUrl must use the Rust releases page",
         )
-        expect(errors, '"softwareVersion"' not in text, "index.html: softwareVersion must not advertise an archived release")
+        if stable_version is None:
+            expect(errors, '"softwareVersion"' not in text, "index.html: softwareVersion must not advertise an archived release")
+        else:
+            version_pattern = r'"softwareVersion"\s*:\s*"' + re.escape(stable_version) + '"'
+            expect(errors, re.search(version_pattern, text) is not None,
+                   "index.html: softwareVersion must match the public Stable contract")
         expect(errors, '"releaseNotes"' not in text, "index.html: releaseNotes must not advertise an archived release")
         for section_id in ("top", "proof", "docs", "repos"):
             expect(errors, section_id in parsed.ids, f"index.html: missing focused section #{section_id}")
@@ -451,7 +457,8 @@ def validate_images(relative_file: Path, parsed: ParsedPage, errors: list[str], 
                f"{relative_file}: localized metadata must not inherit the release-status social card")
 
 
-def validate_language_page(pages_root: Path, errors: list[str], branding: dict | None = None) -> None:
+def validate_language_page(pages_root: Path, errors: list[str], branding: dict | None = None,
+                           *, stable: bool = False) -> None:
     """Validate the indexable language selector page."""
 
     path = pages_root / LANGUAGE_PAGE.relative_file
@@ -466,7 +473,8 @@ def validate_language_page(pages_root: Path, errors: list[str], branding: dict |
     expect(errors, parsed.robots == ["index,follow"], f"{LANGUAGE_PAGE.relative_file}: robots should be index,follow")
     expect(errors, parsed.canonicals == [LANGUAGE_PAGE.url], f"{LANGUAGE_PAGE.relative_file}: canonical mismatch")
     expect(errors, parsed.og_urls == [LANGUAGE_PAGE.url], f"{LANGUAGE_PAGE.relative_file}: og:url should be {LANGUAGE_PAGE.url}")
-    expect(errors, set(parsed.alternates) == EXPECTED_HREFLANGS, f"{LANGUAGE_PAGE.relative_file}: hreflang set mismatch")
+    expect(errors, set(parsed.alternates) == (set() if stable else EXPECTED_HREFLANGS),
+           f"{LANGUAGE_PAGE.relative_file}: hreflang set mismatch")
     expect(errors, PICO_CDN in parsed.stylesheets, f"{LANGUAGE_PAGE.relative_file}: missing Pico CSS CDN")
     expect(errors, LANGUAGE_PAGE.stylesheet_href in parsed.stylesheets, f"{LANGUAGE_PAGE.relative_file}: missing {LANGUAGE_PAGE.stylesheet_href}")
     expect(errors, parsed.icons == [LANGUAGE_PAGE.favicon_href], f"{LANGUAGE_PAGE.relative_file}: favicon link mismatch")
@@ -566,8 +574,8 @@ def validate_rust_redirect(pages_root: Path, errors: list[str]) -> None:
     expect(errors, not localized_rust_pages, "localized Rust product page must not exist")
 
 
-def validate_release_positioning(pages_root: Path, errors: list[str]) -> None:
-    """Keep current English surfaces nightly-first and translations evergreen."""
+def validate_release_positioning(pages_root: Path, errors: list[str], *, stable: bool = False) -> None:
+    """Keep release discovery evergreen on current public surfaces."""
 
     for relative in (Path("index.html"), ENGLISH_FAQ_PAGE.relative_file):
         path = pages_root / relative
@@ -578,6 +586,15 @@ def validate_release_positioning(pages_root: Path, errors: list[str]) -> None:
             not ARCHIVAL_RUST_PROMOTION_PATTERN.search(read_text(path)),
             f"{relative}: archived Beta 2 release must not be promoted",
         )
+
+    if stable:
+        pages = (*CANONICAL_PAGES, *FAQ_PAGES, *published_platform_pages(pages_root))
+        for page in pages:
+            path = pages_root / page.relative_file
+            if path.is_file() and any(
+                    re.match(r"https://github\.com/emulebb/(emulebb-rust|emulebb)/releases/", href)
+                    for href in parse_page(path).hrefs):
+                errors.append(f"{page.relative_file}: use the generic GitHub releases link")
 
     localized_pages = [page for page in CANONICAL_PAGES if page.html_lang != "en"]
     localized_pages.extend(page for page in FAQ_PAGES if page.html_lang != "en")
@@ -603,7 +620,7 @@ def published_platform_pages(pages_root: Path) -> tuple[PageSpec, ...]:
     return tuple(page for page in PLATFORM_PAGES if (pages_root / page.relative_file).is_file())
 
 
-def validate_sitemap(pages_root: Path, errors: list[str]) -> None:
+def validate_sitemap(pages_root: Path, errors: list[str], *, stable: bool = False) -> None:
     """Validate sitemap.xml against the canonical page list."""
 
     path = pages_root / "sitemap.xml"
@@ -619,6 +636,9 @@ def validate_sitemap(pages_root: Path, errors: list[str]) -> None:
 
     namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [node.text or "" for node in root.findall(".//sm:loc", namespace)]
+    if stable:
+        expect(errors, not root.findall(".//sm:lastmod", namespace),
+               "sitemap.xml: omit unsupported lastmod dates")
     pages = sitemap_pages(False, published_platform_pages(pages_root))
     expected_locs = [page.url for page in pages]
     expect(errors, locs == expected_locs, "sitemap.xml: loc list does not match canonical locale order")
@@ -665,17 +685,14 @@ def validate_prohibited_assets(pages_root: Path, errors: list[str], branding: di
                 errors.append(f"{relative}:{line_number}: prohibited asset reference")
 
 
-def load_branding(contract_path: Path) -> dict | None:
-    """@brief Reuse the owning contract validator before trusting brand paths.
-    @param contract_path Explicit selected Tooling public-presence authority.
-    @return Validated optional branding, or no branding for a legacy contract.
-    """
+def load_public_contract(contract_path: Path) -> dict:
+    """@brief Load and validate the public-presence contract."""
     authority = runpy.run_path(str(Path(__file__).with_name("public-presence.py")))
     payload = authority["load_contract"](contract_path)
     errors = authority["validate_contract"](payload)
     if errors:
         raise ValueError("Invalid public-presence contract: " + "; ".join(errors))
-    return payload.get("branding")
+    return payload
 
 
 def validate_site(pages_root: Path, contract_path: Path | None = None) -> int:
@@ -683,20 +700,24 @@ def validate_site(pages_root: Path, contract_path: Path | None = None) -> int:
 
     errors: list[str] = []
     try:
-        branding = load_branding(contract_path or Path(__file__).resolve().parents[1] / "manifests/public-presence.v1.json")
+        contract = load_public_contract(contract_path or Path(__file__).resolve().parents[1] / "manifests/public-presence.v1.json")
     except (OSError, ValueError) as error:
         print(f"public-presence contract error: {error}", file=sys.stderr)
         return 1
+    branding = contract.get("branding")
+    stable = any(channel["key"] == "rust-stable" for channel in contract["release_channels"])
+    version = next(product["published_version"] for product in contract["products"]
+                   if product["key"] == "emulebb-rust") if stable else None
     for page in CANONICAL_PAGES:
-        validate_page(pages_root, page, errors, branding)
-    validate_language_page(pages_root, errors, branding)
+        validate_page(pages_root, page, errors, branding, stable_version=version)
+    validate_language_page(pages_root, errors, branding, stable=stable)
     for page in FAQ_PAGES:
         validate_faq_page(pages_root, page, errors, branding)
     for page in published_platform_pages(pages_root):
         validate_platform_page(pages_root, page, errors, branding)
     validate_rust_redirect(pages_root, errors)
-    validate_release_positioning(pages_root, errors)
-    validate_sitemap(pages_root, errors)
+    validate_release_positioning(pages_root, errors, stable=stable)
+    validate_sitemap(pages_root, errors, stable=stable)
     validate_prohibited_assets(pages_root, errors, branding)
 
     if errors:
@@ -707,7 +728,7 @@ def validate_site(pages_root: Path, contract_path: Path | None = None) -> int:
     return 0
 
 
-def render_sitemap(lastmod: str, *, include_android: bool = False, platforms: tuple[PageSpec, ...] = ()) -> str:
+def render_sitemap(lastmod: str | None = None, *, include_android: bool = False, platforms: tuple[PageSpec, ...] = ()) -> str:
     """Render sitemap.xml from the canonical page table."""
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
@@ -717,7 +738,7 @@ def render_sitemap(lastmod: str, *, include_android: bool = False, platforms: tu
             [
                 "  <url>",
                 f"    <loc>{page.url}</loc>",
-                f"    <lastmod>{lastmod}</lastmod>",
+                *([f"    <lastmod>{lastmod}</lastmod>"] if lastmod else []),
                 "    <changefreq>weekly</changefreq>",
                 f"    <priority>{page.priority}</priority>",
                 "  </url>",
@@ -727,11 +748,12 @@ def render_sitemap(lastmod: str, *, include_android: bool = False, platforms: tu
     return "\n".join(lines) + "\n"
 
 
-def write_sitemap(pages_root: Path, lastmod: str, check: bool) -> int:
+def write_sitemap(pages_root: Path, lastmod: str | None, check: bool) -> int:
     """Write or check sitemap.xml for the static pages site."""
 
     try:
-        dt.date.fromisoformat(lastmod)
+        if lastmod is not None:
+            dt.date.fromisoformat(lastmod)
     except ValueError as exc:
         raise SystemExit(f"--lastmod must be an ISO date, got {lastmod!r}") from exc
 

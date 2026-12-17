@@ -1,7 +1,11 @@
+---
+description: Launch eMuleBB Rust, open the WebUI, and configure networking, authentication, sharing, and storage.
+---
+
 # Getting Started
 
-eMuleBB Rust is the universal eMule daemon. Start with a matching Nightly
-package and verify its checksum. Keep the
+eMuleBB Rust is the universal eMule daemon. Start with the latest numbered Stable package
+for your platform and verify its checksum. Keep the
 complete extracted layout, including `webui`, for native archives. Once the
 daemon is running, use its browser console or authenticated REST API to
 search eD2K and Kad, manage downloads, and share your libraries.
@@ -27,7 +31,7 @@ and an **Open WebUI** action. If trying a native shell archive in Termux, keep
 the complete archive under private `$HOME` and use its `run-developer.sh`
 launcher. Current runtime evidence and limits are in the platform guide.
 
-Native nightly packages provide the ready bootstrap described below. Use the
+Native packages provide the ready bootstrap described below. Use the
 README shipped with your selected package for its exact qualified behavior.
 
 Without `--profile`, the daemon uses the **directory containing its executable**

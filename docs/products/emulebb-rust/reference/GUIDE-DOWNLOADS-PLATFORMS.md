@@ -1,11 +1,14 @@
+---
+description: Choose an eMuleBB Rust package for your CPU and operating system, then verify its checksum and platform evidence.
+---
+
 # Downloads And Platforms
 
 Choose a runnable package for the operating system and CPU that will keep
 eMuleBB Rust running. You can control downloads and seeding in a browser on
 another device. Prebuilt packages need no Rust toolchain. Choose the newest
-numbered Stable release when available. Dated Nightly builds are listed as
-prereleases on the same page.
-[Downloads](https://github.com/emulebb/emulebb-rust/releases/latest) · [All releases](https://github.com/emulebb/emulebb-rust/releases)
+numbered Stable release. Dated Nightly prereleases on the same page are for
+testing. [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
 
 See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 [release scope](../RELEASE-SCOPE.md) for the current holds and compatibility rules.
@@ -32,11 +35,11 @@ selected release's notes list the exact packages and CPU variants that qualified
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
 | FreeBSD 15.1 | x64 / ARM64 | `-freebsd-x64.pkg` / `-freebsd-arm64.pkg` |
-| OpenBSD 8.0 | x64 / ARM64 | `-openbsd-x64.tgz` / `-openbsd-arm64.tgz` |
+| OpenBSD 8.0 | x64 | `-openbsd-x64.tgz`. OpenBSD ARM64 was deferred for Stable 0.1.0. |
 | NetBSD 11.1 | x64 / ARM64 | `-netbsd-x64.tgz` / `-netbsd-arm64.tgz` |
 | DragonFly BSD 6.4.2 | x64 | `-dragonfly-x64.pkg` |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
-| Android phones, Android TV, and compatible Fire OS devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
+| Android devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
 | Linux containers (OCI) | Linux amd64 / arm64 | Debian 13 or Alpine image from GHCR |
 | Docker Compose and generic NAS | Linux amd64 / arm64 | `-compose.zip` for a direct Debian deployment, or `-nas-compose.zip` for a generic NAS |
@@ -49,6 +52,14 @@ selected profile owns bootstrap authentication; the
 owns the common configuration and client workflow. The APK generates its own
 key instead. Verify checksums using the [supporting-file instructions](#what-each-supporting-file-does)
 before installing or launching any package.
+
+## Android qualification
+
+Stable 0.1.0 ships a signed universal APK for Android 9 (API 28) or later.
+Its production run passed emulator lifecycle checks on Android APIs 28–37 and
+a separate API 34 profile upgrade. Physical-device, Android TV, and Fire OS
+results have their own evidence. Get the APK on GitHub Releases.
+[Production qualification](https://github.com/emulebb/emulebb-rust/actions/runs/49967573561)
 
 ## Verify Unattended Operation
 
@@ -87,8 +98,7 @@ retrying the delivery.
 Check **Settings → System → About → System type** on the PC that will run
 eMuleBB. Choose `-windows-x64.zip` for 64-bit Windows on Intel or AMD, or
 `-windows-arm64.zip` for Windows ARM64. On Windows 10, if System type reports
-a 32-bit operating system, choose `-windows-x86.zip` from a Nightly that lists
-it. A 32-bit Windows installation needs the x86 ZIP even on an x64-capable
+a 32-bit operating system, choose the Rust `-windows-x86.zip` listed in Stable. A 32-bit Windows installation needs the x86 ZIP even on an x64-capable
 processor.
 
 Extract the complete ZIP into a writable application directory. Keep `webui`
