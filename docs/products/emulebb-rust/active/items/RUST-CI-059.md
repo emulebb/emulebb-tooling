@@ -32,10 +32,11 @@ for the remaining workstation work.
 - Document how the agent selects a checkpoint, verifies that the expected
   jobs ran, and reports passes, failures, or superseded results. A newer
   checkpoint requires its own evidence.
-- Keep the five-minute daytime target with Windows first and focused WSL
-  checks as needed. Reserve overnight workstation time for evidence that
-  depends on the local environment, including the Windows catalog
-  reproduction and controlled low-memory comparisons.
+- Run fast local checks and send platform-heavy work to Actions at a clean
+  checkpoint. For an explicit operator goal, run necessary local validation
+  whenever required inputs and locks are available. Use the workstation for
+  evidence that depends on it, including Windows catalog reproduction and
+  controlled same-host low-memory comparisons.
 - Preserve required local pre-PR receipts and ready-PR qualification.
   Keep dispatch agent-managed and retain the existing approvals for PR
   creation and publication.
@@ -56,6 +57,10 @@ python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id
 ```
 
 Select `preflight`, `linux-rest`, `windows`, `musl`, or `full`.
+The long manual lanes use distinct concurrency groups so a new push can
+continue alongside a running validation. Record the requested and observed
+source SHA, provider pins, run ID, and outcome at each checkpoint. The quick
+`preflight` lane may replace earlier preflight feedback for the same branch.
 Use `preflight` after changes to cross-crate Rust types, platform-specific
 code, or the embedded WebUI. Local `--lib` runs exercise unit tests and skip
 integration targets. The source-owned `python -B tools/rust_quality_gate.py clippy`
@@ -95,7 +100,7 @@ in [sustained-load qualification](RUST-CI-052.md).
 
 `python -B -m emule_workspace workstream readiness <workstream> --json`
 shows clean checkout revisions, tool pins, staged runtime availability and
-the workspace lock before selecting local overnight work.
+the workspace lock before selecting local validation.
 
 [Run 46652725784](https://github.com/emulebb/emulebb-rust/actions/runs/46652725784)
 passed Windows, GNU Linux, and live REST on `79a56f3d`. Musl amd64 failed
