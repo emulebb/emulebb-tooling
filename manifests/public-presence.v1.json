@@ -3,7 +3,7 @@
   "organization": {
     "name": "eMuleBB",
     "summary": "An eD2K and Kad daemon for large libraries, unattended downloads, and long-running sharing. Manage it through a browser or authenticated REST API on supported Windows, macOS, Linux, Android, and NAS systems.",
-    "development_posture": "The archived MFC Windows client remains available for protocol parity and diagnostics.",
+    "development_posture": "The legacy MFC Windows client remains buildable for protocol parity and diagnostics.",
     "website_url": "https://emulebb.org/",
     "docs_url": "https://emulebb.org/emulebb-tooling/",
     "roadmap_url": "https://github.com/orgs/emulebb/projects/3"
@@ -61,7 +61,7 @@
       "name": "emulebb",
       "url": "https://github.com/emulebb/emulebb",
       "lifecycle": "archived",
-      "role": "Archived Windows client retained for protocol parity and diagnostics."
+      "role": "Legacy Windows client retained for protocol parity and diagnostics."
     },
     {
       "key": "ed2k-server",
@@ -90,6 +90,34 @@
       "url": "https://github.com/emulebb/emulebb-tooling",
       "lifecycle": "active-support",
       "role": "Product guides, API contracts, and engineering policy."
+    },
+    {
+      "key": "emulebb.github.io",
+      "name": "emulebb.github.io",
+      "url": "https://github.com/emulebb/emulebb.github.io",
+      "lifecycle": "active-support",
+      "role": "The official eMuleBB website and download guides."
+    },
+    {
+      "key": ".github",
+      "name": ".github",
+      "url": "https://github.com/emulebb/.github",
+      "lifecycle": "active-support",
+      "role": "The GitHub organization profile."
+    },
+    {
+      "key": "emulebb-miniupnp",
+      "name": "emulebb-miniupnp",
+      "url": "https://github.com/emulebb/emulebb-miniupnp",
+      "lifecycle": "active-support",
+      "role": "The pinned MiniUPnP dependency for Rust builds."
+    },
+    {
+      "key": "emulebb-libpcpnatpmp",
+      "name": "emulebb-libpcpnatpmp",
+      "url": "https://github.com/emulebb/emulebb-libpcpnatpmp",
+      "lifecycle": "active-support",
+      "role": "The pinned PCP and NAT-PMP dependency for Rust builds."
     }
   ],
   "compatibility_references": [

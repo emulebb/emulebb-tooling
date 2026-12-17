@@ -180,21 +180,17 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   the binary under `tools\ed2k-server\bin`. The
   [server role](../products/ed2k-server/README.md) governs release and production use.
 - The repository keeps the eMuleBB fork as its integration origin and
-  `andrey23127/ed2k-server` as upstream. CI checks that upstream-tracked files
-  match its pinned revision and limits fork additions to CI, packaging, and
-  workspace metadata. Start current-source qualification by fetching and
-  resolving the upstream default-branch tip. Require that exact commit in
-  the selected fork revision's ancestry before qualifying it.
+  `andrey23127/ed2k-server` as upstream. Start current-source qualification
+  by fetching and resolving the upstream default-branch tip. Require that
+  exact commit in the selected fork revision's ancestry and matching tracked
+  source. Limit fork-only additions to approved CI, packaging, and workspace
+  metadata.
 - When an upstream update is needed, prepare and test a forward merge on a
   fork topic branch and update the CI pin. Use an operator-approved PR with a
   merge commit to preserve both histories. Synchronize on demand.
-- Local `ed2k-server` code changes are frozen by default. A local patch is
-  permitted only when stock upstream demonstrably blocks a current approved
-  build, validation, deterministic harness, or interoperability workflow and
-  no reasonable fix can live in `emulebb-build`, `emulebb-build-tests`, or
-  `emulebb-tooling`. A potential defect, proactive hardening opportunity,
-  refactor, dependency refresh, observability improvement, or CI convenience is
-  not by itself a workflow blocker.
+- Any `ed2k-server` source patch requires a demonstrated CI/CD blocker that
+  the Builder, Harness, or Tooling cannot fix, an explicit approved exception,
+  and a focused test. Prefer submitting the fix upstream.
 - An exceptional local server patch requires explicit operator approval and
   must be minimal, generic, upstreamable, covered by focused evidence, tracked
   in an upstream issue or pull request, and paired with an exit condition for

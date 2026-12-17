@@ -31,11 +31,18 @@ live evidence.
 - Current official aMule is the independent runtime interoperability witness.
   Qualify Rust against both `emulebb-main` and current aMule in the applicable
   cross-client transfer and parity scenarios. Keep explicitly stock eMule
-  scenarios with their recorded authority.
+  scenarios with their recorded authority. Build aMule from the official
+  upstream commit. The retained organization fork is available for historical
+  reference.
 - Use the same verified `ed2k-server` fork build across a campaign's eD2K
   scenarios. Kad-only scenarios leave the server out. Packet, state-machine,
   and client-compatibility adaptation belongs in the harness or a scripted
   fixture. Stock protocol-parity evidence requires upstream server behavior.
+- Resolve the official upstream default commit before current-source build
+  or test admission. The eD2K server fork must contain that commit and match
+  its tracked source. Only explicit fork-only CI, packaging, and workspace
+  metadata additions are allowed. Any source patch requires a demonstrated
+  CI/CD blocker, an explicit approved exception, and a focused test.
 - Pin the resolved aMule and server revisions for the run. Verify build
   receipts against the selected source URLs and revisions, build target, and
   staged executable SHA-256 hashes. For the server, retain both the fork

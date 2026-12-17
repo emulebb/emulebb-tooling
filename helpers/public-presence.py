@@ -17,9 +17,12 @@ SCHEMA_VERSION = 1
 LIFECYCLES = frozenset({"active-beta", "active-stable", "archived", "stable-maintenance",
                         "active-test-infrastructure", "active-support"})
 RUST_RELEASES_URL = "https://github.com/emulebb/emulebb-rust/releases"
-CURRENT_REPOSITORY_KEYS = frozenset(
-    {"emulebb-rust", "emulebb", "ed2k-server", "emulebb-build-tests", "emulebb-build", "emulebb-tooling"}
-)
+PRODUCT_REPOSITORY_LIFECYCLES = frozenset({"active-beta", "active-stable", "active-support"})
+PRODUCT_REPOSITORY_KEYS = frozenset({
+    "emulebb-rust", "emulebb-tooling", "emulebb-build", "emulebb-build-tests",
+    "emulebb.github.io", ".github", "emulebb-miniupnp", "emulebb-libpcpnatpmp",
+})
+CURRENT_REPOSITORY_KEYS = PRODUCT_REPOSITORY_KEYS | {"emulebb", "ed2k-server"}
 REQUIRED_PRODUCT_KEYS = frozenset({"emulebb-rust"})
 REQUIRED_REFERENCE_URLS = frozenset({"https://github.com/amule-org/amule", "https://github.com/irwir/eMule"})
 READER_ROUTES = {
@@ -177,6 +180,8 @@ def validate_contract(payload: dict[str, Any]) -> list[str]:
         repository_keys.add(key)
         if lifecycle and lifecycle not in LIFECYCLES:
             errors.append(f"{prefix}.lifecycle is not supported: {lifecycle}")
+        if (key in PRODUCT_REPOSITORY_KEYS) != (lifecycle in PRODUCT_REPOSITORY_LIFECYCLES):
+            errors.append(f"{prefix}.lifecycle does not match its product or compatibility role")
         if key and key not in CURRENT_REPOSITORY_KEYS:
             errors.append(f"{prefix}.key is not a current repository: {key!r}")
         elif key and (name != key or url.rstrip("/") != f"https://github.com/emulebb/{key}"):
@@ -286,12 +291,6 @@ def validate_contract(payload: dict[str, Any]) -> list[str]:
     return errors
 
 
-def repository_by_key(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Index current repositories by their stable contract key."""
-
-    return {repository["key"]: repository for repository in payload["repositories"]}
-
-
 def product_by_key(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Index current products by their stable contract key."""
 
@@ -302,7 +301,6 @@ def render_org_profile(payload: dict[str, Any]) -> str:
     """Render a concise GitHub organization profile from the shared contract."""
 
     organization = payload["organization"]
-    repositories = repository_by_key(payload)
     rust_product = product_by_key(payload)["emulebb-rust"]
     roadmap_url = f'{rust_product["docs_url"].rstrip("/")}/#roadmap'
     channels = {channel["key"]: channel for channel in payload["release_channels"]}
@@ -356,9 +354,9 @@ def render_org_profile(payload: dict[str, Any]) -> str:
         '## Repositories',
         '',
     ])
-    primary = ("emulebb-rust", "emulebb-tooling", "emulebb-build", "emulebb-build-tests")
-    for key in primary:
-        repository = repositories[key]
+    for repository in payload["repositories"]:
+        if repository["lifecycle"] not in PRODUCT_REPOSITORY_LIFECYCLES:
+            continue
         lines.append(f'- [`{repository["name"]}`]({repository["url"]}) · {escape(repository["role"])}')
     lines.extend([
         '',
@@ -372,7 +370,7 @@ def render_org_profile(payload: dict[str, Any]) -> str:
         '',
     ])
     for repository in payload["repositories"]:
-        if repository["key"] not in primary:
+        if repository["lifecycle"] not in PRODUCT_REPOSITORY_LIFECYCLES:
             lines.append(f"- [`{repository['name']}`]({repository['url']}) · {repository['role']}")
     for reference in payload["compatibility_references"]:
         lines.append(f"- [{reference['name']}]({reference['url']}) (`{reference['tracking_ref']}`) · {reference['role']}")

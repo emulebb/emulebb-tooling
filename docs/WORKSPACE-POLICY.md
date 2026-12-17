@@ -56,6 +56,10 @@ within the selected task scope when reading an annex.
 
 ## Project Focus
 
+- “eMuleBB repos” means the product and support repositories in the
+  [public-presence inventory](reference/PUBLIC-PRESENCE-CONTRACT.md#repository-scope).
+  Use that list for routine repository, Dependabot, and release work.
+  Compatibility test inputs are selected through the harness policy.
 - `emulebb rust`, `rust`, or `emulebb-rust` selects
   `repos\emulebb-rust`, including its embedded SPA WebUI. Add
   `repos\emulebb-build-tests` for harness/live/profile work,
