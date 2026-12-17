@@ -55,24 +55,13 @@ def run_step(label: str, args: list[str], env: dict[str, str] | None = None) -> 
 
 
 def main() -> int:
-    """Run docs taxonomy, structure, roadmap, and MkDocs HTML checks."""
+    """Run docs taxonomy, structure, and MkDocs HTML checks."""
 
     steps = [
         ("item taxonomy", [sys.executable, "scripts/docs-item-taxonomy-check.py"], None),
         (
             "docs structure",
             [sys.executable, "scripts/docs-structure-check.py", "--fail-on-wide-tables"],
-            None,
-        ),
-        ("GitHub roadmap metadata", [sys.executable, "scripts/github-roadmap-check.py"], None),
-        (
-            "emulebb-rust roadmap metadata",
-            [
-                sys.executable,
-                "scripts/github-roadmap-check.py",
-                "--product",
-                "emulebb-rust",
-            ],
             None,
         ),
     ]

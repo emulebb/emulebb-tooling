@@ -400,7 +400,7 @@ release's provider-specific qualification. [Direct and Gluetun Compose setup](ht
 On the December 5 Nightly, a Raspberry Pi behind Hide.me remained waiting
 to rebind after Gluetun recovered from a tunnel reset. Restarting the eMuleBB
 service restored its peer networks and port leases in that run.
-[Physical Pi evidence](../active/items/RUST-FEAT-157.md#raspberry-pi-with-gluetun-on-2026-12-06)
+[Physical Pi evidence](https://github.com/emulebb/emulebb-tooling/blob/7c486da38fac360687c0f85f5ec058d137036032/docs/products/emulebb-rust/active/items/RUST-FEAT-157.md#raspberry-pi-with-gluetun-on-2026-12-06)
 
 ### Keep Docker, Podman, or NAS Compose running
 
@@ -454,7 +454,7 @@ emulators on Android 9 through 17 (API 28–37), and a signed build passed the
 Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
 checks. Termux and Fire OS runtime qualification remain open.
-[Android feature and evidence](../active/items/RUST-FEAT-056.md)
+[Android feature and evidence](https://github.com/emulebb/emulebb-rust/issues/226)
 
 ### Android 9 and TV
 
@@ -549,7 +549,7 @@ address. Explicit IP, interface or VPN Guard choices remain strict bindings and
 fail when unsupported. The automatic direct-route repair has passed this
 API 31 device smoke; older Android kernel binding support and full Android
 qualification remain unproved. See the
-[evidence record](../active/items/RUST-FEAT-056.md#api-31-route-repair-smoke).
+[evidence record](https://github.com/emulebb/emulebb-tooling/blob/7c486da38fac360687c0f85f5ec058d137036032/docs/products/emulebb-rust/active/items/RUST-FEAT-056.md#api-31-route-repair-smoke).
 
 After Start, a dedicated foreground service and partial wake lock keep the
 daemon running independently of the shell and browser. Android still applies

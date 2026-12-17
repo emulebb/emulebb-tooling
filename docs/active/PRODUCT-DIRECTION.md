@@ -63,7 +63,7 @@ harness capability and generic upstreamable fixes.
 - Rust Client work takes precedence over future phases and legacy product proposals.
 - Track accepted distribution work and its qualification on
   [Project #3](https://github.com/orgs/emulebb/projects/3) and the
-  [distribution roadmap item](../products/emulebb-rust/active/items/RUST-FEAT-157.md).
+  [distribution roadmap item](https://github.com/emulebb/emulebb-rust/issues/410).
 - MFC diagnostics or parity work becomes active through a current owning issue and
   explicit roadmap placement; the archived MFC Project #2 is provenance only.
 - Parked, ownerless, completed, and superseded work is archive material, not an
