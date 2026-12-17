@@ -30,6 +30,12 @@ retained download jobs. They verified a transfer, Kad activity, and restart
 recovery. These are workload results, rather than minimum hardware specs.
 [Mixed-load qualification](https://github.com/emulebb/emulebb-rust/issues/351)
 
+A 0.1.1 development build passed a 30-minute Linux x64 test at 256 MiB with
+one CPU, no swap, 1,000 shared files, and 1,000 retained jobs, including
+20 incomplete downloads. It kept the WebUI's REST API responsive, resumed a
+verified partial after restart, and recovered a delivery after the destination
+ran out of inodes. [256 MiB test results](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7824488628)
+
 [GitHub Actions](https://github.com/emulebb/emulebb-rust/actions) builds and
 qualifies release packages. Release assets include checksums, software bills of
 materials (SBOMs), and package reports where available. Dependabot proposes
