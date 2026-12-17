@@ -1,3 +1,7 @@
+---
+description: Authenticate to the eMuleBB Rust REST API and integrate using its OpenAPI contract and event stream.
+---
+
 # Use The REST API
 
 The Rust daemon and its embedded browser console share the native `/api/v1`

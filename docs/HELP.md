@@ -1,3 +1,7 @@
+---
+description: Troubleshoot eMuleBB Rust startup, eD2K and Kad connectivity, profile imports, and the WebUI.
+---
+
 # Quick Help
 
 Use the [first-launch guide](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md) to start eMuleBB Rust and open the WebUI.

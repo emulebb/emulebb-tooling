@@ -1,3 +1,7 @@
+---
+description: Find the owning repository, use isolated worktrees, and run the checks required for eMuleBB Rust changes.
+---
+
 # Contribute To eMuleBB Rust
 
 Start in `emulebb-rust` with a bounded Client issue from the

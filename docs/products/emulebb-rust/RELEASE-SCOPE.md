@@ -40,9 +40,18 @@ when they do not add dormant production paths or distract from the active gate.
   and 100,000-file / 1 GiB container targets distinct from physical-device
   evidence. See the [qualification tiers](design/PUBLIC-FOUNDATION.md#required-proof).
 
-## Current Operator Hold And Work Priority (2026-11-13)
+## Current release boundary
 
-**Beta 3 promotion remains on hold.** The operator separately authorized the
+Stable 0.1.0 is public on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases).
+Nightly prereleases remain available for testing. The Client phase remains the
+current engineering focus. The first Stable release lists 177 assets, including
+packages, checksums, manifests, and qualification evidence. It includes the
+Windows 10 x86 ZIP. OpenBSD ARM64 was deferred.
+[Stable qualification](https://github.com/emulebb/emulebb-rust/actions/runs/49967573561)
+
+## Historical Beta 3 hold and work priority (2026-11-13) { #current-operator-hold-and-work-priority-2026-11-13 }
+
+**Beta 3 promotion was on hold at this checkpoint.** The operator separately authorized the
 lean Android APK, JNI, continuous foreground service and signing work under
 [RUST-FEAT-056](active/items/RUST-FEAT-056.md), including additive APK publication
 through existing nightlies. Published APK qualification covers emulators.
@@ -68,11 +77,9 @@ enable a service. The [Delivery Policy](../../reference/DELIVERY-POLICY.md)
 owns the batch, approval, and Nightly rules. Storage and Scoop implementation
 still require their accepted contracts and parent allocation.
 
-The hold prohibits Beta 3 candidate selection/certification and promotion;
-[#142](active/items/RUST-CI-009.md) remains held. Separately authorized
-unpublished packaging candidates and CI-gated nightly prereleases may proceed
-through their actual gates. Intake does not authorize a new release tag,
-external package channel, community submission, signing, hosting or spending.
+The Beta 3 hold prohibited candidate selection, certification, and promotion
+under [#142](active/items/RUST-CI-009.md). Separately authorized unpublished
+packaging candidates and CI-gated Nightly prereleases followed their own gates.
 GitHub issues and Project #3 own status, priority and phase placement.
 
 Open post-beta compatibility and polish work shares the
