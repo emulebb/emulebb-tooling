@@ -24,11 +24,10 @@ prereleases are available for testing.
 
 ## Built to run unattended
 
-Linux stress tests verified a 50,000-file shared library at 512 MiB and a
-100,000-file library at 1 GiB. Both ran with one CPU, no swap, and 100,000
-retained download jobs. They verified a transfer, Kad activity, and restart
-recovery. These are workload results, rather than minimum hardware specs.
-[Mixed-load qualification](https://github.com/emulebb/emulebb-rust/issues/351)
+A 0.1.1 development build passed a Linux x64 test at 1 GiB with one CPU,
+zero swap, 100,000 shared files, and 100,000 retained download jobs. It
+completed a hash-verified transfer while hashing shared files and preserved
+the job history across restart. [1 GiB test results](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7828461865)
 
 A 0.1.1 development build passed a 30-minute Linux x64 test at 256 MiB with
 one CPU, no swap, 1,000 shared files, and 1,000 retained jobs, including
