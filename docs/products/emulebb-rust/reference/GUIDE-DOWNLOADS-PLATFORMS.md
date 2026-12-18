@@ -259,6 +259,65 @@ session does not end the daemon. Relaunch after reboot unless you have
 configured the host to start the daemon under the intended account.
 [systemd service documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
 
+## Chromebook
+
+Chromebooks can run eMuleBB Rust in the Linux development environment
+(Crostini) or the ChromeOS Android runtime when those features are available.
+Choose a runtime that your device and administrator allow. Device-specific
+storage, networking and sleep results are tracked in
+[Chromebook qualification](https://github.com/emulebb/emulebb-rust/issues/230).
+
+### Linux development environment (Crostini)
+
+Enable the Linux development environment in ChromeOS and open its Terminal.
+Run `uname -m` to identify the container architecture and `getconf GNU_LIBC_VERSION`
+to check glibc. Download the matching file from
+[GitHub Releases](https://github.com/emulebb/emulebb-rust/releases) and compare
+its SHA-256 with the same release's `SHA256SUMS`.
+
+| Terminal architecture | Debian package | Portable archive for an older glibc |
+| --- | --- | --- |
+| `x86_64` | `-linux-amd64.deb` | `-linux-amd64-musl.tar.zst` |
+| `aarch64` | `-linux-arm64.deb` | `-linux-arm64-musl.tar.zst` |
+
+The verified Stable 0.1.0 DEBs require `libc6 >= 2.38`. Debian 12 containers
+with glibc 2.36 can use the matching [static musl archive](#static-musl-archive).
+Check the selected DEB's actual dependency with `dpkg-deb -f ./<file>.deb Depends`
+before installing a different version.
+
+1. Move the download into **Linux files** in the ChromeOS Files app. Follow the
+   [DEB](#debianubuntu-deb) or [static musl](#static-musl-archive) steps. Launch
+   the daemon with `--profile "$HOME/.config/emulebb-rust-crostini"` to keep
+   its writable profile in the container.
+2. Open [the WebUI on port 20017](http://localhost:20017/) in Chrome and enter
+   the key for the Linux profile. If Chrome cannot reach the port, check that
+   the Linux container and daemon are running and verify access from the
+   container first.
+3. Keep files used only by the daemon under **Linux files**. For ChromeOS file
+   exchange, copy completed downloads into a folder shared with Linux, or
+   explicitly share a ChromeOS folder and select its Linux path in the WebUI.
+   Keep the active profile and incomplete downloads in the container.
+
+Same-device WebUI access does not require a LAN port forward. If another device
+needs access, review ChromeOS **Linux port forwarding** and your network
+permissions first. The REST/WebUI port is TCP 20017. The default P2P ports are
+TCP 20019 and UDP 20020, each with its own exposure. Keep the WebUI authenticated
+and forward only the ports and protocols your setup needs.
+
+### ChromeOS Android runtime
+
+If your Chromebook supports Android 9 or newer and permits installing the
+signed APK, verify the universal APK against the release's checksums and use
+the [Android app steps](#android-application). Start its foreground service and
+select **Open WebUI** and **Copy API key** in the app. App storage and
+Android-shared folders depend on the permissions available on the Chromebook.
+Use the Files app to copy completed downloads between runtimes where supported.
+Keep the Android profile and the Crostini profile separate.
+
+Keep the [Chromebook sleep and restart checks](#keep-a-chromebook-running) in
+your device verification. Record the Chromebook model, ChromeOS version, CPU,
+runtime and any administrator restrictions when reporting a result.
+
 ## BSD Native Packages
 
 Download the package listed for your BSD release and CPU. Match its SHA-256
@@ -485,10 +544,8 @@ authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV
 | Chromebook with the Android runtime | `x86_64` or `arm64-v8a` | Runtime and policy pending on Chromebook hardware |
 
 The stock SHIELD Tablet, Tablet K1, and Portable are below the candidate's
-Android 9 floor. Chromebook Linux container testing uses the matching Debian
-package and a separate profile. The tested DEBs declare `libc6 >= 2.38`.
-For a Debian 12 Linux container with glibc 2.36, the matching static musl archive
-is the candidate. [NVIDIA ABI notes](https://nvidia.custhelp.com/app/answers/detail/a_id/4911) · [NVIDIA firmware](https://www.nvidia.com/en-us/shield/software-update/) · [Amazon device specifications](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices) · [Debian 12 libc6](https://packages.debian.org/bookworm/libc6)
+Android 9 floor. The [Chromebook guide](#chromebook) covers the Android app and
+Crostini setups. [NVIDIA ABI notes](https://nvidia.custhelp.com/app/answers/detail/a_id/4911) · [NVIDIA firmware](https://www.nvidia.com/en-us/shield/software-update/) · [Amazon device specifications](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
 
 ### Android Application
 
