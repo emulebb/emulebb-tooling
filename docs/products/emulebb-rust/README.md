@@ -29,6 +29,11 @@ zero swap, 100,000 shared files, and 100,000 retained download jobs. It
 completed a hash-verified transfer while hashing shared files and preserved
 the job history across restart. [1 GiB test results](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7828461865)
 
+A separate 0.1.1 development build passed at 512 MiB on Linux x64 with one
+CPU, zero swap, 50,000 shared files, and 100,000 retained download jobs. It
+verified a transfer hash, watched-folder changes, and catalog recovery across
+restart. [512 MiB test results](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7828920846)
+
 A 0.1.1 development build passed a 30-minute Linux x64 test at 256 MiB with
 one CPU, no swap, 1,000 shared files, and 1,000 retained jobs, including
 20 incomplete downloads. It kept the WebUI's REST API responsive, resumed a
