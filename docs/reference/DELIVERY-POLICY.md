@@ -128,15 +128,18 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   attestation, and refresh the local preflight when the Rust head changes.
   Once exact-head source checks are green, dispatch the Release workflow on
   the approved PR branch with `stable_rehearsal=true`, `platform_profile=full`,
-  and the exact candidate SHA in `ref`. Verify the run before merging with
+  the exact candidate SHA in `ref`, and the signed LoongArch64 media inputs
+  below. The branch builds the Windows 10 x86 ZIP on a GitHub-hosted runner.
+  Verify the run before merging with
   `scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --candidate-pr <pr-number>`.
   Review the sealed inventory and continuity receipts. A changed head needs
   new qualification. Keep the candidate run link with the PR evidence.
   Running or publishing Nightly is optional.
 - Rehearse the numbered Stable release from `main` after integration so the
-  dedicated Windows 10 x86 runner can qualify its exact package. Pass
-  `loongarch_iso_sha256` and `loongarch_checksums_sha256` as workflow inputs for
-  the signed Debian installer. When using retained Builder media, also pass
+  dedicated Windows 10 x86 runner can qualify its exact package. The dedicated
+  OpenBSD ARM64 runner is also restricted to `main`. Pass `loongarch_iso_sha256`
+  and `loongarch_checksums_sha256` as workflow inputs for the signed Debian
+  installer. When using retained Builder media, also pass
   `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
   `loongarch_media_artifact_digest` for the same unexpired media-intake artifact.
   Use these inputs for both rehearsal and publication. After publication

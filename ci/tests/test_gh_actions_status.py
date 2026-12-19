@@ -704,21 +704,25 @@ class TestNightlyPhases(unittest.TestCase):
                     for name in sorted(WATCHER["STABLE_REHEARSAL_JOBS"])]
         publish = [{"name": name, "status": "completed", "conclusion": "skipped"}
                    for name in WATCHER["NIGHTLY_PUBLICATION_JOBS"]]
+        dedicated_x86 = {"name": "Verify the exact release ZIP in native Windows 10 x86",
+                         "status": "completed", "conclusion": "skipped"}
         assets = [{"name": name, "expired": False, "digest": "sha256:" + "b" * 64}
                   for name in sorted(WATCHER["STABLE_REHEARSAL_ARTIFACTS"])]
         missing_seal = [job for job in required if job["name"] != WATCHER["NIGHTLY_SEAL_JOB"]]
         missing_android = [asset for asset in assets if asset["name"] != "emulebb-rust-android-profile-upgrade"]
         cases = [
-            (run, [*required, *publish], assets, None),
-            (run, [*missing_seal, *publish], assets, "successful jobs: Seal"),
+            (run, [*required, *publish], assets, "leave the dedicated Windows 10 x86 runner to main"),
+            (run, [*required, *publish, dedicated_x86], assets, None),
+            (run, [*missing_seal, *publish, dedicated_x86], assets, "successful jobs: Seal"),
             ({**run, "head_sha": "c" * 40}, [*required, *publish], assets, "exact same-repository head"),
             ({**run, "path": ".github/workflows/nightly.yml"}, [*required, *publish], assets, "Release dispatch"),
             (run, [*required, *publish[1:]], assets, "publication explicitly skipped"),
             (run, [*required, *[{**job, "conclusion": "success"} for job in publish]],
              assets, "publication explicitly skipped"),
-            (run, [*required, *publish], missing_android, "emulebb-rust-android-profile-upgrade"),
-            (run, [*required, *publish], [*assets[1:], {**assets[0], "expired": True}], "retained digested artifact"),
-            (run, [*required, *publish], [*assets, assets[0]], "retained digested artifact"),
+            (run, [*required, *publish, dedicated_x86], missing_android, "emulebb-rust-android-profile-upgrade"),
+            (run, [*required, *publish, dedicated_x86], [*assets[1:], {**assets[0], "expired": True}],
+             "retained digested artifact"),
+            (run, [*required, *publish, dedicated_x86], [*assets, assets[0]], "retained digested artifact"),
         ]
         for selected, jobs, assets, error in cases:
             with self.subTest(error=error), patch.dict(verify.__globals__, {

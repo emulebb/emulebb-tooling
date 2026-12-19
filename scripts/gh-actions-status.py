@@ -392,9 +392,10 @@ NIGHTLY_PUBLICATION_JOBS = {
 NIGHTLY_SEAL_JOB = "Seal base candidate and qualified optional packages"
 STABLE_REHEARSAL_JOBS = {
     "windows-x64 packaged lifecycle",
-    "Upgrade and restore the Linux x64 musl profile",
-    "Upgrade and restore the signed Android profile (API 34)",
-    "Verify the exact release ZIP in native Windows 10 x86",
+    "Upgrade the Linux x64 musl profile",
+    "Upgrade the signed Android profile (API 34)",
+    "windows-x86 packaged release candidate",
+    "Verify the LoongArch package and guest independently",
     "Assemble verified application, native and container candidate",
     NIGHTLY_SEAL_JOB,
 }
@@ -402,6 +403,7 @@ STABLE_REHEARSAL_ARTIFACTS = {
     "stable-windows-x64-profile-upgrade",
     "linux-amd64-partial-upgrade",
     "emulebb-rust-android-profile-upgrade",
+    "emulebb-rust-port-candidate-windows-x86",
     "emulebb-rust-release-candidate",
 }
 PORT_DEPENDENT_JOBS = {
@@ -682,6 +684,8 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
     statuses = {job["name"].rsplit(" / ", 1)[-1]: job.get("conclusion") for job in jobs}
     if any(statuses.get(name) != "skipped" for name in NIGHTLY_PUBLICATION_JOBS):
         raise RuntimeError("Stable rehearsal requires publication explicitly skipped")
+    if statuses.get("Verify the exact release ZIP in native Windows 10 x86") != "skipped":
+        raise RuntimeError("PR candidate must leave the dedicated Windows 10 x86 runner to main")
     missing_jobs = sorted(name for name in STABLE_REHEARSAL_JOBS if statuses.get(name) != "success")
     if missing_jobs:
         raise RuntimeError(f"Stable rehearsal requires successful jobs: {', '.join(missing_jobs)}")
