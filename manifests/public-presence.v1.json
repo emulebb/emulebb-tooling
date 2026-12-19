@@ -36,7 +36,7 @@
       "key": "rust-nightly",
       "repository_key": "emulebb-rust",
       "label": "Nightly testing",
-      "description": "Choose a dated prerelease to test changes ahead of Stable.",
+      "description": "Browse dated prereleases in the release archive.",
       "download_url": "https://github.com/emulebb/emulebb-rust/releases",
       "contributing_url": "https://github.com/emulebb/emulebb-rust/blob/main/CONTRIBUTING.md"
     },
