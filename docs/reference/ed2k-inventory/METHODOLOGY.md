@@ -98,6 +98,13 @@ anchors if a project display name changes. `github_stars` and
 `latest_release` are dated upstream snapshots when the evidence identifies
 the repository. Unknown values are JSON null.
 
+For a verified release outside the GitHub metadata snapshot, use one
+`- Verified release: [version](public-release-url) (YYYY-MM-DD).` field in
+the detail entry. The explicit release takes precedence in the feed, while
+GitHub star data still comes from the dated repository snapshot. Use a
+release permalink and its published date. Leave the field out when only a
+source version, commit date, or undated tag is available.
+
 [eMule Today](https://emule-today.pages.dev/ecosystem/) can download and retain
 the exact JSON file used for a publication, check that `schema_version` is
 `1`, and cite the inventory and its source revision. Consumers should ignore

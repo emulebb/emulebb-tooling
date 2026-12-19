@@ -192,10 +192,10 @@ Repository statistics and access checks are dated snapshots.
 - Status: 🟢 Active, released community Web UI for eMule Qt
 - Language/platform: Vue 3, TypeScript, and Vite
 - Link: [loxdegio/emuleqt-responsive-webui](https://gitlab.com/loxdegio/emuleqt-responsive-webui)
+- Verified release: [v4.4.0](https://gitlab.com/loxdegio/emuleqt-responsive-webui/-/releases/v4.4.0) (2026-12-17).
 - Source checked 2026-12-19: default HEAD [513d8b4](https://gitlab.com/loxdegio/emuleqt-responsive-webui/-/commit/513d8b4f9b2b21cb82a0812c5a89b3bcba767291)
-  points at [v4.4.0](https://gitlab.com/loxdegio/emuleqt-responsive-webui/-/releases/v4.4.0),
-  published 2026-12-17. GPL-3.0-or-later. Adoption count and final
-  pipeline success remain unverified.
+  points at that release. GPL-3.0-or-later. Adoption count and final pipeline
+  success remain unverified.
 - Notes: Community UI for the eMule Qt 0.8.19 REST contract. The release
          lists a static ZIP and Linux amd64 container. The release notes
          record the initial canceled tag pipeline and paused ARM64 build.

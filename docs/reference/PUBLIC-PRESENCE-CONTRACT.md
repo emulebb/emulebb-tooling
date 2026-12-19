@@ -85,6 +85,35 @@ The historical MFC `0.7.3` Suite
 bundle remains a release fact and may mention its matching aMuTorrent artifact
 only as history.
 
+## Publish a Stable release on emulebb.org
+
+The production website is [emulebb.org](https://emulebb.org/). GitHub Pages
+serves the root site and the Tooling documentation under `/emulebb-tooling/`.
+Topic-branch workflow runs validate the changes without deploying them.
+
+1. Once the numbered Rust release is public on GitHub, verify its exact tag
+   and published assets. Advance `products[emulebb-rust].published_version`
+   in the Tooling contract to that version. Use published release data for
+   the site's package links. Keep the previous Stable version on the site
+   until the new tag and its links resolve.
+2. Integrate the matching Tooling documentation and contract. Confirm the
+   GitHub Pages documentation deployment succeeded. In the root site's
+   checkout, run `python tools/refresh_stable_assets.py VERSION`, using the
+   numbered version without a tag prefix. This records the assets for the
+   public Stable release in `content/stable-assets.json`. Pin the root-site
+   and organization-profile validation workflows to the integrated Tooling
+   commit, regenerate their outputs, then integrate those changes. Confirm
+   the **Deploy organization website** job succeeded on `main`.
+3. Open [Downloads](https://emulebb.org/downloads/) on the public domain.
+   Confirm its version matches the published Stable tag, a representative
+   package link resolves directly to the correct asset, and the setup link
+   opens the matching guide. Check the
+   [inventory](https://emulebb.org/emulebb-tooling/reference/ED2K-PROJECT-INVENTORY/),
+   [feed](https://emulebb.org/emulebb-tooling/reference/ed2k-inventory/feed-v1.json),
+   and [legacy MFC address](https://emulebb.org/emulebb-tooling/products/emulebb-mfc/)
+   in production after changes to those routes. Record the deployed revisions
+   and any failed checks in the release issue.
+
 ## Validation
 
 Validate the contract from `emulebb-tooling`:

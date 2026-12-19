@@ -34,3 +34,6 @@ and its release evidence.
   evidence when retiring obsolete instructions.
 - Run the documentation validators and strict MkDocs build. Publish guidance
   for new behavior with the release that ships it.
+- Follow the [public release checklist](../../../reference/PUBLIC-PRESENCE-CONTRACT.md#publish-a-stable-release-on-emulebborg)
+  to update the published version, deploy the matching pages, and verify
+  downloads on emulebb.org.

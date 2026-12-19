@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from collections.abc import Iterator
+from datetime import date
 import hashlib
 from html.parser import HTMLParser
 import json
@@ -133,6 +134,17 @@ class ProjectHeadings(HTMLParser):
             self.anchor = None
 
 
+def is_public_url(url: str) -> bool:
+    """Accept public-looking HTTP links without credentials or local addresses."""
+    parsed = urlsplit(url)
+    return bool(
+        parsed.scheme in ("https", "http") and parsed.hostname
+        and re.fullmatch(r"[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", parsed.hostname)
+        and parsed.netloc == parsed.hostname and not parsed.query
+        and not parsed.hostname.endswith((".local", ".internal", ".test", ".example"))
+    )
+
+
 def upstream_links(body: str) -> list[str]:
     """Export public link fields without copying free-text research notes."""
     links = []
@@ -140,12 +152,7 @@ def upstream_links(body: str) -> list[str]:
     for field in fields:
         for candidate in re.findall(r'https?://[^\s<>()`"]+', field):
             url = candidate.rstrip(".,;")
-            parsed = urlsplit(url)
-            if (not parsed.hostname or not re.fullmatch(r"[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", parsed.hostname)
-                    or parsed.netloc != parsed.hostname or parsed.query
-                    or parsed.hostname.endswith((".local", ".internal", ".test", ".example"))):
-                continue
-            if url not in links:
+            if is_public_url(url) and url not in links:
                 links.append(url)
     return links
 
@@ -171,6 +178,22 @@ def repository_snapshot(body: str, links: list[str]) -> tuple[dict | None, dict 
             if release else None,
         )
     return None, None
+
+
+def verified_release(path: Path, title: str, body: str) -> dict[str, str] | None:
+    """Read an explicitly verified, dated release from any upstream."""
+    fields = re.findall(r"^- Verified release: (.*)$", body, re.M)
+    if not fields:
+        return None
+    match = re.fullmatch(r"\[([^\[\]]+)\]\((https?://[^\s()]+)\) \((\d{4}-\d\d-\d\d)\)\.?", fields[0])
+    if len(fields) != 1 or not match or not is_public_url(match[2]):
+        raise ValueError(f"{path.name}: {title} needs one dated public Verified release link")
+    tag, source_url, published_on = match.groups()
+    try:
+        date.fromisoformat(published_on)
+    except ValueError as error:
+        raise ValueError(f"{path.name}: {title} has an invalid Verified release date") from error
+    return {"tag": tag, "published_on": published_on, "source_url": source_url}
 
 
 def export_inventory(site: Path, dashboard: str, total: int) -> None:
@@ -205,6 +228,7 @@ def export_inventory(site: Path, dashboard: str, total: int) -> None:
             status, (activity, adoption, maturity, relevance, participation) = project_labels(path, title, body)
             links = upstream_links(body)
             stars, release = repository_snapshot(body, links)
+            release = verified_release(path, title, body) or release
             projects[identifier] = {
                 "id": identifier, "category": category, "name": name, "role": heading,
                 "status": status, "activity": activity, "adoption": adoption, "maturity": maturity,
