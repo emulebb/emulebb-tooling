@@ -14,8 +14,9 @@ while you are away. Run the daemon on a supported system, from an Android
 phone or NAS to a Linux server, and manage it through the WebUI or
 authenticated REST API.
 
-[Download on GitHub](https://github.com/emulebb/emulebb-rust/releases){ .md-button .md-button--primary }
+[Download](https://emulebb.org/downloads/){ .md-button .md-button--primary }
 [First launch](products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md){ .md-button }
+[Compare clients](reference/ED2K-PROJECT-INVENTORY.md){ .md-button }
 
 </div>
 
@@ -40,8 +41,8 @@ files at 512 MiB** and **100,000 at 1 GiB**. Both ran with one CPU, no swap, and
 and restored state after restart.
 [Stress-test results](https://github.com/emulebb/emulebb-rust/issues/351)
 
-[GitHub Actions](https://github.com/emulebb/emulebb-rust/actions) runs CI and
-qualifies release packages. GitHub Releases provides package checksums and
+[GitHub Actions](https://github.com/emulebb/emulebb-rust/actions) builds and
+tests release packages. GitHub Releases provides package checksums and
 software bills of materials (SBOMs) where available.
 [Dependabot](https://github.com/emulebb/emulebb-rust/blob/main/.github/dependabot.yml)
 proposes dependency updates, and CI and CodeQL check changes.

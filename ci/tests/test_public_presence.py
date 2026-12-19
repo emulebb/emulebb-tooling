@@ -1,4 +1,4 @@
-"""The public contract keeps branding bounded and the two reader routes equal."""
+"""Verify the public brand and reader routes."""
 import copy
 import hashlib
 from html import unescape
@@ -23,6 +23,9 @@ class PublicPresenceTests(unittest.TestCase):
     def test_current_and_legacy_schema_one_contracts_validate(self):
         self.assertEqual(presence.validate_contract(self.contract), [])
         legacy = copy.deepcopy(self.contract)
+        legacy["reader_routes"]["use"].pop("download_hub_url")
+        legacy["reader_routes"].pop("discover")
+        self.assertEqual(presence.validate_contract(legacy), [])
         legacy.pop("reader_routes")
         legacy.pop("branding")
         self.assertEqual(presence.validate_contract(legacy), [])
@@ -136,7 +139,7 @@ class PublicPresenceTests(unittest.TestCase):
             (
                 "https://img.shields.io/badge/Browse-Releases-0969DA?style=for-the-badge&logo=github",
                 "Browse releases",
-                self.contract["products"][0]["release_url"],
+                self.contract["reader_routes"]["use"]["download_hub_url"],
             ),
         ])
         self.assertNotIn("<style", rendered)

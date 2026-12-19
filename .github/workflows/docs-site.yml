@@ -73,6 +73,11 @@ jobs:
           python -m mkdocs build --strict
           --site-dir "${{ env.EMULEBB_WORKSPACE_OUTPUT_ROOT }}/artifacts/docs/emulebb-tooling-site"
 
+      - name: Generate the public eD2K inventory feed
+        run: >-
+          python scripts/ed2k-inventory-check.py
+          --site-dir "${{ runner.temp }}/emulebb-output/artifacts/docs/emulebb-tooling-site"
+
       - name: Configure GitHub Pages
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6

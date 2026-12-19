@@ -1,14 +1,25 @@
+.md-grid {
+  max-width: 104rem;
+}
+
+.md-content {
+  min-width: 0;
+}
+
 .md-typeset__table {
   display: block;
+  max-width: 100%;
   overflow-x: auto;
 }
 
 .md-typeset table:not([class]) {
-  min-width: max-content;
+  width: 100%;
 }
 
 .md-typeset table:not([class]) th,
 .md-typeset table:not([class]) td {
+  min-inline-size: 7rem;
+  overflow-wrap: break-word;
   vertical-align: top;
 }
 
@@ -56,7 +67,7 @@
 .docs-screenshot-grid {
   display: grid;
   gap: 0.8rem;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   margin: 1rem 0 1.4rem;
 }
 
@@ -104,17 +115,5 @@
 @media screen and (max-width: 44rem) {
   .docs-hero {
     grid-template-columns: 1fr;
-  }
-}
-
-@media screen and (min-width: 1600px) {
-  .md-grid {
-    max-width: 88rem;
-  }
-}
-
-@media screen and (min-width: 2200px) {
-  .md-grid {
-    max-width: 104rem;
   }
 }

@@ -57,6 +57,7 @@ def run_step(label: str, args: list[str], env: dict[str, str] | None = None) -> 
 def main() -> int:
     """Run docs taxonomy, structure, and MkDocs HTML checks."""
 
+    site_dir = docs_site_dir()
     steps = [
         ("item taxonomy", [sys.executable, "scripts/docs-item-taxonomy-check.py"], None),
         ("eD2K inventory", [sys.executable, "scripts/ed2k-inventory-check.py"], None),
@@ -79,10 +80,13 @@ def main() -> int:
                 "build",
                 "--strict",
                 "--site-dir",
-                str(docs_site_dir()),
+                str(site_dir),
             ],
             mkdocs_env,
         )
+    )
+    steps.append(
+        ("eD2K inventory feed", [sys.executable, "scripts/ed2k-inventory-check.py", "--site-dir", str(site_dir)], None)
     )
 
     for label, args, env in steps:

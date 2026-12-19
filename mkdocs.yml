@@ -24,6 +24,9 @@ theme:
 extra_css:
   - assets/mkdocs.css
 
+hooks:
+  - overrides/archive_indexing.py
+
 extra:
   analytics:
     provider: google
@@ -50,8 +53,14 @@ plugins:
   - search
   - redirects:
       redirect_maps:
-        reference/GUIDE-SETUP.md: products/emulebb-mfc/README.md
-        reference/GUIDE-STACK-INTEGRATIONS.md: products/emulebb-mfc/README.md
+        products/emulebb-mfc/README.md: history/MFC-ARCHIVE.md
+        reference/GUIDE-SETUP.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SETUP.md
+        reference/GUIDE-STACK-INTEGRATIONS.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-STACK-INTEGRATIONS.md
+        reference/GUIDE-CONTROLLERS-REST.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-CONTROLLERS-REST.md
+        reference/GUIDE-DOWNLOADS-SEARCH.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-DOWNLOADS-SEARCH.md
+        reference/GUIDE-EMULEBB.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-EMULEBB.md
+        reference/GUIDE-NETWORK.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-NETWORK.md
+        reference/GUIDE-SHARING.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SHARING.md
         active/PRODUCT-PORTFOLIO.md: active/PRODUCT-DIRECTION.md
         reference/ROADMAP-SUMMARY.md: active/PRODUCT-DIRECTION.md
         active/FUTURE-ROADMAP.md: active/PRODUCT-DIRECTION.md
@@ -218,11 +227,6 @@ not_in_nav: |
   /history/**
   /products/emulebb-mfc/**
   /reference/ed2k-inventory/AGENTS.md
-  /reference/GUIDE-CONTROLLERS-REST.md
-  /reference/GUIDE-DOWNLOADS-SEARCH.md
-  /reference/GUIDE-EMULEBB.md
-  /reference/GUIDE-NETWORK.md
-  /reference/GUIDE-SHARING.md
   /rest/REST-API-OPENAPI.yaml
 
 exclude_docs: |

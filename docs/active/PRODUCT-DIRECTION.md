@@ -49,7 +49,7 @@ Use `emulebb-main` for diagnostics and parity support under the
 [MFC agent policy](../products/emulebb-mfc/reference/AGENT-POLICY.md). The frozen
 `emulebb-community-baseline` supplies stock-derived comparisons. Product
 evolution and public releases belong to Rust. The
-[MFC archive](../products/emulebb-mfc/README.md) collects the published releases,
+[MFC archive](../history/MFC-ARCHIVE.md) collects the published releases,
 manuals, and frozen contract. MFC's GitHub Nightly and release publisher are disabled.
 Run hosted MFC smoke or workspace validation manually when a Rust
 compatibility investigation needs it.
@@ -71,5 +71,5 @@ harness capability and generic upstreamable fixes.
 
 Related: [eMuleBB Rust](../products/emulebb-rust/README.md),
 [Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md),
-[MFC Archive](../products/emulebb-mfc/README.md), and
+[MFC Archive](../history/MFC-ARCHIVE.md), and
 [Workspace Policy](../WORKSPACE-POLICY.md).

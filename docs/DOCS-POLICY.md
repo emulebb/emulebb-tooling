@@ -12,7 +12,7 @@ determined by path and lifecycle, not by age or filename alone.
 - `docs/reference/`, `docs/rest/`, and `docs/dependencies/` own durable current
   specialist references and contracts.
 - `docs/history/` is the archive for release and source provenance. The
-  [MFC archive](products/emulebb-mfc/README.md) links to frozen contracts and
+  [MFC archive](history/MFC-ARCHIVE.md) links to frozen contracts and
   old manuals. MFC diagnostics and parity remain governed by the workspace
   policy and its routed annex.
 

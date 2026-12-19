@@ -82,6 +82,29 @@ handlers by their actual role. Keep historical closed-source servers as
 provenance references. Retain useful local-only leads as needs verification
 until a public upstream or archive becomes available.
 
+## Inventory Feed
+
+The [v1 JSON feed](https://emulebb.org/emulebb-tooling/reference/ed2k-inventory/feed-v1.json)
+exports the dated inventory as part of the documentation build. It includes
+all categories and entries, their editorial classifications, and links to the
+rendered evidence and public upstreams. It omits free-text research notes.
+
+The top-level `schema_version` is the consumer contract. `reviewed_on` is the
+inventory review date. `source` carries the canonical inventory URL, the Git
+revision, and a digest of the inventory Markdown inputs. Local previews with
+uncommitted inventory edits report a null revision. Each project has a
+page-and-anchor `id` and a stable `category` ID. Keep existing rendered
+anchors if a project display name changes. `github_stars` and
+`latest_release` are dated upstream snapshots when the evidence identifies
+the repository. Unknown values are JSON null.
+
+[eMule Today](https://emule-today.pages.dev/ecosystem/) can download and retain
+the exact JSON file used for a publication, check that `schema_version` is
+`1`, and cite the inventory and its source revision. Consumers should ignore
+new optional fields within v1 and keep the previous snapshot if a download
+fails or the schema version is unsupported. The companion site owns its own
+editorial text, layout, and publishing workflow.
+
 Recommended recurring searches:
 
 ```text

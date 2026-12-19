@@ -23,8 +23,8 @@ material.
 
 The organization summary supplies the English homepage lead and GitHub
 organization profile. Keep the Rust README lead aligned. The public routes
-direct readers to releases, first launch, the contributor guide, and
-the API. The public Roadmap link goes to the Roadmap section of the Rust docs
+direct readers to downloads, first launch, the client inventory, the
+contributor guide, and the API. The public Roadmap link goes to the Rust docs
 landing page. That section links to Project #3, whose URL stays in
 `organization.roadmap_url`. Place MFC releases alongside compatibility and
 diagnostics links.
@@ -33,9 +33,11 @@ diagnostics links.
 Schema 1 retains all existing product, release, repository and installer keys.
 The legacy `development_eta` key contains the next milestone without a date;
 it must not introduce a relative delivery promise. Optional `reader_routes`
-records the equally prominent Use and Develop routes, platform/download guide
-and API-consumer guide. These link to the owning Rust guides rather than
-duplicating their platform requirements or qualification claims.
+records links for using eMuleBB Rust, integrating with it, and comparing
+clients. The download hub uses the published Stable version to link to its
+exact release. It links to the platform guide for setup requirements.
+The eD2K project inventory owns the comparison evidence and links the
+independently presented eMule Today ecosystem directory.
 
 Optional `branding` identifies the operator-approved proposal-5 Rust identity
 derivatives by exact public path, role, dimensions, byte count and SHA-256.

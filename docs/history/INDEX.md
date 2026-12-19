@@ -7,7 +7,7 @@ workflow state.
 ## eMuleBB MFC
 
 The original Windows desktop client and its manuals are archived. The
-[eMuleBB MFC archive](../products/emulebb-mfc/README.md) links to release
+[eMuleBB MFC archive](MFC-ARCHIVE.md) links to release
 `0.7.3`, the frozen REST contract, the old manuals, and the GitHub repository.
 
 ## Retained evidence
@@ -16,6 +16,8 @@ The original Windows desktop client and its manuals are archived. The
   [0.70b versus 0.72a comparison](HISTORY-070-VS-072.md).
 - [Closed Rust issues](https://github.com/emulebb/emulebb-rust/issues?q=is%3Aissue+is%3Aclosed)
   and [audit provenance](#rust-audit-provenance).
+
+- [Rust package tests from December 2026](RUST-PACKAGE-TESTS-2026-12.md).
 
 ## Rust audit provenance
 
