@@ -19,7 +19,8 @@ prereleases are available for testing.
 - Choose a native package for Windows, Linux, or macOS, a Linux container,
   the signed Android APK, or a native Android shell archive.
   [Downloads and platforms](reference/GUIDE-DOWNLOADS-PLATFORMS.md)
-- Launch the daemon, open the WebUI, and set up networking and sharing.
+- Launch the daemon, set up networking and sharing, and manage transfers from
+  a desktop or phone.
   [Getting started](reference/GUIDE-GETTING-STARTED.md)
 
 ## Built to run unattended
@@ -67,7 +68,8 @@ for open proof, and use the
 [SQLite contention result](https://github.com/emulebb/emulebb-rust/issues/352)
 within its recorded scope.
 
-[Release Scope](RELEASE-SCOPE.md) owns the gates and Beta 3 hold.
+[Release Scope](RELEASE-SCOPE.md) defines the current release boundary and
+the gates for later phases.
 [Project #3](https://github.com/orgs/emulebb/projects/3) tracks current work.
 
 ## Product And Engineering References

@@ -80,7 +80,7 @@ operation. No adapter-specific transfer row or shadow lifecycle is permitted.
 
 ## API target
 
-`/api/v1` remains the first-party beta namespace. It evolves toward durable
+`/api/v1` is the first-party API namespace. It evolves toward durable
 domains for system/settings, networks, searches/results, transfers, library/
 sharing, and index operations. Imperative network actions may remain explicit
 operations where a state-only representation would hide failure or lifecycle.

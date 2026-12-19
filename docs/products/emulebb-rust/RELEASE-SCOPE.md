@@ -32,8 +32,8 @@ when they do not add dormant production paths or distract from the active gate.
   contracts, or security and reproducible qualification. State the outcome
   and how it will be measured in the owning backlog item.
 - Keep one daemon, profile, SQLite database, and first-party control contract.
-  Use fresh profiles across incompatible pre-stable changes. Keep database
-  structure, settings, and REST/OpenAPI naming consistent as they evolve.
+  Qualify upgrades from supported profiles and keep database structure,
+  settings, and REST/OpenAPI naming consistent as they evolve.
 - Tie engineering claims to evidence from exact builds. Use stock and aMule
   interoperability, security checks, API conformance, restart tests, and
   sustained load receipts. Keep the one-CPU, no-swap 50,000-file / 512 MiB
@@ -42,12 +42,19 @@ when they do not add dormant production paths or distract from the active gate.
 
 ## Current release boundary
 
-Stable 0.1.0 is public on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases).
-Nightly prereleases remain available for testing. The Client phase remains the
-current engineering focus. The first Stable release lists 177 assets, including
-packages, checksums, manifests, and qualification evidence. It includes the
-Windows 10 x86 ZIP. OpenBSD ARM64 was deferred.
-[Stable qualification](https://github.com/emulebb/emulebb-rust/actions/runs/49967573561)
+Choose the latest numbered Stable release for regular use. Dated Nightly
+prereleases remain available for testing. The Client phase remains the current
+engineering focus. [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
+
+Stable 0.1.0 was the first numbered release and established the supported
+profile upgrade baseline. It included Windows 10 x86 and deferred OpenBSD ARM64.
+[Stable 0.1.0](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0) ·
+[Qualification run](https://github.com/emulebb/emulebb-rust/actions/runs/49967573561)
+
+Version 0.1.1 focuses on Client stabilization, a responsive WebUI, and
+platform qualification. Negotiated protocol expansion belongs to later Client
+work. Follow the milestone for active work and GitHub Releases for available
+packages. [0.1.1 milestone](https://github.com/emulebb/emulebb-rust/milestone/7)
 
 ## Historical Beta 3 hold and work priority (2026-11-13) { #current-operator-hold-and-work-priority-2026-11-13 }
 
@@ -70,22 +77,11 @@ Existing configuration, schema and client-correctness owners retain their
 responsibilities; the checkpoint is evidence, not a recurring precondition for
 every new branch.
 
-[Scoop (#324)](https://github.com/emulebb/emulebb-rust/issues/324) is the first accepted new
-distribution lane. [Linux services (#325)](https://github.com/emulebb/emulebb-rust/issues/325) are
-deferred to a bounded design review; there is no authorization to implement or
-enable a service. The [Delivery Policy](../../reference/DELIVERY-POLICY.md)
-owns the batch, approval, and Nightly rules. Storage and Scoop implementation
-still require their accepted contracts and parent allocation.
-
 The Beta 3 hold prohibited candidate selection, certification, and promotion
 under [#142](https://github.com/emulebb/emulebb-rust/issues/142). Separately authorized unpublished
 packaging candidates and CI-gated Nightly prereleases followed their own gates.
-GitHub issues and Project #3 own status, priority and phase placement.
-
-Open post-beta compatibility and polish work shares the
-[`post-beta-follow-ups` milestone](https://github.com/emulebb/emulebb-rust/milestone/6).
-The original milestones retain their closed issues. The Beta 3 and
-post-beta suite milestones track their existing scopes separately.
+The [post-beta follow-ups milestone](https://github.com/emulebb/emulebb-rust/milestone/6)
+retains its original issue history.
 
 ## Behavior authority
 
@@ -109,7 +105,7 @@ Use this precedence instead of a general promise to reproduce another client:
 Stock wire behavior wins whenever authorities conflict. A new wire extension
 requires an explicit registry entry, negotiation and downgrade rules, and a
 tracked evidence disposition. [IPv6 peer TCP](https://github.com/emulebb/emulebb-rust/issues/377)
-and [LowID traversal](https://github.com/emulebb/emulebb-rust/issues/389) are post-Beta 3 Client
+and [LowID traversal](https://github.com/emulebb/emulebb-rust/issues/389) are future Client
 follow-ups. Compare QUIC and uTP within negotiated LowID traversal. Enable
 each route under the existing conditional rollout once its interoperability,
 binding, VPN Guard, resource bounds and stock TCP fallback are qualified.
@@ -120,17 +116,12 @@ gate.
 
 ## Current phase: Client
 
-eMuleBB Rust is an active beta led by CI-gated nightly builds from `main`.
-Choose the newest dated nightly prerelease from GitHub Releases. Repeatedly
-tested on live eD2K/Kad networks. Beta3 release remains under the operator
-hold above while multiarchitecture/multiplatform and workspace work take
-priority. Retained evidence includes the persisted
-live-profile campaign recorded by
-[RUST-FEAT-033](https://github.com/emulebb/emulebb-rust/issues/20) and exact-candidate Windows and
-Linux campaigns from the same work. Current-head reconciliation remains tracked
-by [RUST-CI-006](https://github.com/emulebb/emulebb-rust/issues/31), and immutable Beta 3 candidate
-selection remains tracked by [RUST-CI-009](https://github.com/emulebb/emulebb-rust/issues/142). This
-supports beta operation; it is not a stable-release certification.
+The Client is the shipped daemon, WebUI, and its deployment packages. Live
+eD2K and Kad testing includes a persistent-profile campaign and exact-candidate
+Windows and Linux campaigns. Current-source stock parity and release
+qualification each require their own evidence.
+[Live-profile campaign](https://github.com/emulebb/emulebb-rust/issues/20) ·
+[Current-source parity](https://github.com/emulebb/emulebb-rust/issues/31)
 
 ### Supported surface
 
@@ -173,21 +164,16 @@ and secrets outside versioned application installations. A package manager or
 service wrapper must not become another settings authority or API bridge.
 The shared deployment, configuration and database contracts landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349).
 
-Ubuntu 24.04 and Debian 13, each on x64 and ARM64, are the initial declared
-Linux qualification targets. These are targets, not completed four-way install
-or minimum-OS evidence. Derive actual ELF/libc and native-library requirements
-from the selected package bytes, then qualify installation and lifecycle on
-each claimed release. Existing inconsistent libc declarations do not establish
-an older supported baseline; do not infer Debian 12 or Ubuntu 22.04 support.
+Native DEB rehearsals covered Ubuntu 24.04 and Debian 13 on x64 and ARM64.
+Derive minimum OS and native-library requirements from each selected package
+and its installation and lifecycle results.
+[Downloads and platform evidence](reference/GUIDE-DOWNLOADS-PLATFORMS.md#dated-proof-not-a-blanket-support-claim)
 
-Scoop is the first new package-manager lane under
-[#324](https://github.com/emulebb/emulebb-rust/issues/324), consuming immutable verified Windows ZIPs.
-Use explicitly selected beta versions, preserve complete WebUI payloads and
-leave profile/data ownership unchanged. Install, update and uninstall preserve
-operator state. The daemon owns supported profile upgrades at startup. Retain
-matching old binary/profile pairs for rollback and select nightly versions
-explicitly. [#234](https://github.com/emulebb/emulebb-rust/issues/234) owns semantic profile
-portability.
+Scoop uses the selected release's verified Windows ZIPs and preserves the
+profile and data across install, update, and uninstall. The daemon owns
+supported profile upgrades at startup. Retain matching binary and profile
+pairs for rollback. [Scoop](https://github.com/emulebb/emulebb-rust/issues/324) ·
+[Profile portability](https://github.com/emulebb/emulebb-rust/issues/234)
 
 Linux-service implementation is deferred. The bounded
 [#325 review](https://github.com/emulebb/emulebb-rust/issues/325) must recommend user versus system
@@ -215,21 +201,18 @@ API 36/ARM64 physical execution of the source `54a5f220` signed APK: rendered
 WebUI, local transfer/collision/restart and system day/night theme checks. That
 candidate failed the full APK runtime matrix and was not published. The later
 manual-start source `42bffd97` passed source checks and bounded physical tests
-but failed full nightly qualification. The operator subsequently expanded the
-APK target to Android 12+ with safe shared-storage collision delivery, while
-retaining both native Android archives. The signed Nightly APK has emulator
-qualification on API 31–37. Automatic boot resume remains deferred. Broader
-physical-device coverage, Fire OS, Termux UID/runtime, unavailable or
-degraded-network execution, VPN behavior and the 24-hour soak remain open under
-that owner. Optional environment expansion is tracked separately from the core
-Client gate.
+but failed full nightly qualification. Automatic boot resume and broader
+runtime qualification remain tracked by environment. Use the exact build's
+evidence for current Android support.
+[Android packages and device evidence](reference/GUIDE-DOWNLOADS-PLATFORMS.md#android-qualification)
 
 ### First stable release
 
-Before publication, the operator selects the stable version and the oldest
-supported source release for profile upgrades. Qualify that baseline on
-unpublished candidates. Profiles that predate the selected baseline require a
-fresh profile. The operator authorizes publication.
+Stable 0.1.0 opened the numbered release channel with metadata schema 150 and
+automatic upgrades from schemas 147–149. Each release documents its supported
+profile range. Profiles below that range require a fresh profile. The operator
+selects the release version and authorizes publication.
+[Stable 0.1.0 profile compatibility](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0#profile-compatibility)
 
 - Qualify automatic database and settings upgrades before release under
   [RUST-FEAT-510](https://github.com/emulebb/emulebb-rust/issues/510). Follow the
@@ -248,27 +231,16 @@ fresh profile. The operator authorizes publication.
   `/api/v1` contract may evolve without shims. Update owned consumers, OpenAPI,
   validators and tests together. Internal refactors preserve supported
   workflows and upgrade guarantees.
-- Publish numbered stable releases on GitHub as the default download under
-  [RUST-CI-511](https://github.com/emulebb/emulebb-rust/issues/511), with the
-  qualified full Nightly package inventory. Require the extended Nightly ports
-  for the first Stable release as well. Windows 10 x86, Arch Linux ARM64, IBM Z,
-  and LoongArch64 each require a package from the Stable source and matching
-  platform qualification before publication. Keep dated Nightly builds
-  available as on-demand prereleases.
-
-- The planned 0.1.0 extension includes native package-manager artifacts for
-  FreeBSD, OpenBSD and NetBSD on x86-64 and ARM64, plus DragonFly BSD on
-  x86-64. Pin the qualified guest version for each BSD. Require each
-  package's install and manual start on the matching CPU and an upgrade
-  and restore witness on one CPU per BSD.
-- Native DSM and QTS packages on x86-64 and ARM64 extend the existing NAS
-  Compose route. The vendor packages use explicit package-manager start and
-  stop controls and a private persistent data folder. For 0.1.0, require
-  exact-source static package checks for these four artifacts. Matching DSM
-  and QTS runtime results remain unverified and need user reports.
-- Keep the signed Android APK and both Debian architectures in the release
-  inventory with their normal automated checks. Collect Chromebook Crostini
-  and Android device results after publication for each CPU and package route.
+- Qualify packages from the exact Stable source and record the selected
+  inventory in the release evidence. Keep dated Nightly builds available as
+  on-demand prereleases. [Stable delivery](https://github.com/emulebb/emulebb-rust/issues/511)
+- For BSD, pin guest versions, verify install and manual start on each
+  selected CPU, and retain an upgrade and restore witness on one CPU per BSD.
+  Stable 0.1.0 included native FreeBSD, NetBSD, DragonFly BSD, and OpenBSD
+  packages. Its DSM and QTS packages passed static checks. See
+  [platform evidence](reference/GUIDE-DOWNLOADS-PLATFORMS.md) for runtime coverage.
+- Collect Chromebook Crostini and Android device results separately for
+  each CPU and package route.
   [Chromebook qualification](https://github.com/emulebb/emulebb-rust/issues/230)
 
 ### Frozen intentional differences
@@ -281,7 +253,7 @@ set is complete.
 | Registry ID | Disposition | Compatibility contract |
 |---|---|---|
 | `sx1-live-source-exchange` | Permanent omission | SX2 only; SX1 is unadvertised and live SX1 packets are ignored. |
-| `ipv6-ed2k-kad` | Beta 3 omission | The Beta 3 data plane remains IPv4-only. [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377) owns post-Beta 3 IPv6 peer TCP. |
+| `ipv6-ed2k-kad` | Deferred | The current data plane is IPv4-only. [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377) owns future IPv6 peer TCP. |
 | `peer-chat-messaging` | Permanent omission | No peer chat/captcha surface; captcha is unadvertised and bounded unsolicited packets are tolerated. |
 | `ed2k-preview` | Permanent omission | Preview is unadvertised; Rust neither requests nor answers peer media previews. |
 | `kad-flood-lan-exemption` | Permanent omission | LAN/loopback stays flood-exempt; public peers retain stock flood controls. |
@@ -332,9 +304,11 @@ items or silently deferring mandatory core work.
 
 ### Desktop and phone workflow delivery
 
-After the [unattended seeding witness](https://github.com/emulebb/emulebb-tooling/blob/7c486da38fac360687c0f85f5ec058d137036032/docs/products/emulebb-rust/active/items/RUST-CI-052.md#unattended-seeding-witness),
-deliver the embedded WebUI workflows in the following order. The Client gate
-above continues to define the phase-advancement criteria.
+The original WebUI rollout followed the
+[unattended seeding witness](https://github.com/emulebb/emulebb-tooling/blob/7c486da38fac360687c0f85f5ec058d137036032/docs/products/emulebb-rust/active/items/RUST-CI-052.md#unattended-seeding-witness).
+The table preserves its workflow order and acceptance owners. The responsive
+WebUI work uses one resource URL across desktop and phone.
+[Responsive WebUI](https://github.com/emulebb/emulebb-rust/issues/553)
 
 | Order | Workflows | Acceptance owner |
 | --- | --- | --- |
@@ -350,43 +324,20 @@ Use [the Android and device owner](https://github.com/emulebb/emulebb-rust/issue
 device and APK handoff evidence. Keep supported native commands and
 authorization shared across both layouts.
 
-### Beta increment gate
+### Historical Beta 3 qualification { #beta-increment-gate }
 
-An incremental beta may be prepared while the broader Client gate remains open;
-it does not authorize Indexer work or imply that every later Client item is
-complete. RUST-CI-009 owns the current Beta 3 candidate certification and
-depends on RUST-CI-006 current-head parity evidence, required hosted CI, complete
-dry-run release assembly, packaged lifecycle checks, and a retained manifest of
-exact revisions and artifact digests.
-
-Beta 3 also requires the confirmed stock peer-request, SX2, large-file,
-standalone file-status, Kad bootstrap and Kad source-publication fixes
+The Beta 3 plan required current-source parity evidence, hosted CI, a dry-run
+assembly, package lifecycle checks, and a manifest of exact revisions and
+artifact digests. Its fix list covered stock peer requests, SX2, large files,
+standalone file status, Kad bootstrap, and Kad source publication
 ([RUST-BUG-187](https://github.com/emulebb/emulebb-rust/issues/370) through
-[RUST-BUG-192](https://github.com/emulebb/emulebb-rust/issues/375)), and bidirectional
+[RUST-BUG-192](https://github.com/emulebb/emulebb-rust/issues/375)), plus bidirectional
 [peer share browsing](https://github.com/emulebb/emulebb-rust/issues/376).
 
-For Beta 3, only Windows/Linux native x64 and ARM64 packages and the required
-Linux OCI variants are mandatory platform deliverables. macOS, Android/Fire
-OS, ChromeOS, NAS-specific certification, and additional Unix targets continue
-in parallel without blocking this beta increment. Shared safety, integrity,
-privacy, policy, dependency, CodeQL, provenance, and Windows/Linux correctness
-checks remain mandatory. RUST-CI-035 delivered the workflow aggregation,
-release-assembly and manifest profile split; the selected workflow's actual
-enforcement remains in force. Full nightly still selects its complete inventory.
-Optional artifacts ship only with their own successful qualification and
-explicit manifest entries.
-
-This beta platform selection does not close the broader Client gate or
-authorize Indexer/Arr implementation. The required candidate uses immutable
-source revisions and retained artifact digests; separate operator approval
-is still required to publish.
-
-Candidate selection is explicit and restartable. Normal review and breaking
-beta improvements continue until an immutable candidate revision is selected.
-Any product or contract change after selection invalidates that candidate and
-requires a new certification pass. Candidate certification does not bump a
-version, create or move a tag, publish a GitHub Release or image, close a
-milestone, or replace the separate operator decision to ship.
+The beta increment selected Windows and Linux native x64 and ARM64 packages
+and Linux OCI variants. The full Nightly used a broader inventory. RUST-CI-035
+delivered the workflow aggregation and release assembly profile split.
+[Beta 3 candidate tracking](https://github.com/emulebb/emulebb-rust/issues/142)
 
 ## Future phase: Indexer
 

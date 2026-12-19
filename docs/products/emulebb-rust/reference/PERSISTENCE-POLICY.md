@@ -4,7 +4,7 @@ This task-routed annex applies only to persisted settings, metadata, database
 schemas, or profile compatibility.
 
 - Keep TOML limited to basic process/profile/service bootstrap configuration.
-  Beta3 uses snake_case keys such as `bind_addr`, `api_key` and
+  The bootstrap uses snake_case keys such as `bind_addr`, `api_key` and
   `web_root_dir`, with REST `20017`, P2P TCP `20019` and UDP `20020`.
   Preserve these keys and semantics across updates by default. Future changes
   need explicit contract review. The [Public Foundation](../design/PUBLIC-FOUNDATION.md)
@@ -24,11 +24,11 @@ schemas, or profile compatibility.
   Align names, identifiers and invariants across SQLite, typed settings and
   public projections. Verify fresh creation, writes and restart with retained
   settings and library data when persistence changes.
-- Select the oldest supported source release and its schema before publishing
-  the first stable release. The supported upgrade window starts with the
-  operator's approved release. Record the floor in its release notes. Release numbers
-  identify builds. The database stores a separate schema revision, so multiple
-  releases can share a revision.
+- The first Stable release supported upgrades from schemas 147–149 to schema
+  150. Qualify the operator-approved upgrade floor against each release
+  candidate and record it in the release notes. The database stores a schema
+  revision independently of the release version, so multiple releases can
+  share a revision.
 - Implement and qualify one step per schema revision. A profile at revision 149
   reaches revision 151 by running 149 to 150, then 150 to 151. To move the floor
   to 150, raise `MIN_SUPPORTED_SCHEMA` and remove the step and fixtures for

@@ -45,9 +45,9 @@ reverse proxy's responsibility.
 ## Contract And Response Handling
 
 Check response header `X-Contract-Version` and
-`GET /capabilities` → `data.contractVersion` (currently `2.0.0`). This beta
-contract is unstable for third-party consumers; the daemon, console and first-party
-tooling evolve together. Version markers do not promise backward compatibility.
+`GET /capabilities` → `data.contractVersion` (currently `2.0.0`). The daemon,
+console, and first-party tools evolve together. Match your integration to the
+contract version reported by the running build.
 
 Ordinary successful JSON responses contain `data` and `meta`. Errors contain an
 `error` object with `code`, `message` and `details`. Streaming and empty responses

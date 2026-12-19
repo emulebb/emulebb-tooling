@@ -25,11 +25,10 @@ silently omit durable records, truncate results, discard knowledge or make
 otherwise valid files permanently ineligible. Sixteen active downloads is an
 initial qualification baseline, not a permanent capability ceiling.
 
-Use fresh profiles across incompatible pre-stable changes. The
-[Persistence Policy](../reference/PERSISTENCE-POLICY.md) defines the
-first-stable upgrade baseline, including the startup migration boundary and
-backup and recovery rules. Keep version-specific conversion in that boundary
-and use the current schema and settings model at runtime.
+Keep version-specific conversions in the migration boundary and use the
+current schema and settings model at runtime. Verify backups and recovery
+for supported profile upgrades.
+[Persistence Policy](../reference/PERSISTENCE-POLICY.md)
 
 The native REST API uses the current contract without compatibility shims,
 aliases, remapping or retired-name handling. Remove superseded code,
