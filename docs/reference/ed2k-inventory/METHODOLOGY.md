@@ -1,3 +1,8 @@
+---
+title: How the eD2K and eMule project inventory is verified
+description: See how the eD2K project inventory verifies release dates, source availability, licensing, participation, adoption, and historical archives.
+---
+
 # eD2K Inventory Methodology
 
 [← Back to the eD2K inventory dashboard](../ED2K-PROJECT-INVENTORY.md)
@@ -60,35 +65,22 @@ A future inventory refresh must:
 
 1. Read the scoped AGENTS.md in this directory before editing inventory files.
 2. Search public sources and local research archives for new servers, clients, controllers, libraries, and preservation leads.
-3. Recheck canonical URLs, redirects, archive state, default branches, release dates, license signals, and available CI checks.
+3. Recheck canonical URLs, redirects, archive state, default branches, release dates, license signals, and available CI checks. Distinguish accessible source, binary archives, and provenance-only leads.
 4. Treat project-authored claims as claims until confirmed by source review, retained traces, or independent live evidence.
-5. Update the dated snapshot for every changed statistic and leave unknown values explicit.
+5. Date each new statistic. Preserve the date of historical snapshots and explicitly label sources that could not be rechecked.
 6. Reapply activity, adoption, maturity, relevance, and participation classifications using this page.
-7. Recount category totals, status mixes, and adoption mixes, then update the dashboard total from the current 130-entry baseline.
-8. Preserve the dashboard path and category anchors; update MkDocs navigation and cross-links when adding pages.
-9. Run documentation validation and a MkDocs build before delivery.
+7. Recompute category totals and status and adoption mixes with `python scripts/ed2k-inventory-check.py --update --baseline origin/main`. The checker also runs during the local docs gate and hosted documentation build.
+8. Preserve the dashboard path, detail-page URLs, and category anchors. Keep titles and page descriptions specific to each section. Update navigation and related category links when adding pages.
+9. Run documentation validation and a strict MkDocs build. Check the rendered canonical URLs, sitemap, summaries, and existing anchors.
 10. Do not commit, push, merge, or change PR state unless the current user request explicitly authorizes it.
 
-## Original Maintenance Procedure
+## Discovery And Classification
 
-Refresh this inventory when a new eD2K/eMule-related repo is discovered or before
-using any project as implementation evidence.
-
-1. Search both public sources and local research archives.
-2. Classify server implementations separately from server lists, bootstrap
-   services, protocol libraries, clients, controllers, and mods.
-3. Prefer canonical upstream URLs. If only a local checkout exists, keep the
-   entry as needs verification until an upstream, archive, or provenance link
-   is found.
-4. Record closed-source historical servers as protocol/history evidence only.
-5. Validate whether source, binary archive, license, and protocol coverage are
-   actually present before changing status from needs verification.
-6. Keep rows concise and factual. Do not add marketing claims or endorsement
-   language.
-7. Distinguish native eD2K/Kad implementations from wrappers around eMule,
-   aMule, `goed2k`, or link handlers.
-8. Give every detailed entry one status marker, then recount the linked project
-   index before committing.
+Recheck a project when discovery identifies it as new or when its source becomes
+implementation evidence. File native implementations, wrappers, and link
+handlers by their actual role. Keep historical closed-source servers as
+provenance references. Retain useful local-only leads as needs verification
+until a public upstream or archive becomes available.
 
 Recommended recurring searches:
 

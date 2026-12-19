@@ -59,6 +59,7 @@ def main() -> int:
 
     steps = [
         ("item taxonomy", [sys.executable, "scripts/docs-item-taxonomy-check.py"], None),
+        ("eD2K inventory", [sys.executable, "scripts/ed2k-inventory-check.py"], None),
         (
             "docs structure",
             [sys.executable, "scripts/docs-structure-check.py", "--fail-on-wide-tables"],
