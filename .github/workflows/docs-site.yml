@@ -14,6 +14,7 @@ on:
       - 'requirements-docs.txt'
       - 'scripts/docs-item-taxonomy-check.py'
       - 'scripts/docs-structure-check.py'
+      - 'scripts/ed2k-inventory-check.py'
   pull_request:
     paths:
       - '.github/workflows/docs-site.yml'
@@ -25,6 +26,7 @@ on:
       - 'requirements-docs.txt'
       - 'scripts/docs-item-taxonomy-check.py'
       - 'scripts/docs-structure-check.py'
+      - 'scripts/ed2k-inventory-check.py'
   workflow_dispatch:
 
 permissions:
@@ -62,6 +64,7 @@ jobs:
           python helpers/public-presence.py validate
           python scripts/docs-item-taxonomy-check.py
           python scripts/docs-structure-check.py
+          python scripts/ed2k-inventory-check.py
 
       - name: Build MkDocs site
         env:
