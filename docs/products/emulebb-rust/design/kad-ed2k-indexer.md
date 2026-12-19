@@ -69,7 +69,8 @@ connection-triggered browse requests independently.
 - Do not impose a product TTL, record ceiling, or configured disk quota.
 - Do not claim schema parity with unrelated harvesters; share neutral concepts
   only where they remain correct for eD2K/Kad.
-- Any incompatible schema change invalidates the entire profile during beta.
+- Changes to the shared schema follow the same profile upgrade and recovery
+  rules as Client data. [Persistence policy](../reference/PERSISTENCE-POLICY.md)
 
 ## Failure isolation
 

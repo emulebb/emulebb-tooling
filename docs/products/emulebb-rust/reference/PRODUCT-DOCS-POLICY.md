@@ -18,3 +18,19 @@ release scope, design docs, or retained evidence.
   capability they qualify.
 - Delete completed temporary plans after reconciling evidence into owning
   items. Archive only unique historical analysis that remains useful.
+
+## Release documentation review
+
+For each Stable release, review the public docs against the exact package
+and its release evidence.
+
+- Check the Rust README and Getting Started guide against the shipped WebUI.
+  Verify labels and resource links on desktop and phone. Refresh screenshots
+  when workflows change, using synthetic data, and remove superseded copies.
+- Compare the platform guide with the published package inventory. Check
+  artifact names, CPUs, runtime evidence, and any minimum OS requirements.
+- Verify the documented profile upgrade and rollback paths and update examples
+  alongside any CLI or API contract changes. Preserve inbound URLs and dated
+  evidence when retiring obsolete instructions.
+- Run the documentation validators and strict MkDocs build. Publish guidance
+  for new behavior with the release that ships it.

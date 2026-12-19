@@ -23,12 +23,10 @@ Do not load unrelated Rust annexes merely because the repository is active.
 
 ## Product Direction
 
-- CI-gated nightlies from `main` are the current beta testing lane. Published
-  beta tags remain immutable release evidence; do not rewrite their tags or
-  artifacts, and do not promote stale tags as the current download path.
-- The first numbered stable release establishes the profile upgrade baseline
-  after qualification and operator approval. See
-  [Release Scope](../RELEASE-SCOPE.md#first-stable-release).
+- Numbered Stable releases are the default downloads. CI-gated Nightlies from
+  `main` are the testing lane. Published tags and artifacts remain immutable.
+- Stable 0.1.0 established the profile upgrade baseline. Each release records
+  the supported schema range. See [Release Scope](../RELEASE-SCOPE.md#first-stable-release).
 - One universal headless eD2K/Kad daemon is delivered through hard-gated Client,
   Indexer and Arr phases. Production stays in Client until the mandatory core
   gate in [Release Scope](../RELEASE-SCOPE.md#client-gate) closes. Explicitly
@@ -52,8 +50,8 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - The [Public Foundation](../design/PUBLIC-FOUNDATION.md) governs DB, settings,
   CLI and REST work. Refactor where it improves the long-term
   contracts and supports shared services for Arr, qBittorrent and the indexer.
-  Use the [Persistence Policy](PERSISTENCE-POLICY.md) for fresh pre-stable
-  profiles, supported forward upgrades, current-schema validation, naming,
+  Use the [Persistence Policy](PERSISTENCE-POLICY.md) for
+  supported forward upgrades, current-schema validation, naming,
   defaults and ownership. Keep the native REST API on its current contract
   without shims, aliases, or retired-input handling.
   Follow the standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md)

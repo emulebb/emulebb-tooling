@@ -11,7 +11,7 @@ numbered Stable release. Dated Nightly prereleases on the same page are for
 testing. [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
 
 See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
-[release scope](../RELEASE-SCOPE.md) for the current holds and compatibility rules.
+[release scope](../RELEASE-SCOPE.md) for the current compatibility rules.
 
 ## Choose A Native Package
 
@@ -43,6 +43,8 @@ selected release's notes list the exact packages and CPU variants that qualified
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
 | Linux containers (OCI) | Linux amd64 / arm64 | Debian 13 or Alpine image from GHCR |
 | Docker Compose and generic NAS | Linux amd64 / arm64 | `-compose.zip` for a direct Debian deployment, or `-nas-compose.zip` for a generic NAS |
+| Synology DSM | x86-64 / ARM64 | `-synology-dsm-amd64.spk` / `-synology-dsm-arm64.spk` |
+| QNAP QTS | x86-64 / ARM64 | `-qnap-qts-amd64.qpkg` / `-qnap-qts-arm64.qpkg` |
 
 After launch, open `http://127.0.0.1:20017/` on the daemon host and enter the
 packaged starter key `change_me_123change_me_123change_me_123`. The listener
@@ -500,15 +502,9 @@ For a native Android shell, choose the archive matching your CPU.
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-Use a signed APK from a release that supports Android 9 or later (API 28+).
-The universal APK includes ARM64, ARMv7, and x86_64. Check the lifecycle receipt
-for the exact build's runtime coverage. The December 5 Nightly exercised x86_64
-emulators on Android 9 through 17 (API 28–37), and a signed build passed the
-[24-hour standby check on the 2019 SHIELD TV Pro](#signed-shield-standby).
-
-[Rust releases](https://github.com/emulebb/emulebb-rust/releases) ·
-[Android installation](https://emulebb.org/android/) ·
-[December 5 Nightly evidence](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)
+Check the selected APK's lifecycle receipt for the exact build's emulator
+coverage. Device-specific observations appear in
+[Android 9 and TV](#android-9-and-tv). [Android installation](https://emulebb.org/android/)
 
 Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
@@ -795,7 +791,7 @@ The package rehearsals used both released and retained Nightly assets.
 
 | Artifact | Exact package rehearsal |
 | --- | --- |
-| Windows 10 x86 ZIP from `1881bf51` | Local rehearsal on December 6, 2026 in a native 32-bit Windows 10 Enterprise LTSC 2021 guest, build 19044. The exact ZIP served its WebUI assets, passed authenticated REST, retained a verified 12 MiB transfer across restart, completed 16 parallel hash-verified deliveries, and shut down cleanly. Check the Nightly release notes for availability. [Windows package tracking](https://github.com/emulebb/emulebb-rust/issues/342) |
+| Windows 10 x86 ZIP from `1881bf51` | Local rehearsal on December 6, 2026 in a native 32-bit Windows 10 Enterprise LTSC 2021 guest, build 19044. The exact ZIP served its WebUI assets, passed authenticated REST, retained a verified 12 MiB transfer across restart, completed 16 parallel hash-verified deliveries, and shut down cleanly. [Windows package tracking](https://github.com/emulebb/emulebb-rust/issues/342) |
 | Debian packages from `ab3ba9ae` | Debian 13 and Ubuntu 24.04, both x64 and ARM64. Native package-manager install, authenticated runtime, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47324249167) |
 | AppImage and static musl archives from `66932609` | Ubuntu 24.04 on x64 and ARM64. AppImage FUSE mount and unmount, authenticated runtime, and platform CA validation for static musl. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326263569) |
 | Arch x64 and Alpine x64 and ARM64 candidates from `ab3ba9ae` | Native package-manager install and authenticated runtime in matching QEMU guests, removal, and profile retention. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47326762322) |
@@ -803,6 +799,7 @@ The package rehearsals used both released and retained Nightly assets.
 | OpenWrt 25.12.6 candidates from `ab3ba9ae` | The x64 and `armsr/armv8` ARM64 firmware guests passed APK installation, authenticated WebUI, TCP and UDP peer checks across two boots, and profile retention after removal. [x64 guest receipt](https://github.com/emulebb/emulebb-build/actions/runs/47331016630/artifacts/15840811181) · [ARM64 guest receipt](https://github.com/emulebb/emulebb-build/actions/runs/47335520624/artifacts/15840098560) |
 | Universal2 candidate DMG from `ab3ba9ae` | One identical DMG ran natively on macOS 15.7.9 Intel and 15.8.2 Apple Silicon. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47321033270) |
 | Generic NAS Compose from `ab3ba9ae` | Both `amd64` and `arm64` passed mount ownership, read-only share access, authenticated WebUI, TCP and UDP peer checks, and transfer resume through restart and container replacement. Vendor-specific deployments need separate evidence. [Run](https://github.com/emulebb/emulebb-build/actions/runs/47334029698) |
+| Synology DSM and QNAP QTS from Stable 0.1.0 | Both CPUs passed static package checks. Check the release notes for hardware lifecycle results before relying on a vendor package. [Stable assets and checks](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0#additional-packages) |
 
 Published nightly
 [`0.1.0-beta.2.nightly.20261110.g78f74541`](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261110.g78f74541)
@@ -887,8 +884,8 @@ The Pi ran the ARM64 musl archive from Rust
 ### Signed SHIELD standby
 
 On December 6, 2026, a 2019 NVIDIA SHIELD TV Pro with Android TV 11 (API 30)
-ran the published signed APK as ARM64. At the final check the same daemon
+ran the December 5 signed Nightly APK as ARM64. At the final check the same daemon
 had been running in the foreground service for 26 h 16 m 40 s. The LAN WebUI
 returned HTTP 200 in standby with the display off. Transfer completion
 throughout the run, USB storage and fresh-profile lifecycle remain unverified.
-[Signed Android downloads](https://github.com/emulebb/emulebb-rust/releases)
+[Tested December 5 Nightly](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261205.g27d5902a)

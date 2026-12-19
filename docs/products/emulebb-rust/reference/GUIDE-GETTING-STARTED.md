@@ -11,15 +11,6 @@ daemon is running, use its browser console or authenticated REST API to
 search eD2K and Kad, manage downloads, and share your libraries.
 [Downloads and platforms](GUIDE-DOWNLOADS-PLATFORMS.md)
 
-The typed settings commands in this guide require a build that includes
-[Public Foundation Round One](../design/PUBLIC-FOUNDATION.md). For an earlier
-nightly, use the README shipped with that package.
-
-![eMuleBB Rust WebUI Search view](../../../assets/emulebb-rust/webui-eac9b37a6e20.png){ width="1280" height="720" }
-
-Controlled Windows x64 candidate-package capture from
-[source commit `18f09ef`](https://github.com/emulebb/emulebb-rust/commit/18f09ef201450f722d6a58b252c66498e7fef9aa).
-
 ## First Launch
 
 Use the [platform download and run guide](GUIDE-DOWNLOADS-PLATFORMS.md) to select
@@ -95,7 +86,7 @@ optional `[rest].web_root_dir` resolves relative to the profile when not absolut
 
 In **Settings → Network**, **Client identity** defaults to **eMuleBB Rust**.
 Select **Stock eMule 0.72a** to omit the mod tag from peer handshakes.
-Both modes default to `https://emulebb.github.io` as the nickname. Changes
+Both modes default to `https://emulebb.org` as the nickname. Changes
 to either setting take effect after restart.
 
 ## Connect And Check Reachability
@@ -126,18 +117,52 @@ persistence qualification remains tracked by
 
 ## Search, Download And Share
 
-After connecting, search for a synthetic name such as **Sample File**, inspect
-the result and choose its download action. Watch **Transfers** for sources,
-progress and errors. An empty search alone does not mean installation failed;
-availability, server/Kad state, peers, queues and reachability affect results.
-Only download content you are entitled to access.
+In 0.1.1 and later, open the same daemon address on your computer or phone.
+On a phone, the bottom navigation gives you **Downloads**, **Search**, and
+**Library**. Open **More** for settings, sharing, and network tools.
+The screenshots show the 0.1.1 WebUI with example data.
 
-In **Transfers**, use **Add eD2K links** to queue a file link. On a phone,
-the button is **Add links**. If a link includes a peer hostname, eMuleBB
-keeps the hint with the download and resolves it when the job can acquire
-sources. A selected P2P interface needs a DNS resolver reachable on that
-interface. Set `network.hostnameLookup.dnsServers` if eMuleBB cannot
-discover a usable resolver there.
+### Search and queue
+
+Open **Search**, choose eD2K or Kad, and enter a file name such as **Sample
+File**. Check the size and source counts, then queue a result you are entitled
+to download. Availability depends on other peers and on your network
+connection. If you already have a file link, open **Downloads** and choose
+**Add eD2K links**.
+
+![Desktop Search shows eD2K and Kad results in a table](../../../assets/emulebb-rust/webui-desktop-search.png)
+
+If a link includes a peer hostname, the daemon stores the hint and resolves
+it when the job can acquire sources. A selected P2P interface needs a DNS
+resolver reachable on that interface. Set `network.hostnameLookup.dnsServers`
+if the daemon cannot discover a usable resolver there.
+
+### Inspect a download
+
+Use **Downloads** to check state, progress, speed, and source counts. Open a
+file by name to see its details. On a phone, tap the row's **Actions** button
+to open details or start, stop, and verify the transfer. Swipe a wide table
+sideways to see its remaining columns. The source table includes discovery
+network, connection route, peer software, and address.
+
+![Phone Downloads table with transfer status and progress](../../../assets/emulebb-rust/webui-phone-downloads.png)
+![Phone download actions with details, stop, and verification in a bottom sheet](../../../assets/emulebb-rust/webui-phone-download-actions.png)
+![Phone download details with transfer information and the Sources tab](../../../assets/emulebb-rust/webui-phone-download-detail.png)
+
+Bookmark the address from a search session, download, or library detail page
+to reopen the same item on the same daemon. The paths for those resources are
+`/searches/<id>`, `/downloads/<id>`, and `/library/<ed2k-hash>`. The same
+address works on desktop and phone and requires the normal WebUI sign-in.
+
+### Share a folder and inspect its files
+
+Open **Sharing** and add a folder you intend to share. Review the ignore rules
+and use **Library** to check the file list and inspect a file. The Library row
+menu lets you open file details or copy its eD2K link. Each shared folder is
+scanned recursively. For a first test, use a dedicated sample folder and
+check its contents before sharing it.
+
+![Phone Library table with file names and technical columns](../../../assets/emulebb-rust/webui-phone-library.png)
 
 On Windows, use a path relative to the profile, a fully qualified drive
 path such as `D:\eMuleBB\Incoming`, or a network share path such as
@@ -146,12 +171,6 @@ in a folder, use its fully qualified path, such as `D:\Mounts\Media\Incoming`.
 Settings and categories check Windows syntax before saving. Invalid inputs
 include `D:Incoming`, `\Incoming`, device namespaces such as `\\.\pipe`,
 and path components with invalid characters.
-
-Add an intentionally chosen folder under **Shared Directories**, review ignore
-rules, and watch scan/hash progress in **Shared Files**. Each shared root is a
-recursive, monitored tree. There are no single-file sharing-management controls
-or non-recursive mode. Use a dedicated sample directory rather than your home
-directory; review the files it contains before sharing.
 
 ## Command Line
 
