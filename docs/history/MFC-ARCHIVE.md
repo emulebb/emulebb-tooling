@@ -35,3 +35,17 @@ for diagnostics and Rust compatibility testing.
 Historical compatibility references include the
 [frozen surfaces](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/active/FROZEN-SURFACES.md) and the
 [0.7.3 controller matrix](https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/active/CONTROLLER-SURFACE-MATRIX.md).
+
+## REST Contract Lineage
+
+<a id="decision"></a>
+<a id="emulebb-mfc-contract"></a>
+<a id="rust-contract"></a>
+<a id="controller-direction"></a>
+<a id="conformance"></a>
+<a id="migration-notes"></a>
+
+The [original contract separation decision](https://github.com/emulebb/emulebb-tooling/blob/670ac5b420d184914681e6847fd526311db2c9bd/docs/active/API-V1-COMPATIBILITY.md)
+records why MFC 0.7.3 and Rust have separate REST contracts. The old download
+URL still serves the frozen MFC contract for existing MFC tools. For current
+Rust development, see the [native API and UI policy](../products/emulebb-rust/reference/API-UI-POLICY.md).

@@ -16,7 +16,7 @@ holds its published compatibility and release records.
 
 ## Current Cross-Workspace Guidance
 
-- [API v1 compatibility](API-V1-COMPATIBILITY.md)
+- [Rust API and UI policy](../products/emulebb-rust/reference/API-UI-POLICY.md)
 - [Brand and naming](BRAND-AND-NAMING.md)
 - [Quality gates](QUALITY-GATES.md)
 - [Test strategy](TEST-STRATEGY.md)

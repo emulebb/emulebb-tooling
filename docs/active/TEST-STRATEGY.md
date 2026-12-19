@@ -9,7 +9,7 @@ repository's current lifecycle and the risk of the proposed change.
 
 | Lane | Required direction |
 |---|---|
-| **emulebb-rust** | Active beta. Repo-native quality, test, and cross-platform build gates are primary; add targeted workspace evidence as needed. |
+| **emulebb-rust** | Active numbered releases. Repo-native quality, test, and cross-platform build gates are primary; add targeted workspace evidence as needed. |
 | **emulebb-mfc `0.7.x`** | Preferred observable protocol oracle. Diagnostics, deterministic controls, and oracle buildability only; no product or protocol evolution. |
 | **ed2k-server** | Managed upstream-aligned fork for eD2K cases. Verify upstream ancestry and the built binary for current-source qualification. |
 | **Current official aMule** | Independent interoperability witness, built from the upstream default-branch commit selected for each qualification run. |
@@ -19,7 +19,7 @@ repository's current lifecycle and the risk of the proposed change.
 - Keep fast deterministic unit and contract checks close to the owning repo.
 - Use `emulebb-build-tests` only for cross-process, protocol, package, soak, or
   live evidence that cannot be proved cleanly in one repository.
-- MFC product-release checks do not gate Rust beta work. A selected protocol
+- MFC product-release checks do not gate Rust work. A selected protocol
   campaign may require causally attributed MFC oracle evidence for the exact
   supported states it claims to cover.
 - Public-network, VM, long soak, and destructive scenarios remain explicit,

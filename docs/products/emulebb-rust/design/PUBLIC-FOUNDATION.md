@@ -25,15 +25,9 @@ silently omit durable records, truncate results, discard knowledge or make
 otherwise valid files permanently ineligible. Sixteen active downloads is an
 initial qualification baseline, not a permanent capability ceiling.
 
-Keep version-specific conversions in the migration boundary and use the
-current schema and settings model at runtime. Verify backups and recovery
-for supported profile upgrades.
-[Persistence Policy](../reference/PERSISTENCE-POLICY.md)
-
-The native REST API uses the current contract without compatibility shims,
-aliases, remapping or retired-name handling. Remove superseded code,
-configuration, fixtures and documentation. Ordinary input validation applies
-to current commands, fields and settings keys.
+Follow the [Persistence Policy](../reference/PERSISTENCE-POLICY.md) for profile
+upgrades and the [API and UI Policy](../reference/API-UI-POLICY.md) for changes
+to the first-party interface.
 Maintained product documentation and specifications describe the current
 foundation only. Remove obsolete examples, superseded inventories, comparison
 tables and explanations of removed behavior rather than archiving or documenting

@@ -144,7 +144,7 @@ desktop window model or own automation rules.
 - Mandatory core Client production work has priority until its accepted gate
   closes. Explicit optional distribution/environment expansion follows the
   [Release Scope classification](../RELEASE-SCOPE.md#client-gate), retaining
-  phase ownership and every actual required CI/full-nightly check.
+  phase ownership and every required CI and selected release check.
 - Indexer production work starts only after the complete Client evidence and
   platform gate passes.
 - Arr production work starts only after the Indexer behavior, persistence,

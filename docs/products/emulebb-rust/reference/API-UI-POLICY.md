@@ -3,15 +3,17 @@
 This task-routed annex applies only to `/api/v1`, REST routes, DTOs, OpenAPI,
 controllers, or the embedded SPA WebUI.
 
-- The forward `/api/v1` contract under `docs\products\emulebb-rust\api` is
-  authoritative. The frozen MFC REST contract is not a forward-compatibility
-  constraint.
+- The [native OpenAPI contract](../api/REST-API-OPENAPI.yaml) is authoritative
+  for Rust. [MFC REST lineage](../../../history/MFC-ARCHIVE.md#rest-contract-lineage)
+  documents the separate frozen contract.
 - The [Public Foundation](../design/PUBLIC-FOUNDATION.md) owns the first-party
   native contract. Resolve inconsistent names, identifiers, units and
   invariants before freezing it. Use the current interface directly.
-- Route or DTO changes evolve daemon code, OpenAPI, validators, embedded SPA
-  models, and tests together. Verify actual daemon responses against OpenAPI.
-  Use ordinary current-contract validation for unsupported input.
+- REST and WebUI can change together, including breaking route or DTO changes.
+  Update daemon code, OpenAPI, validators, embedded SPA models, and tests in
+  the same change. Verify actual daemon responses against OpenAPI and reject
+  retired input through current-contract validation. Remove old routes,
+  aliases, compatibility shims, and legacy mappings.
 - Organize the first-party contract around durable system/settings, network,
   unified search/result, transfer, library/sharing, and index domains. Live,
   indexed, and hybrid results share one provenance-bearing canonical model.

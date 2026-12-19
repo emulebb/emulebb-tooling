@@ -186,7 +186,7 @@ Follow the [PM batching routine](PM-COORDINATION-POLICY.md#batches-and-integrati
 for capacity, contract ownership, final local proof and hosted qualification.
 
 The parent verifies the result, merges in dependency order, and verifies Rust
-Nightly under the [Delivery Policy](DELIVERY-POLICY.md). Preserve required CI and
+Stable qualification under the [Delivery Policy](DELIVERY-POLICY.md). Preserve required CI and
 CodeQL. For parallel Rust pull
 requests by the same author, the parent records the reason on every affected
 pull request and applies `parallel-approved` to each before expecting the

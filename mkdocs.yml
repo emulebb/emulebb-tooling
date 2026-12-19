@@ -53,6 +53,8 @@ plugins:
   - search
   - redirects:
       redirect_maps:
+        active/API-V1-COMPATIBILITY.md: history/MFC-ARCHIVE.md
+        reference/RELEASE-BRANCHING-AND-PACKAGING.md: reference/DELIVERY-POLICY.md
         products/emulebb-mfc/README.md: history/MFC-ARCHIVE.md
         reference/GUIDE-SETUP.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SETUP.md
         reference/GUIDE-STACK-INTEGRATIONS.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-STACK-INTEGRATIONS.md
@@ -172,7 +174,6 @@ nav:
           - Settings: products/emulebb-rust/design/SETTINGS-TARGET.md
           - Integrated Suite: products/emulebb-rust/design/integrated-suite.md
           - Indexer: products/emulebb-rust/design/kad-ed2k-indexer.md
-          - REST Contract Lineage: active/API-V1-COMPATIBILITY.md
       - Contributing:
           - Contributor Guide: products/emulebb-rust/reference/GUIDE-CONTRIBUTING.md
           - Development Guide: reference/DEVELOPMENT-GUIDE.md
@@ -190,7 +191,6 @@ nav:
           - Quality Gates: active/QUALITY-GATES.md
           - CI Baseline: reference/CI-BASELINE.md
           - Evidence Retention: reference/EVIDENCE-RETENTION.md
-          - Release Branching and Packaging: reference/RELEASE-BRANCHING-AND-PACKAGING.md
           - Supply Chain and Dependencies: dependencies/DEP-STATUS.md
       - Policies:
           - Workspace: WORKSPACE-POLICY.md

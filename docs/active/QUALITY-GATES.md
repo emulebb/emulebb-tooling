@@ -6,20 +6,21 @@ Quality gates follow repository lifecycle. A retained experiment does not
 inherit the release burden of an active product, and a reference fork must not
 be presented as a production candidate merely because CI can build it.
 
-## Active beta: emulebb-rust
+## eMuleBB Rust
 
 Rust changes require the repository's supported platform build and test
 matrix, formatting and lint checks, dependency policy, tracked-content privacy
 guards, contract validation, and the proof appropriate to the changed surface.
-Release claims require the beta release checklist and product-specific evidence.
+Release claims require the [Stable release gate](../reference/DELIVERY-POLICY.md#pull-requests-and-completion)
+and product-specific evidence.
 VPN-safe language requires product-specific leak proof; no such property should
 be inferred from bind support alone.
 
 The [Rust Client gate](../products/emulebb-rust/RELEASE-SCOPE.md#client-gate)
 distinguishes mandatory core work from explicitly classified optional
 distribution/environment expansion. This planning boundary changes no required
-status context, full nightly inventory, platform proof or publication check.
-An advertised package or selected nightly target still needs its complete
+status context, Stable inventory, platform proof or publication check.
+An advertised package or selected Nightly target still needs its complete
 applicable qualification; compile-only evidence is not runtime support.
 
 ## Stable maintenance: eMuleBB MFC

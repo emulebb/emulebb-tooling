@@ -23,16 +23,15 @@ Do not load unrelated Rust annexes merely because the repository is active.
 
 ## Product Direction
 
-- Numbered Stable releases are the default downloads. CI-gated Nightlies from
-  `main` are the testing lane. Published tags and artifacts remain immutable.
-- Stable 0.1.0 established the profile upgrade baseline. Each release records
-  the supported schema range. See [Release Scope](../RELEASE-SCOPE.md#first-stable-release).
+- [Product Direction](../../../active/PRODUCT-DIRECTION.md) owns release
+  channels. [Release Scope](../RELEASE-SCOPE.md#first-stable-release) identifies
+  the current profile baseline and package qualification.
 - One universal headless eD2K/Kad daemon is delivered through hard-gated Client,
   Indexer and Arr phases. Production stays in Client until the mandatory core
   gate in [Release Scope](../RELEASE-SCOPE.md#client-gate) closes. Explicitly
   classified distribution/environment expansion does not block that phase
-  transition solely by remaining open; its phase ownership and every actual
-  required CI/full-nightly check remain intact.
+  transition solely by remaining open. Follow the standing
+  [Delivery Policy](../../../reference/DELIVERY-POLICY.md) for qualification.
 - The Rust headless daemon and embedded SPA operations console are the active
   client and UI. A native desktop UI or recreation of the MFC GUI is outside
   scope.
@@ -47,15 +46,9 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future
   autonomous indexer and Arr adapters must not introduce parallel client state.
-- The [Public Foundation](../design/PUBLIC-FOUNDATION.md) governs DB, settings,
-  CLI and REST work. Refactor where it improves the long-term
-  contracts and supports shared services for Arr, qBittorrent and the indexer.
-  Use the [Persistence Policy](PERSISTENCE-POLICY.md) for
-  supported forward upgrades, current-schema validation, naming,
-  defaults and ownership. Keep the native REST API on its current contract
-  without shims, aliases, or retired-input handling.
-  Follow the standing [Delivery Policy](../../../reference/DELIVERY-POLICY.md)
-  for batches and approval.
+- The [Public Foundation](../design/PUBLIC-FOUNDATION.md) specifies the
+  current database, settings, CLI, and REST design. Apply the task-routed
+  annexes above when changing that design.
 - `policy\rust-client.toml`, its omission registry, and its extension registry
   are the machine-readable authority for platform, behavior authority,
   protocol, long-path, reviewed-omission, and intentional-extension policy.

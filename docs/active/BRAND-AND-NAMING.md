@@ -9,7 +9,7 @@ Status: governance. Updated 2026-10-02.
   **eMuleBB Windows client**.
 - **Active Rust product:** **eMuleBB Rust**. Retain `emulebb-rust` for repository
   and technical identifiers. Describe it as the universal eMule daemon for
-  eD2K and Kad, an active beta led by CI-gated Nightlies.
+  eD2K and Kad.
 - **Current planning board:** **eMuleBB Roadmap**.
 - **Historical release bundle:** **eMuleBB Suite** applies to the shipped
   `0.7.3` MFC/aMuTorrent bundle, existing artifact names, and historical plans.

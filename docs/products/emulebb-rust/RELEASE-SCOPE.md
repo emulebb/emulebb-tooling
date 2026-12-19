@@ -206,20 +206,18 @@ runtime qualification remain tracked by environment. Use the exact build's
 evidence for current Android support.
 [Android packages and device evidence](reference/GUIDE-DOWNLOADS-PLATFORMS.md#android-qualification)
 
-### First stable release
+### Stable profile qualification { #first-stable-release }
 
-Stable 0.1.0 opened the numbered release channel with metadata schema 150 and
-automatic upgrades from schemas 147–149. Each release documents its supported
-profile range. Profiles below that range require a fresh profile. The operator
-selects the release version and authorizes publication.
+Stable 0.1.0 and 0.1.1 use schema 150 and retain the same support floor.
+Each release documents its supported profile range. Use the
+[Persistence Policy](reference/PERSISTENCE-POLICY.md) for forward upgrades,
+backup and recovery. The operator selects the release version and authorizes
+publication.
 [Stable 0.1.0 profile compatibility](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0#profile-compatibility)
 
-- Qualify automatic database and settings upgrades before release under
-  [RUST-FEAT-510](https://github.com/emulebb/emulebb-rust/issues/510). Follow the
-  [Persistence Policy](reference/PERSISTENCE-POLICY.md) for the profile lease,
-  verified backup, preservation of durable state, and recovery. Nightly
-  upgrades from a stable profile retain its original stable backup. Returning
-  to the stable channel requires restoring that matching binary/profile pair.
+- For 0.1.1, require previous-Stable continuity on Windows x64, Linux x64
+  musl, and the signed Android APK. Cover other package lanes when their
+  installer, service, or profile handling differs.
 - Verify the existing stock eMule and eMuleBB MFC completed-library import
   with the packaged daemon and the documented Python importer. Verify
   `shareddir.dat` through the existing profile workflow. Exercise upgrading an
@@ -227,15 +225,12 @@ selects the release version and authorizes publication.
 - The first Stable CLI covers daemon startup with optional `--profile PATH`,
   offline `settings get/set/reset`, `import profile` with optional
   `--hashes-only`, and `--help` and `--version`. Aim to preserve documented
-  invocations and review changes when there is a strong need. The native
-  `/api/v1` contract may evolve without shims. Update owned consumers, OpenAPI,
-  validators and tests together. Internal refactors preserve supported
-  workflows and upgrade guarantees.
-- Qualify packages from the exact Stable source and record the selected
-  inventory in the release evidence. Keep dated Nightly builds available as
-  on-demand prereleases. [Stable delivery](https://github.com/emulebb/emulebb-rust/issues/511)
-- For BSD, pin guest versions, verify install and manual start on each
-  selected CPU, and retain an upgrade and restore witness on one CPU per BSD.
+  invocations and review changes when there is a strong need. The
+  [API and UI Policy](reference/API-UI-POLICY.md) owns first-party interface changes.
+- Apply the [Stable rehearsal gate](../../reference/DELIVERY-POLICY.md#pull-requests-and-completion)
+  to the full selected package inventory.
+- For BSD, pin guest versions and verify install and manual start on each
+  selected CPU.
   Stable 0.1.0 included native FreeBSD, NetBSD, DragonFly BSD, and OpenBSD
   packages. Its DSM and QTS packages passed static checks. See
   [platform evidence](reference/GUIDE-DOWNLOADS-PLATFORMS.md) for runtime coverage.
@@ -294,7 +289,7 @@ under [#410](https://github.com/emulebb/emulebb-rust/issues/410). AUR and Nix re
 
 This classification cannot exempt a core safety, integrity, privacy or wire
 defect, remove a currently required CI check, or skip a platform selected by a
-release workflow. Full nightly qualification continues to require its complete
+release workflow. Stable rehearsal requires its complete
 current platform inventory, including macOS, both Android native compile/ELF
 receipts, and the signed APK runtime evidence. Issue priority alone never
 changes either gate.

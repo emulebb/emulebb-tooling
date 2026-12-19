@@ -390,6 +390,20 @@ NIGHTLY_PUBLICATION_JOBS = {
     "Advance both verified nightly image channels",
 }
 NIGHTLY_SEAL_JOB = "Seal base candidate and qualified optional packages"
+STABLE_REHEARSAL_JOBS = {
+    "windows-x64 packaged lifecycle",
+    "Upgrade and restore the Linux x64 musl profile",
+    "Upgrade and restore the signed Android profile (API 34)",
+    "Verify the exact release ZIP in native Windows 10 x86",
+    "Assemble verified application, native and container candidate",
+    NIGHTLY_SEAL_JOB,
+}
+STABLE_REHEARSAL_ARTIFACTS = {
+    "stable-windows-x64-profile-upgrade",
+    "linux-amd64-partial-upgrade",
+    "emulebb-rust-android-profile-upgrade",
+    "emulebb-rust-release-candidate",
+}
 PORT_DEPENDENT_JOBS = {
     "Build and independently qualify the IBM Z archive": {
         "Replay the same IBM Z package in full-system QEMU",
@@ -652,40 +666,32 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
 
 
 def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[dict[str, Any]]) -> None:
-    """Require an unpublished Nightly candidate for the open PR's exact head."""
+    """Require an unpublished full Stable rehearsal for the open PR's exact head."""
     pr = read_api(f"repos/{repo}/pulls/{number}")
     head, base = pr["head"], pr["base"]
     if (pr["state"] != "open" or pr["draft"] or base["ref"] != "main"
             or base["repo"]["full_name"] != repo or head["repo"]["full_name"] != repo
             or (run.get("head_repository") or {}).get("full_name") != repo
             or run.get("head_branch") != head["ref"] or run.get("head_sha") != head["sha"]
-            or run.get("path") != ".github/workflows/nightly.yml" or run.get("event") != "workflow_dispatch"
+            or run.get("path") != ".github/workflows/release.yml" or run.get("event") != "workflow_dispatch"
             or run.get("status") != "completed" or run.get("conclusion") != "success"):
-        raise RuntimeError("Expected a successful build-only Nightly for the open PR's exact same-repository head")
+        raise RuntimeError("Expected a successful Release dispatch for the open PR's exact same-repository head")
     comparison = read_api(f"repos/{repo}/compare/{base['sha']}...{head['sha']}?per_page=1")
     if comparison["merge_base_commit"]["sha"] != base["sha"]:
         raise RuntimeError("PR candidate head must contain the current base")
-    phases = nightly_phases(run, jobs)
-    # A build-only run emits the final candidate directly. GitHub can still
-    # list its conditional distribution seal as a skipped job.
-    seal_required = any(job["name"].rsplit(" / ", 1)[-1] == NIGHTLY_SEAL_JOB
-                        and job.get("conclusion") != "skipped" for job in jobs)
-    distribution = "passed" if seal_required else "not-run"
-    publishing = [job for job in jobs if job["name"].rsplit(" / ", 1)[-1] in NIGHTLY_PUBLICATION_JOBS]
-    if (phases.get("qualification") != "success"
-            or {job["name"].rsplit(" / ", 1)[-1] for job in publishing} != NIGHTLY_PUBLICATION_JOBS
-            or any(job.get("conclusion") != "skipped" for job in publishing)
-            or phases.get("publication") != "not-run" or phases.get("distribution") != distribution):
-        raise RuntimeError("PR requires the verified full candidate assembly with publication skipped")
+    statuses = {job["name"].rsplit(" / ", 1)[-1]: job.get("conclusion") for job in jobs}
+    if any(statuses.get(name) != "skipped" for name in NIGHTLY_PUBLICATION_JOBS):
+        raise RuntimeError("Stable rehearsal requires publication explicitly skipped")
+    missing_jobs = sorted(name for name in STABLE_REHEARSAL_JOBS if statuses.get(name) != "success")
+    if missing_jobs:
+        raise RuntimeError(f"Stable rehearsal requires successful jobs: {', '.join(missing_jobs)}")
     artifacts = read_api(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100", paginate=True)
-    if not seal_required and any(asset["name"] == "emulebb-rust-base-candidate"
-                                 for page in artifacts for asset in page["artifacts"]):
-        raise RuntimeError("PR requires the completed same-run candidate seal")
-    candidates = [asset for page in artifacts for asset in page["artifacts"]
-                  if asset["name"] == "emulebb-rust-release-candidate" and asset["expired"] is False]
-    if len(candidates) != 1 or not re.fullmatch(r"sha256:[0-9a-f]{64}", candidates[0].get("digest") or ""):
-        raise RuntimeError("PR requires the retained candidate artifact with its GitHub SHA-256 digest")
-    print(f"Verified unpublished release candidate for PR #{number} at {head['sha']} {run['html_url']}")
+    for name in sorted(STABLE_REHEARSAL_ARTIFACTS):
+        matches = [asset for page in artifacts for asset in page["artifacts"]
+                   if asset["name"] == name and asset["expired"] is False]
+        if len(matches) != 1 or not re.fullmatch(r"sha256:[0-9a-f]{64}", matches[0].get("digest") or ""):
+            raise RuntimeError(f"Stable rehearsal requires one retained digested artifact: {name}")
+    print(f"Verified unpublished Stable rehearsal for PR #{number} at {head['sha']} {run['html_url']}")
 
 
 def read_dispatch_inputs(inputs: list[str], required: set[str]) -> dict[str, str]:
@@ -942,7 +948,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
     parser.add_argument("--candidate-pr", type=int, metavar="NUMBER",
-                        help="Require unpublished full Nightly qualification for the current PR head in --run mode.")
+                        help="Require an unpublished full Stable rehearsal for the current PR head in --run mode.")
     parser.add_argument("--interval-seconds", type=float, default=20.0)
     parser.add_argument("--settle-seconds", type=float, default=30.0)
     parser.add_argument("--timeout-seconds", type=float, default=1200.0)

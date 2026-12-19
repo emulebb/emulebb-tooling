@@ -3,12 +3,9 @@
 This task-routed annex applies only to persisted settings, metadata, database
 schemas, or profile compatibility.
 
-- Keep TOML limited to basic process/profile/service bootstrap configuration.
-  The bootstrap uses snake_case keys such as `bind_addr`, `api_key` and
-  `web_root_dir`, with REST `20017`, P2P TCP `20019` and UDP `20020`.
-  Preserve these keys and semantics across updates by default. Future changes
-  need explicit contract review. The [Public Foundation](../design/PUBLIC-FOUNDATION.md)
-  defines the coordinated DB, settings, CLI and REST contract.
+- Keep the bootstrap TOML format stable across releases. Existing keys and
+  their meanings remain supported. See [Settings, paths and CLI](../design/PUBLIC-FOUNDATION.md#settings-paths-and-cli)
+  for the bootstrap and runtime configuration boundary.
 - SQLite owns typed mutable settings and durable product state. Runtime-only sockets,
   timers, queues, and pending work remain in memory. Downloaded payloads, logs,
   and retained diagnostics remain files, not alternative settings authorities.
@@ -24,18 +21,18 @@ schemas, or profile compatibility.
   Align names, identifiers and invariants across SQLite, typed settings and
   public projections. Verify fresh creation, writes and restart with retained
   settings and library data when persistence changes.
-- The first Stable release supported upgrades from schemas 147–149 to schema
-  150. Qualify the operator-approved upgrade floor against each release
+- Stable 0.1.0 and 0.1.1 use schema 150 and support upgrades from schemas 147–149.
+  Keep the floor at 147 until an explicit release decision changes it.
+  Qualify the approved floor against each release
   candidate and record it in the release notes. The database stores a schema
   revision independently of the release version, so multiple releases can
   share a revision.
-- Implement and qualify one step per schema revision. A profile at revision 149
-  reaches revision 151 by running 149 to 150, then 150 to 151. To move the floor
-  to 150, raise `MIN_SUPPORTED_SCHEMA` and remove the step and fixtures for
-  source revision 149. Keep the 150 to 151 step and qualify the oldest retained
-  release against the candidate. The registry test checks that the retained
-  steps cover every revision from the floor to the current schema. Profiles
-  older than the selected baseline require a fresh profile.
+- Implement and test a forward migration for each one-revision schema change,
+  including any saved settings conversion. A profile at revision 149 reaches
+  revision 151 by running 149 to 150, then 150 to 151. Retiring an older
+  revision requires updating `MIN_SUPPORTED_SCHEMA`, its migrations, and its
+  fixtures together. The registry test checks the whole retained range.
+  Profiles older than the floor require a fresh profile.
 - Startup upgrades supported database and settings versions under the
   exclusive profile lease, before starting normal services. Verify a
   recoverable backup of the SQLite database and any existing bootstrap TOML
@@ -51,23 +48,18 @@ schemas, or profile compatibility.
   including computed defaults. Normal runtime requires the current schema.
   The eMule importer completes any required upgrade before applying the library
   archive to the current schema, under the same lease.
-- A nightly may upgrade a stable profile through a supported path under the
-  same backup rules. Preserve the original stable backup across later nightly
-  upgrades. Returning to the stable channel requires restoring that backup
-  with the matching stable binary.
+- Preserve the original backup across later Nightly upgrades. Recovery uses
+  [manual restoration](GUIDE-GETTING-STARTED.md#shutdown-updates-and-rollback)
+  with the matching earlier binary. Release qualification verifies forward
+  continuity and migration safety.
 - Fail visibly before writing an unsupported or newer profile. If backup or
   migration fails or is interrupted, prevent startup with mixed database and
   settings versions and explain how to recover. Keep the profile intact
   outside supported, verified forward migrations.
 - [RUST-FEAT-063](https://github.com/emulebb/emulebb-rust/issues/234) owns the separate portability
   workflow for explicit source-version semantic export and fresh-target import.
-- The bounded-monolith product uses one SQLite database for client, future
-  autonomous-index, and future adapter-owned durable state. Domain ownership is
-  an internal code boundary, not a separate compatibility or migration domain.
-- The future autonomous index persists observations until explicit operator
-  deletion. It has no product TTL or configured capacity limit. On low disk or
-  index-write failure, pause index writes and active discovery, keep normal
-  client networking/transfers available, and expose a persistent fault.
+- The [architecture](../design/architecture.md) owns internal domain boundaries.
+  Durable state uses one SQLite schema and migration history.
 - Python migrations in `repos\emulebb-build-tests` are backup-first internal
   support for known test and soak schemas only. They are not an end-user
   migration or recovery path and do not belong in product-facing guidance.

@@ -17,7 +17,7 @@ Android, as well as Linux container images. Qualification remains specific to
 the source, platform, architecture and deployment that passed.
 
 Choose the latest numbered Stable release on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
-for regular use. Dated Nightly prereleases from `main` are available for testing.
+for regular use. Dated Nightly builds from `main` are optional prereleases.
 
 eMuleBB Rust, its WebUI, product documentation, and release notes are
 English-only. The organization website may localize its homepage and FAQ, but
