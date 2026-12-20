@@ -120,7 +120,8 @@ persistence qualification remains tracked by
 In 0.1.1 and later, open the same daemon address on your computer or phone.
 On a phone, the bottom navigation gives you **Downloads**, **Search**, and
 **Library**. Open **More** for settings, sharing, and network tools.
-The screenshots show the 0.1.1 WebUI with example data.
+Dark is the default appearance in 0.1.1. Choose Light or System from the
+appearance menu to change it. The screenshots show example data.
 
 ### Search and queue
 
