@@ -1,3 +1,8 @@
+---
+title: How the eD2K and eMule project inventory is verified
+description: See how the eD2K project inventory verifies release dates, source availability, licensing, participation, adoption, and historical archives.
+---
+
 # eD2K Inventory Methodology
 
 [← Back to the eD2K inventory dashboard](../ED2K-PROJECT-INVENTORY.md)
@@ -60,35 +65,52 @@ A future inventory refresh must:
 
 1. Read the scoped AGENTS.md in this directory before editing inventory files.
 2. Search public sources and local research archives for new servers, clients, controllers, libraries, and preservation leads.
-3. Recheck canonical URLs, redirects, archive state, default branches, release dates, license signals, and available CI checks.
+3. Recheck canonical URLs, redirects, archive state, default branches, release dates, license signals, and available CI checks. Distinguish accessible source, binary archives, and provenance-only leads.
 4. Treat project-authored claims as claims until confirmed by source review, retained traces, or independent live evidence.
-5. Update the dated snapshot for every changed statistic and leave unknown values explicit.
+5. Date each new statistic. Preserve the date of historical snapshots and explicitly label sources that could not be rechecked.
 6. Reapply activity, adoption, maturity, relevance, and participation classifications using this page.
-7. Recount category totals, status mixes, and adoption mixes, then update the dashboard total from the current 130-entry baseline.
-8. Preserve the dashboard path and category anchors; update MkDocs navigation and cross-links when adding pages.
-9. Run documentation validation and a MkDocs build before delivery.
+7. Recompute category totals and status and adoption mixes with `python scripts/ed2k-inventory-check.py --update --baseline origin/main`. The checker also runs during the local docs gate and hosted documentation build.
+8. Preserve the dashboard path, detail-page URLs, and category anchors. Keep titles and page descriptions specific to each section. Update navigation and related category links when adding pages.
+9. Run documentation validation and a strict MkDocs build. Check the rendered canonical URLs, sitemap, summaries, and existing anchors.
 10. Do not commit, push, merge, or change PR state unless the current user request explicitly authorizes it.
 
-## Original Maintenance Procedure
+## Discovery And Classification
 
-Refresh this inventory when a new eD2K/eMule-related repo is discovered or before
-using any project as implementation evidence.
+Recheck a project when discovery identifies it as new or when its source becomes
+implementation evidence. File native implementations, wrappers, and link
+handlers by their actual role. Keep historical closed-source servers as
+provenance references. Retain useful local-only leads as needs verification
+until a public upstream or archive becomes available.
 
-1. Search both public sources and local research archives.
-2. Classify server implementations separately from server lists, bootstrap
-   services, protocol libraries, clients, controllers, and mods.
-3. Prefer canonical upstream URLs. If only a local checkout exists, keep the
-   entry as needs verification until an upstream, archive, or provenance link
-   is found.
-4. Record closed-source historical servers as protocol/history evidence only.
-5. Validate whether source, binary archive, license, and protocol coverage are
-   actually present before changing status from needs verification.
-6. Keep rows concise and factual. Do not add marketing claims or endorsement
-   language.
-7. Distinguish native eD2K/Kad implementations from wrappers around eMule,
-   aMule, `goed2k`, or link handlers.
-8. Give every detailed entry one status marker, then recount the linked project
-   index before committing.
+## Inventory Feed
+
+The [v1 JSON feed](https://emulebb.org/emulebb-tooling/reference/ed2k-inventory/feed-v1.json)
+exports the dated inventory as part of the documentation build. It includes
+all categories and entries, their editorial classifications, and links to the
+rendered evidence and public upstreams. It omits free-text research notes.
+
+The top-level `schema_version` is the consumer contract. `reviewed_on` is the
+inventory review date. `source` carries the canonical inventory URL, the Git
+revision, and a digest of the inventory Markdown inputs. Local previews with
+uncommitted inventory edits report a null revision. Each project has a
+page-and-anchor `id` and a stable `category` ID. Keep existing rendered
+anchors if a project display name changes. `github_stars` and
+`latest_release` are dated upstream snapshots when the evidence identifies
+the repository. Unknown values are JSON null.
+
+For a verified release outside the GitHub metadata snapshot, use one
+`- Verified release: [version](public-release-url) (YYYY-MM-DD).` field in
+the detail entry. The explicit release takes precedence in the feed, while
+GitHub star data still comes from the dated repository snapshot. Use a
+release permalink and its published date. Leave the field out when only a
+source version, commit date, or undated tag is available.
+
+[eMule Today](https://emule-today.pages.dev/ecosystem/) can download and retain
+the exact JSON file used for a publication, check that `schema_version` is
+`1`, and cite the inventory and its source revision. Consumers should ignore
+new optional fields within v1 and keep the previous snapshot if a download
+fails or the schema version is unsupported. The companion site owns its own
+editorial text, layout, and publishing workflow.
 
 Recommended recurring searches:
 

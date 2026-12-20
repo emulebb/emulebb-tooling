@@ -121,8 +121,8 @@ Before adding a runner or suite, map it to catalog entries and search the
 existing harness. Every existing protocol test must ultimately be classified
 as canonical coverage, a shared fixture/helper, a duplicate to remove, a
 non-protocol product test, or historical material isolated from active Rust
-parity campaigns. Do not preserve obsolete client aliases, report adapters, or
-schema compatibility shims during this beta consolidation.
+parity campaigns. Use current report and test contracts. Keep any
+previous-release fixtures isolated from current product behavior.
 
 ## Selected-Route Safety
 

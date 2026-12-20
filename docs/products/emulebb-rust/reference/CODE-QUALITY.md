@@ -14,9 +14,10 @@ refactoring, maintainability, or lint suppressions.
 - Do not split cohesive control flow merely to reduce length, and do not append
   unrelated behavior merely because no size limit exists.
 - When changing mixed-responsibility code, extract the responsibility being
-  changed when that is behavior-preserving and proportionate. Otherwise keep
-  the change focused and record the remaining boundary in the active
-  refactoring item.
+  changed when a better design is proportionate. Use the new design directly
+  and remove superseded internal paths rather than adding legacy adapters.
+  Preserve supported behavior and the
+  [forward profile upgrades](PERSISTENCE-POLICY.md) across the change.
 
 ## Test Placement
 

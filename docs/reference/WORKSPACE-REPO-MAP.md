@@ -15,7 +15,7 @@ sources are not materialized as workspace repositories.
 
 | Path | Branch | Role | Validation |
 |---|---|---|---|
-| `repos/emulebb-rust` | `main` | eMuleBB Rust active beta eD2K/Kad client and embedded SPA WebUI. | Cargo checks via workspace policy |
+| `repos/emulebb-rust` | `main` | eMuleBB Rust active eD2K/Kad client and embedded SPA WebUI. | Cargo checks via workspace policy |
 | `repos/emulebb` | `main` seed | MFC branch store for compatibility worktrees. | `validate` |
 | `workspaces/workspace/app/emulebb-main` | `main` | MFC diagnostics and parity worktree. | `build app --variant main --diagnostics` |
 | `workspaces/workspace/app/emulebb-community-baseline` | `baseline/community-0.72a` | Frozen instrumented stock eMule v0.72a reference. | compare/live-diff |

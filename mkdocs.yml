@@ -24,6 +24,9 @@ theme:
 extra_css:
   - assets/mkdocs.css
 
+hooks:
+  - overrides/archive_indexing.py
+
 extra:
   analytics:
     provider: google
@@ -50,8 +53,16 @@ plugins:
   - search
   - redirects:
       redirect_maps:
-        reference/GUIDE-SETUP.md: products/emulebb-mfc/README.md
-        reference/GUIDE-STACK-INTEGRATIONS.md: products/emulebb-mfc/README.md
+        active/API-V1-COMPATIBILITY.md: history/MFC-ARCHIVE.md
+        reference/RELEASE-BRANCHING-AND-PACKAGING.md: reference/DELIVERY-POLICY.md
+        products/emulebb-mfc/README.md: history/MFC-ARCHIVE.md
+        reference/GUIDE-SETUP.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SETUP.md
+        reference/GUIDE-STACK-INTEGRATIONS.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-STACK-INTEGRATIONS.md
+        reference/GUIDE-CONTROLLERS-REST.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-CONTROLLERS-REST.md
+        reference/GUIDE-DOWNLOADS-SEARCH.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-DOWNLOADS-SEARCH.md
+        reference/GUIDE-EMULEBB.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-EMULEBB.md
+        reference/GUIDE-NETWORK.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-NETWORK.md
+        reference/GUIDE-SHARING.md: https://github.com/emulebb/emulebb-tooling/blob/225a01b339f7a4c781365ba92a4243064b66e33f/docs/reference/GUIDE-SHARING.md
         active/PRODUCT-PORTFOLIO.md: active/PRODUCT-DIRECTION.md
         reference/ROADMAP-SUMMARY.md: active/PRODUCT-DIRECTION.md
         active/FUTURE-ROADMAP.md: active/PRODUCT-DIRECTION.md
@@ -163,7 +174,6 @@ nav:
           - Settings: products/emulebb-rust/design/SETTINGS-TARGET.md
           - Integrated Suite: products/emulebb-rust/design/integrated-suite.md
           - Indexer: products/emulebb-rust/design/kad-ed2k-indexer.md
-          - REST Contract Lineage: active/API-V1-COMPATIBILITY.md
       - Contributing:
           - Contributor Guide: products/emulebb-rust/reference/GUIDE-CONTRIBUTING.md
           - Development Guide: reference/DEVELOPMENT-GUIDE.md
@@ -181,7 +191,6 @@ nav:
           - Quality Gates: active/QUALITY-GATES.md
           - CI Baseline: reference/CI-BASELINE.md
           - Evidence Retention: reference/EVIDENCE-RETENTION.md
-          - Release Branching and Packaging: reference/RELEASE-BRANCHING-AND-PACKAGING.md
           - Supply Chain and Dependencies: dependencies/DEP-STATUS.md
       - Policies:
           - Workspace: WORKSPACE-POLICY.md
@@ -201,7 +210,15 @@ nav:
           - Workspace Repository Map: reference/WORKSPACE-REPO-MAP.md
       - Network References:
           - Deterministic eD2K Server: products/ed2k-server/README.md
-          - eD2K Inventory: reference/ED2K-PROJECT-INVENTORY.md
+          - eD2K Inventory:
+              - Directory: reference/ED2K-PROJECT-INVENTORY.md
+              - eD2K Clients: reference/ed2k-inventory/CLIENTS.md
+              - Servers and Kad Bootstrap: reference/ed2k-inventory/SERVERS-AND-BOOTSTRAP.md
+              - Controllers and Indexers: reference/ed2k-inventory/CONTROLLERS-AND-INDEXERS.md
+              - Libraries and Utilities: reference/ed2k-inventory/LIBRARIES-AND-UTILITIES.md
+              - Protocol References: reference/ed2k-inventory/PROTOCOLS-AND-ADJACENT.md
+              - Historical eMule Mods and Archives: reference/ed2k-inventory/HISTORICAL-AND-ARCHIVES.md
+              - Methodology: reference/ed2k-inventory/METHODOLOGY.md
           - eD2K Forums and Sites: reference/ED2K-FORUMS-AND-SITES.md
   - Archive: history/INDEX.md
 
@@ -209,12 +226,7 @@ not_in_nav: |
   /active/INDEX.md
   /history/**
   /products/emulebb-mfc/**
-  /reference/ed2k-inventory/**
-  /reference/GUIDE-CONTROLLERS-REST.md
-  /reference/GUIDE-DOWNLOADS-SEARCH.md
-  /reference/GUIDE-EMULEBB.md
-  /reference/GUIDE-NETWORK.md
-  /reference/GUIDE-SHARING.md
+  /reference/ed2k-inventory/AGENTS.md
   /rest/REST-API-OPENAPI.yaml
 
 exclude_docs: |
