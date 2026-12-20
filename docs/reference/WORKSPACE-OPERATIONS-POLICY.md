@@ -67,6 +67,28 @@ sync configure the shared hook and must not overwrite dirty managed work.
   and what they would cost to rebuild. Broader cleanup remains an explicit
   operator action. Automatic retention runs as part of delivery checkpoints.
 
+## Local VM Lab Placement
+
+- The host operator maintains `workspaces/.local/vm-lab/vm-io-volumes.local.json`
+  below the workspace root, outside the Git checkouts. It uses schema
+  `emulebb.vm-io-volume-inventory/2`. In `volumes`, each stable volume ID has
+  an absolute `root` and an `owner`. In `workloads`, each workload selects one
+  volume ID. Record approved placement exceptions in the same file.
+- Store new local lab installers in `emulebb-lab/media`, sealed guest bases in
+  `emulebb-lab/bases`, and run payloads in `emulebb-lab/runs/<run-id>` under
+  the assigned external volume. Keep run receipts below the managed output
+  root. Register one lease root per physical disk so workloads sharing a disk
+  contend for the same lease. Reserve both disks for cross-disk copies.
+- Record historical artifacts in `legacyProofs` by proof ID with a `path` and
+  a description of the artifact. Historical entries are read references.
+  A pinned legacy base may remain a read-only input while its replay depends
+  on that location. Keep machine paths and raw operator logs outside GitHub.
+- The local Windows x86 Nightly replay resolves the `windows-x86` workload
+  before staging. Use `qualify-windows-x86-nightly.py --plan-placement` for a
+  write-free preview and `--resolve-legacy-proof <id>` to locate old evidence.
+  Extend the same inventory and lease when adopting the placement rule in a
+  new local lane.
+
 ## Parent-Coordinated Workstreams
 
 - Managed batch and worker checkouts live below
