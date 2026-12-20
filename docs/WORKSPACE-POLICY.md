@@ -97,9 +97,10 @@ Detailed layout, environment-knob, setup, and automation rules are in the
 
 ## Common Engineering Rules
 
-- Prefer compatibility-preserving hardening, fixes, and maintainability work.
-  Protocol or other major behavioral changes require explicit justification and
-  tracking. Put changes at the earliest layer where they are true.
+- Preserve committed behavior and interfaces according to their owning product
+  policies. Protocol or other major behavioral changes require explicit
+  justification and tracking. Put changes at the earliest layer where they
+  are true.
 - Before writing custom parsing, encoding, path, filesystem, crypto, protocol,
   date/time, compression, or structured-data logic, look for a standard
   library, platform API, project helper, or pinned dependency.

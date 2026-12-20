@@ -1,10 +1,16 @@
+---
+title: "eDonkey2000 and Kad Protocol References"
+description: "Find original eDonkey2000 protocol references, eMule and aMule source links, server publication research, and comparisons with adjacent P2P projects."
+---
+
 # Protocol References and Adjacent P2P
 
-[← Back to the eD2K inventory dashboard](../ED2K-PROJECT-INVENTORY.md)
+[← Back to the eD2K inventory dashboard](../ED2K-PROJECT-INVENTORY.md) · [Prior snapshot](https://github.com/emulebb/emulebb-tooling/blob/4576da809b4180216103edb5b4a3e9bee09eee72/docs/reference/ed2k-inventory/PROTOCOLS-AND-ADJACENT.md)
 
 Stock protocol references, the negotiated fast-publishing research snapshot, and clean-slate or adjacent P2P projects that are not confirmed stock eD2K/Kad implementations.
 
-Ranking badges and thresholds are defined in [Methodology](METHODOLOGY.md). Statistics are dated snapshots, not live user counts.
+[Ranking methodology](METHODOLOGY.md) explains the evidence behind each label.
+Repository statistics and access checks are dated snapshots.
 
 ## Protocol References
 
@@ -12,18 +18,28 @@ Ranking badges and thresholds are defined in [Methodology](METHODOLOGY.md). Stat
 
 | Project | Activity | Adoption | Maturity | Relevance | Latest activity |
 |---|---|---|---|---|---|
-| eMule/aMule server opcode code | 🟡 Verification needed | ❔ Unknown | Reference-only | Protocol reference | Unknown |
+| eMule/aMule server opcode code | 🟢 Active/current | ❔ Unknown | Reference-only | Protocol reference | 2026-12-19 |
 | aMule ED2K protocol wiki | ⚫ Stale/historical | ❔ Unknown | Reference-only | Historical reference | Unknown |
 | eDonkey network server software history | ⚫ Stale/historical | ❔ Unknown | Reference-only | Historical reference | Unknown |
 | eMule server FAQ | ⚫ Stale/historical | ❔ Unknown | Reference-only | Historical reference | Unknown |
 
-### Tier 3 — Experimental or verification required
+<a id="tier-3-experimental-or-verification-required"></a>
+
+### Tier 2 — Active or maintained, niche adoption
 
 #### eMule/aMule server opcode code
 
-- Assessment: **🟡 Verification needed** · **❔ Unknown** · **Reference-only** · **Protocol reference** · **Reference role**
-- Status: 🟡 Maintained/historical
-- Link: eMuleBB source, aMule source
+- Assessment: **🟢 Active/current** · **❔ Unknown** · **Reference-only** · **Protocol reference** · **Reference role**
+- Status: 🟢 Maintained upstream code reference
+- Link: [eMule v0.72a opcode definitions](https://github.com/irwir/eMule/blob/v0.72a/srchybrid/Opcodes.h)
+  and [aMule client-to-server TCP definitions](https://github.com/amule-org/amule/blob/cc0d642fcb852db5b5d1b185560df7e53a8ecf61/src/include/protocol/ed2k/Client2Server/TCP.h)
+- Repo stats (GitHub, 2026-12-19):
+  - `irwir/eMule` (public): 1,307 stars, 116 forks, 0 open issues. `master` head
+    `88a8c8f2` (2016-04-10); latest release `eMule_v0.72a-community` (2026-08-20); no
+    GitHub-detected license; no head check rollup visible.
+  - `amule-org/amule` (public): 498 stars, 47 forks, 28 open issues. `master` head
+    `cc0d642f` (2026-12-19); latest release `3.2.0` (2026-10-28); GPL-2.0-or-later
+    declared in LICENSE.md; head checks failed.
 - Notes: The current client code remains the most practical protocol reference for
          `OP_LOGINREQUEST`, `OP_SEARCHREQUEST`, `OP_SERVERLIST`, source lookup, and
          server tags.
@@ -34,7 +50,8 @@ Ranking badges and thresholds are defined in [Methodology](METHODOLOGY.md). Stat
 
 - Assessment: **⚫ Stale/historical** · **❔ Unknown** · **Reference-only** · **Historical reference** · **Reference role**
 - Status: ⚫ Historical
-- Link: https://wiki.amule.org/wiki/Ed2k_protocol
+- Link: <https://wiki.amule.org/wiki/Ed2k_protocol>
+- Access checked 2026-12-19: the public page was reachable.
 - Notes: Protocol notes for eD2K client/server behavior. Revalidate against current
          code before treating as normative.
 
@@ -42,7 +59,8 @@ Ranking badges and thresholds are defined in [Methodology](METHODOLOGY.md). Stat
 
 - Assessment: **⚫ Stale/historical** · **❔ Unknown** · **Reference-only** · **Historical reference** · **Reference role**
 - Status: ⚫ Historical
-- Link: https://en.wikipedia.org/wiki/EDonkey_network
+- Link: <https://en.wikipedia.org/wiki/EDonkey_network>
+- Access checked 2026-12-19: the public page was reachable.
 - Notes: Summarizes Lugdunum/eserver and satan-edonkey-server history. Use only as
          secondary context.
 
@@ -50,7 +68,8 @@ Ranking badges and thresholds are defined in [Methodology](METHODOLOGY.md). Stat
 
 - Assessment: **⚫ Stale/historical** · **❔ Unknown** · **Reference-only** · **Historical reference** · **Reference role**
 - Status: ⚫ Historical
-- Link: https://emule-project.net/faq/faq_server.htm
+- Link: <https://emule-project.net/faq/faq_server.htm>
+- Access checked 2026-12-19: the public page was reachable.
 - Notes: User-facing server behavior and connectivity background.
 
 ## Negotiated Fast Server Publishing Snapshot
@@ -64,7 +83,7 @@ policy and outstanding proof boundary are recorded in
 [RUST-REF-015](https://github.com/emulebb/emulebb-rust/issues/100) and
 [RUST-CI-005](https://github.com/emulebb/emulebb-rust/issues/30).
 
-Current implementation state:
+Implementation state at the October snapshot, with later upstream disposition:
 
 - `emulebb-rust` implements the negotiating client with legacy fallback.
 - `andrey23127/ed2k-server` current `0.9.x` source implements the opt-in server
@@ -72,8 +91,8 @@ Current implementation state:
   published isolated result remains pinned to source tag `v0.9.81`.
 - aMule PR `#1715` implements an experimental, disabled-by-default client and
   reports isolated 60,000-file publication against that server source in 179.4
-  seconds. The PR remains open and production server-load proof remains
-  incomplete.
+  seconds. [PR #1715](https://github.com/amule-org/amule/pull/1715) merged on
+  2026-10-29. Production server-load proof remains incomplete.
 
 High-value next adoption candidates:
 
@@ -82,8 +101,8 @@ High-value next adoption candidates:
   batches cumulatively and enforces soft/hard limits. This is the clearest
   independent paired implementation after aMule/`ed2k-server`.
 - **njMule**: its pre-alpha `FilePublisher` explicitly uses 200 files every 60
-  seconds. The architecture is new enough to add connection-scoped negotiation
-  before the first public release.
+  seconds in the inspected October source. Recheck the current public release
+  before planning negotiation work.
 - **aria2-next**: its server session currently selects at most the first 200
   shareable entries and repeats that prefix every ten minutes. Negotiated
   continuation would improve both large-library coverage and time to visibility.
@@ -123,12 +142,12 @@ review.
 
 | Project | Activity | Adoption | Maturity | Relevance | Latest activity |
 |---|---|---|---|---|---|
-| ED3K specification | 🟡 Verification needed | ⚪ Niche | Active development | Adjacent watchlist | 2026-10-20 |
+| ED3K specification | 🟡 Verification needed | ⚪ Niche | Active development | Adjacent watchlist | 2026-12-19 |
+| Rekindle | 🟡 Verification needed | ⚪ Niche | Experimental | Adjacent watchlist | 2026-12-18 |
 | NomadPortal-Android | 🟡 Verification needed | ⚪ Niche | Experimental | Adjacent watchlist | 2026-08-27 |
-| Rekindle | 🟡 Verification needed | ⚪ Niche | Experimental | Adjacent watchlist | 2026-02-19 |
 | WebTorrent Rust (`webtorrent_rs`) | ⚫ Stale/historical | ⚪ Niche | Reference-only | Historical reference | 2025-12-25 |
 
-### Tier 3 — Experimental or verification required
+### Tier 3 — Experimental or verification required { #tier-3-experimental-or-verification-required_1 }
 
 #### ED3K specification
 
@@ -136,11 +155,11 @@ review.
 - Status: 🟡 Active, clean-slate and intentionally incompatible
 - Language/platform: Protobuf protocol specification, conformance contracts,
   and test vectors
-- Link: https://github.com/ed3k-protocol/ed3k-spec
-- Repo stats (GitHub, 2026-10-23):
-  - `ed3k-protocol/ed3k-spec`: 0 stars, 0 forks, 0 open issues; default `main`;
-    default-branch commit 2026-10-20 `94bc567`; no release or check runs;
-    GitHub reports no recognized license.
+- Link: <https://github.com/ed3k-protocol/ed3k-spec>
+- Repo stats (GitHub, 2026-12-19):
+  - `ed3k-protocol/ed3k-spec` (public): 3 stars, 0 forks, 2 open issues. `main` head
+    `68fb3331` (2026-12-19); no non-prerelease GitHub release; GitHub reports an
+    unclassified license file; no head check rollup visible.
 - Notes: New protocol design inspired by eD2K but replacing the wire with
          Protobuf contracts and adding NAT traversal and IPv6. Its repository
          contains specifications, schemas, extension documents, and vectors,
@@ -148,16 +167,36 @@ review.
          adjacent design experiment; do not mix ED3K messages or assumptions
          into stock-compatible eMuleBB behavior.
 
+#### Rekindle
+
+- Assessment: **🟡 Verification needed** · **⚪ Niche** · **Experimental** · **Adjacent watchlist** · **Non-stock or adjacent protocol**
+- Status: 🟡 Active/early, explicitly AI-assisted
+- Language/platform: Rust/Tauri/SolidJS over the Veilid P2P network
+- Link: <https://github.com/ScopeCreep-zip/Rekindle>
+- Repo stats (GitHub, 2026-12-19):
+  - `ScopeCreep-zip/Rekindle` (public): 11 stars, 0 forks, 0 open issues.
+    `codex/communities-merge-cli-claude-remote` head `ae48b3b7` (2026-12-18); no
+    non-prerelease GitHub release; GitHub license signal Apache-2.0; head checks
+    passed.
+- Notes: Decentralized gaming-chat client with Rust protocol, crypto, voice,
+         and community crates behind a Tauri UI. The README explicitly says AI
+         is used and that the project may appear vibe-coded. It identifies
+         one-to-one messaging as the primary tested workflow while voice,
+         communities, and game detection are not yet confirmed end to end.
+         Track its separation of reusable Rust crates from the desktop shell
+         and its candid implemented-versus-verified labeling; do not accept
+         its multi-layer cryptography claims without a dedicated audit.
+
 #### NomadPortal-Android
 
 - Assessment: **🟡 Verification needed** · **⚪ Niche** · **Experimental** · **Adjacent watchlist** · **Non-stock or adjacent protocol**
 - Status: 🟡 Active, early beta, explicitly vibe-coded
 - Language/platform: Kotlin/Jetpack Compose with embedded Python Reticulum/LXMF
-- Link: https://github.com/JamesM92/NomadPortal-Android
-- Repo stats (GitHub, 2026-09-30):
-  - `JamesM92/NomadPortal-Android`: 1 star, 0 forks, 5 open issues; default
-    `dev`; default-branch commit 2026-08-27 `3880b4d`; latest prerelease
-    `v0.0.3` on 2026-08-26; GitHub reports no recognized license.
+- Link: <https://github.com/JamesM92/NomadPortal-Android>
+- Repo stats (GitHub, 2026-12-19):
+  - `JamesM92/NomadPortal-Android` (public): 3 stars, 0 forks, 0 open issues. `dev`
+    head `3880b4d4` (2026-08-27); no non-prerelease GitHub release; GitHub reports an
+    unclassified license file; head checks passed.
 - Notes: Android client for Reticulum/LXMF messaging, NomadNet page hosting,
          voice, Bluetooth/LoRa/TCP transports, and remote-shell access. The
          author explicitly describes it as built with an AI assistant, states
@@ -168,25 +207,6 @@ review.
          eMuleBB. Useful as an example of unusually clear AI-development and
          security-risk disclosure.
 
-#### Rekindle
-
-- Assessment: **🟡 Verification needed** · **⚪ Niche** · **Experimental** · **Adjacent watchlist** · **Non-stock or adjacent protocol**
-- Status: 🟡 Active/early, explicitly AI-assisted
-- Language/platform: Rust/Tauri/SolidJS over the Veilid P2P network
-- Link: https://github.com/ScopeCreep-zip/Rekindle
-- Repo stats (GitHub, 2026-09-30):
-  - `ScopeCreep-zip/Rekindle`: 10 stars, 0 forks, 0 open issues; default
-    `main`; default-branch commit 2026-02-19 `365971a`; latest prerelease
-    `v0.0.2-alpha` on 2026-02-19; MIT license.
-- Notes: Decentralized gaming-chat client with Rust protocol, crypto, voice,
-         and community crates behind a Tauri UI. The README explicitly says AI
-         is used and that the project may appear vibe-coded. It identifies
-         one-to-one messaging as the primary tested workflow while voice,
-         communities, and game detection are not yet confirmed end to end.
-         Track its separation of reusable Rust crates from the desktop shell
-         and its candid implemented-versus-verified labeling; do not accept
-         its multi-layer cryptography claims without a dedicated audit.
-
 ### Tier 4 — Stale or historical
 
 #### WebTorrent Rust (`webtorrent_rs`)
@@ -194,11 +214,11 @@ review.
 - Assessment: **⚫ Stale/historical** · **⚪ Niche** · **Reference-only** · **Historical reference** · **Non-stock or adjacent protocol**
 - Status: ⚫ Archived, explicitly vibe-coded experiment
 - Language/platform: Rust; WebTorrent/BitTorrent library
-- Link: https://github.com/DIG-Network/webtorrent_rs
-- Repo stats (GitHub, 2026-09-30):
-  - `DIG-Network/webtorrent_rs`: 0 stars, 0 forks, 0 open issues; default
-    `master`; default-branch commit 2025-12-25 `cc8dea5`; archived; no
-    releases or GitHub-detected license. The README states MIT.
+- Link: <https://github.com/DIG-Network/webtorrent_rs>
+- Repo stats (GitHub, 2026-12-19):
+  - `DIG-Network/webtorrent_rs` (archived): 0 stars, 0 forks, 0 open issues. `master`
+    head `cc8dea5d` (2025-12-25); no non-prerelease GitHub release; no GitHub-detected
+    license; head checks passed.
 - Notes: Unofficial Rust port claiming tracker, DHT, TCP/uTP/WebRTC, metadata,
          peer exchange, NAT traversal, throttling, and more than 80 tests. The
          maintainer explicitly calls it vibe-coded, experimental, unmaintained,

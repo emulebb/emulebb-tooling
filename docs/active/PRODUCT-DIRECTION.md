@@ -17,7 +17,7 @@ Android, as well as Linux container images. Qualification remains specific to
 the source, platform, architecture and deployment that passed.
 
 Choose the latest numbered Stable release on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
-for regular use. Dated Nightly prereleases from `main` are available for testing.
+for regular use. Dated Nightly builds from `main` are optional prereleases.
 
 eMuleBB Rust, its WebUI, product documentation, and release notes are
 English-only. The organization website may localize its homepage and FAQ, but
@@ -49,7 +49,7 @@ Use `emulebb-main` for diagnostics and parity support under the
 [MFC agent policy](../products/emulebb-mfc/reference/AGENT-POLICY.md). The frozen
 `emulebb-community-baseline` supplies stock-derived comparisons. Product
 evolution and public releases belong to Rust. The
-[MFC archive](../products/emulebb-mfc/README.md) collects the published releases,
+[MFC archive](../history/MFC-ARCHIVE.md) collects the published releases,
 manuals, and frozen contract. MFC's GitHub Nightly and release publisher are disabled.
 Run hosted MFC smoke or workspace validation manually when a Rust
 compatibility investigation needs it.
@@ -71,5 +71,5 @@ harness capability and generic upstreamable fixes.
 
 Related: [eMuleBB Rust](../products/emulebb-rust/README.md),
 [Rust Release Scope](../products/emulebb-rust/RELEASE-SCOPE.md),
-[MFC Archive](../products/emulebb-mfc/README.md), and
+[MFC Archive](../history/MFC-ARCHIVE.md), and
 [Workspace Policy](../WORKSPACE-POLICY.md).

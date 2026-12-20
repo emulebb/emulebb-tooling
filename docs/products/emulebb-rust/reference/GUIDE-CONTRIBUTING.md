@@ -130,9 +130,10 @@ for the lifecycle in that case.
 Keep changes in the owning layer and tests at meaningful public/lifecycle
 boundaries. Use [Rust code-quality guidance](CODE-QUALITY.md) and preserve
 single-pass hashing, protocol authority and immutable release provenance.
-Minimal bootstrap TOML stability is separate from the explicitly unstable API
-and database. Incompatible schemas require a fresh profile; no migration,
-silent repair/reset or automatic unfinished-transfer continuation is implied.
+Review bootstrap changes separately from first-party API changes. Database and
+settings changes must preserve supported profile upgrades and durable client
+state. Verify migration and recovery against the declared schema range.
+[Persistence policy](PERSISTENCE-POLICY.md)
 
 ## Submit And Follow Through
 

@@ -14,6 +14,7 @@ on:
       - 'requirements-docs.txt'
       - 'scripts/docs-item-taxonomy-check.py'
       - 'scripts/docs-structure-check.py'
+      - 'scripts/ed2k-inventory-check.py'
   pull_request:
     paths:
       - '.github/workflows/docs-site.yml'
@@ -25,6 +26,7 @@ on:
       - 'requirements-docs.txt'
       - 'scripts/docs-item-taxonomy-check.py'
       - 'scripts/docs-structure-check.py'
+      - 'scripts/ed2k-inventory-check.py'
   workflow_dispatch:
 
 permissions:
@@ -62,6 +64,7 @@ jobs:
           python helpers/public-presence.py validate
           python scripts/docs-item-taxonomy-check.py
           python scripts/docs-structure-check.py
+          python scripts/ed2k-inventory-check.py
 
       - name: Build MkDocs site
         env:
@@ -69,6 +72,11 @@ jobs:
         run: >-
           python -m mkdocs build --strict
           --site-dir "${{ env.EMULEBB_WORKSPACE_OUTPUT_ROOT }}/artifacts/docs/emulebb-tooling-site"
+
+      - name: Generate the public eD2K inventory feed
+        run: >-
+          python scripts/ed2k-inventory-check.py
+          --site-dir "${{ runner.temp }}/emulebb-output/artifacts/docs/emulebb-tooling-site"
 
       - name: Configure GitHub Pages
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}

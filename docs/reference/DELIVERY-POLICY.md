@@ -55,6 +55,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
 
 ## Pull Requests And Completion
 
+<a id="emulebb-rust"></a>
+<a id="release-evidence"></a>
+
 - Before opening a PR, check the author's open PRs against the same target.
   For approved parallel Rust batches, record the reason on each affected PR
   and apply the maintainer-controlled `parallel-approved` label to each. Keep
@@ -64,8 +67,7 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   blockers for operator review. When the operator explicitly calls for a PR,
   the parent [prepares the squashed branches](#prepare-squashed-pull-requests)
   and opens one PR per affected repository with changes. The same approval
-  authorizes merges after required checks and reviews pass, followed by Rust
-  Nightly qualification.
+  authorizes merges after required checks and reviews pass.
   Report missing proof and known failures at the checkpoint. Draft PRs also
   require batch approval and the applicable local release proof.
 - The parent reviews [delivery lessons](PM-COORDINATION-POLICY.md#delivery-lessons)
@@ -79,9 +81,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   delivery lifecycle is finished: commit and push granular checkpoints, archive
   the topic history, submit the squashed branch to `main`, resolve required
   checks and reviews, merge providers before consumers, reconcile dependency pins, verify
-  the resulting main revisions and a green Rust Nightly against the resulting
-  Rust main SHA, and remove integrated delivery state. Use the existing
-  build-only Nightly dispatch when a matching run is unavailable. Diagnose and
+  the resulting main revisions and required checks, and remove integrated
+  delivery state. For a Rust release batch, retain the full unpublished Stable
+  rehearsal for the resulting Rust main SHA. Diagnose and
   retry recoverable failures. A post-merge source fix that needs another PR goes
   through follow-up batch approval. Release publication and tags retain their
   separate authorization. For a managed checkout, the parent verifies the
@@ -124,17 +126,20 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   unpublished candidate on the ready Rust PR before merging it. Merge
   providers first, bind the actual Builder main SHA and prepared image
   attestation, and refresh the local preflight when the Rust head changes.
-  Once exact-head source checks are green, dispatch the existing Nightly
-  workflow on the approved PR branch with `publish=false` and `force=true`.
-  Verify the resulting run with
-  `scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --candidate-pr <pr-number>`
-  immediately before merging. A changed head needs new qualification. Keep the
-  candidate run link with the PR evidence. Nightly still qualifies the merged
-  SHA and publishes the production artifacts.
+  Once exact-head source checks are green, dispatch the Release workflow on
+  the approved PR branch with `stable_rehearsal=true`, `platform_profile=full`,
+  the exact candidate SHA in `ref`, and the signed LoongArch64 media inputs
+  below. The branch builds the Windows 10 x86 ZIP on a GitHub-hosted runner.
+  Verify the run before merging with
+  `scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --candidate-pr <pr-number>`.
+  Review the sealed inventory and continuity receipts. A changed head needs
+  new qualification. Keep the candidate run link with the PR evidence.
+  Running or publishing Nightly is optional.
 - Rehearse the numbered Stable release from `main` after integration so the
-  dedicated Windows 10 x86 runner can qualify its exact package. Pass
-  `loongarch_iso_sha256` and `loongarch_checksums_sha256` as workflow inputs for
-  the signed Debian installer. When using retained Builder media, also pass
+  dedicated Windows 10 x86 runner can qualify its exact package. The dedicated
+  OpenBSD ARM64 runner is also restricted to `main`. Pass `loongarch_iso_sha256`
+  and `loongarch_checksums_sha256` as workflow inputs for the signed Debian
+  installer. When using retained Builder media, also pass
   `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
   `loongarch_media_artifact_digest` for the same unexpired media-intake artifact.
   Use these inputs for both rehearsal and publication. After publication

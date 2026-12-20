@@ -2,7 +2,7 @@
   "schema_version": 1,
   "organization": {
     "name": "eMuleBB",
-    "summary": "An eD2K and Kad daemon for large libraries, unattended downloads, and long-running sharing. Manage it through a browser or authenticated REST API on supported Windows, macOS, Linux, Android, and NAS systems.",
+    "summary": "Search, download, and share on eD2K and Kad. Run eMuleBB Rust on Windows, macOS, Linux, Android, or a supported NAS, and manage transfers from your browser or through the REST API.",
     "development_posture": "The archived MFC Windows client remains available for protocol parity and diagnostics.",
     "website_url": "https://emulebb.org/",
     "docs_url": "https://emulebb.org/emulebb-tooling/",
@@ -36,7 +36,7 @@
       "key": "rust-nightly",
       "repository_key": "emulebb-rust",
       "label": "Nightly testing",
-      "description": "Choose a dated prerelease to test changes ahead of Stable.",
+      "description": "Browse dated prereleases in the release archive.",
       "download_url": "https://github.com/emulebb/emulebb-rust/releases",
       "contributing_url": "https://github.com/emulebb/emulebb-rust/blob/main/CONTRIBUTING.md"
     },
@@ -139,12 +139,18 @@
     "use": {
       "label": "Use eMuleBB Rust",
       "url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-GETTING-STARTED/",
-      "downloads_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS/"
+      "downloads_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS/",
+      "download_hub_url": "https://emulebb.org/downloads/"
     },
     "develop": {
       "label": "Develop with eMuleBB Rust",
       "url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-CONTRIBUTING/",
       "api_url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/api/GUIDE-API-CONSUMERS/"
+    },
+    "discover": {
+      "label": "Compare clients",
+      "url": "https://emulebb.org/emulebb-tooling/reference/ED2K-PROJECT-INVENTORY/",
+      "companion_url": "https://emule-today.pages.dev/ecosystem/"
     }
   },
   "branding": {

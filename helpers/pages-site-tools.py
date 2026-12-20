@@ -130,6 +130,7 @@ CANONICAL_PAGES = (
     PageSpec("zh-TW", "zh-TW", "zh-tw", "0.8"),
 )
 LANGUAGE_PAGE = PageSpec("en", "en", "languages", "0.7")
+DOWNLOADS_PAGE = PageSpec("en", "en", "downloads", "0.9")
 ANDROID_PAGE = PageSpec("en", "en", "android", "0.9")
 PLATFORM_PAGES = (ANDROID_PAGE, *(PageSpec("en", "en", slug, "0.9") for slug in (
     "android-tv", "nvidia-shield", "fire-tv", "windows", "windows-32-bit", "macos",
@@ -440,7 +441,7 @@ def validate_images(relative_file: Path, parsed: ParsedPage, errors: list[str], 
         expect(errors, attrs.get("width") == str(asset["width"]) and attrs.get("height") == str(asset["height"]),
                f"{relative_file}: image intrinsic dimensions differ from the approved asset")
     english_social = relative_file in {
-        Path("index.html"), Path("faq/index.html"), LANGUAGE_PAGE.relative_file,
+        Path("index.html"), Path("faq/index.html"), LANGUAGE_PAGE.relative_file, DOWNLOADS_PAGE.relative_file,
         *(page.relative_file for page in PLATFORM_PAGES),
     }
     if branding and english_social:
@@ -609,9 +610,11 @@ def validate_release_positioning(pages_root: Path, errors: list[str], *, stable:
         )
 
 
-def sitemap_pages(include_android: bool, platforms: tuple[PageSpec, ...] = ()) -> tuple[PageSpec, ...]:
+def sitemap_pages(include_android: bool, platforms: tuple[PageSpec, ...] = (),
+                  *, include_downloads: bool = False) -> tuple[PageSpec, ...]:
     """Return the expected indexable routes in their sitemap order."""
-    pages = (*CANONICAL_PAGES, LANGUAGE_PAGE, *FAQ_PAGES)
+    downloads = (DOWNLOADS_PAGE,) if include_downloads else ()
+    pages = (*CANONICAL_PAGES, LANGUAGE_PAGE, *downloads, *FAQ_PAGES)
     return (*pages, *(platforms or ((ANDROID_PAGE,) if include_android else ())))
 
 
@@ -639,7 +642,10 @@ def validate_sitemap(pages_root: Path, errors: list[str], *, stable: bool = Fals
     if stable:
         expect(errors, not root.findall(".//sm:lastmod", namespace),
                "sitemap.xml: omit unsupported lastmod dates")
-    pages = sitemap_pages(False, published_platform_pages(pages_root))
+    pages = sitemap_pages(
+        False, published_platform_pages(pages_root),
+        include_downloads=(pages_root / DOWNLOADS_PAGE.relative_file).is_file(),
+    )
     expected_locs = [page.url for page in pages]
     expect(errors, locs == expected_locs, "sitemap.xml: loc list does not match canonical locale order")
     priorities = [node.text or "" for node in root.findall(".//sm:priority", namespace)]
@@ -672,7 +678,8 @@ def validate_prohibited_assets(pages_root: Path, errors: list[str], branding: di
             expect(errors, path.stat().st_size == asset["bytes"], f"{relative}: approved byte count differs")
             if path.stat().st_size == asset["bytes"]:
                 expect(errors, hashlib.sha256(path.read_bytes()).hexdigest() == asset["sha256"], f"{relative}: approved SHA-256 differs")
-    paths = [pages_root / "styles.css", pages_root / "index.html", pages_root / LANGUAGE_PAGE.relative_file]
+    paths = [pages_root / "styles.css", pages_root / "index.html",
+             pages_root / LANGUAGE_PAGE.relative_file, pages_root / DOWNLOADS_PAGE.relative_file]
     paths.extend(pages_root / page.relative_file for page in CANONICAL_PAGES if page.directory)
     paths.extend(pages_root / page.relative_file for page in FAQ_PAGES)
     paths.extend(pages_root / page.relative_file for page in PLATFORM_PAGES)
@@ -715,6 +722,17 @@ def validate_site(pages_root: Path, contract_path: Path | None = None) -> int:
         validate_faq_page(pages_root, page, errors, branding)
     for page in published_platform_pages(pages_root):
         validate_platform_page(pages_root, page, errors, branding)
+    downloads_path = pages_root / DOWNLOADS_PAGE.relative_file
+    if downloads_path.is_file():
+        validate_platform_page(pages_root, DOWNLOADS_PAGE, errors, branding)
+        source = read_text(downloads_path)
+        page = parse_page(downloads_path)
+        releases = "https://github.com/emulebb/emulebb-rust/releases"
+        if version:
+            expect(errors, f"{releases}/tag/rust-v{version}" in page.hrefs,
+                   "downloads/index.html: missing exact published Stable release link")
+        expect(errors, not re.search(r"<(?:select|details|dialog)\b", source, re.IGNORECASE),
+               "downloads/index.html: downloads should stay visible as links")
     validate_rust_redirect(pages_root, errors)
     validate_release_positioning(pages_root, errors, stable=stable)
     validate_sitemap(pages_root, errors, stable=stable)
@@ -728,12 +746,13 @@ def validate_site(pages_root: Path, contract_path: Path | None = None) -> int:
     return 0
 
 
-def render_sitemap(lastmod: str | None = None, *, include_android: bool = False, platforms: tuple[PageSpec, ...] = ()) -> str:
+def render_sitemap(lastmod: str | None = None, *, include_android: bool = False,
+                   platforms: tuple[PageSpec, ...] = (), include_downloads: bool = False) -> str:
     """Render sitemap.xml from the canonical page table."""
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
     lines.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
-    for page in sitemap_pages(include_android, platforms):
+    for page in sitemap_pages(include_android, platforms, include_downloads=include_downloads):
         lines.extend(
             [
                 "  <url>",
@@ -758,7 +777,10 @@ def write_sitemap(pages_root: Path, lastmod: str | None, check: bool) -> int:
         raise SystemExit(f"--lastmod must be an ISO date, got {lastmod!r}") from exc
 
     path = pages_root / "sitemap.xml"
-    rendered = render_sitemap(lastmod, platforms=published_platform_pages(pages_root))
+    rendered = render_sitemap(
+        lastmod, platforms=published_platform_pages(pages_root),
+        include_downloads=(pages_root / DOWNLOADS_PAGE.relative_file).is_file(),
+    )
     existing = path.read_text(encoding="utf-8") if path.exists() else ""
     if check:
         if existing != rendered:

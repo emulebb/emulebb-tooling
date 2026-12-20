@@ -23,8 +23,8 @@ material.
 
 The organization summary supplies the English homepage lead and GitHub
 organization profile. Keep the Rust README lead aligned. The public routes
-direct readers to releases, first launch, the contributor guide, and
-the API. The public Roadmap link goes to the Roadmap section of the Rust docs
+direct readers to downloads, first launch, the client inventory, the
+contributor guide, and the API. The public Roadmap link goes to the Rust docs
 landing page. That section links to Project #3, whose URL stays in
 `organization.roadmap_url`. Place MFC releases alongside compatibility and
 diagnostics links.
@@ -33,9 +33,11 @@ diagnostics links.
 Schema 1 retains all existing product, release, repository and installer keys.
 The legacy `development_eta` key contains the next milestone without a date;
 it must not introduce a relative delivery promise. Optional `reader_routes`
-records the equally prominent Use and Develop routes, platform/download guide
-and API-consumer guide. These link to the owning Rust guides rather than
-duplicating their platform requirements or qualification claims.
+records links for using eMuleBB Rust, integrating with it, and comparing
+clients. The download hub uses the published Stable version to link to its
+exact release. It links to the platform guide for setup requirements.
+The eD2K project inventory owns the comparison evidence and links the
+independently presented eMule Today ecosystem directory.
 
 Optional `branding` identifies the operator-approved proposal-5 Rust identity
 derivatives by exact public path, role, dimensions, byte count and SHA-256.
@@ -82,6 +84,35 @@ the Rust `ed2k-server` fork for local interoperability testing.
 The historical MFC `0.7.3` Suite
 bundle remains a release fact and may mention its matching aMuTorrent artifact
 only as history.
+
+## Publish a Stable release on emulebb.org
+
+The production website is [emulebb.org](https://emulebb.org/). GitHub Pages
+serves the root site and the Tooling documentation under `/emulebb-tooling/`.
+Topic-branch workflow runs validate the changes without deploying them.
+
+1. Once the numbered Rust release is public on GitHub, verify its exact tag
+   and published assets. Advance `products[emulebb-rust].published_version`
+   in the Tooling contract to that version. Use published release data for
+   the site's package links. Keep the previous Stable version on the site
+   until the new tag and its links resolve.
+2. Integrate the matching Tooling documentation and contract. Confirm the
+   GitHub Pages documentation deployment succeeded. In the root site's
+   checkout, run `python tools/refresh_stable_assets.py VERSION`, using the
+   numbered version without a tag prefix. This records the assets for the
+   public Stable release in `content/stable-assets.json`. Pin the root-site
+   and organization-profile validation workflows to the integrated Tooling
+   commit, regenerate their outputs, then integrate those changes. Confirm
+   the **Deploy organization website** job succeeded on `main`.
+3. Open [Downloads](https://emulebb.org/downloads/) on the public domain.
+   Confirm its version matches the published Stable tag, a representative
+   package link resolves directly to the correct asset, and the setup link
+   opens the matching guide. Check the
+   [inventory](https://emulebb.org/emulebb-tooling/reference/ED2K-PROJECT-INVENTORY/),
+   [feed](https://emulebb.org/emulebb-tooling/reference/ed2k-inventory/feed-v1.json),
+   and [legacy MFC address](https://emulebb.org/emulebb-tooling/products/emulebb-mfc/)
+   in production after changes to those routes. Record the deployed revisions
+   and any failed checks in the release issue.
 
 ## Validation
 

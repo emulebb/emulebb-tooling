@@ -22,7 +22,8 @@ operator. Use existing harnesses and the
 Use the docs-only CI path when trusted base code classifies the complete
 tested change range as docs-only. Source, workflow, dependency, package-input
 and uncertain changes retain full applicable qualification. Required aggregates,
-security checks and full Nightly coverage remain in force.
+security checks and the [Stable rehearsal](DELIVERY-POLICY.md#pull-requests-and-completion)
+remain in force.
 
 ## Parallel Workstream Exceptions
 
@@ -250,7 +251,7 @@ progress ledger.
 
 After each PR's review and checks, and again after each merge, ask what would
 make the next batch easier to execute or verify. Include the combined-main
-and Nightly results in the final batch review. Check for concrete improvements
+and applicable Stable rehearsal results in the final batch review. Check for concrete improvements
 in these areas:
 
 - Subagent assignments, model effort, file ownership, handoffs, and duplicate
