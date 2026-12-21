@@ -329,11 +329,13 @@ class TestAttemptTiming(unittest.TestCase):
                     self.assertIn("Verify archive inputs", stdout.getvalue())
                     self.assertIn("An actionable job failed", stderr.getvalue())
 
-    def test_until_terminal_observes_productive_ci_past_the_default_deadline(self):
+    def test_watches_wait_for_terminal_status_unless_a_snapshot_or_observation_window_is_requested(self):
         main = WATCHER["main"]
         source = "a" * 40
         cases = (
-            ("--pr", "112", [], "success", 3, 1200),
+            ("--pr", "112", [], "success", 0, 1300),
+            ("--commit", source, [], "success", 0, 1300),
+            ("--run", "9", [], "failure", 1, 1260),
             ("--pr", "112", ["--once"], "success", 8, 0),
             ("--pr", "112", ["--timeout-seconds", "60"], "success", 3, 60),
             ("--pr", "112", ["--until-terminal"], "success", 0, 1300),

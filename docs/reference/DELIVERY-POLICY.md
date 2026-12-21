@@ -219,12 +219,16 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   persist compact state under the inherited output root. The snapshot includes
   job queue and execution times and distinguishes actual reruns from reused
   jobs. One executor monitors the run and owns retry decisions.
-  Let productive jobs finish. Use elapsed time to prompt a check of compiler
-  or transfer progress, guest health, or runner state. Stop or retry a job
-  only when concrete evidence shows a stall or failure, or when an upstream
-  deadline has fired. Keep required platform limits and bounded probes.
-  Give productive builds and transfers the available job budget. Preserve
-  successful jobs and artifacts when a targeted retry can reuse them.
+  Let productive jobs finish. The poller waits for a terminal result by
+  default. Apply no local elapsed-time cutoff to builds, packaging, transfers
+  or full test runs. Give each runner its full platform allowance. Keep
+  individual protocol checks, readiness checks and deliberate measurement
+  windows separate from the lifetime of the job.
+  Use elapsed time to check compiler progress, transfers, guest health and
+  runner state. A quiet log or one idle sample is insufficient evidence of
+  a stall. Stop or retry only on a confirmed failure, an enforced platform
+  stop or evidence that work cannot progress, such as a guest halted in its
+  kernel debugger. Preserve successful jobs and artifacts on targeted retries.
   Do not use `gh run watch`, streamed logs, or
   newly improvised polling loops for routine monitoring. Use `--once` for a
   non-waiting snapshot. Inspect targeted job evidence when the compact

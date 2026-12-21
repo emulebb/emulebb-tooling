@@ -31,7 +31,6 @@ CHECK_FAILURE_STATES = {
     "STARTUP_FAILURE",
     "TIMED_OUT",
 }
-DEFAULT_WATCH_TIMEOUT_SECONDS = 1200.0
 RUN_FAILURE_CONCLUSIONS = {
     "action_required",
     "cancelled",
@@ -1246,9 +1245,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--interval-seconds", type=float, default=20.0)
     parser.add_argument("--settle-seconds", type=float, default=30.0)
     deadline = parser.add_mutually_exclusive_group()
-    deadline.add_argument("--timeout-seconds", type=float, help="Observer deadline in seconds (default: 1200).")
+    deadline.add_argument("--timeout-seconds", type=float,
+                          help="Limit this observation only. The default is to wait for a terminal result.")
     deadline.add_argument("--until-terminal", action="store_true",
-                          help="Observe PR, commit or run status without an observer deadline.")
+                          help="Observe PR, commit or run status until completion (the default).")
     return parser.parse_args()
 
 
@@ -1348,8 +1348,7 @@ def main() -> int:
             return 0
         commit_sha = resolve_commit(repo, args.commit) if args.commit else None
         scoped_push = bool(args.push_workflow)
-        timeout = args.timeout_seconds if args.timeout_seconds is not None else DEFAULT_WATCH_TIMEOUT_SECONDS
-        deadline = None if args.until_terminal else time.monotonic() + timeout
+        deadline = None if args.timeout_seconds is None else time.monotonic() + args.timeout_seconds
         last_signature: tuple[Any, ...] | None = None
         last_attempt = None
         last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
