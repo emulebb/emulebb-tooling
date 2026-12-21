@@ -38,7 +38,6 @@ jobs:
       group: docs-build-${{ github.ref }}
       cancel-in-progress: true
     name: Build documentation site
-    timeout-minutes: 20
     runs-on: ubuntu-24.04
     env:
       EMULEBB_WORKSPACE_ROOT: ${{ github.workspace }}
@@ -95,7 +94,6 @@ jobs:
     name: Deploy documentation site
     if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     needs: build
-    timeout-minutes: 20
     runs-on: ubuntu-24.04
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
