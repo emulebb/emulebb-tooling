@@ -4,14 +4,151 @@ import unittest
 from argparse import Namespace
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 
 WATCHER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/gh-actions-status.py"))
+
+
+WINSOCK_DIAL_TIMEOUT = (
+    'Get "https://api.github.com/repos/example/repo/actions/runs/9": dial tcp 192.0.2.1:443: connectex: '
+    "A connection attempt failed because the connected party did not properly respond after a period of time, "
+    "or established connection failed because connected host has failed to respond."
+)
+
+
+class TestFailedJobLog(unittest.TestCase):
+    def test_job_log_cannot_replace_release_verification(self):
+        args = ["status", "--run", "9", "--attempt", "2", "--job-log", "31"]
+        for option in ("--candidate-pr", "--openbsd-arm64-runner-id"):
+            with self.subTest(option=option), patch("sys.argv", [*args, option, "42"]):
+                with self.assertRaisesRegex(RuntimeError, "--job-log"):
+                    WATCHER["validate_timing"](WATCHER["parse_args"]())
+
+    def test_terminal_job_uses_rest_log_without_polling_the_workflow(self):
+        main = WATCHER["main"]
+        metadata = Mock(return_value={"id": 31, "run_id": 9, "run_attempt": 2,
+                                     "status": "completed", "conclusion": "failure"})
+        process = MagicMock()
+        process.stdout = BytesIO(b"thread panicked at tests.rs:42:\n"
+                                 b"download JobId(2) fixture failed\n"
+                                 b"second context line\n"
+                                 + b"cleanup line\n" * 25 + b"\x1b[31merror: build failed\x1b[0m\n"
+                                 b"\x1b]8;;https://example.com/signed?key=synthetic\x07link\x1b]8;;\x07\n"
+                                 b"Authorization: synthetic-credential\n")
+        process.wait.return_value = 0
+        launcher = MagicMock()
+        launcher.return_value.__enter__.return_value = process
+        args = ["gh-actions-status.py", "--repo", "example/repo", "--run", "9", "--attempt", "2", "--job-log", "31"]
+        with (patch("sys.argv", args), patch.dict(main.__globals__, {"read_api": metadata}),
+              patch("subprocess.Popen", launcher), redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 0)
+        metadata.assert_called_once_with("repos/example/repo/actions/jobs/31")
+        self.assertEqual(launcher.call_args.args[0],
+                         ["gh", "api", "--allow-escape-sequences", "--method", "GET", "repos/example/repo/actions/jobs/31/logs"])
+        lines = output.getvalue().splitlines()
+        self.assertEqual(len(lines), WATCHER["JOB_LOG_TAIL_LINES"] + 6)
+        self.assertIn("  earlier errors and context", lines)
+        self.assertIn("  | thread panicked at tests.rs:42:", lines)
+        self.assertIn("  | download JobId(2) fixture failed", lines)
+        self.assertIn("  | second context line", lines)
+        self.assertIn("  log tail", lines)
+        self.assertIn("  | error: build failed", lines)
+        self.assertIn("  | link", lines)
+        self.assertIn("  | [credential-bearing line redacted]", lines)
+        self.assertNotIn("\x1b", output.getvalue())
+        self.assertNotIn("synthetic", output.getvalue())
+
+    def test_job_log_can_print_through_a_legacy_windows_encoding(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}
+
+        class LegacyOutput(StringIO):
+            encoding = "cp1252"
+
+        evidence = ([b"error: \xe6\xbc\xa2"], [])
+        with (patch.dict(report.__globals__, {"read_api": Mock(return_value=metadata),
+                                             "download_job_log_evidence": Mock(return_value=evidence)}),
+              redirect_stdout(LegacyOutput()) as output):
+            report("example/repo", 9, 2, 31)
+        self.assertIn(r"error: \u6f22", output.getvalue())
+
+    def test_running_job_or_other_attempt_never_downloads_logs(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}
+        for patch_values in ({"status": "in_progress"}, {"run_attempt": 1}, {"conclusion": "success"}):
+            with (self.subTest(patch_values=patch_values),
+                  patch.dict(report.__globals__, {"read_api": Mock(return_value={**metadata, **patch_values})}),
+                  patch("subprocess.Popen") as launcher):
+                with self.assertRaises(RuntimeError):
+                    report("example/repo", 9, 2, 31)
+                launcher.assert_not_called()
+
+    def test_canceled_job_without_steps_reads_sanitized_annotations_only(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed",
+                    "conclusion": "cancelled", "steps": [],
+                    "check_run_url": "https://api.github.com/repos/example/repo/check-runs/41"}
+        read = Mock(return_value=[
+            {"annotation_level": "failure", "message": "\x1b[31mRunner unavailable\x1b[0m",
+             "raw_details": "private body"},
+            {"annotation_level": "notice", "message": "Hosted capacity limited"},
+            {"annotation_level": "warning", "message": "Authorization: private value"},
+        ])
+        log = Mock()
+        with (patch.dict(report.__globals__, {"read_api": Mock(return_value=metadata), "run_gh": read,
+                                             "download_job_log_evidence": log}),
+              redirect_stdout(StringIO()) as output):
+            report("example/repo", 9, 2, 31)
+        log.assert_not_called()
+        read.assert_called_once_with(["api", "--method", "GET", "repos/example/repo/check-runs/41/annotations?per_page=10"],
+                                     timeout=20)
+        lines = output.getvalue().splitlines()
+        self.assertIn("no executed steps", lines[0])
+        self.assertEqual(lines[1:], ["  | failure: Runner unavailable",
+                                    "  | notice: Hosted capacity limited",
+                                    "  | warning: [credential-bearing line redacted]"])
+        self.assertNotIn("private", output.getvalue())
+        self.assertNotIn("\x1b", output.getvalue())
+
+    def test_unavailable_log_reads_linked_annotations_once(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+                    "steps": [{"conclusion": "failure", "started_at": "2026-11-25T01:00:00Z"}],
+                    "check_run_url": "https://api.github.com/repos/example/repo/check-runs/41"}
+        unavailable = WATCHER["JobLogUnavailable"]
+        read = Mock(return_value=[{"annotation_level": "failure", "message": "Build failed"}])
+        log = Mock(side_effect=unavailable("not ready"))
+        with (patch.dict(report.__globals__, {"read_api": Mock(return_value=metadata), "run_gh": read,
+                                             "download_job_log_evidence": log}),
+              redirect_stdout(StringIO()) as output):
+            report("example/repo", 9, 2, 31)
+        log.assert_called_once_with("example/repo", 31)
+        read.assert_called_once()
+        self.assertIn("log unavailable; sanitized check annotations", output.getvalue())
+
+    def test_check_annotations_refuse_wrong_repository_and_foreign_host(self):
+        annotations = WATCHER["job_check_annotations"]
+        for url in ("https://api.github.com/repos/unrelated/repo/check-runs/41",
+                    "https://example.com/repos/example/repo/check-runs/41"):
+            with self.subTest(url=url), patch.dict(annotations.__globals__, {"run_gh": Mock()}) as scope:
+                self.assertEqual(annotations("example/repo", {"check_run_url": url}), [])
+                scope["run_gh"].assert_not_called()
+
+    def test_job_log_refuses_oversized_rest_response(self):
+        read_log = WATCHER["download_job_log_evidence"]
+        process = MagicMock()
+        process.stdout = BytesIO(b"x" * 100)
+        launcher = MagicMock()
+        launcher.return_value.__enter__.return_value = process
+        with (patch.dict(read_log.__globals__, {"JOB_LOG_READ_LIMIT": 64}), patch("subprocess.Popen", launcher),
+              self.assertRaisesRegex(RuntimeError, "exceeds the read limit")):
+            read_log("example/repo", 31)
+        process.kill.assert_called_once()
 
 
 class TestAttemptTiming(unittest.TestCase):
@@ -91,7 +228,7 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertIn(f"read {endpoint} returned HTTP 502", diagnostics.getvalue())
 
     def test_rest_query_retries_are_bounded_and_require_gateway_status(self):
-        for status, attempts in ((503, 3), (504, 3), (403, 1), (404, 1), (429, 1), (500, 1)):
+        for status, attempts in ((503, 3), (504, 3), (401, 1), (403, 1), (404, 1), (429, 1), (500, 1)):
             with self.subTest(status=status):
                 response = CompletedProcess([], 1, stdout='{"message":"Error"}', stderr=f"gh: Error (HTTP {status})")
                 with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
@@ -100,6 +237,61 @@ class TestAttemptTiming(unittest.TestCase):
                 self.assertEqual(failure.exception.http_status, status)
                 self.assertEqual(gh.call_count, attempts)
                 self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5][:attempts - 1])
+
+    def test_windows_connection_timeout_and_gateway_share_ordered_get_retries(self):
+        endpoint = "repos/example/repo/actions/runs/9"
+        responses = [
+            CompletedProcess([], 1, stdout="", stderr=WINSOCK_DIAL_TIMEOUT),
+            CompletedProcess([], 1, stdout='{"message":"Bad Gateway"}', stderr="gh: Bad Gateway (HTTP 502)"),
+            CompletedProcess([], 0, stdout='{"id": 9}', stderr=""),
+        ]
+        with (patch("subprocess.run", side_effect=responses) as gh, patch("time.sleep") as sleep,
+              redirect_stderr(StringIO()) as diagnostics):
+            self.assertEqual(WATCHER["read_api"](endpoint, timeout=8), {"id": 9})
+        self.assertEqual([call.args[0] for call in gh.call_args_list],
+                         [["gh", "api", "--method", "GET", endpoint]] * 3)
+        self.assertEqual([call.kwargs["timeout"] for call in gh.call_args_list], [8] * 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5])
+        self.assertIn("transient connection error. Retrying in 2s", diagnostics.getvalue())
+        self.assertIn("returned HTTP 502. Retrying in 5s", diagnostics.getvalue())
+
+    def test_transient_transport_retry_is_bounded(self):
+        response = CompletedProcess([], 1, stdout="", stderr=WINSOCK_DIAL_TIMEOUT)
+        with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+              redirect_stderr(StringIO()), self.assertRaises(WATCHER["GhApiError"])):
+            WATCHER["read_api"]("repos/example/repo/actions/runs/9")
+        self.assertEqual(gh.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5])
+
+    def test_nontransport_stderr_and_invalid_json_are_not_retried(self):
+        cases = [
+            (1, "", 'Get "https://api.github.com/": x509: certificate signed by unknown authority'),
+            (1, "", "gh: Log in with gh auth login"),
+            (1, WINSOCK_DIAL_TIMEOUT, ""),  # A response body is not a transport error.
+            (1, "", WINSOCK_DIAL_TIMEOUT + " (HTTP 403)"),
+            (0, "{not-json", ""),
+        ]
+        for code, stdout, stderr in cases:
+            with self.subTest(code=code, stderr=stderr):
+                response = CompletedProcess([], code, stdout=stdout, stderr=stderr)
+                with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+                      self.assertRaises(RuntimeError)):
+                    WATCHER["read_api"]("repos/example/repo/actions/runs/9")
+                gh.assert_called_once()
+                sleep.assert_not_called()
+
+    def test_transport_failure_during_api_post_is_never_retried(self):
+        for endpoint in ("repos/example/repo/actions/jobs/9/rerun",
+                         "repos/example/repo/actions/workflows/ci.yml/dispatches"):
+            with self.subTest(endpoint=endpoint):
+                response = CompletedProcess([], 1, stdout="", stderr=WINSOCK_DIAL_TIMEOUT.replace("Get", "Post", 1))
+                arguments = ["api", "--method", "POST", endpoint]
+                with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+                      self.assertRaises(WATCHER["GhApiError"]) as failure):
+                    WATCHER["run_gh"](arguments)
+                self.assertFalse(failure.exception.transient_transport)
+                self.assertEqual([call.args[0] for call in gh.call_args_list], [["gh", *arguments]])
+                sleep.assert_not_called()
 
     def test_rest_contract_preflight_is_a_source_check(self):
         self.assertEqual(WATCHER["failure_kind"]({
@@ -136,6 +328,67 @@ class TestAttemptTiming(unittest.TestCase):
                 if expected == 1:
                     self.assertIn("Verify archive inputs", stdout.getvalue())
                     self.assertIn("An actionable job failed", stderr.getvalue())
+
+    def test_until_terminal_observes_productive_ci_past_the_default_deadline(self):
+        main = WATCHER["main"]
+        source = "a" * 40
+        cases = (
+            ("--pr", "112", [], "success", 3, 1200),
+            ("--pr", "112", ["--once"], "success", 8, 0),
+            ("--pr", "112", ["--timeout-seconds", "60"], "success", 3, 60),
+            ("--pr", "112", ["--until-terminal"], "success", 0, 1300),
+            ("--pr", "112", ["--until-terminal"], "failure", 1, 1260),
+            ("--commit", source, ["--until-terminal"], "success", 0, 1300),
+            ("--run", "9", ["--until-terminal"], "failure", 1, 1260),
+        )
+        for mode, target, flags, result, expected, final_time in cases:
+            with self.subTest(mode=mode, flags=flags, result=result):
+                now = 0.0
+
+                def sleep(interval):
+                    nonlocal now
+                    self.assertEqual(interval, 20.0)
+                    now += interval
+
+                def read_run(*_):
+                    return {"id": 9, "run_attempt": 1, "head_sha": source, "name": "TLS Archive CI",
+                            "status": "in_progress" if now < 1260 else "completed",
+                            "conclusion": None if now < 1260 else result}
+
+                def read_pr(*_):
+                    state = "IN_PROGRESS" if now < 1260 else result.upper()
+                    return {"headRefOid": source}, [{"name": "Native archive tests", "state": state}], [read_run()]
+
+                mutation = Mock()
+                argv = ["gh-actions-status.py", mode, target, "--repo", "example/repo", *flags]
+                with (patch("sys.argv", argv), patch("time.monotonic", side_effect=lambda: now),
+                      patch("time.sleep", side_effect=sleep), patch.dict(main.__globals__, {
+                          "snapshot_pr": read_pr, "read_run": read_run,
+                          "resolve_commit": Mock(return_value=source), "read_head_runs": lambda *_: [read_run()],
+                          "read_attempt_jobs": Mock(return_value=[]), "previous_jobs": Mock(return_value=[]),
+                          "retry_job": mutation, "dispatch_diagnostic": mutation, "dispatch_rust_validation": mutation,
+                      }), redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+                    self.assertEqual(main(), expected)
+                self.assertEqual(now, final_time)
+                mutation.assert_not_called()
+
+    def test_until_terminal_rejects_conflicting_observation_and_mutation_options(self):
+        main = WATCHER["main"]
+        cases = (
+            ["--pr", "112", "--once"],
+            ["--run", "9", "--retry-job", "10", "--attempt", "1"],
+            ["--dispatch-arm64", "example"],
+            ["--dispatch-ci", "linux-rest"],
+        )
+        for selection in cases:
+            with self.subTest(selection=selection), redirect_stderr(StringIO()) as stderr:
+                with patch("sys.argv", ["gh-actions-status.py", "--until-terminal", *selection]):
+                    self.assertEqual(main(), 2)
+                self.assertIn("--until-terminal requires PR, commit or run monitoring", stderr.getvalue())
+        with (patch("sys.argv", ["gh-actions-status.py", "--commit", "main", "--until-terminal", "--timeout-seconds", "10"]),
+              redirect_stderr(StringIO()), self.assertRaises(SystemExit) as failure):
+            main()
+        self.assertEqual(failure.exception.code, 2)
 
     def test_distinguishes_copied_records_from_jobs_that_ran_again(self):
         now = datetime.fromisoformat("2026-11-25T01:30:00Z")
@@ -191,6 +444,107 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertTrue(all(job["failureElapsedSeconds"] is None for job in receipt["jobs"][2:]))
 
 
+class TestPushWorkflowScope(unittest.TestCase):
+    source = "a" * 40
+    repo = "example/repo"
+    files = ["ci.yml", "codeql.yml", "optional-platforms.yml"]
+
+    def run_row(self, file, **overrides):
+        return {
+            "id": self.files.index(file) + 10, "run_number": 5, "run_attempt": 1,
+            "head_sha": self.source, "head_branch": "main", "event": "push",
+            "path": f".github/workflows/{file}", "name": file, "status": "completed", "conclusion": "success",
+        } | overrides
+
+    def test_scoped_inventory_requires_every_latest_success_and_ignores_unrelated_runs(self):
+        main = WATCHER["main"]
+        dynamic = {"id": 99, "path": "dynamic/dependabot/dependabot-updates",
+                   "event": "dynamic", "status": "completed", "conclusion": "failure"}
+        for scenario, expected in (("success", 0), ("missing", 8), ("queued", 8),
+                                   ("failure", 1), ("skipped", 1), ("default", 1)):
+            with self.subTest(scenario=scenario), TemporaryDirectory() as directory:
+                snapshot = Path(directory) / "source.json"
+                base = ["gh-actions-status.py", "--commit", self.source, "--repo", self.repo,
+                        "--once", "--snapshot", str(snapshot)]
+                scoped = ["--push-branch", "main", *[option for name in self.files
+                          for option in ("--push-workflow", name)]]
+                latest = self.run_row(self.files[0], id=1, run_number=6, run_attempt=2)
+                if scenario == "queued":
+                    latest.update(status="queued", conclusion=None)
+                elif scenario in ("failure", "skipped"):
+                    latest.update(conclusion=scenario)
+                inventory = {
+                    self.files[0]: [self.run_row(self.files[0], run_attempt=17), latest, dict(latest),
+                                    {**latest, "run_attempt": 1, "status": "completed", "conclusion": "success"}],
+                    self.files[1]: [self.run_row(self.files[1])],
+                    self.files[2]: [] if scenario == "missing" else [self.run_row(self.files[2])],
+                }
+
+                def api(endpoint):
+                    if scenario == "default":
+                        self.assertTrue(endpoint.startswith(f"repos/{self.repo}/actions/runs?"))
+                        return {"workflow_runs": [dynamic]}
+                    prefix = f"repos/{self.repo}/actions/workflows/"
+                    self.assertTrue(endpoint.startswith(prefix))
+                    workflow, search = endpoint.removeprefix(prefix).split("/runs?")
+                    self.assertEqual(search, f"head_sha={self.source}&branch=main&event=push&per_page=100")
+                    rows = inventory[workflow]
+                    return {"total_count": len(rows), "workflow_runs": rows}
+
+                api_mock = Mock(side_effect=api)
+                with (patch("sys.argv", base + ([] if scenario == "default" else scoped)),
+                      patch.dict(main.__globals__, {"read_api": api_mock,
+                          "resolve_commit": Mock(return_value=self.source), "resolve_snapshot": lambda path: path}),
+                      redirect_stdout(StringIO()) as display, redirect_stderr(StringIO())):
+                    self.assertEqual(main(), expected)
+                data = json.loads(snapshot.read_bytes())
+                if scenario == "default":
+                    self.assertEqual(data["runs"], [dynamic])
+                    self.assertNotIn("pushScope", data)
+                    continue
+                self.assertEqual(api_mock.call_count, len(self.files))
+                self.assertEqual(data["runs"][0]["run_attempt"], 2)
+                self.assertEqual(data["pushScope"], {"branch": "main", "workflows": self.files,
+                                 "missing": [self.files[2]] if scenario == "missing" else []})
+                if scenario == "missing":
+                    self.assertIn("awaiting push workflows: optional-platforms.yml", display.getvalue())
+                if scenario in ("failure", "skipped"):
+                    self.assertIn("failed run: ci.yml", display.getvalue())
+
+    def test_rejects_incomplete_foreign_and_conflicting_push_inventories(self):
+        read = WATCHER["read_push_workflows"]
+        row = self.run_row(self.files[0])
+        cases = [
+            (2, [row], "Incomplete"),
+            (1, [{**row, "head_sha": "b" * 40}], "identity"),
+            (1, [{**row, "head_branch": "other"}], "identity"),
+            (1, [{**row, "event": "dynamic"}], "identity"),
+            (1, [{**row, "path": "dynamic/dependabot/dependabot-updates"}], "identity"),
+            (1, [{**row, "conclusion": None}], "state"),
+            (2, [row, {**row, "conclusion": "failure"}], "Inconsistent"),
+            (2, [row, {**row, "id": 99, "run_attempt": 2}], "Inconsistent"),
+        ]
+        for count, rows, error in cases:
+            with (self.subTest(rows=rows), patch.dict(read.__globals__, {"read_api": Mock(
+                    return_value={"total_count": count, "workflow_runs": rows})}),
+                    self.assertRaisesRegex(RuntimeError, error)):
+                read(self.repo, self.source, "main", self.files[:1])
+
+    def test_push_scope_requires_distinct_files_an_exact_branch_and_commit_mode(self):
+        main = WATCHER["main"]
+        for args in (["--pr", "9", "--push-branch", "main", "--push-workflow", "ci.yml"],
+                     ["--commit", self.source, "--push-branch", "main"],
+                     ["--commit", self.source, "--push-workflow", "ci.yml"],
+                     ["--commit", self.source, "--push-branch", "main", "--push-workflow", "ci.yml",
+                      "--push-workflow", "ci.yml"],
+                     ["--commit", self.source, "--push-branch", "main", "--push-workflow", "../ci.yml"]):
+            api = Mock()
+            with (self.subTest(args=args), patch("sys.argv", ["gh-actions-status.py", *args]),
+                  patch.dict(main.__globals__, {"read_api": api}), redirect_stderr(StringIO())):
+                self.assertEqual(main(), 2)
+            api.assert_not_called()
+
+
 class TestRecovery(unittest.TestCase):
     repo = "emulebb/emulebb-rust"
 
@@ -241,6 +595,31 @@ class TestRecovery(unittest.TestCase):
             self.assertEqual(WATCHER["failure_kind"](observe(self.repo, self.cancelled_job(), {})), "unknown")
             gh.assert_called_once()
 
+    def test_confirmed_assignment_uses_reservation_time_and_zero_execution(self):
+        job = self.cancelled_job(
+            id=153285283603, name="Build and optionally publish nightly / macos-arm64 packaged lifecycle",
+            run_attempt=1, created_at="2026-12-16T08:53:52Z", started_at="2026-12-16T08:53:52Z",
+            completed_at="2026-12-16T09:25:00Z",
+        )
+        run = {"id": 49753103070, "run_attempt": 1, "status": "completed", "conclusion": "failure"}
+        observe = WATCHER["observe_cancellation"]
+        annotation = {"annotation_level": "failure", "message": WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]}
+        with patch.dict(observe.__globals__, {"read_api": Mock(return_value=[[annotation]])}):
+            unassigned = observe(self.repo, job, {})
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as output:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [unassigned], {}, [], target))
+            snapshot = json.loads(target.read_bytes())
+        self.assertEqual(snapshot["jobs"][0]["queueSeconds"], 1868)
+        self.assertEqual(snapshot["jobs"][0]["elapsedSeconds"], 0)
+        self.assertEqual(snapshot["maxQueueSeconds"], 1868)
+        self.assertEqual(snapshot["maxExecutionSeconds"], 0)
+        self.assertEqual(snapshot["retryableJobIds"], [job["id"]])
+        self.assertIn("queue=1868s execution=0s", output.getvalue())
+        now = datetime.fromisoformat("2026-12-16T09:26:00Z")
+        self.assertEqual(WATCHER["job_timing"](job, set(), now), ("new", 0, 1868))
+        self.assertEqual(WATCHER["job_timing"]({**unassigned, "created_at": None}, set(), now), ("new", None, 0))
+
     def test_copied_unassigned_cancellation_preserves_its_original_evidence(self):
         source = "cdd3745431da991442de3237081fc28e24a9bfad"
         run = {"id": 49496692130, "run_attempt": 2, "status": "completed", "conclusion": "failure",
@@ -271,7 +650,11 @@ class TestRecovery(unittest.TestCase):
             snapshot = json.loads(target.read_bytes())
         self.assertEqual(snapshot["jobs"][0]["disposition"], "reused")
         self.assertEqual(snapshot["jobs"][0]["assignmentSourceJobId"], original["id"])
+        self.assertIsNone(snapshot["jobs"][0]["queueSeconds"])
+        self.assertEqual(snapshot["jobs"][0]["elapsedSeconds"], 0)
+        self.assertIsNone(snapshot["maxExecutionSeconds"])
         self.assertEqual(snapshot["retryableJobIds"], [copied["id"]])
+        self.assertIn("queue=?s execution=0s", output.getvalue())
         self.assertIn(f"--retry-job {copied['id']}", output.getvalue())
 
         retry = WATCHER["retry_job"]
