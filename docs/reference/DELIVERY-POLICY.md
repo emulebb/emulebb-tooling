@@ -153,7 +153,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   Check the guest capacity and sealed package evidence separately.
 - Rehearse the numbered Stable release from `main` after integration so the
   dedicated Windows 10 x86 runner can qualify its exact package. The dedicated
-  OpenBSD ARM64 release runner is also restricted to `main`. Pass `loongarch_iso_sha256`
+  OpenBSD ARM64 release runner is also restricted to `main`. The Rust
+  Actions variable `EMULEBB_OPENBSD_ARM64_SELF_HOSTED=true` selects it
+  for both rehearsal and publication on `main`. Pass `loongarch_iso_sha256`
   and `loongarch_checksums_sha256` as workflow inputs for the signed Debian
   installer. When using retained Builder media, also pass
   `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
@@ -184,8 +186,11 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   Builder main SHA and image digest.
   Use
   `qualify-rust-android-apk-local` on native AMD64 Docker with KVM for the signed
-  APK and its same-source x86_64 peer. Admit the seven guest reports through
-  `check-rust-release-inputs --apk-runtime-report`. For an unpublished candidate
+  APK and its same-source x86_64 peer. Admit all seven local guest reports
+  (API 31–37) through `check-rust-release-inputs --apk-runtime-report`.
+  The universal APK release workflow requires ten runtime reports (API 28–37).
+  Stable also requires a signed profile upgrade on API 34.
+  For an unpublished candidate
   signed with a separate certificate, pass its independently selected fingerprint
   as `--local-apk-signer-sha256` to both commands. Keep production signing bound
   to the release workflow's certificate. For a full release check,
