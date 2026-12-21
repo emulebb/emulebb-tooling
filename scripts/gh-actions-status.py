@@ -470,7 +470,9 @@ STABLE_REHEARSAL_JOBS = {
     NIGHTLY_SEAL_JOB,
 }
 STABLE_REHEARSAL_ARTIFACTS = {
+    # WHY: The import suite's XML cannot establish that a stopped Stable download survived.
     "stable-windows-x64-profile-upgrade",
+    "windows-x64-partial-upgrade",
     "linux-amd64-partial-upgrade",
     "emulebb-rust-android-profile-upgrade",
     "emulebb-rust-port-candidate-windows-x86",
@@ -956,6 +958,17 @@ def verify_openbsd_runner(repo: str, run_id: int, run: dict[str, Any], jobs: lis
     print(f"Verified OpenBSD ARM64 job {execution['id']} on runner {runner_id} in {group}")
 
 
+def rehearsal_artifact_matches(asset: dict[str, Any], run: dict[str, Any]) -> bool:
+    """Bind an archive to the rehearsal, including producers reused after a retry."""
+    workflow = asset.get("workflow_run")
+    digest = asset.get("digest")
+    return (isinstance(workflow, dict) and workflow.get("id") == run["id"]
+            and workflow.get("head_sha") == run["head_sha"]
+            and type(asset.get("id")) is int and asset["id"] > 0
+            and type(asset.get("size_in_bytes")) is int and asset["size_in_bytes"] > 0
+            and isinstance(digest, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", digest) is not None)
+
+
 def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[dict[str, Any]]) -> None:
     """Require an unpublished full Stable rehearsal for the open PR's exact head."""
     pr = read_api(f"repos/{repo}/pulls/{number}")
@@ -970,19 +983,33 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
     comparison = read_api(f"repos/{repo}/compare/{base['sha']}...{head['sha']}?per_page=1")
     if comparison["merge_base_commit"]["sha"] != base["sha"]:
         raise RuntimeError("PR candidate head must contain the current base")
-    statuses = {job["name"].rsplit(" / ", 1)[-1]: job.get("conclusion") for job in jobs}
-    if any(statuses.get(name) != "skipped" for name in NIGHTLY_PUBLICATION_JOBS):
+    # WHY: Nested workflows can share a leaf name. A later row must never mask a
+    # publication or a failed check. Only the required leaves need to be unique.
+    by_name: dict[str, list[dict[str, Any]]] = {}
+    for job in jobs:
+        by_name.setdefault(job["name"].rsplit(" / ", 1)[-1], []).append(job)
+
+    def confirmed(name: str, conclusion: str) -> bool:
+        matches = by_name.get(name, [])
+        if len(matches) != 1:
+            return False
+        job = matches[0]
+        return (job["run_id"] == run["id"] and job.get("head_sha") == run["head_sha"]
+                and 0 < job["run_attempt"] <= run["run_attempt"]
+                and job.get("status") == "completed" and job.get("conclusion") == conclusion)
+
+    if any(not confirmed(name, "skipped") for name in NIGHTLY_PUBLICATION_JOBS):
         raise RuntimeError("Stable rehearsal requires publication explicitly skipped")
-    if statuses.get("Verify the exact release ZIP in native Windows 10 x86") != "skipped":
+    if not confirmed("Verify the exact release ZIP in native Windows 10 x86", "skipped"):
         raise RuntimeError("PR candidate must leave the dedicated Windows 10 x86 runner to main")
-    missing_jobs = sorted(name for name in STABLE_REHEARSAL_JOBS if statuses.get(name) != "success")
+    missing_jobs = sorted(name for name in STABLE_REHEARSAL_JOBS if not confirmed(name, "success"))
     if missing_jobs:
         raise RuntimeError(f"Stable rehearsal requires successful jobs: {', '.join(missing_jobs)}")
     artifacts = read_api(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100", paginate=True)
     for name in sorted(STABLE_REHEARSAL_ARTIFACTS):
         matches = [asset for page in artifacts for asset in page["artifacts"]
-                   if asset["name"] == name and asset["expired"] is False]
-        if len(matches) != 1 or not re.fullmatch(r"sha256:[0-9a-f]{64}", matches[0].get("digest") or ""):
+                   if asset.get("name") == name and asset.get("expired") is False]
+        if len(matches) != 1 or not rehearsal_artifact_matches(matches[0], run):
             raise RuntimeError(f"Stable rehearsal requires one retained digested artifact: {name}")
     print(f"Verified unpublished Stable rehearsal for PR #{number} at {head['sha']} {run['html_url']}")
 

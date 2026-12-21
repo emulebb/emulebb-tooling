@@ -1246,35 +1246,52 @@ class TestNightlyPhases(unittest.TestCase):
               "base": {"sha": "d" * 40, "ref": "main", "repo": {"full_name": repo}}}
         run = {"id": 123, "path": ".github/workflows/release.yml", "event": "workflow_dispatch",
                "head_branch": branch, "head_sha": sha, "head_repository": {"full_name": repo},
-               "status": "completed", "conclusion": "success", "html_url": "https://example.com"}
-        required = [{"name": name, "status": "completed", "conclusion": "success"}
+               "status": "completed", "conclusion": "success", "html_url": "https://example.com", "run_attempt": 2}
+        job = {"status": "completed", "run_id": run["id"], "head_sha": sha, "run_attempt": 2}
+        required = [job | {"name": name, "conclusion": "success"}
                     for name in sorted(WATCHER["STABLE_REHEARSAL_JOBS"])]
-        publish = [{"name": name, "status": "completed", "conclusion": "skipped"}
+        publish = [job | {"name": name, "conclusion": "skipped"}
                    for name in WATCHER["NIGHTLY_PUBLICATION_JOBS"]]
-        dedicated_x86 = {"name": "Verify the exact release ZIP in native Windows 10 x86",
-                         "status": "completed", "conclusion": "skipped"}
-        assets = [{"name": name, "expired": False, "digest": "sha256:" + "b" * 64}
-                  for name in sorted(WATCHER["STABLE_REHEARSAL_ARTIFACTS"])]
+        dedicated_x86 = job | {"name": "Verify the exact release ZIP in native Windows 10 x86",
+                               "conclusion": "skipped"}
+        assets = [{"id": index, "name": name, "expired": False, "digest": "sha256:" + "b" * 64,
+                   "size_in_bytes": 512, "workflow_run": {"id": run["id"], "head_sha": sha}}
+                  for index, name in enumerate(sorted(WATCHER["STABLE_REHEARSAL_ARTIFACTS"]), 1)]
         missing_seal = [job for job in required if job["name"] != WATCHER["NIGHTLY_SEAL_JOB"]]
-        missing_android = [asset for asset in assets if asset["name"] != "emulebb-rust-android-profile-upgrade"]
+        complete = [*required, *publish, dedicated_x86]
+        carried = [row | {"name": "GNU port / " + row["name"], "run_attempt": 1}
+                   if row["name"].startswith("Verify the LoongArch") else row for row in complete]
         cases = [
             (run, [*required, *publish], assets, "leave the dedicated Windows 10 x86 runner to main"),
-            (run, [*required, *publish, dedicated_x86], assets, None),
+            (run, complete, assets, None),
+            (run, [*carried, {"name": "NetBSD / native"}, {"name": "DragonFly / native"}], assets, None),
             (run, [*missing_seal, *publish, dedicated_x86], assets, "successful jobs: Seal"),
             ({**run, "head_sha": "c" * 40}, [*required, *publish], assets, "exact same-repository head"),
             ({**run, "path": ".github/workflows/nightly.yml"}, [*required, *publish], assets, "Release dispatch"),
             (run, [*required, *publish[1:]], assets, "publication explicitly skipped"),
             (run, [*required, *[{**job, "conclusion": "success"} for job in publish]],
              assets, "publication explicitly skipped"),
-            (run, [*required, *publish, dedicated_x86], missing_android, "emulebb-rust-android-profile-upgrade"),
-            (run, [*required, *publish, dedicated_x86], [*assets[1:], {**assets[0], "expired": True}],
-             "retained digested artifact"),
-            (run, [*required, *publish, dedicated_x86], [*assets, assets[0]], "retained digested artifact"),
+            (run, [job | {"name": "extra / " + required[0]["name"], "conclusion": "failure"}, *complete],
+             assets, "successful jobs"),
+            (run, [*complete, required[0]], assets, "successful jobs"),
+            (run, [publish[0] | {"conclusion": "success"}, *complete], assets, "publication explicitly skipped"),
+            (run, complete, [*assets, assets[0]], "retained digested artifact"),
         ]
-        for selected, jobs, assets, error in cases:
-            with self.subTest(error=error), patch.dict(verify.__globals__, {
+        for name in ("windows-x64-partial-upgrade", "stable-windows-x64-profile-upgrade",
+                     "linux-amd64-partial-upgrade", "emulebb-rust-android-profile-upgrade"):
+            cases.append((run, complete, [asset for asset in assets if asset["name"] != name], name))
+        for change in ({"head_sha": "c" * 40}, {"run_attempt": 0}, {"run_attempt": 3}, {"run_id": 124},
+                       {"status": "in_progress"}):
+            cases.append((run, [complete[0] | change, *complete[1:]], assets, "successful jobs"))
+        for change in ({"expired": True}, {"workflow_run": None},
+                       {"workflow_run": {"id": run["id"] + 1, "head_sha": sha}},
+                       {"workflow_run": {"id": run["id"], "head_sha": "c" * 40}},
+                       {"id": 0}, {"size_in_bytes": 0}, {"size_in_bytes": True}, {"digest": "sha256:bad"}):
+            cases.append((run, complete, [assets[0] | change, *assets[1:]], "retained digested artifact"))
+        for index, (selected, jobs, retained, error) in enumerate(cases):
+            with self.subTest(case=index, error=error), patch.dict(verify.__globals__, {
                 "run_gh": Mock(side_effect=[pr, {"merge_base_commit": {"sha": pr["base"]["sha"]}},
-                                            [{"artifacts": assets}]]),
+                                            [{"artifacts": retained[:1]}, {"artifacts": retained[1:]}]]),
             }):
                 if error:
                     with self.assertRaisesRegex(RuntimeError, error):
