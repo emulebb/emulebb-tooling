@@ -689,6 +689,84 @@ class TestValidationDispatch(unittest.TestCase):
                           f"inputs[expected_source_sha]={self.sha}"])
 
 
+class TestOpenBSDRunner(unittest.TestCase):
+    def setUp(self):
+        self.repo = "emulebb/emulebb-rust"
+        self.run = {"id": 9, "run_attempt": 1, "repository": {"full_name": self.repo},
+                    "head_repository": {"full_name": self.repo}, "head_sha": "a" * 40, "head_branch": "main",
+                    "event": "workflow_dispatch", "path": ".github/workflows/release.yml",
+                    "status": "completed", "conclusion": "success"}
+        self.job = {"id": 31, "run_id": 9, "run_attempt": 1, "head_sha": "a" * 40,
+                    "name": "Qualify required native BSD packages / openbsd-arm64 / "
+                            "Install OpenBSD 8.0 and boot its arm64 disk",
+                    "status": "completed", "conclusion": "success", "runner_id": 42,
+                    "runner_group_name": "rust-release-openbsd-arm64", "runner_group_id": 8,
+                    "runner_name": "private-host", "created_at": "2026-11-25T00:01:00Z",
+                    "started_at": "2026-11-25T00:02:00Z", "completed_at": "2026-11-25T01:02:00Z"}
+
+    def test_runner_check_requires_monitoring_and_positive_identity(self):
+        for args in (["--pr", "1"], ["--run", "9", "--publication-tag", "nightly"],
+                     ["--run", "9", "--attempt", "1", "--retry-job", "31"], ["--run", "0"],
+                     ["--run", "9", "--openbsd-arm64-runner-id", "0"]):
+            with self.subTest(args=args), patch("sys.argv", ["status", "--openbsd-arm64-runner-id", "42", *args]):
+                with self.assertRaisesRegex(RuntimeError, "--openbsd-arm64-runner-id"):
+                    WATCHER["validate_timing"](WATCHER["parse_args"]())
+
+    def test_runner_check_preserves_current_pr_verification_and_separates_groups(self):
+        main = WATCHER["main"]
+        check = Mock()
+        argv = ["gh-actions-status.py", "--repo", self.repo, "--run", "9", "--openbsd-arm64-runner-id", "42"]
+        with patch.dict(main.__globals__, {"read_run": Mock(return_value=self.run),
+                                           "read_attempt_jobs": Mock(return_value=[self.job]),
+                                           "verify_pr_candidate": check}), patch("sys.argv", argv), \
+                redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            self.assertEqual(main(), 0)
+            check.assert_not_called()
+            argv.extend(["--candidate-pr", "561"])
+            self.assertEqual(main(), 2)
+            self.run["head_branch"] = "chore/release"
+            self.assertEqual(main(), 2)
+            self.job["runner_group_name"] = "rust-rehearsal-openbsd-arm64"
+            self.run["head_branch"] = "chore/release/extra"
+            self.assertEqual(main(), 2)
+            self.run["head_branch"] = "chore/release"
+            self.assertEqual(main(), 0)
+            check.assert_called_once_with(self.repo, 561, self.run, [self.job])
+
+    def test_requires_exact_release_run_and_unique_executed_job(self):
+        for change in ({"id": 8}, {"repository": {}}, {"head_repository": {}}, {"head_branch": "fix/a"},
+                       {"path": ".github/workflows/nightly.yml"}, {"event": "push"}, {"conclusion": "failure"}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                WATCHER["verify_openbsd_runner"](self.repo, 9, self.run | change, [self.job], [], 42, rehearsal=False)
+        for jobs in ([], [self.job, self.job], *([self.job | change] for change in (
+                {"name": "openbsd-arm64"}, {"runner_id": 19}, {"runner_group_name": "Default"},
+                {"head_sha": "b" * 40}, {"run_id": 8}, {"started_at": None}, {"conclusion": "skipped"}))):
+            with self.subTest(jobs=jobs), self.assertRaises(RuntimeError):
+                WATCHER["verify_openbsd_runner"](self.repo, 9, self.run, jobs, [], 42, rehearsal=False)
+
+    def test_copied_success_requires_unique_original_and_snapshot_omits_host_name(self):
+        run = self.run | {"run_attempt": 2}
+        copied = self.job | {"run_attempt": 2, "id": 41, "runner_id": None, "runner_group_id": None,
+                             "runner_group_name": None, "created_at": "2026-11-25T02:00:00Z"}
+        verify = WATCHER["verify_openbsd_runner"]
+        for history in ([], [self.job, self.job | {"id": 32}], [self.job | {"run_id": 10}],
+                        [self.job | {"head_sha": "b" * 40}], [self.job | {"completed_at": "2026-11-25T01:01:00Z"}],
+                        [self.job | {"started_at": "2026-11-25T00:03:00Z"}]):
+            with self.subTest(history=history), self.assertRaises(RuntimeError):
+                verify(self.repo, 9, run, [copied], history, 42, rehearsal=False)
+        with self.assertRaises(RuntimeError):
+            verify(self.repo, 9, run, [copied | {"runner_id": 99}], [self.job], 42, rehearsal=False)
+        verify(self.repo, 9, run, [copied], [self.job], 42, rehearsal=False)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "status.json"
+            WATCHER["report_attempt"](run, [copied], {}, [self.job], path, announce=False)
+            raw = path.read_text(encoding="utf-8")
+        self.assertNotIn("private-host", raw)
+        row, = json.loads(raw)["jobs"]
+        self.assertEqual((row["runnerId"], row["runnerGroupId"], row["runnerGroupName"], row["assignmentSourceJobId"]),
+                         (42, 8, "rust-release-openbsd-arm64", 31))
+
+
 class TestNightlyPhases(unittest.TestCase):
     def test_pr_candidate_requires_current_head_assembly_and_unpublished_artifact(self):
         verify = WATCHER["verify_pr_candidate"]
