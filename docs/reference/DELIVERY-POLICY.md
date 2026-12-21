@@ -158,8 +158,15 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   installer. When using retained Builder media, also pass
   `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
   `loongarch_media_artifact_digest` for the same unexpired media-intake artifact.
-  Use these inputs for both rehearsal and publication. After publication
-  approval, create the numbered `rust-vX.Y.Z` tag on the approved `main`
+  Keep the same media inputs for rehearsal and publication. A signed weekly
+  image can still contain modules for the wrong installer kernel. To check
+  new media before starting the matrix, use Builder's
+  `rust-distribution-candidates.yml` with `gnu_port_preflight=loongarch64`,
+  `release_version=unused`, the pinned `loongarch_harness_sha` and the ISO
+  and checksum file hashes. Leave `loongarch_source_sha` empty. If the kernel and
+  modules disagree, select matching signed media and start a new rehearsal.
+  Retrying failed jobs preserves the original inputs.
+- After publication approval, create the numbered `rust-vX.Y.Z` tag on the approved `main`
   commit. Dispatch the Release workflow
   on `main` with that tag in `publish_stable` and the exact approved commit SHA
   in `ref`. The tag and the selected workflow revision must resolve to the
