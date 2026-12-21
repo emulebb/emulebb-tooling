@@ -6,7 +6,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from io import BytesIO, StringIO
 from pathlib import Path
-from subprocess import CompletedProcess
+from subprocess import CompletedProcess, TimeoutExpired
 from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, Mock, patch
 
@@ -19,6 +19,7 @@ WINSOCK_DIAL_TIMEOUT = (
     "A connection attempt failed because the connected party did not properly respond after a period of time, "
     "or established connection failed because connected host has failed to respond."
 )
+GH_CONNECTION_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
 
 
 class TestFailedJobLog(unittest.TestCase):
@@ -269,6 +270,9 @@ class TestAttemptTiming(unittest.TestCase):
             (1, "", "gh: Log in with gh auth login"),
             (1, WINSOCK_DIAL_TIMEOUT, ""),  # A response body is not a transport error.
             (1, "", WINSOCK_DIAL_TIMEOUT + " (HTTP 403)"),
+            (1, "", GH_CONNECTION_ERROR + "\ncertificate validation failed"),
+            (1, "", GH_CONNECTION_ERROR.replace("api.github.com", "another.example")),
+            (1, '{"message":"access denied"}', GH_CONNECTION_ERROR),
             (0, "{not-json", ""),
         ]
         for code, stdout, stderr in cases:
@@ -292,6 +296,86 @@ class TestAttemptTiming(unittest.TestCase):
                 self.assertFalse(failure.exception.transient_transport)
                 self.assertEqual([call.args[0] for call in gh.call_args_list], [["gh", *arguments]])
                 sleep.assert_not_called()
+
+    def test_monitor_rereads_the_exact_run_after_a_connection_loss_mid_snapshot(self):
+        run = {"id": 9, "run_attempt": 1, "name": "Release", "status": "completed", "conclusion": "success"}
+        outage = CompletedProcess([], 1, "", GH_CONNECTION_ERROR.replace("\n", "\r\n"))
+        reads = [CompletedProcess([], 0, json.dumps(run), ""), *([outage] * 3),
+                 CompletedProcess([], 0, json.dumps({**run, "conclusion": "failure"}), ""),
+                 CompletedProcess([], 0, '[{"jobs":[]}]', "")]
+        args = ["status", "--repo", "example/repo", "--run", "9", "--until-terminal", "--settle-seconds", "0"]
+        with (patch("sys.argv", args), patch("subprocess.run", side_effect=reads) as gh,
+              patch("time.sleep") as sleep, redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err):
+            self.assertEqual(WATCHER["main"](), 1)
+        self.assertIn("failed run: Release", out.getvalue() + err.getvalue())
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5, 20])
+        base = "repos/example/repo/actions/runs/9"
+        jobs = f"{base}/attempts/1/jobs?per_page=30"
+        self.assertEqual([c.args[0][-1] for c in gh.call_args_list], [base, jobs, jobs, jobs, base, jobs])
+        self.assertTrue(all(c.args[0][1:4] == ["api", "--method", "GET"] for c in gh.call_args_list))
+
+    def test_monitor_outage_keeps_the_resolved_commit_and_restarts_settling(self):
+        main = WATCHER["main"]
+        resolve = Mock(return_value="a" * 40)
+        ok = [{"id": 8, "status": "completed", "conclusion": "success"}]
+        reads = Mock(side_effect=[ok, TimeoutExpired("gh", 60), WATCHER["GhApiError"]("busy", 503), ok, ok])
+        now = 0
+
+        def sleep(seconds):
+            nonlocal now
+            now += seconds
+
+        args = ["status", "--repo", "example/repo", "--commit", "main", "--settle-seconds", "20"]
+        with (patch("sys.argv", args), patch("time.sleep", side_effect=sleep),
+              patch("time.monotonic", side_effect=lambda: now), redirect_stdout(StringIO()),
+              redirect_stderr(StringIO()), patch.dict(main.__globals__, {
+                  "resolve_commit": resolve, "read_head_runs": reads,
+              })):
+            self.assertEqual(main(), 0)
+        resolve.assert_called_once_with("example/repo", "main")
+        self.assertEqual([call.args[1] for call in reads.call_args_list], ["a" * 40] * 5)
+        self.assertEqual(now, 80)
+
+    def test_pr_recovery_discards_the_partial_head_and_rechecks_after_a_disconnect(self):
+        def response(data):
+            return CompletedProcess([], 0, json.dumps(data), "")
+
+        lost = CompletedProcess([], 1, "", GH_CONNECTION_ERROR)
+        reads = [lost, response({"headRefOid": "a" * 40}), lost, response({"headRefOid": "b" * 40}),
+                 response([{"state": "SUCCESS", "name": "CI"}]), response({"workflow_runs": []})]
+        args = ["status", "--repo", "example/repo", "--pr", "7", "--settle-seconds", "0"]
+        with (patch("sys.argv", args), patch("subprocess.run", side_effect=reads) as gh,
+              patch("time.sleep") as sleep, redirect_stdout(StringIO()) as output, redirect_stderr(StringIO())):
+            self.assertEqual(WATCHER["main"](), 0)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [20, 20])
+        self.assertIn("head_sha=" + "b" * 40, gh.call_args_list[-1].args[0][-1])
+        self.assertIn("head=bbbbbbbb", output.getvalue())
+        self.assertNotIn("head=aaaaaaaa", output.getvalue())
+
+    def test_continuous_monitor_reports_permanent_failures_immediately(self):
+        for stderr in ("gh: Forbidden (HTTP 403)", "Get \"https://api.github.com/\": x509: certificate expired"):
+            args = ["status", "--repo", "example/repo", "--run", "9", "--until-terminal"]
+            with (self.subTest(stderr=stderr), patch("sys.argv", args),
+                  patch("subprocess.run", side_effect=[CompletedProcess([], 1, "", stderr)]) as gh,
+                  patch("time.sleep") as sleep, redirect_stderr(StringIO())):
+                self.assertEqual(WATCHER["main"](), 2)
+                gh.assert_called_once()
+                sleep.assert_not_called()
+
+    def test_cli_connection_loss_never_replays_a_mutation_or_extends_a_bounded_read(self):
+        failure = CompletedProcess([], 1, "", GH_CONNECTION_ERROR)
+        with (patch("subprocess.run", return_value=failure) as gh, self.assertRaises(WATCHER["GhApiError"]) as err):
+            WATCHER["run_gh"](["api", "--method", "POST", "repos/example/repo/actions/jobs/9/rerun"])
+        self.assertFalse(err.exception.transient_transport)
+        gh.assert_called_once()
+        for flags in (["--once"], ["--timeout-seconds", "60"]):
+            args = ["status", "--repo", "example/repo", "--run", "9", *flags]
+            with (self.subTest(flags=flags), patch("sys.argv", args),
+                  patch("subprocess.run", side_effect=[failure] * 3) as gh,
+                  patch("time.sleep") as sleep, redirect_stderr(StringIO())):
+                self.assertEqual(WATCHER["main"](), 2)
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5])
+                self.assertEqual(gh.call_count, 3)
 
     def test_rest_contract_preflight_is_a_source_check(self):
         self.assertEqual(WATCHER["failure_kind"]({

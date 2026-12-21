@@ -43,6 +43,8 @@ HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type h
 JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution time of (?:[0-9]+h)?[0-9]+m[0-9]+s")
 SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|exercise|package|qualify|replay|run|test)\b")
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
+GATEWAY_ERRORS = {502, 503, 504}
+GH_CONNECTION_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
 TRANSIENT_GET_TRANSPORT = re.compile(
     r'(?:gh: )?Get "https://[^"\r\n]+": (?:'
     r'dial tcp [^\r\n]+: (?:i/o timeout|connect: (?:connection timed out|connection refused)|'
@@ -93,13 +95,17 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
     if result.returncode != 0:
         detail = result.stderr.strip() or output or f"exit code {result.returncode}"
         message = f"gh {' '.join(arguments)} failed: {detail}"
+        # gh can collapse a DNS failure to two lines with no HTTP response.
+        disconnected = not output and detail.replace("\r\n", "\n") == GH_CONNECTION_ERROR
         if arguments[:1] == ["api"]:
             # WHY: gh api writes JSON error bodies to stdout. They cannot be
             # used as data, unlike gh pr checks JSON for a failed check suite.
             status = re.search(r"\(HTTP ([1-5][0-9]{2})\)", result.stderr)
-            transient = (arguments[1:3] == ["--method", "GET"] and status is None
-                         and TRANSIENT_GET_TRANSPORT.fullmatch(result.stderr.strip()) is not None)
+            transient = (arguments[1:3] == ["--method", "GET"] and status is None and not output
+                         and (disconnected or TRANSIENT_GET_TRANSPORT.fullmatch(detail) is not None))
             raise GhApiError(message, int(status[1]) if status else None, transient_transport=transient)
+        if disconnected and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
+            raise GhApiError(message, None, transient_transport=True)
         if not (json_output and output):
             raise RuntimeError(message)
     if json_output and output:
@@ -120,7 +126,7 @@ def read_api(endpoint: str, *, paginate: bool = False, timeout: float = 60) -> A
         try:
             return run_gh(arguments, timeout=timeout)
         except GhApiError as error:
-            if error.http_status in {502, 503, 504}:
+            if error.http_status in GATEWAY_ERRORS:
                 reason = f"returned HTTP {error.http_status}"
             elif error.transient_transport:
                 reason = "encountered a transient connection error"
@@ -1327,7 +1333,7 @@ def resolve_snapshot(destination: Path | None) -> Path | None:
 
 
 def main() -> int:
-    """Poll until checks fail, complete, or time out."""
+    """Keep dispatch and rerun requests outside the read-only monitoring loop."""
 
     args = parse_args()
     try:
@@ -1346,17 +1352,29 @@ def main() -> int:
         if args.retry_job is not None:
             retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package)
             return 0
-        commit_sha = resolve_commit(repo, args.commit) if args.commit else None
-        scoped_push = bool(args.push_workflow)
-        deadline = None if args.timeout_seconds is None else time.monotonic() + args.timeout_seconds
-        last_signature: tuple[Any, ...] | None = None
-        last_attempt = None
-        last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
-        history: list[dict[str, Any]] = []
-        cancellation_causes: dict[int, str | None] = {}
-        stable_since = time.monotonic()
+        return monitor_actions(repo, args, destination)
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
-        while True:
+
+def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | None) -> int:
+    """Resume continuous observation from a fresh snapshot after a transient read failure."""
+    commit_sha = None
+    scoped_push = bool(args.push_workflow)
+    deadline = None if args.timeout_seconds is None else time.monotonic() + args.timeout_seconds
+    last_signature: tuple[Any, ...] | None = None
+    last_attempt = None
+    last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
+    history: list[dict[str, Any]] = []
+    cancellation_causes: dict[int, str | None] = {}
+    stable_since = time.monotonic()
+    interrupted = False
+
+    while True:
+        try:
+            if args.commit and commit_sha is None:
+                commit_sha = resolve_commit(repo, args.commit)
             jobs = []
             missing = []
             if args.pr is not None:
@@ -1412,6 +1430,11 @@ def main() -> int:
                             "branch": args.push_branch, "workflows": args.push_workflow, "missing": missing,
                         }
                     write_snapshot(destination, snapshot)
+            if interrupted:
+                # WHY: elapsed time offline cannot prove that a green result settled.
+                stable_since = now
+                interrupted = False
+                print("GitHub Actions observation resumed.", file=sys.stderr, flush=True)
             if changed:
                 last_signature = signature
                 stable_since = now
@@ -1457,10 +1480,16 @@ def main() -> int:
                     target_name = f"commit {head_sha[:8]}"
                 print(f"timeout: {target_name} did not reach a final Actions state", file=sys.stderr)
                 return 3
-            time.sleep(args.interval_seconds)
-    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
+        except (GhApiError, subprocess.TimeoutExpired) as error:
+            if args.once or deadline is not None:
+                raise
+            if isinstance(error, GhApiError) and not error.transient_transport and error.http_status not in GATEWAY_ERRORS:
+                raise
+            if not interrupted:
+                print("GitHub Actions read interrupted. Waiting to refresh the full snapshot.",
+                      file=sys.stderr, flush=True)
+                interrupted = True
+        time.sleep(args.interval_seconds)
 
 
 if __name__ == "__main__":

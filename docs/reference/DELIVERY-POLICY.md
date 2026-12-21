@@ -225,7 +225,10 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   job queue and execution times and distinguishes actual reruns from reused
   jobs. One executor monitors the run and owns retry decisions.
   Let productive jobs finish. The poller waits for a terminal result by
-  default. Apply no local elapsed-time cutoff to builds, packaging, transfers
+  default. After a temporary GitHub connection or gateway failure it reads
+  a fresh snapshot, keeps the selected run or resolved commit and restarts
+  the settling period. It never repeats a dispatch or rerun on connection
+  loss. Apply no local elapsed-time cutoff to builds, packaging, transfers
   or full test runs. Give each runner its full platform allowance. Keep
   individual protocol checks, readiness checks and deliberate measurement
   windows separate from the lifetime of the job.
