@@ -41,6 +41,10 @@ JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution
 SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|exercise|package|qualify|replay|run|test)\b")
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
 RUST_REPO = "emulebb/emulebb-rust"
+OPENBSD_ARM64_JOB = ("Qualify required native BSD packages / openbsd-arm64 / "
+                     "Install OpenBSD 8.0 and boot its arm64 disk")
+OPENBSD_RELEASE_GROUP = "rust-release-openbsd-arm64"
+OPENBSD_REHEARSAL_GROUP = "rust-rehearsal-openbsd-arm64"
 RUST_CI_WORKFLOW = "ci.yml"
 # Job pages include step details. The 100-job request returned HTTP 502
 # repeatedly for a large Stable rerun whose smaller pages were readable.
@@ -460,6 +464,40 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
     return {"qualification": assembly, "publication": publication, "distribution": distribution}
 
 
+def runner_evidence(job: dict[str, Any]) -> dict[str, Any]:
+    """Keep numeric assignment IDs and public OpenBSD groups without host names."""
+    evidence = {}
+    for key, field in (("runner_id", "runnerId"), ("runner_group_id", "runnerGroupId")):
+        if type(job.get(key)) is int and job[key] > 0:
+            evidence[field] = job[key]
+    if job.get("runner_group_name") in (OPENBSD_RELEASE_GROUP, OPENBSD_REHEARSAL_GROUP):
+        evidence["runnerGroupName"] = job["runner_group_name"]
+    return evidence
+
+
+def openbsd_execution(job: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Resolve a copied success only to its unique original execution in the same run."""
+    now = datetime.now(timezone.utc)
+    if job_timing(job, set(), now)[0] != "reused":
+        return job
+    # WHY: Failed-only reruns can copy completion timestamps but omit runner identity.
+    matches = [row for row in history
+               if all(row.get(key) == job.get(key) for key in ("run_id", "head_sha", "name", "completed_at"))
+               and 0 < row["run_attempt"] < job["run_attempt"] and row["id"] != job["id"]
+               and row.get("status") == "completed" and row.get("conclusion") == "success"
+               and row.get("started_at") and job_timing(row, set(), now)[0] != "reused"]
+    if len(matches) != 1:
+        return None
+    original = matches[0]
+    if (job.get("started_at") and datetime.fromisoformat(job["started_at"]) < datetime.fromisoformat(job["created_at"])
+            and job["started_at"] != original["started_at"]):
+        return None
+    if any(job.get(key) and job[key] != original.get(key)
+           for key in ("runner_id", "runner_group_id", "runner_group_name")):
+        return None
+    return original
+
+
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    previous: dict[int, tuple[str, tuple[str, ...], str | None]], history: list[dict[str, Any]],
                    destination: Path | None, *, announce: bool = True) -> bool:
@@ -523,7 +561,11 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
                          "activeStep": active_step,
                          "failureKind": kind, "failureElapsedSeconds": failure_times.get(job["id"]),
-                         "url": job.get("html_url")})
+                         "url": job.get("html_url"), **runner_evidence(job)})
+        if job["name"] == OPENBSD_ARM64_JOB and state == "success" and disposition == "reused":
+            original = openbsd_execution(job, history)
+            if original is not None and original is not job:
+                snapshot[-1].update(runner_evidence(original), assignmentSourceJobId=original["id"])
         if "assignment_source_job" in job:
             snapshot[-1]["assignmentSourceJobId"] = job["assignment_source_job"]
         if not announce or previous.get(job["id"]) == (state, steps, active_step) or state == "skipped":
@@ -558,7 +600,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    "earlierFailures": [
                        {"attempt": row["run_attempt"], "id": row["id"], "name": row["name"],
                         "state": row["conclusion"], "failedSteps": job_state(row)[1],
-                        "failureKind": failure_kind(row), "url": row.get("html_url")}
+                        "failureKind": failure_kind(row), "url": row.get("html_url"), **runner_evidence(row)}
                        for row in history if row.get("conclusion") in RUN_FAILURE_CONCLUSIONS
                    ]}
         write_snapshot(destination, payload)
@@ -665,6 +707,37 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
         raise RuntimeError("Final release bytes or tag do not match the Nightly source")
     print(f"Verified Nightly publication with {len(assets)} digested assets {release['html_url']}")
     return True
+
+
+def verify_openbsd_runner(repo: str, run_id: int, run: dict[str, Any], jobs: list[dict[str, Any]],
+                          history: list[dict[str, Any]], runner_id: int, *, rehearsal: bool) -> None:
+    """Bind a successful Rust Release job to the selected dedicated OpenBSD worker."""
+    branch = run.get("head_branch") or ""
+    valid_ref = branch == "main"
+    if rehearsal:
+        valid_ref = (re.fullmatch(r"(?:chore|fix|feature)/[A-Za-z0-9][A-Za-z0-9._-]*", branch) is not None
+                     and ".." not in branch and not branch.endswith((".", ".lock")))
+    if (repo != RUST_REPO or run.get("id") != run_id or not valid_ref
+            or any((run.get(key) or {}).get("full_name") != repo for key in ("repository", "head_repository"))
+            or run.get("path") != ".github/workflows/release.yml" or run.get("event") != "workflow_dispatch"
+            or run.get("status") != "completed" or run.get("conclusion") != "success"
+            or not re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha") or "")):
+        raise RuntimeError("Expected the selected successful Rust Release dispatch on the required branch")
+    matches = [job for job in jobs if job["name"] == OPENBSD_ARM64_JOB]
+    if len(matches) != 1:
+        raise RuntimeError("Expected exactly one OpenBSD ARM64 package job")
+    job = matches[0]
+    if (job.get("run_id") != run_id or job.get("head_sha") != run["head_sha"]
+            or not 0 < job["run_attempt"] <= run["run_attempt"]
+            or job.get("status") != "completed" or job.get("conclusion") != "success"):
+        raise RuntimeError("Expected a successful OpenBSD ARM64 package job for this run and source")
+    execution = openbsd_execution(job, history)
+    group = OPENBSD_REHEARSAL_GROUP if rehearsal else OPENBSD_RELEASE_GROUP
+    if (not execution or not execution.get("started_at") or not execution.get("completed_at")
+            or type(execution.get("runner_id")) is not int or execution["runner_id"] != runner_id
+            or execution.get("runner_group_name") != group):
+        raise RuntimeError(f"Cannot confirm OpenBSD ARM64 execution on runner {runner_id} in {group}")
+    print(f"Verified OpenBSD ARM64 job {execution['id']} on runner {runner_id} in {group}")
 
 
 def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[dict[str, Any]]) -> None:
@@ -953,6 +1026,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
     parser.add_argument("--candidate-pr", type=int, metavar="NUMBER",
                         help="Require an unpublished full Stable rehearsal for the current PR head in --run mode.")
+    parser.add_argument("--openbsd-arm64-runner-id", type=int, metavar="ID",
+                        help="Require the dedicated OpenBSD ARM64 worker on main or with --candidate-pr.")
     parser.add_argument("--interval-seconds", type=float, default=20.0)
     parser.add_argument("--settle-seconds", type=float, default=30.0)
     parser.add_argument("--timeout-seconds", type=float, default=1200.0)
@@ -987,6 +1062,9 @@ def validate_timing(args: argparse.Namespace) -> None:
     if args.candidate_pr is not None and (args.candidate_pr < 1 or args.run is None
                                           or args.retry_job is not None or args.publication_tag):
         raise RuntimeError("--candidate-pr requires --run monitoring and a positive PR number")
+    if args.openbsd_arm64_runner_id is not None and (args.openbsd_arm64_runner_id < 1 or not args.run or args.run < 1
+                                                    or args.retry_job is not None or args.publication_tag):
+        raise RuntimeError("--openbsd-arm64-runner-id requires --run monitoring and a positive runner ID")
     if args.dispatch_arm64 is not None:
         if args.once or args.snapshot:
             raise RuntimeError("Diagnostic dispatch does not accept monitoring options")
@@ -1101,8 +1179,12 @@ def main() -> int:
                 return 1
             if args.publication_tag and observed and not pending:
                 return 0 if verify_nightly_publication(repo, run, jobs, args.publication_tag) else 4
-            if args.candidate_pr is not None and observed and not pending:
-                verify_pr_candidate(repo, args.candidate_pr, run, jobs)
+            if (args.candidate_pr is not None or args.openbsd_arm64_runner_id is not None) and observed and not pending:
+                if args.openbsd_arm64_runner_id is not None:
+                    verify_openbsd_runner(repo, args.run, run, jobs, history, args.openbsd_arm64_runner_id,
+                                          rehearsal=args.candidate_pr is not None)
+                if args.candidate_pr is not None:
+                    verify_pr_candidate(repo, args.candidate_pr, run, jobs)
                 return 0
             if args.once:
                 return 0 if observed and not pending else 8

@@ -135,9 +135,25 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   Review the sealed inventory and continuity receipts. A changed head needs
   new qualification. Keep the candidate run link with the PR evidence.
   Running or publishing Nightly is optional.
+- OpenBSD ARM64 uses GitHub hosting on a PR by default. For an approved
+  full Stable rehearsal, a repository administrator may instead select a
+  separate single-job runner in `rust-rehearsal-openbsd-arm64`. Restrict
+  the group to the Rust repository and the exact merged Builder revision of
+  `rust-openbsd-install.yml`. Review the ready PR and set the Rust Actions
+  variable `EMULEBB_OPENBSD_ARM64_REHEARSAL` to
+  `refs/heads/<topic>@<full-commit-sha>` before dispatch. The caller, branch
+  head, workflow input and sealed source must match. Keep the runner isolated
+  from release credentials and shared build caches. Clear the variable after
+  admission and confirm deregistration after the job.
+- For either dedicated OpenBSD ARM64 runner, add
+  `--openbsd-arm64-runner-id <runner-id>` to the run check. Supply the
+  registered runner ID, not the group ID. Use `--candidate-pr` only for a
+  branch rehearsal. The check verifies the assignment against the expected
+  group and follows reused successes to the original job in the same run.
+  Check the guest capacity and sealed package evidence separately.
 - Rehearse the numbered Stable release from `main` after integration so the
   dedicated Windows 10 x86 runner can qualify its exact package. The dedicated
-  OpenBSD ARM64 runner is also restricted to `main`. Pass `loongarch_iso_sha256`
+  OpenBSD ARM64 release runner is also restricted to `main`. Pass `loongarch_iso_sha256`
   and `loongarch_checksums_sha256` as workflow inputs for the signed Debian
   installer. When using retained Builder media, also pass
   `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
