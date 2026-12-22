@@ -103,6 +103,10 @@ eMuleBB. Choose `-windows-x64.zip` for 64-bit Windows on Intel or AMD, or
 a 32-bit operating system, choose the Rust `-windows-x86.zip` listed in Stable. A 32-bit Windows installation needs the x86 ZIP even on an x64-capable
 processor.
 
+If you use Scoop on x64 or ARM64, choose the **Scoop manifest** from
+[Windows downloads](https://emulebb.org/downloads/#package-windows).
+The manifest selects the matching ZIP and includes its SHA-256.
+
 Extract the complete ZIP into a writable application directory. Keep `webui`
 and the packaged runtime files beside `emulebb-rust.exe`, then double-click
 the executable or run the following command in that directory.
@@ -175,6 +179,15 @@ restarts and use the same writable profile.
 Choose the matching native CPU package. `uname -m` normally reports `x86_64`
 for x64 (`amd64`) or `aarch64` for ARM64. The variants below share the same daemon
 and WebUI; choose according to the host's package and library requirements.
+
+### Alpine Linux
+
+Use [Alpine downloads](https://emulebb.org/downloads/#package-linux-alpine)
+to get the APK and signing key for the same architecture. Choose
+`emulebb-rust-alpine-x86_64.rsa.pub` for x64 or
+`emulebb-rust-alpine-aarch64.rsa.pub` for ARM64. Verify the key and package
+against the release checksums before trusting the key. These APKs are for
+Alpine's package manager.
 
 ### Debian/Ubuntu DEB
 
@@ -392,6 +405,18 @@ before using a laptop as an unattended host. [Apple sleep and wake settings](htt
 Leave the launcher running when you close the browser. Reopen the app after a
 reboot. If you launch the daemon directly, use the same persistent
 `--profile` directory each time.
+
+## Native NAS packages
+
+Choose the CPU of the NAS itself. [Synology DSM](https://emulebb.org/downloads/#package-synology)
+uses an `.spk` and [QNAP QTS](https://emulebb.org/downloads/#package-qnap)
+uses a `.qpkg`. Both have x64 and ARM64 downloads. The build checks the
+package structure and bundled daemon. Installation, startup and removal
+on DSM and QTS still need testing.
+
+If your NAS runs Linux containers, the
+[NAS Compose bundle](https://emulebb.org/downloads/#package-nas) is also
+available. The steps below apply to that bundle and other container setups.
 
 ## Containers
 
