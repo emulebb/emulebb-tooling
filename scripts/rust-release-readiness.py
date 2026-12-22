@@ -29,6 +29,7 @@ SHA = re.compile(r"[0-9a-f]{40}")
 # Only show a recognized platform token, never arbitrary job or issue titles.
 PLATFORM = re.compile(r"\b(?:(?:freebsd|netbsd|openbsd|dragonfly|windows|linux|macos)-(?:x64|arm64|x86)(?:-baseline)?"
                       r"|Windows 10 x86|IBM Z|LoongArch|Android|Debian|Alpine)\b", re.IGNORECASE | re.ASCII)
+ANDROID_GUEST = re.compile(r"Android application runtime \(apk([1-9][0-9])\)")
 STATES = {"queued", "waiting", "pending", "in_progress", "completed", "requested", "success", "skipped",
           "cancelled", "neutral", "failure", "startup_failure", "action_required", "timed_out", "stale"}
 
@@ -101,6 +102,14 @@ def state(row: dict) -> str:
     return value if value in STATES else "unknown"
 
 
+def platform_label(name: str) -> str | None:
+    """! Distinguish the Android runtime matrix without forwarding arbitrary job text."""
+    if guest := ANDROID_GUEST.fullmatch(name):
+        return f"Android API {guest[1]}"
+    platform = PLATFORM.search(name)
+    return platform.group() if platform else None
+
+
 def digest(milestone: int, source_sha: str, run_id: int, attempt: int) -> dict:
     """! Correlate canonical scope, requested revision, latest main and the live run attempt."""
     number(milestone)
@@ -135,15 +144,30 @@ def digest(milestone: int, source_sha: str, run_id: int, attempt: int) -> dict:
         warnings.append("No jobs are visible yet.")
     counts = Counter()
     attention = []
+    observed = {}
+    history = None
+    now = datetime.now(timezone.utc)
     for job in jobs:
         if job["run_id"] != run_id or number(job["run_attempt"]) > current:
             raise ValueError("Inconsistent job identity")
         result = state(job)
         counts[result] += 1
         if result not in {"success", "skipped", "neutral"}:
-            platform = PLATFORM.search(job["name"])
+            if result == "cancelled":
+                job = ACTIONS["observe_cancellation"](REPO, job, observed)
+                # WHY: A copied cancellation can lack the original annotation. Only
+                # read history for these jobs and let the monitor verify provenance.
+                if current > 1 and ACTIONS["completion_predates_job"](job):
+                    if history is None:
+                        history = ACTIONS["previous_jobs"](REPO, run)
+                    candidates = ACTIONS["assignment_history_candidates"](job, history)
+                    if len(candidates) == 1:
+                        original = ACTIONS["observe_cancellation"](REPO, candidates[0], observed)
+                        job = ACTIONS["inherit_runner_assignment"](job, [original])
+            disposition, queue, execution = ACTIONS["job_timing"](job, set(), now)
             attention.append({"job": job["id"], "attempt": job["run_attempt"], "state": result,
-                              "platform": platform.group() if platform else None, "kind": ACTIONS["failure_kind"](job)})
+                              "platform": platform_label(job["name"]), "kind": ACTIONS["failure_kind"](job),
+                              "reused": disposition == "reused", "queueSeconds": queue, "executionSeconds": execution})
     latest = ACTIONS["read_run"](REPO, run_id)
     changed = any(latest[key] != run[key] for key in ("id", "run_attempt", "head_sha", "status", "conclusion"))
     if changed:
@@ -157,7 +181,7 @@ def digest(milestone: int, source_sha: str, run_id: int, attempt: int) -> dict:
         warnings.append(f"Attempt {attempt} is stale or unavailable. Showing current attempt {current}.")
     # WHY: GitHub names and annotations can include arbitrary text. Render only
     # structured identifiers, timestamps and states with canonical source links.
-    return {"observedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    return {"observedAt": now.isoformat(timespec="seconds"),
             "matchesRequestedMainAttempt": (not changed and current == attempt and run["head_branch"] == "main"
                                            and main == source_sha == run["head_sha"]),
             "version": version, "milestone": milestone, "scope": f"https://github.com/{tooling}/blob/{spec}/{SCOPE}",
@@ -181,8 +205,15 @@ def markdown(report: dict) -> str:
     lines.extend(f"- **Review** {message}" for message in report["warnings"])
     for job in report["attention"]:
         label = job["platform"] or f"Job {job['job']}"
-        kind = f" · {job['kind']}" if job["kind"] else ""
-        lines.append(f"- [{label}]({url}/job/{job['job']}) · {job['state']} · attempt {job['attempt']}{kind}")
+        details = [f"- [{label}]({url}/job/{job['job']})", job["state"], f"attempt {job['attempt']}"]
+        if job["reused"]:
+            details.append("reused")
+        if job["kind"]:
+            details.append(job["kind"])
+        for field, title in (("queueSeconds", "queue"), ("executionSeconds", "execution")):
+            if job[field] is not None:
+                details.append(f"{title} {job[field]}s")
+        lines.append(" · ".join(details))
     lines.append(f"**{len(report['issues'])} open milestone issues** · GitHub dependencies only")
     for row in report["issues"]:
         suffix = ""

@@ -38,6 +38,8 @@ class ReadinessTests(unittest.TestCase):
         self.dependencies = [{"number": 83, "state": "open", "repository_url": "https://api.github.com/repos/" + REPO}]
         self.followup = {}
         self.reads = 0
+        self.annotations = {}
+        self.history = []
         # Patch the shared transport so the tests exercise the real GET-only readers.
         namespace = REPORT["ACTIONS"]["read_api"].__globals__
         self.enterContext(patch.dict(namespace, {"run_gh": self.transport}))
@@ -63,6 +65,10 @@ class ReadinessTests(unittest.TestCase):
             return self.run | (self.followup if self.reads > 1 else {})
         if endpoint.startswith(root + "/actions/runs/12/attempts/3/jobs?"):
             return [{"jobs": self.jobs[:1]}, {"jobs": self.jobs[1:]}]
+        if endpoint.startswith(root + "/check-runs/") and endpoint.endswith("/annotations?per_page=100"):
+            return [self.annotations[int(endpoint.split("/")[-2])]]
+        if endpoint.startswith(root + "/actions/runs/12/jobs?filter=all&"):
+            return [{"jobs": self.history}]
         self.fail(endpoint)
 
     def report(self, attempt=3):
@@ -81,6 +87,52 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("OpenBSD-arm64", markdown)
         self.assertIn("does not authorize publication", markdown)
         self.assertNotIn(PRIVATE, markdown + json.dumps(report))
+
+    def test_android_guests_are_distinct_and_timing_uses_job_timestamps(self):
+        job = self.jobs[-1] | {"created_at": STAMP, "started_at": "2026-12-22T10:30:02Z",
+                               "completed_at": "2026-12-22T10:43:51Z", "status": "completed"}
+        self.jobs = [job | {"id": api, "name": f"Android application runtime (apk{api})"} for api in (33, 36)]
+        self.jobs.append(job | {"id": 37, "name": "Android application runtime (apk37) " + PRIVATE})
+        report = self.report()
+        self.assertEqual([row["platform"] for row in report["attention"]], ["Android API 33", "Android API 36", "Android"])
+        self.assertEqual(report["attention"][0]["executionSeconds"], 829)
+        self.assertEqual(report["attention"][0]["queueSeconds"], 2)
+        summary = REPORT["markdown"](report)
+        self.assertIn("Android API 33", summary)
+        self.assertIn("Android API 36", summary)
+        self.assertIn("queue 2s", summary)
+        self.assertIn("execution 829s", summary)
+        self.assertNotIn(PRIVATE, summary)
+
+    def test_unassigned_runner_requires_an_explicit_failure_annotation(self):
+        self.jobs = [self.jobs[-1] | {"name": "macos-ARM64 package", "conclusion": "cancelled",
+                                     "created_at": STAMP, "started_at": STAMP, "completed_at": "2026-12-22T10:45:01Z"}]
+        self.annotations[44] = [{"annotation_level": "failure", "message": PRIVATE}]
+        report = self.report()
+        self.assertEqual(report["attention"][0]["kind"], "unknown")
+        self.assertNotIn(PRIVATE, json.dumps(report))
+        self.annotations[44].append({"annotation_level": "failure",
+                                     "message": REPORT["ACTIONS"]["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]})
+        confirmed = self.report()
+        self.assertIn("hosted-runner-assignment", REPORT["markdown"](confirmed))
+        self.assertEqual(confirmed["attention"][0]["queueSeconds"], 901)
+        self.assertEqual(confirmed["attention"][0]["executionSeconds"], 0)
+
+    def test_copied_cancellation_reuses_only_unambiguous_assignment_evidence(self):
+        original = self.jobs[-1] | {"id": 45, "name": "macos-ARM64 package", "conclusion": "cancelled",
+                                    "run_attempt": 2, "head_sha": SHA, "created_at": STAMP,
+                                    "completed_at": "2026-12-22T10:42:51Z"}
+        self.jobs = [original | {"id": 46, "run_attempt": 3, "created_at": "2026-12-22T11:00:01Z"}]
+        self.history = [original]
+        self.annotations = {45: [{"annotation_level": "failure",
+                                  "message": REPORT["ACTIONS"]["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]}], 46: []}
+        report = self.report()
+        self.assertEqual(report["attention"][0]["kind"], "hosted-runner-assignment")
+        self.assertIsNone(report["attention"][0]["queueSeconds"])
+        self.assertEqual(report["attention"][0]["executionSeconds"], 0)
+        self.assertIn("reused", REPORT["markdown"](report))
+        self.history.append(original | {"id": 47})
+        self.assertEqual(self.report()["attention"][0]["kind"], "unknown")
 
     def test_superseded_green_attempt_and_different_main_are_visible(self):
         self.run.update(status="completed", conclusion="success")
