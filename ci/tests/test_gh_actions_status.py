@@ -767,6 +767,7 @@ class TestRecovery(unittest.TestCase):
         self.assertEqual(snapshot["jobs"][0]["elapsedSeconds"], 0)
         self.assertIsNone(snapshot["maxExecutionSeconds"])
         self.assertEqual(snapshot["retryableJobIds"], [copied["id"]])
+        self.assertEqual(snapshot["replayRequirements"], [{"scope": "direct", "failedJobIds": [copied["id"]]}])
         self.assertIn("queue=?s execution=0s", output.getvalue())
         self.assertIn(f"--retry-job {copied['id']}", output.getvalue())
 
@@ -810,6 +811,11 @@ class TestRecovery(unittest.TestCase):
                 WATCHER["report_attempt"]({**run, "status": status, "conclusion": conclusion}, jobs, {}, [], target)
                 receipt = json.loads(target.read_bytes())
                 self.assertEqual(receipt["retryableJobIds"], ids)
+                self.assertEqual(receipt["replayRequirements"], [] if conclusion == "success" else [
+                    {"scope": "direct", "failedJobIds": [31]}, {"scope": "direct", "failedJobIds": [33]},
+                ])
+                self.assertEqual(receipt["jobs"][3]["attempt"], 1)
+                self.assertEqual(receipt["jobs"][4]["disposition"], "reused")
                 self.assertIn("kind=hosted-runner-assignment", display.getvalue())
                 self.assertEqual(display.getvalue().count("explicit retry:"), len(ids))
                 for job_id in ids:
@@ -916,6 +922,51 @@ class TestRecovery(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "failed job from that exact attempt"):
                 retry(self.repo, 9, 2, 31)
         gh.assert_not_called()
+
+    def test_active_release_groups_replay_requirements_without_repeating_or_requesting_retries(self):
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress", "conclusion": None,
+               "path": ".github/workflows/release.yml", "repository": {"full_name": self.repo}}
+        lane = "Build and independently qualify the IBM Z archive / "
+        failed = self.cancelled_job(run_id=9, conclusion="failure", id=41,
+                                    name=lane + "Replay the same IBM Z package in full-system QEMU")
+        producer = {**failed, "id": 40, "name": lane + "package / Build the exact portable GNU archive",
+                    "run_attempt": 1, "conclusion": "success"}
+        jobs = [producer, failed,
+                {**failed, "id": 42, "name": lane + "Verify IBM Z package and guest independently"},
+                {**failed, "id": 43, "name": "Independent check"},
+                {**failed, "id": 44, "name": "Verify the exact release ZIP in native Windows 10 x86"},
+                {**failed, "id": 45, "name": WATCHER["OPENBSD_ARM64_JOB"], "status": "in_progress",
+                 "conclusion": None}]
+        expected = [
+            {"scope": "producer-and-dependents", "producerJobId": 40, "producerAttempt": 1,
+             "failedJobIds": [41, 42]},
+            {"scope": "direct", "failedJobIds": [43]},
+            {"scope": "unresolved", "failedJobIds": [44]},
+        ]
+        report = WATCHER["report_attempt"]
+        with (TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display,
+              patch.dict(report.__globals__, {"run_gh": Mock(side_effect=AssertionError)})):
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(report(run, jobs, {}, [], target))
+            receipt = json.loads(target.read_bytes())
+            self.assertEqual(receipt["replayRequirements"], expected)
+            self.assertEqual(receipt["retryableJobIds"], [])
+            previous = {job["id"]: WATCHER["job_transition"](job) for job in jobs}
+            jobs[-1]["steps"] = [{"name": "Build", "status": "in_progress"}]
+            report(run, jobs, previous, [], target)
+            self.assertEqual(display.getvalue().count("replay=pending"), 4)
+            self.assertIn("job=41 replay=pending scope=producer-and-dependents producer=40 producerAttempt=1",
+                          display.getvalue())
+            self.assertNotIn("--retry-job", display.getvalue())
+            jobs[-1].update(status="completed", conclusion="success")
+            report({**run, "status": "completed", "conclusion": "failure"}, jobs, previous, [], target)
+            receipt = json.loads(target.read_bytes())
+            self.assertEqual(receipt["replayRequirements"], expected)
+            self.assertEqual(receipt["retryableJobIds"], [43])
+            self.assertEqual(display.getvalue().count("--with-port-package"), 1)
+            self.assertIn("--attempt 2 --retry-job 41 --with-port-package", display.getvalue())
+            report({**run, "run_attempt": 3}, jobs, {}, [], target)
+            self.assertEqual(json.loads(target.read_bytes())["replayRequirements"], [])
 
     def test_port_retry_requires_the_same_run_package_producer(self):
         gnu_package = "package / Build the exact portable GNU archive"

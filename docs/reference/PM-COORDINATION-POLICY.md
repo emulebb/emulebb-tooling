@@ -52,18 +52,21 @@ An independently delivered workstream requires its own batch approval.
   result it produces, why the authorized outcome needs it, whether it saves more
   work than it introduces, and what ends it. Skip calls without clear answers;
   do not print a justification checklist.
-- Give each worker a bounded objective, relevant context, owned files,
-  acceptance evidence and a finish line. Prefer concise briefs. The parent
-  checks accepted changes against the shared contracts and integrates them.
+- Give each worker a bounded objective, checkout, starting commit, disjoint
+  files, focused check and finish line. Keep shared interfaces and Git writes
+  with one named owner. If another worker needs the same file, agree on the
+  interface first and serialize the edits. Workers may read the same evidence.
+  One executor owns each hosted dispatch, monitor and retry.
 - Give expensive specialists one concrete question or deliverable and an
   explicit stop condition. Do not let design/review work drift into general
   implementation, monitoring or permanent consultation. Reassess model and
   effort whenever the assignment changes; difficulty does not silently authorize
   transferring general implementation ownership away from the parent.
-- Workers finish their assignments and required checks, reporting a blocker
-  when necessary or one concise completion report with findings, revisions,
-  evidence and unresolved risks. Finish completed workers promptly; reactivate
-  only for a specific missing result, actionable finding or changed requirement.
+- At handoff, report changed files, base and resulting commit or uncommitted
+  state, the command and result, and what remains unproved. The parent checks
+  the current head and complete diff against the reservation, then tests the
+  combined change at the shared boundary. Finish completed workers promptly.
+  Reactivate only for a missing result, actionable finding or changed requirement.
   Collect related findings and consolidate repairs into one assignment rather
   than sending them piecemeal. Retain a worker only when its context directly
   helps the next bounded step. For a substantial change of assignment, start

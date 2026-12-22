@@ -104,6 +104,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   workflows, and commands. Confirm their working directories and required
   inputs in the hosted layout. For recurring input failures, reproduce the
   failure in a compile-free preflight and run it before the build matrix.
+  On Rust revisions with the `ci-contracts` lane, dispatch `ci.yml` on the
+  pushed branch with `lane=ci-contracts` and `expected_source_sha=<full-sha>`
+  to check workflow policy, REST pins and release wiring in isolation. The
+  shared preflight already runs it before Clippy. Avoid a second dispatch
+  when the same revision is covered. Package bytes, guest behavior and the
+  full Stable rehearsal still require their own evidence.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
@@ -223,7 +229,13 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   and failed steps with job links. Use `--snapshot reports/<name>.json` to
   persist compact state under the inherited output root. The snapshot includes
   job queue and execution times and distinguishes actual reruns from reused
-  jobs. One executor monitors the run and owns retry decisions.
+  jobs. A failed job can appear in `replayRequirements` before the attempt
+  finishes. Inspect its evidence immediately and keep healthy siblings running.
+  After completion, recheck the source and attempt. Use the poller's explicit
+  retry for one failed job, adding `--with-port-package` only for a confirmed
+  package and its dependents. One producer rerun covers its whole group.
+  Resolve ambiguous producers before acting. Read the new attempt before
+  choosing another retry.
   Let productive jobs finish. The poller waits for a terminal result by
   default. After a temporary GitHub connection or gateway failure it reads
   a fresh snapshot, keeps the selected run or resolved commit and restarts

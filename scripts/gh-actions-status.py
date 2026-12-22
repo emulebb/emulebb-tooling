@@ -632,20 +632,39 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
               f" maxQueue={max_queue if max_queue is not None else '?'}s"
               f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
+    requirements: dict[int, dict[str, Any]] = {}
+    by_id = {job["id"]: job for job in jobs}
+    terminal = run["status"] == "completed"
     retryable_job_ids = []
     retry_scope_messages = []
     for job in jobs:
         state, steps, active_step = job_transition(job)
         kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
-        if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
-                and kind != "job-execution-deadline" and exact_failed_job(run, job)
+        group = None
+        if (not superseded and (not terminal or run.get("conclusion") in RUN_FAILURE_CONCLUSIONS)
+                and kind != "job-execution-deadline" and job.get("run_attempt") == run["run_attempt"]
+                and actionable_job_failure(job)
                 and (job["id"] in focus_ids or job.get("assignment_source_job"))):
-            if blocked := port_retry_scope(run, job, jobs):
-                retry_scope_messages.append(blocked)
+            producers = port_package_producers(run, job, jobs)
+            # WHY: multiple failed guests can share one successful producer. A
+            # single producer replay already schedules all of its dependents.
+            if producers is not None and len(producers) == 1:
+                group = requirements.setdefault(producers[0], {
+                    "scope": "producer-and-dependents", "producerJobId": producers[0],
+                    "producerAttempt": by_id[producers[0]]["run_attempt"], "failedJobIds": [],
+                })
+                group["failedJobIds"].append(job["id"])
             else:
-                retryable_job_ids.append(job["id"])
-        snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
+                group = {"scope": "direct" if producers is None else "unresolved", "failedJobIds": [job["id"]]}
+                requirements[job["id"]] = group
+            if exact_failed_job(run, job) and len(group["failedJobIds"]) == 1:
+                if blocked := port_retry_scope(run, job, jobs):
+                    retry_scope_messages.append(blocked)
+                else:
+                    retryable_job_ids.append(job["id"])
+        snapshot.append({"id": job["id"], "attempt": job.get("run_attempt"),
+                         "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
                          "activeStep": active_step,
@@ -668,6 +687,10 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
             if job["id"] in failure_times:
                 label = "firstFailureAt" if job["id"] == first_failure_id else "failedAt"
                 suffix += f" {label}={failure_times[job['id']]}s"
+            if group and not terminal:
+                suffix += f" job={job['id']} replay=pending scope={group['scope']}"
+                if "producerJobId" in group:
+                    suffix += f" producer={group['producerJobId']} producerAttempt={group['producerAttempt']}"
             suffix += f" kind={kind} {job.get('html_url') or ''}"
         print(f"  {name}: {state} ({disposition}) queue={queue if queue is not None else '?'}s"
               f" execution={duration if duration is not None else '?'}s{suffix}", flush=True)
@@ -684,6 +707,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
                    "retryableJobIds": retryable_job_ids,
+                   "replayRequirements": list(requirements.values()),
                    "reusedJobCount": disposition_counts["reused"],
                    "phases": phases,
                    "earlierFailures": [
