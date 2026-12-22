@@ -90,6 +90,34 @@
       "url": "https://github.com/emulebb/emulebb-tooling",
       "lifecycle": "active-support",
       "role": "Product guides, API contracts, and engineering policy."
+    },
+    {
+      "key": "emulebb.github.io",
+      "name": "emulebb.github.io",
+      "url": "https://github.com/emulebb/emulebb.github.io",
+      "lifecycle": "active-support",
+      "role": "The official eMuleBB website and download guides."
+    },
+    {
+      "key": ".github",
+      "name": ".github",
+      "url": "https://github.com/emulebb/.github",
+      "lifecycle": "active-support",
+      "role": "The GitHub organization profile."
+    },
+    {
+      "key": "emulebb-miniupnp",
+      "name": "emulebb-miniupnp",
+      "url": "https://github.com/emulebb/emulebb-miniupnp",
+      "lifecycle": "active-support",
+      "role": "The pinned MiniUPnP dependency for Rust builds."
+    },
+    {
+      "key": "emulebb-libpcpnatpmp",
+      "name": "emulebb-libpcpnatpmp",
+      "url": "https://github.com/emulebb/emulebb-libpcpnatpmp",
+      "lifecycle": "active-support",
+      "role": "The pinned PCP and NAT-PMP dependency for Rust builds."
     }
   ],
   "compatibility_references": [
