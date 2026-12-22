@@ -269,8 +269,25 @@ class TestAttemptTiming(unittest.TestCase):
                 self.assertEqual(gh.call_args_list[0], gh.call_args_list[1])
                 sleep.assert_called_once_with(2)
 
+    def test_interrupted_slurp_discards_every_page_and_restarts_from_the_first(self):
+        endpoint = "repos/example/repo/actions/runs/9/attempts/1/jobs?per_page=30"
+        fresh = [{"jobs": [{"id": 19}]}]
+        for stdout in ("", "[]", '[{"jobs":[{"id":8}]}]', '[{"jobs":', '[{"jobs":[{"name":"still'):
+            with self.subTest(stdout=stdout):
+                responses = [CompletedProcess([], 1, stdout, "unexpected end of JSON input\n"),
+                             CompletedProcess([], 0, json.dumps(fresh), "")]
+                with (patch("subprocess.run", side_effect=responses) as gh, patch("time.sleep") as sleep,
+                      redirect_stderr(StringIO())):
+                    self.assertEqual(WATCHER["read_api"](endpoint, paginate=True), fresh)
+                self.assertEqual([c.args[0] for c in gh.call_args_list],
+                                 [["gh", "api", "--method", "GET", "--paginate", "--slurp", endpoint]] * 2)
+                sleep.assert_called_once_with(2)
+
     def test_paginated_errors_do_not_hide_invalid_pages_or_http_responses(self):
         for body, reason in (('[{"message":"denied"}]', GH_CONNECTION_ERROR), ('[{"jobs":', GH_CONNECTION_ERROR),
+                             ('[{"message":"denied"}]', "unexpected end of JSON input"),
+                             ('[malformed]', "unexpected end of JSON input"),
+                             ('[]', "unexpected end of JSON input (HTTP 403)"),
                              ('[[42]]', GH_CONNECTION_ERROR), ('[{"jobs":[false]}]', GH_CONNECTION_ERROR),
                              ('[]', "gh: Forbidden (HTTP 403)"), ('[]', "certificate verification failed")):
             with self.subTest(body=body, reason=reason):
@@ -311,6 +328,7 @@ class TestAttemptTiming(unittest.TestCase):
         cases = [
             (1, "", 'Get "https://api.github.com/": x509: certificate signed by unknown authority'),
             (1, "", "gh: Log in with gh auth login"),
+            (1, "", "unexpected end of JSON input"),
             (1, WINSOCK_DIAL_TIMEOUT, ""),  # A response body is not a transport error.
             (1, "", WINSOCK_DIAL_TIMEOUT + " (HTTP 403)"),
             (1, "", GH_CONNECTION_ERROR + "\ncertificate validation failed"),
@@ -344,7 +362,8 @@ class TestAttemptTiming(unittest.TestCase):
     def test_monitor_rereads_the_exact_run_after_a_connection_loss_mid_snapshot(self):
         run = {"id": 9, "run_attempt": 1, "name": "Release", "status": "completed", "conclusion": "success"}
         outage = CompletedProcess([], 1, "[]", GH_CONNECTION_ERROR.replace("\n", "\r\n"))
-        reads = [CompletedProcess([], 0, json.dumps(run), ""), *([outage] * 3),
+        cut_page = CompletedProcess([], 1, '[{"jobs":[{"id":8}]}]', "unexpected end of JSON input")
+        reads = [CompletedProcess([], 0, json.dumps(run), ""), outage, outage, cut_page,
                  CompletedProcess([], 0, json.dumps({**run, "conclusion": "failure"}), ""),
                  CompletedProcess([], 0, '[{"jobs":[]}]', "")]
         args = ["status", "--repo", "example/repo", "--run", "9", "--until-terminal", "--settle-seconds", "0"]

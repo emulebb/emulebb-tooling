@@ -80,14 +80,17 @@ class GhApiError(RuntimeError):
         self.transient_transport = transient_transport
 
 
-def _interrupted_pages(output: str) -> bool:
+def _interrupted_pages(output: str, *, truncated: bool = False) -> bool:
     """Recognize the page wrapper left on stdout by a failed paginated Actions read."""
     # WHY: gh --slurp emits [] even if the first connection fails. A later
     # failure can leave earlier pages. Discard the entire incomplete inventory.
     try:
         pages = json.loads(output)
-    except json.JSONDecodeError:
-        return False
+    except json.JSONDecodeError as error:
+        # A failed gh --slurp can stop part-way through the last page.
+        # Discard the whole read only for the CLI's explicit end-of-input error.
+        return (truncated and output.startswith("[")
+                and (error.pos == len(output) or error.msg.startswith("Unterminated string")))
     if not isinstance(pages, list):
         return False
     for page in pages:
@@ -120,10 +123,11 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
             # WHY: gh api writes JSON error bodies to stdout. They cannot be
             # used as data, unlike gh pr checks JSON for a failed check suite.
             status = re.search(r"\(HTTP ([1-5][0-9]{2})\)", result.stderr)
+            paginated = arguments[3:5] == ["--paginate", "--slurp"]
+            truncated = paginated and result.stderr.strip() == "unexpected end of JSON input"
             transient = (arguments[1:3] == ["--method", "GET"] and status is None
-                         and (disconnected or TRANSIENT_GET_TRANSPORT.fullmatch(detail) is not None)
-                         and (not output or (arguments[3:5] == ["--paginate", "--slurp"]
-                                             and _interrupted_pages(output))))
+                         and (truncated or disconnected or TRANSIENT_GET_TRANSPORT.fullmatch(detail) is not None)
+                         and (not output or (paginated and _interrupted_pages(output, truncated=truncated))))
             raise GhApiError(message, int(status[1]) if status else None, transient_transport=transient)
         if disconnected and not output and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
             raise GhApiError(message, None, transient_transport=True)
