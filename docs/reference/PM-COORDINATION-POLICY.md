@@ -188,9 +188,13 @@ operator goal. Use Europe/Berlin local time, including daylight saving time.
   the same budget. Use available timing and cache state to decide before
   starting. Defer cold builds, full suites, package builds and large-library
   campaigns expected to exceed the budget.
-- Push clean checkpoints after their scoped checks pass. Let applicable
-  GitHub workflows qualify the pushed SHA in the background while development
-  continues. Preserve all required pre-PR, merge and release gates.
+- Before the first push across related Rust checkouts, use Builder's
+  `python -B -m emule_workspace workstream readiness <id> --json`. Compare
+  the selected source revisions with the handoff and inspect each dirty flag.
+  A valid registration alone cannot establish a clean checkpoint. Finish
+  scoped commits together, then push in dependency order. Keep only those
+  sources frozen through the hooks. Resume edits while GitHub qualifies the
+  pushed revisions. Preserve the required pre-PR, merge and release gates.
 - Keep one pending local validation queue in the workstream handoff. Record the
   expected result, exact clean Rust and companion revisions, Builder commands,
   prerequisites and estimated duration for each runnable entry. Mark entries

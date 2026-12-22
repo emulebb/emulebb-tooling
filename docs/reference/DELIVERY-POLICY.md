@@ -253,6 +253,13 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   newly improvised polling loops for routine monitoring. Use `--once` for a
   non-waiting snapshot. Inspect targeted job evidence when the compact
   poller reports a failure or progress and health observations warrant diagnosis.
+- For a failed job, add `--attempt <n> --job-log <job-id>` to the run query
+  to read bounded, sanitized error context. To retain Rust evidence, use
+  Builder's `python -B -m emule_workspace retain-rust-actions-evidence --workflow <file.yml> --run-id <id> --attempt <n> --source-sha <head>`.
+  It indexes the run first. Repeat with `--artifact-id <id>` for each ZIP
+  needed. It verifies size and digest on download and reuse. The receipt
+  records the attempt observed. Reused packages still require their original
+  producer evidence and the applicable release checks.
 
 ### Prepare Squashed Pull Requests
 
