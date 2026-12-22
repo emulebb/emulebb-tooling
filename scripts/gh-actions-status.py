@@ -80,6 +80,25 @@ class GhApiError(RuntimeError):
         self.transient_transport = transient_transport
 
 
+def _interrupted_pages(output: str) -> bool:
+    """Recognize the page wrapper left on stdout by a failed paginated Actions read."""
+    # WHY: gh --slurp emits [] even if the first connection fails. A later
+    # failure can leave earlier pages. Discard the entire incomplete inventory.
+    try:
+        pages = json.loads(output)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(pages, list):
+        return False
+    for page in pages:
+        # Annotation pages are arrays. Jobs and artifacts have named arrays.
+        if isinstance(page, dict) and "message" not in page:
+            page = page.get("jobs", page.get("artifacts"))
+        if not isinstance(page, list) or not all(isinstance(row, dict) for row in page):
+            return False
+    return True
+
+
 def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 60) -> Any:
     """Run GitHub CLI and return parsed JSON or stripped text."""
 
@@ -96,15 +115,17 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
         detail = result.stderr.strip() or output or f"exit code {result.returncode}"
         message = f"gh {' '.join(arguments)} failed: {detail}"
         # gh can collapse a DNS failure to two lines with no HTTP response.
-        disconnected = not output and detail.replace("\r\n", "\n") == GH_CONNECTION_ERROR
+        disconnected = detail.replace("\r\n", "\n") == GH_CONNECTION_ERROR
         if arguments[:1] == ["api"]:
             # WHY: gh api writes JSON error bodies to stdout. They cannot be
             # used as data, unlike gh pr checks JSON for a failed check suite.
             status = re.search(r"\(HTTP ([1-5][0-9]{2})\)", result.stderr)
-            transient = (arguments[1:3] == ["--method", "GET"] and status is None and not output
-                         and (disconnected or TRANSIENT_GET_TRANSPORT.fullmatch(detail) is not None))
+            transient = (arguments[1:3] == ["--method", "GET"] and status is None
+                         and (disconnected or TRANSIENT_GET_TRANSPORT.fullmatch(detail) is not None)
+                         and (not output or (arguments[3:5] == ["--paginate", "--slurp"]
+                                             and _interrupted_pages(output))))
             raise GhApiError(message, int(status[1]) if status else None, transient_transport=transient)
-        if disconnected and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
+        if disconnected and not output and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
             raise GhApiError(message, None, transient_transport=True)
         if not (json_output and output):
             raise RuntimeError(message)

@@ -239,6 +239,32 @@ class TestAttemptTiming(unittest.TestCase):
                 self.assertEqual(gh.call_count, attempts)
                 self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5][:attempts - 1])
 
+    def test_slurped_connection_failure_discards_all_pages_before_retry(self):
+        fresh = [{"jobs": [{"id": 19}]}]
+        for pages in ([], [{"jobs": [{"id": 8}]}], [{"artifacts": []}], [[{"message": "annotation"}]]):
+            with self.subTest(pages=pages):
+                responses = [CompletedProcess([], 1, json.dumps(pages), GH_CONNECTION_ERROR),
+                             CompletedProcess([], 0, json.dumps(fresh), "")]
+                with (patch("subprocess.run", side_effect=responses) as gh, patch("time.sleep") as sleep,
+                      redirect_stderr(StringIO())):
+                    result = WATCHER["read_api"]("repos/example/repo/actions/runs/9/jobs", paginate=True)
+                self.assertEqual(result, fresh)
+                self.assertEqual(gh.call_args_list[0], gh.call_args_list[1])
+                sleep.assert_called_once_with(2)
+
+    def test_paginated_errors_do_not_hide_invalid_pages_or_http_responses(self):
+        for body, reason in (('[{"message":"denied"}]', GH_CONNECTION_ERROR), ('[{"jobs":', GH_CONNECTION_ERROR),
+                             ('[[42]]', GH_CONNECTION_ERROR), ('[{"jobs":[false]}]', GH_CONNECTION_ERROR),
+                             ('[]', "gh: Forbidden (HTTP 403)"), ('[]', "certificate verification failed")):
+            with self.subTest(body=body, reason=reason):
+                response = CompletedProcess([], 1, body, reason)
+                with (patch("subprocess.run", return_value=response) as gh, patch("time.sleep") as sleep,
+                      self.assertRaises(WATCHER["GhApiError"]) as failure):
+                    WATCHER["read_api"]("repos/example/repo/actions/runs/9/jobs", paginate=True)
+                self.assertFalse(failure.exception.transient_transport)
+                gh.assert_called_once()
+                sleep.assert_not_called()
+
     def test_windows_connection_timeout_and_gateway_share_ordered_get_retries(self):
         endpoint = "repos/example/repo/actions/runs/9"
         responses = [
@@ -273,6 +299,7 @@ class TestAttemptTiming(unittest.TestCase):
             (1, "", GH_CONNECTION_ERROR + "\ncertificate validation failed"),
             (1, "", GH_CONNECTION_ERROR.replace("api.github.com", "another.example")),
             (1, '{"message":"access denied"}', GH_CONNECTION_ERROR),
+            (1, "[]", GH_CONNECTION_ERROR),
             (0, "{not-json", ""),
         ]
         for code, stdout, stderr in cases:
@@ -299,7 +326,7 @@ class TestAttemptTiming(unittest.TestCase):
 
     def test_monitor_rereads_the_exact_run_after_a_connection_loss_mid_snapshot(self):
         run = {"id": 9, "run_attempt": 1, "name": "Release", "status": "completed", "conclusion": "success"}
-        outage = CompletedProcess([], 1, "", GH_CONNECTION_ERROR.replace("\n", "\r\n"))
+        outage = CompletedProcess([], 1, "[]", GH_CONNECTION_ERROR.replace("\n", "\r\n"))
         reads = [CompletedProcess([], 0, json.dumps(run), ""), *([outage] * 3),
                  CompletedProcess([], 0, json.dumps({**run, "conclusion": "failure"}), ""),
                  CompletedProcess([], 0, '[{"jobs":[]}]', "")]
