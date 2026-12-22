@@ -56,6 +56,10 @@ within the selected task scope when reading an annex.
 
 ## Project Focus
 
+- For an organization-wide review of eMuleBB repositories or Dependabot,
+  use the [product and support inventory](reference/PUBLIC-PRESENCE-CONTRACT.md#repository-scope).
+  For release changes, the [Delivery Policy](reference/DELIVERY-POLICY.md#commits-and-branches)
+  defines the batch.
 - `emulebb rust`, `rust`, or `emulebb-rust` selects
   `repos\emulebb-rust`, including its embedded SPA WebUI. Add
   `repos\emulebb-build-tests` for harness/live/profile work,

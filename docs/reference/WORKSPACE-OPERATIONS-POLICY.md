@@ -202,11 +202,11 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   the binary under `tools\ed2k-server\bin`. The
   [server role](../products/ed2k-server/README.md) governs release and production use.
 - The repository keeps the eMuleBB fork as its integration origin and
-  `andrey23127/ed2k-server` as upstream. CI checks that upstream-tracked files
-  match its pinned revision and limits fork additions to CI, packaging, and
-  workspace metadata. Start current-source qualification by fetching and
-  resolving the upstream default-branch tip. Require that exact commit in
-  the selected fork revision's ancestry before qualifying it.
+  `andrey23127/ed2k-server` as upstream. For current-source qualification,
+  fetch and resolve the upstream default-branch tip. Verify that the selected
+  fork contains that commit and matches its tracked files. Limit fork-only
+  additions to approved CI, packaging and workspace metadata. CI checks file
+  differences against its pinned upstream revision.
 - When an upstream update is needed, prepare and test a forward merge on a
   fork topic branch and update the CI pin. Use an operator-approved PR with a
   merge commit to preserve both histories. Synchronize on demand.
