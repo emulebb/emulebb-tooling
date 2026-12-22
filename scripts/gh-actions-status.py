@@ -63,7 +63,7 @@ RUST_CI_WORKFLOW = "ci.yml"
 # Job pages include step details. The 100-job request returned HTTP 502
 # repeatedly for a large Stable rerun whose smaller pages were readable.
 JOB_PAGE_SIZE = 30
-RUST_CI_LANES = ("full", "preflight", "linux-rest", "windows", "musl")
+RUST_CI_LANES = ("full", "ci-contracts", "preflight", "linux-rest", "windows", "musl")
 REST_REPLAY_SCOPES = ("full", "category-reopen")
 PERSISTENCE_SOAK_SIZES = ("50000", "100000")
 REST_REPLAY_INPUTS = {
@@ -406,7 +406,10 @@ def failure_kind(job: dict[str, Any]) -> str | None:
     if first in {"require every ci job", "report independent platform outcomes"}:
         return "required-verdict"
     if first in ("check workspace clippy before platform fanout", "check webui types before compiler fanout",
-                 "check pinned rest contract before native tool setup"):
+                 "check pinned rest contract before native tool setup", "verify the selected source revision",
+                 "check cross-repository ci and release policy before compiling",
+                 "select the release validator from the checked source",
+                 "verify the release inventory and bsd artifact routes"):
         return "source-check"
     if first.startswith(("download ", "install ", "restore ", "set up ")):
         # WHY: A combined install-and-run step gives no evidence of which phase failed.

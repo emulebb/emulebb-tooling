@@ -404,11 +404,15 @@ class TestAttemptTiming(unittest.TestCase):
                 self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 5])
                 self.assertEqual(gh.call_count, 3)
 
-    def test_rest_contract_preflight_is_a_source_check(self):
-        self.assertEqual(WATCHER["failure_kind"]({
-            "conclusion": "failure",
-            "steps": [{"name": "Check pinned REST contract before native tool setup", "conclusion": "failure"}],
-        }), "source-check")
+    def test_contract_preflight_reports_the_source_step(self):
+        for name in ("Check pinned REST contract before native tool setup", "Verify the selected source revision",
+                     "Check cross-repository CI and release policy before compiling",
+                     "Select the release validator from the checked source",
+                     "Verify the release inventory and BSD artifact routes"):
+            with self.subTest(name=name):
+                self.assertEqual(WATCHER["failure_kind"]({
+                    "conclusion": "failure", "steps": [{"name": name, "conclusion": "failure"}],
+                }), "source-check")
 
     def test_fail_fast_exits_before_parallel_jobs_finish(self):
         start = "2026-11-25T01:00:00Z"
@@ -1116,6 +1120,18 @@ class TestValidationDispatch(unittest.TestCase):
         self.assertEqual(evidence["runId"], 42)
         self.assertEqual(evidence["sourceSha"], self.sha)
         self.assertEqual(evidence["observedSourceSha"], self.sha)
+
+    def test_contract_dispatch_requests_only_the_exact_pushed_source(self):
+        dispatch = WATCHER["dispatch_rust_validation"]
+        gh = Mock(side_effect=[self.branch(), {"workflow_run_id": 42}, self.run_record()])
+        argv = ["watch", "--dispatch-ci", "ci-contracts", "--ref", self.ref, "--source-sha", self.sha]
+        with TemporaryDirectory() as directory, patch.dict(dispatch.__globals__, {"run_gh": gh}), patch("sys.argv", argv):
+            receipt = Path(directory) / "dispatch.json"
+            dispatch(self.repo, WATCHER["parse_args"](), receipt)
+            self.assertEqual(json.loads(receipt.read_bytes())["status"], "verified")
+        submit = gh.call_args_list[1].args[0]
+        self.assertEqual([part for part in submit if part.startswith("inputs[")],
+                         ["inputs[lane]=ci-contracts", f"inputs[expected_source_sha]={self.sha}"])
 
     def test_dispatch_retries_only_exact_run_reads_when_github_has_not_exposed_the_run(self):
         dispatch = WATCHER["dispatch_rust_validation"]

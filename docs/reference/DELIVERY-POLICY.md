@@ -104,8 +104,8 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   workflows, and commands. Confirm their working directories and required
   inputs in the hosted layout. For recurring input failures, reproduce the
   failure in a compile-free preflight and run it before the build matrix.
-  On Rust revisions with the `ci-contracts` lane, dispatch `ci.yml` on the
-  pushed branch with `lane=ci-contracts` and `expected_source_sha=<full-sha>`
+  For Rust revisions with the `ci-contracts` lane, use Tooling's
+  `python scripts/gh-actions-status.py --dispatch-ci ci-contracts --ref <branch> --source-sha <full-sha>`
   to check workflow policy, REST pins and release wiring in isolation. The
   shared preflight already runs it before Clippy. Avoid a second dispatch
   when the same revision is covered. Package bytes, guest behavior and the
