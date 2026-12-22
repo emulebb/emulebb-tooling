@@ -58,6 +58,11 @@ inspection; it never authorizes force-removal or deletion of unrelated files.
 
 ## Work And Validate
 
+To check a workstream at handoff, run `python -B -m emule_workspace workstream status sample-fix --check-sources --json`.
+It reports each registered checkout's local HEAD and exits nonzero for dirty,
+unreadable or invalid sources. It works without a Rust checkout and does not
+check remote branches or replace release readiness.
+
 The worker edits only its assigned checkout and reserved files. Coordinate
 schema, manifest, lockfile, API contract, or cross-repository changes through
 the parent before crossing assignment boundaries.
