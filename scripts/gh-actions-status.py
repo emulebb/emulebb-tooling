@@ -853,23 +853,27 @@ def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> 
 
 def port_package_producers(run: dict[str, Any], job: dict[str, Any],
                            jobs: list[dict[str, Any]]) -> list[int] | None:
-    """Identify successful same-run producers for a recognized GNU port dependent."""
+    """Identify successful same-run producers for a guest bound to its producer attempt."""
     if ((run.get("repository") or {}).get("full_name") != RUST_REPO
             or run.get("path") not in {".github/workflows/nightly.yml", ".github/workflows/release.yml"}):
         return None
-    parent, _, leaf = job["name"].rpartition(" / ")
+    parent, separator, leaf = job["name"].rpartition(" / ")
     lane = parent.rsplit(" / ", 1)[-1]
-    if leaf not in PORT_DEPENDENT_JOBS.get(lane, ()):
+    # WHY: the Windows media builder checks the current attempt against the
+    # ZIP manifest. Its producer is a sibling, including inside Nightly.
+    if leaf == "Verify the exact release ZIP in native Windows 10 x86":
+        producer_name = parent + separator + "windows-x86 packaged release candidate"
+    elif leaf in PORT_DEPENDENT_JOBS.get(lane, ()):
+        producer_name = parent + " / package / Build the exact portable GNU archive"
+    else:
         return None
-    # WHY: These readers bind the artifact names and receipts to the producing attempt.
-    producer_name = parent + " / package / Build the exact portable GNU archive"
     return [row["id"] for row in jobs
             if row["name"] == producer_name and row["run_id"] == run["id"]
             and 0 < row["run_attempt"] <= run["run_attempt"] and row["conclusion"] == "success"]
 
 
 def port_retry_scope(run: dict[str, Any], job: dict[str, Any], jobs: list[dict[str, Any]]) -> str | None:
-    """Explain when a GNU port guest or verifier needs a fresh upstream package."""
+    """Explain when a guest or verifier needs a fresh upstream package."""
     producers = port_package_producers(run, job, jobs)
     if producers is None:
         return None
@@ -1288,7 +1292,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--snapshot", type=Path, help="Save status or a dispatch receipt under the inherited output root.")
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--with-port-package", action="store_true",
-                        help="For a failed GNU port guest or verifier, retry its exact package producer and dependents.")
+                        help="Retry the package and dependents for a failed Windows x86 or GNU port guest or verifier.")
     parser.add_argument("--job-log", type=int, metavar="JOB_ID", help="Read a bounded log tail for one failed terminal job.")
     parser.add_argument("--attempt", type=int, help="Exact attempt for --retry-job or --job-log.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")

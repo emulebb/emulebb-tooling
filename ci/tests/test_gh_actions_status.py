@@ -918,20 +918,28 @@ class TestRecovery(unittest.TestCase):
         gh.assert_not_called()
 
     def test_port_retry_requires_the_same_run_package_producer(self):
+        gnu_package = "package / Build the exact portable GNU archive"
+        windows_guest = "Verify the exact release ZIP in native Windows 10 x86"
+        windows_package = "windows-x86 packaged release candidate"
         cases = (
             (".github/workflows/release.yml", "Build and independently qualify the LoongArch64 archive",
-             "Install and replay the LoongArch guest", 49406277071, 152076172578, 152069942271),
+             "Install and replay the LoongArch guest", gnu_package, 49406277071, 152076172578, 152069942271),
             (".github/workflows/nightly.yml",
              "Build and optionally publish nightly / Build and independently qualify the IBM Z archive",
-             "Verify IBM Z package and guest independently", 49406277072, 152076172580, 152069942272),
+             "Verify IBM Z package and guest independently", gnu_package, 49406277072, 152076172580, 152069942272),
+            (".github/workflows/release.yml", "", windows_guest, windows_package,
+             51025257246, 157544208255, 157536190523),
+            (".github/workflows/nightly.yml", "Build and optionally publish nightly", windows_guest, windows_package,
+             51025257247, 157544208256, 157536190524),
         )
-        for path, parent, leaf, run_id, failed_id, producer_id in cases:
-            with self.subTest(path=path):
+        for path, parent, leaf, package, run_id, failed_id, producer_id in cases:
+            with self.subTest(path=path, guest=leaf):
+                prefix = f"{parent} / " if parent else ""
                 run = {"id": run_id, "run_attempt": 2, "status": "completed", "conclusion": "failure",
                        "path": path, "repository": {"full_name": self.repo}, "html_url": "https://example.com/run"}
-                job = {"id": failed_id, "name": f"{parent} / {leaf}", "run_id": run_id,
+                job = {"id": failed_id, "name": prefix + leaf, "run_id": run_id,
                        "run_attempt": 2, "status": "completed", "conclusion": "failure"}
-                producer = {**job, "id": producer_id, "name": f"{parent} / package / Build the exact portable GNU archive",
+                producer = {**job, "id": producer_id, "name": prefix + package,
                             "run_attempt": 1, "conclusion": "success"}
                 jobs = [job, producer]
                 with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
@@ -965,6 +973,7 @@ class TestRecovery(unittest.TestCase):
                 self.assertIsNone(WATCHER["port_retry_scope"]({**run, "path": ".github/workflows/ci.yml"}, job, jobs))
 
                 for inventory in ([job, outside_run],
+                                  [job, {**producer, "name": "Other / " + producer["name"]}],
                                   [job, producer, {**producer, "id": producer_id + 1}],
                                   [job, {**producer, "run_attempt": 3}]):
                     request.reset_mock()
