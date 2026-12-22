@@ -766,6 +766,7 @@ class JobLogUnavailable(RuntimeError):
 def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list[bytes]]:
     """Retain bounded error context and the closing log lines without spilling raw logs."""
     errors: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_ERROR_LINES)
+    previous: deque[tuple[int, bytes]] = deque(maxlen=4)
     tail: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_TAIL_LINES)
     context = 0
     received = 0
@@ -789,11 +790,17 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
                 if not continued and raw.strip():
                     tail.append((index, raw))
                     if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
+                        # WHY: a command's diagnostic often precedes the generic
+                        # process exit marker and disappears behind runner cleanup.
+                        errors.extend(previous)
+                        previous.clear()
                         errors.append((index, raw))
                         context = 2
                     elif context:
                         errors.append((index, raw))
                         context -= 1
+                    else:
+                        previous.append((index, raw))
                 continued = not raw.endswith(b"\n")
                 index += 1
             status = process.wait()

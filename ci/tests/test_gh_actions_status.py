@@ -64,6 +64,23 @@ class TestFailedJobLog(unittest.TestCase):
         self.assertNotIn("\x1b", output.getvalue())
         self.assertNotIn("synthetic", output.getvalue())
 
+    def test_error_keeps_the_command_diagnostic_before_exit_and_long_checkout_cleanup(self):
+        read = WATCHER["download_job_log_evidence"]
+        process = MagicMock()
+        process.stdout = BytesIO(
+            b"unrelated line\n" + b"preflight progress\n" * 3
+            + b"REST contract preflight: missing input\n##[error]Process completed with exit code 1.\n"
+            + b"error: second diagnostic\n##[error]another exit\n" + b"checkout cleanup\n" * 45
+        )
+        process.wait.return_value = 0
+        with patch("subprocess.Popen") as launch:
+            launch.return_value.__enter__.return_value = process
+            earlier, tail = read("owner/repo", 31)
+        self.assertEqual(earlier.count(b"REST contract preflight: missing input\n"), 1)
+        self.assertEqual(earlier.count(b"error: second diagnostic\n"), 1)
+        self.assertNotIn(b"unrelated line\n", earlier)
+        self.assertEqual(tail, [b"checkout cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
+
     def test_job_log_can_print_through_a_legacy_windows_encoding(self):
         report = WATCHER["report_failed_job_log"]
         metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}
