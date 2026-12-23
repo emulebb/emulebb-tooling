@@ -1038,6 +1038,23 @@ class TestRetrySource(unittest.TestCase):
         for changed in ({"ref": "refs/heads/other"}, {"object": {"sha": "c" * 40}}, {"object": None}):
             self.check_retry(run, branch | changed)
 
+    def test_manual_rust_ci_retry_rechecks_the_live_branch_without_touching_release(self):
+        branch = {"ref": f"refs/heads/{self.ref}", "object": {"sha": self.sha}}
+        dispatch = self.run | {"event": "workflow_dispatch", "pull_requests": []}
+        for name in ("ci.yml", "optional-platforms.yml"):
+            run = dispatch | {"path": f".github/workflows/{name}"}
+            self.check_retry(run, branch, accepted=True).assert_called_once_with(
+                f"repos/{self.repo}/git/ref/heads/{self.ref}")
+            self.check_retry(run, branch | {"object": {"sha": "c" * 40}})
+            self.check_retry(run | {"pull_requests": self.run["pull_requests"]}, branch).assert_not_called()
+            self.check_retry(run | {"head_branch": "other"}, branch).assert_not_called()
+            self.check_retry(run | {"head_repository": {"full_name": "other/repo"}}, branch).assert_not_called()
+        history = Mock(return_value=[])
+        with patch.dict(WATCHER["retry_job"].__globals__, {"previous_jobs": history}):
+            for path in ("release.yml", "nightly.yml", "other/ci.yml", "branch-check.yml"):
+                self.check_retry(dispatch | {"path": f".github/workflows/{path}"}, branch).assert_not_called()
+        history.assert_called_once_with(self.repo, dispatch | {"path": ".github/workflows/release.yml"})
+
     def test_pr_retry_requires_an_open_pr_at_the_same_head_and_base(self):
         self.check_retry(self.run, self.pr, accepted=True).assert_called_once_with(f"repos/{self.repo}/pulls/596")
         for changed in ({"number": 597}, {"state": "closed"}, {"base": None}, {"head": None}):

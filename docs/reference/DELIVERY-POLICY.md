@@ -260,10 +260,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   job queue and execution times and distinguishes actual reruns from reused
   jobs. A failed job can appear in `replayRequirements` before the attempt
   finishes. Inspect its evidence immediately and keep healthy siblings running.
-  After completion, recheck the source and attempt. For a same-repository
-  push or PR, add `--ref <branch> --source-sha <full-sha>` to
-  `--run <id> --attempt <n> --retry-job <job-id>` to verify the current
-  branch or the associated open PR's head and base before the request.
+  After completion, recheck the source and attempt. Add
+  `--ref <branch> --source-sha <full-sha>` to
+  `--run <id> --attempt <n> --retry-job <job-id>` for same-repository
+  pushes, PRs and manual Rust `ci.yml` or `optional-platforms.yml` runs.
+  Check the run ID and workflow against the original manual dispatch receipt.
+  The helper rechecks the live branch or the open PR's head and base.
   Use `--with-port-package` only for a confirmed
   package and its dependents. One producer rerun covers its whole group.
   Resolve ambiguous producers before acting. Read the new attempt before

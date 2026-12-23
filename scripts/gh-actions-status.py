@@ -62,6 +62,7 @@ OPENBSD_RELEASE_GROUP = "rust-release-openbsd-arm64"
 OPENBSD_REHEARSAL_GROUP = "rust-rehearsal-openbsd-arm64"
 RUST_CI_WORKFLOW = "ci.yml"
 RUST_PLATFORMS_WORKFLOW = "optional-platforms.yml"
+RUST_VALIDATION_PATHS = frozenset(f".github/workflows/{name}" for name in (RUST_CI_WORKFLOW, RUST_PLATFORMS_WORKFLOW))
 # Job pages include step details. The 100-job request returned HTTP 502
 # repeatedly for a large Stable rerun whose smaller pages were readable.
 JOB_PAGE_SIZE = 30
@@ -938,8 +939,7 @@ def native_cache_report(run_id: int, destination: Path | None) -> None:
     """@brief Read one completed Rust CI attempt without polling or modifying the run."""
     run = read_run(RUST_REPO, run_id)
     if ((run.get("repository") or {}).get("full_name") != RUST_REPO or run.get("status") != "completed"
-            or run.get("path") not in {f".github/workflows/{RUST_CI_WORKFLOW}",
-                                       f".github/workflows/{RUST_PLATFORMS_WORKFLOW}"}
+            or run.get("path") not in RUST_VALIDATION_PATHS
             or not re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha") or "")):
         raise RuntimeError("Expected a completed Rust CI or optional platforms run with a source SHA")
     jobs = read_attempt_jobs(RUST_REPO, run)
@@ -1001,8 +1001,7 @@ def compare_native_cache_reports(first: dict[str, Any], second: dict[str, Any]) 
     """@brief Compare two fresh, like-for-like native dispatches without reading GitHub."""
     def selected(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
         # WHY: Full and narrow runs can have identical native rows. Include the other executed jobs.
-        if (report["repository"] != RUST_REPO or report["workflow"] not in {
-                f".github/workflows/{RUST_CI_WORKFLOW}", f".github/workflows/{RUST_PLATFORMS_WORKFLOW}"}
+        if (report["repository"] != RUST_REPO or report["workflow"] not in RUST_VALIDATION_PATHS
                 or report["event"] != "workflow_dispatch" or report["conclusion"] != "success"
                 or report["attempt"] != 1 or not report["headBranch"] or not report["executedJobs"]
                 or type(report["runId"]) is not int or report["runId"] < 1
@@ -1198,12 +1197,17 @@ def verify_branch_head(repo: str, ref: str, sha: str, operation: str) -> None:
 
 
 def verify_retry_source(repo: str, run: dict[str, Any], ref: str, sha: str) -> None:
-    """Check the live source of an explicitly pinned push or pull request retry."""
+    """@brief Check the live branch or pull request before an explicitly pinned job retry."""
     if (not ref or not re.fullmatch(r"[a-f0-9]{40}", sha or "")
             or run.get("head_branch") != ref or run.get("head_sha") != sha
             or (run.get("repository") or {}).get("full_name") != repo
             or (run.get("head_repository") or {}).get("full_name") != repo):
         raise RuntimeError("Retry requires the selected run to match the same-repository branch and SHA")
+    if run.get("event") == "workflow_dispatch":
+        if repo != RUST_REPO or run.get("path") not in RUST_VALIDATION_PATHS or run.get("pull_requests") != []:
+            raise RuntimeError("Source-pinned manual retries require a Rust validation workflow without an associated PR")
+        verify_branch_head(repo, ref, sha, "retry")
+        return
     if run.get("event") == "push":
         verify_branch_head(repo, ref, sha, "retry")
         return
@@ -1714,7 +1718,7 @@ def parse_args() -> argparse.Namespace:
                         help="Dispatch Rust REST replay using a retained producer artifact.")
     target.add_argument("--dispatch-soak", choices=PERSISTENCE_SOAK_SIZES, nargs="?", const="50000",
                         help="Dispatch the hosted Rust persistence comparison for this library size.")
-    parser.add_argument("--ref", help="Branch for Rust validation dispatch or a source-pinned PR or push retry.")
+    parser.add_argument("--ref", help="Branch for Rust validation dispatch or a pinned PR, push or Rust CI job retry.")
     parser.add_argument("--source-sha", help="Full SHA expected at --ref for validation dispatch or a targeted retry.")
     parser.add_argument("--producer-source-sha", help="REST replay daemon SHA. Defaults to --source-sha.")
     parser.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="Diagnostic or replay workflow input.")
