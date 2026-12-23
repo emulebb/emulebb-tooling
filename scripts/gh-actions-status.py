@@ -769,7 +769,7 @@ CREDENTIAL_TOKEN = re.compile(r"\b(?:gh[pousr]_|github_pat_|glpat-|npm_)[A-Za-z0
 SENSITIVE_URL = re.compile(r"https?://[^\s<>'\"]+", re.I)
 
 JOB_LOG_ERROR = re.compile(
-    r"(?:panicked at\b|##\[error\]|(?:^|\s)(?:error(?:\[[A-Z]\d+\])?|fatal):\s)",
+    r"(?:panicked at\b|##\[error\]|(?:^|\s)(?:error(?:\[[A-Z]\d+\])?|fatal|fail|[A-Z][A-Z0-9_]*Error):(?:\s|$))",
     re.I,
 )
 
@@ -887,12 +887,14 @@ def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> 
         isinstance(step, dict) and not step.get("started_at")
         and step.get("conclusion") in {"cancelled", "skipped"} for step in steps
     )
-    errors, tail = [], []
-    if not no_executed_steps:
+    if no_executed_steps:
+        errors, tail = [], []
+    else:
         try:
             errors, tail = download_job_log_evidence(repo, job_id)
         except JobLogUnavailable:
-            pass
+            # GitHub may retain the check annotations after a job log expires.
+            errors, tail = [], []
     title = f"job {job_id} run {run_id} attempt {attempt}: {job['conclusion']}"
     if not (errors or tail):
         annotations = job_check_annotations(repo, job)

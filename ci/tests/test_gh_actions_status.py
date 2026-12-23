@@ -81,6 +81,25 @@ class TestFailedJobLog(unittest.TestCase):
         self.assertNotIn(b"unrelated line\n", earlier)
         self.assertEqual(tail, [b"checkout cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
 
+    def test_unittest_failure_survives_the_shell_exit_and_cleanup(self):
+        read = WATCHER["download_job_log_evidence"]
+        process = MagicMock()
+        process.stdout = BytesIO(
+            b"2026-12-23T06:49:54Z FAIL: test_output (test_monitor.TestRecovery)\n"
+            b"Traceback (most recent call last):\n" + b"stack frame\n" * 6
+            + b"2026-12-23T06:49:54Z AssertionError: expected a single report\n"
+            + b"shell output\n" * 6 + b"##[error]Process completed with exit code 1.\n"
+            + b"cleanup\n" * 32
+        )
+        process.wait.return_value = 0
+        with patch("subprocess.Popen") as launcher:
+            launcher.return_value.__enter__.return_value = process
+            errors, tail = read("example/repo", 31)
+        self.assertIn(b"FAIL: test_output", b"".join(errors))
+        self.assertIn(b"AssertionError: expected a single report", b"".join(errors))
+        self.assertLessEqual(len(errors), WATCHER["JOB_LOG_ERROR_LINES"])
+        self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
+
     def test_job_log_can_print_through_a_legacy_windows_encoding(self):
         report = WATCHER["report_failed_job_log"]
         metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}

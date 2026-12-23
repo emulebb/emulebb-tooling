@@ -85,6 +85,8 @@ class PageAnchors(HTMLParser):
 
 def rendered_fragment_error(url_path: str, fragment: str, rendered_root: Path) -> str | None:
     """Check one decoded fragment against its exact rendered destination."""
+    # Windows runner temp paths can use a short alias that page.resolve() expands.
+    rendered_root = rendered_root.resolve()
     clean = url_path.strip("/")
     if Path(clean).suffix.lower() in STATIC_SUFFIXES:
         page = rendered_root / clean

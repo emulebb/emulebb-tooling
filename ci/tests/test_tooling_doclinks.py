@@ -58,6 +58,14 @@ class ToolingDoclinksTests(unittest.TestCase):
         (self.docs / "guide.md").unlink()
         self.assertIn("missing source", doclinks.check_file(self.readme, self.docs, self.rendered)[0])
 
+    def test_alternate_root_spelling_resolves_before_the_containment_check(self):
+        self.write_link("#downloads")
+        alias = self.rendered / "guide" / ".."
+        missing = doclinks.check_file(self.readme, self.docs, alias)
+        self.assertIn("missing rendered page", missing[0])
+        self.page.write_text('<h2 id="downloads">Downloads</h2>', encoding="utf-8")
+        self.assertEqual(doclinks.check_file(self.readme, self.docs, alias), [])
+
     def test_rendered_fragment_cannot_escape_the_rendered_root(self):
         outside = self.root / "outside"
         outside.mkdir()
