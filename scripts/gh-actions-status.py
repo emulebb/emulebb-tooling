@@ -388,9 +388,10 @@ def job_timing(job: dict[str, Any], prior_names: set[str], now: datetime) -> tup
     return disposition, queue, elapsed_seconds(started, completed, now)
 
 
+NATIVE_PUBLICATION_JOB = "Publish verified native release assets"
 NIGHTLY_PUBLICATION_JOBS = {
     "Publish both verified container variants",
-    "Publish verified native release assets",
+    NATIVE_PUBLICATION_JOB,
     "Advance both verified nightly image channels",
 }
 NIGHTLY_SEAL_JOB = "Seal base candidate and qualified optional packages"
@@ -464,6 +465,23 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
     return {"qualification": assembly, "publication": publication, "distribution": distribution}
 
 
+def is_rust_stable(run: dict[str, Any]) -> bool:
+    return (run.get("path") == ".github/workflows/release.yml"
+            and (run.get("repository") or {}).get("full_name") == RUST_REPO)
+
+
+def stable_retry_block(run: dict[str, Any], jobs: list[dict[str, Any]]) -> str | None:
+    """Protect immutable Stable publication across attempts of the same run."""
+    # WHY: An optional failure can leave a published run red. Retrying even
+    # an upstream job can replay publication through its dependents.
+    if is_rust_stable(run) and any(
+        job["name"].rsplit(" / ", 1)[-1] == NATIVE_PUBLICATION_JOB and job.get("conclusion") == "success"
+        for job in jobs
+    ):
+        return "Retry unavailable: native Stable publication succeeded and the release is immutable."
+    return None
+
+
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    previous: dict[int, tuple[str, tuple[str, ...], str | None]], history: list[dict[str, Any]],
                    destination: Path | None, *, announce: bool = True) -> bool:
@@ -511,11 +529,14 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
     snapshot = []
     retryable_job_ids = []
     retry_scope_messages = []
+    retry_block = stable_retry_block(run, jobs + history) if run.get("conclusion") in RUN_FAILURE_CONCLUSIONS else None
+    if retry_block:
+        retry_scope_messages.append(retry_block)
     for job in jobs:
         state, steps, active_step = job_transition(job)
         kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
-        if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
+        if (not retry_block and run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
                 and kind != "job-execution-deadline" and exact_failed_job(run, job)
                 and (job["id"] in focus_ids or job.get("assignment_source_job"))):
             if blocked := port_retry_scope(run, job, jobs):
@@ -565,6 +586,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                         "failureKind": failure_kind(row), "url": row.get("html_url")}
                        for row in history if row.get("conclusion") in RUN_FAILURE_CONCLUSIONS
                    ]}
+        if retry_block:
+            payload["retryBlockedReason"] = retry_block
         write_snapshot(destination, payload)
     return first_failure_id is not None
 
@@ -612,6 +635,13 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_pa
     job = next((row for row in jobs if row["id"] == job_id and row.get("run_attempt") == attempt), None)
     if not job:
         raise RuntimeError("Retry requires a failed job from that exact attempt")
+    history = None
+    if blocked := stable_retry_block(run, jobs):
+        raise RuntimeError(blocked)
+    if is_rust_stable(run) and attempt > 1:
+        history = previous_jobs(repo, run)
+        if blocked := stable_retry_block(run, history):
+            raise RuntimeError(blocked)
     observed: dict[int, str | None] = {}
     if run.get("conclusion") == "cancelled" and any(
         observe_cancellation(repo, row, observed).get("superseded_run") is True
@@ -620,7 +650,7 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_pa
         raise RuntimeError("The selected workflow attempt was superseded by a newer run")
     job = observe_cancellation(repo, job, observed)
     if not actionable_job_failure(job) and job.get("conclusion") == "cancelled" and completion_predates_job(job):
-        original = assignment_history_candidates(job, previous_jobs(repo, run))
+        original = assignment_history_candidates(job, history if history is not None else previous_jobs(repo, run))
         if len(original) == 1:
             job = inherit_runner_assignment(job, [observe_cancellation(repo, original[0], observed)])
     if not exact_failed_job(run, job):

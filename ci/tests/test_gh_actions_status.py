@@ -421,6 +421,60 @@ class TestRecovery(unittest.TestCase):
                 retry(self.repo, 9, 2, 31)
         gh.assert_not_called()
 
+    def test_published_stable_preserves_failure_without_direct_or_upstream_retry(self):
+        run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+               "path": ".github/workflows/release.yml", "repository": {"full_name": self.repo}}
+        mac = self.cancelled_job(run_id=9, hosted_runner_assignment_failure=True)
+        lane = "Build and independently qualify the LoongArch64 archive"
+        guest = self.cancelled_job(id=32, run_id=9, name=f"{lane} / Install and replay the LoongArch guest",
+                                   conclusion="failure")
+        producer = {**guest, "id": 33, "name": f"{lane} / package / Build the exact portable GNU archive",
+                    "conclusion": "success"}
+        native = {**producer, "id": 34, "name": "Publish verified native release assets"}
+        reused = {**native, "run_attempt": 1, "name": "Release / " + native["name"]}
+        container = {**producer, "id": 35, "name": "Publish both verified container variants"}
+        retry = WATCHER["retry_job"]
+        for current, history in (([native, container], []), ([reused], []), ([], [reused])):
+            jobs = [mac, guest, producer, *current]
+            request = Mock()
+            with (self.subTest(current=current), TemporaryDirectory() as directory,
+                  redirect_stdout(StringIO()) as display, patch.dict(retry.__globals__, {
+                      "run_gh": request, "read_run": Mock(return_value=run),
+                      "read_attempt_jobs": Mock(return_value=jobs), "previous_jobs": Mock(return_value=history),
+                  })):
+                target = Path(directory) / "attempt.json"
+                self.assertTrue(WATCHER["report_attempt"](run, jobs, {}, history, target))
+                receipt = json.loads(target.read_bytes())
+                self.assertEqual(receipt["firstFailure"]["failureKind"], "hosted-runner-assignment")
+                self.assertEqual(receipt["retryableJobIds"], [])
+                self.assertIn("immutable", receipt["retryBlockedReason"])
+                self.assertIn(receipt["retryBlockedReason"], display.getvalue())
+                self.assertNotIn("--retry-job", display.getvalue())
+                for job, upstream in ((mac, False), (guest, True)):
+                    with self.assertRaisesRegex(RuntimeError, "immutable"):
+                        retry(self.repo, 9, 2, job["id"], with_port_package=upstream)
+                request.assert_not_called()
+
+    def test_unpublished_stable_and_nightly_allow_targeted_retry(self):
+        failed = self.cancelled_job(run_id=9, run_attempt=1, conclusion="failure")
+        for workflow, conclusion in (("release", "skipped"), ("release", "failure"), ("nightly", "success")):
+            run = {"id": 9, "run_attempt": 1, "status": "completed", "conclusion": "failure",
+                   "path": f".github/workflows/{workflow}.yml", "repository": {"full_name": self.repo},
+                   "html_url": "https://example.com/run"}
+            jobs = [failed, {**failed, "id": 32, "name": "Publish verified native release assets",
+                             "conclusion": conclusion}]
+            retry = WATCHER["retry_job"]
+            request = Mock()
+            with (self.subTest(workflow=workflow, conclusion=conclusion), redirect_stdout(StringIO()) as display,
+                  patch.dict(retry.__globals__, {"run_gh": request, "read_run": Mock(return_value=run),
+                                                "read_attempt_jobs": Mock(return_value=jobs)})):
+                WATCHER["report_attempt"](run, jobs, {}, [], None)
+                self.assertIn("--retry-job 31", display.getvalue())
+                retry(self.repo, 9, 1, 31)
+                request.assert_called_once_with(
+                    ["api", "--method", "POST", f"repos/{self.repo}/actions/jobs/31/rerun"], json_output=False)
+
+    @patch.dict(WATCHER["retry_job"].__globals__, {"previous_jobs": Mock(return_value=[])})
     def test_port_retry_requires_the_same_run_package_producer(self):
         cases = (
             (".github/workflows/release.yml", "Build and independently qualify the LoongArch64 archive",
