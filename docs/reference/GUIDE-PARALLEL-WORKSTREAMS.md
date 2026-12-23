@@ -141,7 +141,7 @@ and [libpcpnatpmp build script](https://github.com/emulebb/emulebb-rust/blob/mai
 
 Use the Rust toolchain pin in
 [`rust-toolchain.toml`](https://github.com/emulebb/emulebb-rust/blob/main/rust-toolchain.toml)
-(currently `1.98.1`). For hosted native-source revisions, read `MINIUPNP_REF`
+(currently `1.100.1`). For hosted native-source revisions, read `MINIUPNP_REF`
 and `PCPNATPMP_REF` in the Rust
 [CI](https://github.com/emulebb/emulebb-rust/blob/main/.github/workflows/ci.yml),
 [release](https://github.com/emulebb/emulebb-rust/blob/main/.github/workflows/release.yml),

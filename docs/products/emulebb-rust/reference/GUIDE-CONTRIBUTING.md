@@ -35,12 +35,18 @@ for materialization and its private Python bootstrap/lock. Inherit valid
 Source boundaries are `repos` and `workspaces`; generated output belongs outside
 them under OUTPUT.
 
-Use the exact Rust toolchain from `rust-toolchain.toml` (currently 1.98.1), the
+Use the exact Rust toolchain from `rust-toolchain.toml` (currently 1.100.1), the
 pinned Python/locked dependencies from Builder, locked WebUI Node/npm inputs and
 the supported platform C/linker tools. Both Rust sys crates compile external C;
 see [native dependency coupling](../../../reference/GUIDE-PARALLEL-WORKSTREAMS.md)
 before assuming a Rust worktree is self-contained. Topology baselines are not
 substitutes for hosted immutable dependency pins.
+
+Cargo's minimum Rust version remains 1.98. OpenBSD 8.0, DragonFly 6.4 and
+NetBSD ARM64 use the exact 1.98.1 package compiler recorded in
+`tools/ci-toolchain.json` under `bsd_package_rust`. Keep source changes
+compatible with that compiler. The host uses the development toolchain for
+vendoring. FreeBSD and NetBSD x64 use upstream Rust for native builds.
 
 The parent assigns one topic branch/check-out owner per repo, reserves shared
 files and coordinates integration. Workers own edits, validation, granular
