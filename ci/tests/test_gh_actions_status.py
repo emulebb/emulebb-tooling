@@ -55,10 +55,19 @@ class TestNativeCacheReport(unittest.TestCase):
             self.assertEqual(parse(self.lines(*prefix, progress)), {"restore": "miss"})
         self.assertEqual(parse(self.lines("Cache Key:", "##[group]Run build", complete)), {})
 
+    def test_counts_cargo_work_without_retaining_package_names_or_paths(self):
+        evidence = WATCHER["cache_observations"](self.lines(
+            "Cache Key:", "Compiling in-configuration v1", "##[group]Run build",
+            "\x1b[1m\x1b[92m    Checking\x1b[0m sample-core v0.1.2 (private)",
+            "Compiling a_crate v2.0.0", "Compiling a_crate v2.0.0", "Checking formatting",
+            "test Compiling fake v1 ... ok", "Post job cleanup.", "Compiling after-build v1"))
+        self.assertEqual(evidence, {"cargoMessages": {"Compiling": 2, "Checking": 1}})
+
     def test_only_current_executions_download_logs_and_unavailable_is_unknown(self):
         main = WATCHER["main"]
         run = {"id": 9, "run_attempt": 2, "head_sha": "a" * 40, "path": ".github/workflows/ci.yml",
-               "event": "workflow_dispatch", "run_started_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:01:15Z",
+               "event": "workflow_dispatch", "head_branch": "feature/topic",
+               "run_started_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:01:15Z",
                "repository": {"full_name": WATCHER["RUST_REPO"]}, "status": "completed", "conclusion": "failure"}
         times = {"started_at": "2026-01-01T00:00:05Z", "completed_at": "2026-01-01T00:01:05Z"}
         step = {"name": "Cache cargo dependencies", "conclusion": "success", **times}
@@ -67,7 +76,9 @@ class TestNativeCacheReport(unittest.TestCase):
                "created_at": "2026-01-01T00:00:00Z", **times,
                "steps": [step, {**step, "name": "Rust build/test gate", "conclusion": "failure"}]}
         original = {**job, "name": "build+test (ubuntu-24.04)", "id": 21, "run_attempt": 1, "conclusion": "success"}
-        jobs = [job, {**original, "id": 32, "run_attempt": 2, "created_at": "2026-01-01T00:02:00Z"},
+        jobs = [{"name": "Ad-hoc CI (full)", "conclusion": "success"},
+                {"name": "extra-platforms", "conclusion": "skipped"},
+                job, {**original, "id": 32, "run_attempt": 2, "created_at": "2026-01-01T00:02:00Z"},
                 {**job, "id": 33, "conclusion": "skipped"}, {**job, "id": 34, "conclusion": "cancelled", "steps": []},
                 {**job, "id": 35, "steps": [{**step, "conclusion": "skipped"}]}]
         logs = Mock(side_effect=RuntimeError("private"))
@@ -80,10 +91,14 @@ class TestNativeCacheReport(unittest.TestCase):
         logs.assert_called_once_with(WATCHER["RUST_REPO"], 31)
         payload = json.loads(out.getvalue())
         self.assertEqual((payload["event"], payload["elapsedSeconds"]), ("workflow_dispatch", 75))
+        self.assertEqual(payload["headBranch"], "feature/topic")
+        self.assertIn("Ad-hoc CI (full)", payload["executedJobs"])
+        self.assertNotIn("extra-platforms", payload["executedJobs"])
         write.assert_called_once_with(Path("report.json"), payload)
         self.assertNotIn("private", out.getvalue())
         failed, copied, skipped, unassigned, disabled = payload["jobs"]
         self.assertEqual((failed["queueSeconds"], failed["executionSeconds"]), (5, 60))
+        self.assertEqual((failed["startedAt"], failed["completedAt"]), tuple(times.values()))
         self.assertEqual(failed["steps"]["Rust build/test gate"], {"conclusion": "failure", "seconds": 60})
         self.assertEqual(failed["cache"]["restore"], "unknown")
         self.assertEqual((copied["sourceJobId"], copied["sourceAttempt"]), (21, 1))
@@ -104,6 +119,101 @@ class TestNativeCacheReport(unittest.TestCase):
             with patch.dict(report.__globals__, {"read_run": Mock(return_value=run)}), self.assertRaisesRegex(
                     RuntimeError, "completed Rust CI"):
                 report(9, None)
+
+
+class TestNativeCacheComparison(unittest.TestCase):
+    def setUp(self):
+        self.name = "build+test (ubuntu-24.04)"
+        self.compare = WATCHER["compare_native_cache_reports"]
+        self.first, self.second = self.report(9, 100), self.report(10, 85)
+
+    def report(self, run, seconds):
+        steps = {name: {"seconds": value, "conclusion": "success"} for name, value in (
+            ("Rust build/test gate", seconds), ("Cache cargo dependencies", run),
+            ("Post Cache cargo dependencies", 5))}
+        cache = ({"restore": "miss", "save": "uploaded", "saveBytes": 1234} if run == 9 else
+                 {"restore": "hit", "fullMatch": True, "restoreBytes": 1234, "save": "up-to-date"})
+        job = {"id": run * 100, "name": self.name, "attempt": 1, "disposition": "new", "conclusion": "success",
+               "startedAt": f"2026-01-01T{run:02}:00:00Z", "completedAt": f"2026-01-01T{run:02}:02:00Z",
+               "steps": steps, "cache": {"target": "external", **cache}, "queueSeconds": run, "executionSeconds": 120}
+        return {"repository": WATCHER["RUST_REPO"], "workflow": ".github/workflows/ci.yml",
+                "sourceSha": "a" * 40, "event": "workflow_dispatch", "headBranch": "feature/topic",
+                "runId": run, "attempt": 1, "conclusion": "success", "elapsedSeconds": seconds + 200,
+                "executedJobs": [self.name, "Ad-hoc CI (full)"], "jobs": [job]}
+
+    def test_distinguishes_build_transfer_queue_and_job_time(self):
+        result = self.compare(self.first, self.second)
+        self.assertEqual(result["elapsedSecondsDelta"], -15)
+        self.assertEqual(result["executedJobs"], self.first["executedJobs"])
+        row, = result["jobs"]
+        self.assertEqual(row["name"], self.name)
+        self.assertEqual(row["restore"], "full")
+        self.assertEqual((row["buildSecondsDelta"], row["cacheSecondsDelta"]), (-15, 1))
+        self.assertEqual((row["queueSecondsDelta"], row["executionSecondsDelta"]), (1, 0))
+        self.assertEqual((row["saveBytes"], row["restoreBytes"]), (1234, 1234))
+        self.assertIsNone(row["laterCargoMessages"])
+
+    def test_partial_miss_and_unknown_do_not_establish_full_reuse(self):
+        for changes, outcome in (({"fullMatch": False}, "partial"), ({"restore": "miss"}, "miss"),
+                                 ({"fullMatch": None}, "unknown"), ({"target": "checkout"}, "unknown"),
+                                 ({"restore": "unknown"}, "unknown")):
+            second = self.report(10, 85)
+            second["jobs"][0]["cache"].update(changes)
+            with self.subTest(changes=changes):
+                self.assertEqual(self.compare(self.first, second)["jobs"][0]["restore"], outcome)
+        self.first["jobs"][0]["cache"]["save"] = "unknown"
+        self.assertEqual(self.compare(self.first, self.second)["jobs"][0]["restore"], "unknown")
+
+    def test_rejects_mixed_scope_attempts_sources_and_incomplete_or_overlapping_jobs(self):
+        for changes in ({"executedJobs": [self.name, "Ad-hoc CI (native)"]}, {"sourceSha": "b" * 40},
+                        {"headBranch": "main"}, {"conclusion": "cancelled"}, {"attempt": 2},
+                        {"runId": 9}, {"event": "push"}, {"workflow": ".github/workflows/optional-platforms.yml"},
+                        {"jobs": []}, {"jobs": self.second["jobs"] * 2}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                self.compare(self.first, {**self.second, **changes})
+        for changes in ({"attempt": 2}, {"disposition": "reused"}, {"conclusion": "skipped"},
+                        {"startedAt": "2026-01-01T09:01:00Z"}, {"completedAt": None}, {"steps": {}}):
+            second = self.report(10, 85)
+            second["jobs"][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                self.compare(self.first, second)
+        self.second["jobs"][0]["steps"]["Rust build/test gate"]["seconds"] = None
+        with self.assertRaises(ValueError):
+            self.compare(self.first, self.second)
+
+    def test_rejects_missing_job_or_unrecognized_step_in_both_snapshots(self):
+        for report in (self.first, self.second):
+            report["executedJobs"].append("build+test (windows-latest)")
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            self.compare(self.first, self.second)
+        for report in (self.first, self.second):
+            report["executedJobs"].pop()
+            report["jobs"][0]["steps"]["Unrelated step"] = {"seconds": 5, "conclusion": "success"}
+        with self.assertRaisesRegex(ValueError, "Unexpected native step"):
+            self.compare(self.first, self.second)
+
+    def test_requires_both_cache_steps_even_if_both_reports_omit_post(self):
+        for report in (self.first, self.second):
+            report["jobs"][0]["steps"].pop("Post Cache cargo dependencies")
+        with self.assertRaisesRegex(ValueError, "post-cache"):
+            self.compare(self.first, self.second)
+
+    def test_offline_command_stays_under_output_root_and_preserves_inputs(self):
+        main = WATCHER["main"]
+        with TemporaryDirectory() as directory, patch.dict("os.environ", {"EMULEBB_WORKSPACE_OUTPUT_ROOT": directory}):
+            root = Path(directory)
+            for label, data in (("first", self.first), ("second", self.second)):
+                (root / label).write_text(json.dumps(data), encoding="utf-8")
+            argv = ["status", "--compare-native-caches", "first", "second"]
+            with (patch("sys.argv", [*argv, "--snapshot", "diff"]), redirect_stdout(StringIO()) as out,
+                  patch.dict(main.__globals__, {"read_api": Mock(side_effect=AssertionError("offline"))})):
+                self.assertEqual(main(), 0)
+                self.assertEqual(json.loads(out.getvalue()), json.loads((root / "diff").read_text(encoding="utf-8")))
+            for args in ([*argv, "--snapshot", "first"], [*argv, "--once"], [*argv, "--retry-job", "1"],
+                         [*argv, "--native-cache-report"], [*argv[:-1], "../outside"], [*argv[:-1], "diff"]):
+                with self.subTest(args=args), patch("sys.argv", args), redirect_stderr(StringIO()):
+                    self.assertEqual(main(), 2)
+            self.assertEqual(json.loads((root / "first").read_text(encoding="utf-8")), self.first)
 
 
 class TestFailedJobLog(unittest.TestCase):

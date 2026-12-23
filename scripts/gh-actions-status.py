@@ -866,7 +866,9 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
 
 
 RUST_CACHE_RUN = re.compile(r"Run Swatinem/rust-cache@[0-9a-f]{40}")
+CARGO_ACTIVITY = re.compile(r"(Compiling|Checking) [A-Za-z0-9_-]+ v[0-9]")
 CACHE_STEPS = {"Cache cargo dependencies", "Cache cargo build"}
+NATIVE_BUILD_JOB = re.compile(r"build\+test \((?:ubuntu|windows|macos)-[\w.-]+\)|Standalone shutdown \(macOS ARM64\)")
 NATIVE_STEPS = {
     "Rust build/test gate", "Check Rust with Clippy", "Check the packet diagnostics binary",
     "Compile and run the workspace tests", "Build the debug and release workspace",
@@ -890,6 +892,12 @@ def cache_observations(lines: Iterator[bytes]) -> dict[str, Any]:
             phase = "work"
         elif line == "Post job cleanup.":
             phase = "post"
+        elif phase == "work":
+            # WHY: A slower runner can do less compilation even when its wall time increases.
+            message = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
+            if match := CARGO_ACTIVITY.match(message):
+                counts = result.setdefault("cargoMessages", {"Compiling": 0, "Checking": 0})
+                counts[match[1]] += 1
         elif phase == "config" and line.startswith("CARGO_TARGET_DIR: "):
             target = line.removeprefix("CARGO_TARGET_DIR: ").replace("\\", "/")
         elif phase == "config" and line == "Cache Paths:":
@@ -940,10 +948,9 @@ def native_cache_report(run_id: int, destination: Path | None) -> None:
     now = datetime.now(timezone.utc)
     rows = []
     for job in jobs:
-        if not (re.fullmatch(r"build\+test \((?:ubuntu|windows|macos)-[\w.-]+\)", job["name"])
+        if not (NATIVE_BUILD_JOB.fullmatch(job["name"])
                 or job["name"] in {"Clippy + WebUI typecheck preflight",
-                                   "Clippy + WebUI typecheck preflight / Clippy + WebUI typecheck preflight"}
-                or job["name"] == "Standalone shutdown (macOS ARM64)"):
+                                   "Clippy + WebUI typecheck preflight / Clippy + WebUI typecheck preflight"}):
             continue
         if (job.get("status") != "completed" or job.get("head_sha") != run["head_sha"]
                 or not 1 <= job["run_attempt"] <= run["run_attempt"]):
@@ -958,6 +965,7 @@ def native_cache_report(run_id: int, destination: Path | None) -> None:
         steps = {}
         rows.append({"id": job["id"], "attempt": job["run_attempt"], "name": job["name"],
                      "conclusion": job.get("conclusion"), "disposition": disposition,
+                     "startedAt": job.get("started_at"), "completedAt": job.get("completed_at"),
                      "queueSeconds": queue, "executionSeconds": execution, "steps": steps, "cache": cache})
         if disposition == "reused" and job.get("conclusion") == "success":
             if original := original_execution(job, history):
@@ -980,11 +988,98 @@ def native_cache_report(run_id: int, destination: Path | None) -> None:
                     cache["log"] = "unavailable"
     wall = elapsed_seconds(run.get("run_started_at"), run["updated_at"], now) if run.get("updated_at") else None
     payload = {"repository": RUST_REPO, "workflow": run["path"], "sourceSha": run["head_sha"],
+               "headBranch": run.get("head_branch"),
+               "executedJobs": sorted(j["name"] for j in jobs if j.get("conclusion") != "skipped"),
                "event": run.get("event"), "elapsedSeconds": wall,
                "runId": run_id, "attempt": run["run_attempt"], "conclusion": run.get("conclusion"), "jobs": rows}
     if destination:
         write_snapshot(destination, payload)
     print(json.dumps(payload))
+
+
+def compare_native_cache_reports(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
+    """@brief Compare two fresh, like-for-like native dispatches without reading GitHub."""
+    def selected(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        # WHY: Full and narrow runs can have identical native rows. Include the other executed jobs.
+        if (report["repository"] != RUST_REPO or report["workflow"] not in {
+                f".github/workflows/{RUST_CI_WORKFLOW}", f".github/workflows/{RUST_PLATFORMS_WORKFLOW}"}
+                or report["event"] != "workflow_dispatch" or report["conclusion"] != "success"
+                or report["attempt"] != 1 or not report["headBranch"] or not report["executedJobs"]
+                or type(report["runId"]) is not int or report["runId"] < 1
+                or not re.fullmatch(r"[0-9a-f]{40}", report["sourceSha"])):
+            raise ValueError("Expected a successful first-attempt Rust validation dispatch")
+        native = {}
+        for row in report["jobs"]:
+            name = row["name"]
+            if not NATIVE_BUILD_JOB.fullmatch(name):
+                continue
+            if row["disposition"] == "skipped" and name not in report["executedJobs"]:
+                continue
+            if (name in native or row["disposition"] != "new" or row["attempt"] != report["attempt"]
+                    or row["conclusion"] != "success" or name not in report["executedJobs"]):
+                raise ValueError("Expected distinct fresh successful native jobs")
+            native[name] = row
+        expected = [name for name in report["executedJobs"] if NATIVE_BUILD_JOB.fullmatch(name)]
+        if not native or sorted(native) != sorted(expected):
+            raise ValueError("Incomplete native job coverage")
+        return native
+
+    def step_totals(row: dict[str, Any]) -> tuple[int, int]:
+        build, cache = [], {}
+        for name, step in row["steps"].items():
+            seconds = step["seconds"]
+            if type(seconds) is not int or seconds < 0 or step["conclusion"] != "success":
+                raise ValueError("Incomplete native step timing")
+            if name in NATIVE_STEPS:
+                build.append(seconds)
+            else:
+                action = name.removeprefix("Post ")
+                if action not in CACHE_STEPS and not RUST_CACHE_RUN.fullmatch(action):
+                    raise ValueError("Unexpected native step")
+                cache[name] = seconds
+        if not build or len(cache) != 2 or not any(f"Post {name}" in cache for name in cache):
+            raise ValueError("Expected build, cache and post-cache timings")
+        return sum(build), sum(cache.values())
+
+    def restore(before: dict[str, Any], after: dict[str, Any]) -> str:
+        if (before["target"] != "external" or after["target"] != "external"
+                or before["restore"] != "miss" or before["save"] not in {"saved", "uploaded"}):
+            return "unknown"
+        if after["restore"] == "miss":
+            return "miss"
+        if after["restore"] == "hit" and type(after.get("fullMatch")) is bool:
+            return "full" if after["fullMatch"] else "partial"
+        return "unknown"
+
+    try:
+        left, right = selected(first), selected(second)
+        identity = ("workflow", "sourceSha", "headBranch", "executedJobs")
+        if (first["runId"] == second["runId"] or left.keys() != right.keys()
+                or any(first[k] != second[k] for k in identity)):
+            raise ValueError("Use distinct runs on the same source, branch, workflow and job selection")
+        rows = []
+        for name in sorted(left):
+            a, b = left[name], right[name]
+            # Independent lanes may overlap once a particular native job has finished saving its cache.
+            if (not (datetime.fromisoformat(a["startedAt"]) <= datetime.fromisoformat(a["completedAt"])
+                     <= datetime.fromisoformat(b["startedAt"]) <= datetime.fromisoformat(b["completedAt"]))
+                    or a["id"] == b["id"] or a["steps"].keys() != b["steps"].keys()):
+                raise ValueError("Compare sequential native executions with identical successful steps")
+            build_a, cache_a = step_totals(a)
+            build_b, cache_b = step_totals(b)
+            rows.append({"name": name, "restore": restore(a["cache"], b["cache"]),
+                         "saveBytes": a["cache"].get("saveBytes"), "restoreBytes": b["cache"].get("restoreBytes"),
+                         "earlierCargoMessages": a["cache"].get("cargoMessages"),
+                         "laterCargoMessages": b["cache"].get("cargoMessages"),
+                         "queueSecondsDelta": b["queueSeconds"] - a["queueSeconds"],
+                         "executionSecondsDelta": b["executionSeconds"] - a["executionSeconds"],
+                         "buildSecondsDelta": build_b - build_a, "cacheSecondsDelta": cache_b - cache_a})
+        return {"workflow": first["workflow"], "sourceSha": first["sourceSha"], "headBranch": first["headBranch"],
+                "executedJobs": first["executedJobs"],
+                "earlierRunId": first["runId"], "laterRunId": second["runId"],
+                "elapsedSecondsDelta": second["elapsedSeconds"] - first["elapsedSeconds"], "jobs": rows}
+    except (KeyError, AttributeError, TypeError) as exc:
+        raise ValueError("Incomplete native cache report. Regenerate it with --native-cache-report.") from exc
 
 
 def job_check_annotations(repo: str, job: dict[str, Any]) -> list[tuple[str, str]]:
@@ -1606,6 +1701,8 @@ def parse_args() -> argparse.Namespace:
     target.add_argument("--run", type=int, help="Exact workflow run ID to monitor.")
     parser.add_argument("--native-cache-report", action="store_true",
                         help="Report native job timings and cache evidence once for a completed Rust CI --run.")
+    target.add_argument("--compare-native-caches", type=Path, nargs=2, metavar=("EARLIER", "LATER"),
+                        help="Compare two saved Rust cache reports offline. Deltas are later minus earlier.")
     target.add_argument("--preflight-openbsd-arm64", choices=("release", "rehearsal"),
                         help="Check the Rust runner group and idle capacity once without dispatching.")
     parser.add_argument("--builder-sha", help="Reviewed merged Builder workflow SHA for --preflight-openbsd-arm64.")
@@ -1662,6 +1759,10 @@ def validate_timing(args: argparse.Namespace) -> None:
             or args.timeout_seconds is not None or args.interval_seconds != 20 or args.settle_seconds != 30
             or args.publication_tag is not None or args.candidate_pr is not None or args.openbsd_arm64_runner_id is not None):
         raise RuntimeError("--native-cache-report requires a Rust --run without monitoring or retry options")
+    if args.compare_native_caches and (
+            args.repo is not None or args.once or args.fail_fast or args.until_terminal or args.timeout_seconds is not None
+            or args.interval_seconds != 20 or args.settle_seconds != 30):
+        raise RuntimeError("--compare-native-caches accepts only two report paths and an optional --snapshot")
     if args.preflight_openbsd_arm64:
         if not re.fullmatch(r"[a-f0-9]{40}", args.builder_sha or ""):
             raise RuntimeError("--preflight-openbsd-arm64 requires a full --builder-sha")
@@ -1750,6 +1851,15 @@ def main() -> int:
             preflight_openbsd_runner(args.preflight_openbsd_arm64, args.builder_sha)
             return 0
         destination = resolve_snapshot(args.snapshot)
+        if args.compare_native_caches:
+            paths = [resolve_snapshot(p) for p in args.compare_native_caches]
+            if destination in paths:
+                raise ValueError("The comparison snapshot cannot replace an input report")
+            payload = compare_native_cache_reports(*(json.loads(p.read_text(encoding="utf-8")) for p in paths))
+            if destination:
+                write_snapshot(destination, payload)
+            print(json.dumps(payload))
+            return 0
         if args.native_cache_report:
             native_cache_report(args.run, destination)
             return 0

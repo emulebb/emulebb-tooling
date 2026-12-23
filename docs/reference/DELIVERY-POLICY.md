@@ -118,12 +118,20 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   caches. Monitor the verified run IDs from the dispatch receipts.
 - To measure native CI cache changes, use
   `python scripts/gh-actions-status.py --run <id> --native-cache-report --snapshot reports/<name>.json`
-  after each completed CI or optional platform run. Compare distinct runs on
-  the same source SHA and lane. Check the resolved target, restore and save
-  outcomes, transferred bytes, build times and queue times. Exclude reused
-  jobs and report unknown observations separately. An `uploaded` result
-  records a completed transfer. Confirm reuse with a later restore on the
-  same target and check whether its key fully matched.
+  after each completed CI or optional platform run. Keep the verified
+  dispatch receipts with those reports to identify the requested lane.
+  Compare a cold run and its repeat offline with
+  `python scripts/gh-actions-status.py --compare-native-caches reports/cold.json reports/repeat.json`.
+  Both inputs and any optional `--snapshot` live under the output root.
+  Use two successful first attempts on the same branch, SHA, workflow and
+  lane. The helper checks the executed jobs and requires each earlier native
+  job to finish before its repeat starts. Deltas are repeat minus cold in
+  seconds. Keep queue, execution, build and cache times separate. Cargo
+  message counts measure logged activity and may count one crate across
+  multiple profiles. Check the resolved target, transferred bytes and full
+  or partial restore in both reports. An `uploaded` result records a
+  completed transfer. A later hit confirms reuse without identifying which
+  run produced the cache.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
