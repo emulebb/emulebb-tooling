@@ -1084,6 +1084,69 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
     return True
 
 
+def runner_group_items(endpoint: str, field: str) -> list[dict[str, Any]]:
+    """@brief Require complete GitHub runner group listings with distinct record IDs."""
+    pages = read_api(f"{endpoint}?per_page=100", paginate=True)
+    if not isinstance(pages, list) or not pages:
+        raise RuntimeError(f"Missing runner group listing for {field}")
+    items = []
+    ids = set()
+    for page in pages:
+        if not isinstance(page, dict) or not isinstance(page.get(field), list):
+            raise RuntimeError(f"Invalid runner group listing for {field}")
+        for item in page[field]:
+            if (not isinstance(item, dict) or type(item.get("id")) is not int
+                    or item["id"] < 1 or item["id"] in ids):
+                raise RuntimeError(f"Missing or ambiguous identity in {field}")
+            ids.add(item["id"])
+            items.append(item)
+    if any(type(page.get("total_count")) is not int or page["total_count"] != len(items) for page in pages):
+        raise RuntimeError(f"Incomplete or changing runner group listing for {field}")
+    return items
+
+
+def preflight_openbsd_runner(role: str, builder_sha: str) -> None:
+    """@brief Check the reviewed Builder pin, group isolation and current capacity before dispatch."""
+    builder = "emulebb/emulebb-build"
+    workflow = f"{builder}/.github/workflows/rust-openbsd-install.yml@{builder_sha}"
+    name = {"release": OPENBSD_RELEASE_GROUP, "rehearsal": OPENBSD_REHEARSAL_GROUP}[role]
+    root = "orgs/emulebb/actions/runner-groups"
+    groups = runner_group_items(root, "runner_groups")
+    matches = [group for group in groups if group.get("name") == name]
+    if len(matches) != 1:
+        raise RuntimeError(f"Expected exactly one runner group named {name}")
+    group = matches[0]
+    if (group.get("visibility") != "selected" or group.get("allows_public_repositories") is not True
+            or group.get("inherited") is not False or group.get("default") is not False):
+        raise RuntimeError(f"{name} must be a dedicated selected-repository group allowing public repositories")
+    if group.get("restricted_to_workflows") is not True or group.get("selected_workflows") != [workflow]:
+        raise RuntimeError(f"{name} must allow only {workflow}")
+    endpoint = f"{root}/{group['id']}"
+    repos = runner_group_items(f"{endpoint}/repositories", "repositories")
+    if len(repos) != 1 or repos[0].get("full_name") != RUST_REPO:
+        raise RuntimeError(f"{name} must allow only {RUST_REPO}")
+
+    # WHY: A reviewed role-specific pin may precede main. Verify ancestry without replacing the pin.
+    comparison = read_api(f"repos/{builder}/compare/{builder_sha}...main?per_page=1")
+    if (not isinstance(comparison, dict) or comparison.get("status") not in ("ahead", "identical")
+            or not isinstance(comparison.get("merge_base_commit"), dict)
+            or comparison["merge_base_commit"].get("sha") != builder_sha):
+        raise RuntimeError(f"Cannot verify {builder_sha} is merged into {builder} main")
+    runners = runner_group_items(f"{endpoint}/runners", "runners")
+    ready = []
+    for runner in runners:
+        labels = runner.get("labels")
+        if not isinstance(labels, list) or any(
+                not isinstance(label, dict) or not isinstance(label.get("name"), str) for label in labels):
+            raise RuntimeError(f"Invalid runner labels in {name}")
+        if (runner.get("status") == "online" and runner.get("busy") is False
+                and {"self-hosted", "linux", "x64"} <= {label["name"].lower() for label in labels}):
+            ready.append(str(runner["id"]))
+    if not ready:
+        raise RuntimeError(f"{name} has no online idle self-hosted Linux x64 runner ({len(runners)} registered)")
+    print(f"{name} ready for {RUST_REPO} at {workflow} runner IDs={','.join(ready)}")
+
+
 def verify_openbsd_runner(repo: str, run_id: int, run: dict[str, Any], jobs: list[dict[str, Any]],
                           history: list[dict[str, Any]], runner_id: int, *, rehearsal: bool) -> None:
     """Bind a successful Rust Release job to the selected dedicated OpenBSD worker."""
@@ -1407,6 +1470,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--push-workflow", action="append", default=[], metavar="FILE",
                         help="Require this workflow filename in --commit push scope. Repeat for every expected workflow.")
     target.add_argument("--run", type=int, help="Exact workflow run ID to monitor.")
+    target.add_argument("--preflight-openbsd-arm64", choices=("release", "rehearsal"),
+                        help="Check the Rust runner group and idle capacity once without dispatching.")
+    parser.add_argument("--builder-sha", help="Reviewed merged Builder workflow SHA for --preflight-openbsd-arm64.")
     target.add_argument("--dispatch-arm64", metavar="REQUEST_ID", help="Dispatch one correlated ARM64 diagnostic.")
     target.add_argument("--dispatch-ci", choices=RUST_CI_LANES, help="Dispatch a Rust CI lane without waiting.")
     target.add_argument("--dispatch-rest-replay", choices=REST_REPLAY_SCOPES,
@@ -1450,6 +1516,16 @@ def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
 def validate_timing(args: argparse.Namespace) -> None:
     """Reject invalid poll intervals, timing conflicts and mutation-mode options."""
 
+    if args.preflight_openbsd_arm64:
+        if not re.fullmatch(r"[a-f0-9]{40}", args.builder_sha or ""):
+            raise RuntimeError("--preflight-openbsd-arm64 requires a full --builder-sha")
+        if args.repo not in (None, RUST_REPO):
+            raise RuntimeError(f"--preflight-openbsd-arm64 requires {RUST_REPO}")
+        if (args.once or args.snapshot or args.until_terminal or args.fail_fast or args.timeout_seconds is not None
+                or args.interval_seconds != 20 or args.settle_seconds != 30):
+            raise RuntimeError("--preflight-openbsd-arm64 does not accept monitoring options")
+    elif args.builder_sha is not None:
+        raise RuntimeError("--builder-sha requires --preflight-openbsd-arm64")
     if args.push_branch is not None or args.push_workflow:
         if not args.commit or not args.push_branch or not args.push_workflow:
             raise RuntimeError("Push workflow scope requires --commit, --push-branch and --push-workflow")
@@ -1524,6 +1600,9 @@ def main() -> int:
     args = parse_args()
     try:
         validate_timing(args)
+        if args.preflight_openbsd_arm64:
+            preflight_openbsd_runner(args.preflight_openbsd_arm64, args.builder_sha)
+            return 0
         destination = resolve_snapshot(args.snapshot)
         if is_rust_validation_dispatch(args):
             dispatch_rust_validation(args.repo or RUST_REPO, args, destination)

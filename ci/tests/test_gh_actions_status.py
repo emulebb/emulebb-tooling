@@ -1531,6 +1531,86 @@ class TestValidationDispatch(unittest.TestCase):
                           f"inputs[expected_source_sha]={self.sha}"])
 
 
+class TestOpenBSDPreflight(unittest.TestCase):
+    sha = "a" * 40
+    workflow = "emulebb/emulebb-build/.github/workflows/rust-openbsd-install.yml@" + sha
+
+    def check(self, *, role="release", group=None, repository=None, comparison=None, runner=None,
+              capacity=None, extra=()):
+        name = f"rust-{role}-openbsd-arm64"
+        policy = {"name": name, "id": 5, "visibility": "selected", "allows_public_repositories": True,
+                  "default": False, "inherited": False, "restricted_to_workflows": True,
+                  "selected_workflows": [self.workflow]} | (group or {})
+        repo = {"id": 9, "full_name": "emulebb/emulebb-rust"} | (repository or {})
+        worker = {"id": 42, "status": "online", "busy": False, "name": "private-host",
+                  "labels": [{"name": label} for label in ("self-hosted", "Linux", "X64")]} | (runner or {})
+        gh = Mock(side_effect=[
+            [{"total_count": 2, "runner_groups": [{"id": 1, "name": "Default"}]},
+             {"total_count": 2, "runner_groups": [policy]}],
+            [{"total_count": 1, "repositories": [repo]}],
+            {"status": "ahead", "merge_base_commit": {"sha": self.sha}} | (comparison or {}),
+            [{"total_count": 1, "runners": [worker]}] if capacity is None else capacity,
+        ])
+        main = WATCHER["main"]
+        argv = ["status", "--preflight-openbsd-arm64", role, "--builder-sha", self.sha, *extra]
+        with patch("sys.argv", argv), patch.dict(main.__globals__, {"run_gh": gh}), \
+                redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            result = main()
+        for call in gh.call_args_list:
+            self.assertEqual(call.args[0][:3], ["api", "--method", "GET"])
+        self.assertNotIn("private-host", out.getvalue() + err.getvalue())
+        return result, out.getvalue() + err.getvalue(), [call.args[0][-1] for call in gh.call_args_list]
+
+    def test_read_only_capacity_for_both_roles(self):
+        root = "orgs/emulebb/actions/runner-groups"
+        for role in ("release", "rehearsal"):
+            code, message, endpoints = self.check(role=role)
+            self.assertEqual(code, 0, message)
+            self.assertIn(f"rust-{role}-openbsd-arm64", message)
+            self.assertIn("runner IDs=42", message)
+            self.assertEqual(endpoints, [
+                f"{root}?per_page=100", f"{root}/5/repositories?per_page=100",
+                f"repos/emulebb/emulebb-build/compare/{self.sha}...main?per_page=1",
+                f"{root}/5/runners?per_page=100"])
+
+    def test_refuse_stale_unrestricted_or_unavailable_group(self):
+        for change in (
+            {"group": {"name": "rust-rehearsal-openbsd-arm64"}}, {"group": {"visibility": "all"}},
+            {"group": {"restricted_to_workflows": False}}, {"group": {"allows_public_repositories": False}},
+            {"group": {"selected_workflows": [self.workflow, "other"]}},
+            {"group": {"selected_workflows": [self.workflow[:-1] + "b"]}},
+            {"repository": {"full_name": "emulebb/other"}}, {"comparison": {"status": "diverged"}},
+            {"comparison": {"merge_base_commit": {}}}, {"runner": {"busy": True}},
+            {"runner": {"busy": None}}, {"runner": {"status": "offline"}},
+            {"runner": {"labels": [{"name": "Linux"}]}}, {"runner": {"id": 0}},
+        ):
+            with self.subTest(change=change):
+                code, message, _ = self.check(**change)
+                self.assertEqual(code, 2, message)
+
+    def test_missing_capacity_or_runner_access(self):
+        for capacity, reason in (([{"total_count": 0, "runners": []}], "0 registered"),
+                                 (RuntimeError("HTTP 403"), "HTTP 403")):
+            code, message, _ = self.check(role="rehearsal", capacity=capacity)
+            self.assertEqual(code, 2)
+            self.assertIn(reason, message)
+
+    def test_incomplete_or_duplicated_records(self):
+        listing = WATCHER["runner_group_items"]
+        for records in ([], [{"id": 9}], [{"id": 9}, {"id": 9}]):
+            api = Mock(return_value=[{"total_count": 2, "runners": records}])
+            with patch.dict(listing.__globals__, {"read_api": api}), self.assertRaises(RuntimeError):
+                listing("group/runners", "runners")
+
+    def test_invalid_arguments_fail_before_remote_reads(self):
+        for extra in (["--repo", "other/repo"], ["--builder-sha", "abc"], ["--once"],
+                      ["--snapshot", "status.json"], ["--retry-job", "42"], ["--openbsd-arm64-runner-id", "42"]):
+            with self.subTest(extra=extra):
+                code, message, endpoints = self.check(extra=extra)
+                self.assertEqual(code, 2, message)
+                self.assertEqual(endpoints, [])
+
+
 class TestOpenBSDRunner(unittest.TestCase):
     def setUp(self):
         self.repo = "emulebb/emulebb-rust"

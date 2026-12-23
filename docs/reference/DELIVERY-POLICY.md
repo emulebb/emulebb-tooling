@@ -151,6 +151,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   head, workflow input and sealed source must match. Keep the runner isolated
   from release credentials and shared build caches. Clear the variable after
   admission and confirm deregistration after the job.
+- Before dispatch with a dedicated runner, run
+  `python scripts/gh-actions-status.py --preflight-openbsd-arm64 release --builder-sha <full-sha>`
+  for `main` or use `--preflight-openbsd-arm64 rehearsal` for a PR. Supply the
+  reviewed Builder workflow pin. This read-only check verifies merge ancestry,
+  group restrictions and idle capacity. It requires organization runner read
+  access and does not reserve a runner.
 - For either dedicated OpenBSD ARM64 runner, add
   `--openbsd-arm64-runner-id <runner-id>` to the run check. Supply the
   registered runner ID, not the group ID. Use `--candidate-pr` only for a
