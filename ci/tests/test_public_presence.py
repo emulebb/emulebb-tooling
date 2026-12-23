@@ -31,9 +31,9 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertEqual(presence.validate_contract(legacy), [])
 
     def test_current_repository_entries_use_approved_identities(self):
-        server = next(repo for repo in self.contract["repositories"] if repo["key"] == "ed2k-server")
+        archived = next(repo for repo in self.contract["repositories"] if repo["key"] == "emulebb")
         extra = {
-            **server,
+            **archived,
             "key": "another-server",
             "name": "another-server",
             "url": "https://github.com/example/another-server",
@@ -43,9 +43,20 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertTrue(any("not a current repository" in error for error in errors))
 
         self.contract["repositories"].pop()
-        server["url"] = extra["url"]
+        archived["url"] = extra["url"]
         errors = presence.validate_contract(self.contract)
         self.assertTrue(any("canonical repository name and URL" in error for error in errors))
+
+    def test_compatibility_inputs_must_use_their_official_sources(self):
+        for key in ("ed2k-server", "amule-upstream"):
+            with self.subTest(key=key):
+                changed = copy.deepcopy(self.contract)
+                references = changed["compatibility_references"]
+                reference = next(item for item in references if item["key"] == key)
+                reference["url"] = "https://github.com/example/fork"
+                self.assertTrue(any("official source" in error for error in presence.validate_contract(changed)))
+                references.remove(reference)
+                self.assertTrue(any("missing required keys" in error for error in presence.validate_contract(changed)))
 
     def test_stable_discovery_rejects_pinned_urls_and_mixed_channels(self):
         for change in (
@@ -126,8 +137,8 @@ class PublicPresenceTests(unittest.TestCase):
                 self.assertIn(link, compatibility)
                 self.assertNotIn(link, product)
         changed = copy.deepcopy(self.contract)
-        server = next(repository for repository in changed["repositories"] if repository["key"] == "ed2k-server")
-        server["lifecycle"] = "active-support"
+        archived = next(repository for repository in changed["repositories"] if repository["key"] == "emulebb")
+        archived["lifecycle"] = "active-support"
         self.assertTrue(any("does not match its product or compatibility role" in error
                             for error in presence.validate_contract(changed)))
 

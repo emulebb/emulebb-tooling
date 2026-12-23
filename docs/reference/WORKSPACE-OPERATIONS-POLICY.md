@@ -184,7 +184,7 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 - The default `core` profile contains the active Rust product, the MFC seed and
   its two active diagnostic/reference worktrees, their required third-party
   forks, workspace support repos, official aMule, the frozen stock eMule 0.72a
-  reference, and the managed eD2K server fork. MFC remains buildable for its
+  reference, and the official eD2K server. MFC remains buildable for its
   diagnostics and parity roles.
 - Public-presence repositories use an explicit optional profile. Historical
   analysis repositories are not workspace profiles and must not be
@@ -201,34 +201,20 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   WSL on Windows. Keep Cargo output under the workspace output root and stage
   the binary under `tools\ed2k-server\bin`. The
   [server role](../products/ed2k-server/README.md) governs release and production use.
-- The repository keeps the eMuleBB fork as its integration origin and
-  `andrey23127/ed2k-server` as upstream. For current-source qualification,
-  fetch and resolve the upstream default-branch tip. Verify that the selected
-  fork contains that commit and matches its tracked files. Limit fork-only
-  additions to approved CI, packaging and workspace metadata. CI checks file
-  differences against its pinned upstream revision.
-- When an upstream update is needed, prepare and test a forward merge on a
-  fork topic branch and update the CI pin. Use an operator-approved PR with a
-  merge commit to preserve both histories. Synchronize on demand.
-- Local `ed2k-server` code changes are frozen by default. A local patch is
-  permitted only when stock upstream demonstrably blocks a current approved
-  build, validation, deterministic harness, or interoperability workflow and
-  no reasonable fix can live in `emulebb-build`, `emulebb-build-tests`, or
-  `emulebb-tooling`. A potential defect, proactive hardening opportunity,
-  refactor, dependency refresh, observability improvement, or CI convenience is
-  not by itself a workflow blocker.
-- An exceptional local server patch requires explicit operator approval and
-  must be minimal, generic, upstreamable, covered by focused evidence, tracked
-  in an upstream issue or pull request, and paired with an exit condition for
-  removing it. Do not add eMuleBB-specific product behavior, provider logic,
-  fixtures, workflow policy, or release ownership to the server repository.
-- Prefer upstream fixes for server defects and keep temporary compatibility in
-  the harness or orchestration layer. Review the fork's CI, packaging, and
-  test wiring during upstream integration.
+- Use [andrey23127/ed2k-server](https://github.com/andrey23127/ed2k-server)
+  and [amule-org/amule](https://github.com/amule-org/amule) directly as
+  the respective origins in workspace setup, builds and CI. Keep both
+  checkouts unmodified. Put fixtures and adaptations in the shared harness or
+  Builder and report reference implementation defects upstream.
+- For each current-source run, fetch each required official default branch
+  and select its exact advertised commit. Fail if the origin or revision
+  cannot be verified. Build from that commit and use the
+  [harness evidence rules](HARNESS-LIVE-POLICY.md#ownership-and-baselines)
+  for staged binary reuse and historical replay.
 - `repos\amule` is the sole active aMule checkout and follows official
   `amule-org/amule`. Check the official default branch when starting or
   resuming aMule-related work, once per working day during an active
-  interoperability batch, and before native qualification. Fast-forward only a
+  interoperability batch, and for every native qualification run. Fast-forward only a
   clean tracking branch. Build `amuled` and `amulecmd` from the same selected
   revision and record it with the evidence. Use the
   [Rust protocol policy](../products/emulebb-rust/reference/PROTOCOL-POLICY.md#reference-clients)

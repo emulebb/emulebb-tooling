@@ -33,18 +33,18 @@ live evidence.
   Qualify Rust against both `emulebb-main` and current aMule in the applicable
   cross-client transfer and parity scenarios. Keep explicitly stock eMule
   scenarios with their recorded authority.
-- Use the same verified `ed2k-server` fork build across a campaign's eD2K
-  scenarios. For current-source runs, check the
-  [upstream revision and tracked files](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories).
+- Use the same verified [official server build](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+  across a campaign's eD2K scenarios.
   Kad-only scenarios leave the server out. Packet, state-machine,
   and client-compatibility adaptation belongs in the harness or a scripted
   fixture. Stock protocol-parity evidence requires upstream server behavior.
 - Pin the resolved aMule and server revisions for the run. Verify build
   receipts against the selected source URLs and revisions, build target, and
-  staged executable SHA-256 hashes. For the server, retain both the fork
-  revision and the upstream commit it contains. Missing, stale, or mismatched
-  evidence cannot qualify a current-source run. Historical replay keeps the
-  exact recorded inputs.
+  staged executable SHA-256 hashes. The server receipt must identify the
+  same official repository and commit for both source and upstream. Record
+  the verified revisions with the results. Missing, stale, or mismatched
+  evidence cannot qualify a current-source run. Only explicit historical
+  replay may use older receipts and the exact inputs they describe.
 - Rust metadata schema helpers are internal, bounded, backup-first
   infrastructure for known persisted test/soak profiles. They are never an
   end-user migration or recovery path.

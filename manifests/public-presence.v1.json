@@ -64,13 +64,6 @@
       "role": "Archived Windows client retained for protocol parity and diagnostics."
     },
     {
-      "key": "ed2k-server",
-      "name": "ed2k-server",
-      "url": "https://github.com/emulebb/ed2k-server",
-      "lifecycle": "active-test-infrastructure",
-      "role": "Deterministic local eD2K server for interoperability tests."
-    },
-    {
       "key": "emulebb-build-tests",
       "name": "emulebb-build-tests",
       "url": "https://github.com/emulebb/emulebb-build-tests",
@@ -121,6 +114,13 @@
     }
   ],
   "compatibility_references": [
+    {
+      "key": "ed2k-server",
+      "name": "ed2k-server",
+      "url": "https://github.com/andrey23127/ed2k-server",
+      "tracking_ref": "master",
+      "role": "Upstream server for deterministic local eD2K interoperability tests."
+    },
     {
       "key": "amule-upstream",
       "name": "aMule upstream",

@@ -38,7 +38,7 @@ classification does not remove any required CI or selected release check.
 |---|---|---|
 | `emulebb-rust` | Active, Stable releases | Universal headless eD2K/Kad daemon with Nightly testing builds |
 | `emulebb` (MFC) | Archived | Retained as a diagnostics and parity reference |
-| `ed2k-server` | Harness / reference | Deterministic local eD2K server kept close to upstream; not a public service |
+| `andrey23127/ed2k-server` | Harness / reference | Official server for deterministic local eD2K tests |
 | `amule-org/amule` | Reference | Interoperability and protocol-parity input; not an eMuleBB product |
 | Build, test, and tooling repositories | Infrastructure | Workspace orchestration, validation, policy, and documentation |
 | TrackMuleBB and former product-family experiments | Archived | Historical source and provenance only |
@@ -54,8 +54,8 @@ manuals, and frozen contract. MFC's GitHub Nightly and release publisher are dis
 Run hosted MFC smoke or workspace validation manually when a Rust
 compatibility investigation needs it.
 
-Keep `ed2k-server` close to upstream and limit changes to deterministic
-harness capability and generic upstreamable fixes.
+Use both [official reference sources](../reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+unchanged. Keep test controls in the harness.
 
 ## Planning Rules
 

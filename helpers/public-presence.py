@@ -22,9 +22,13 @@ PRODUCT_REPOSITORY_KEYS = frozenset({
     "emulebb-rust", "emulebb-tooling", "emulebb-build", "emulebb-build-tests",
     "emulebb.github.io", ".github", "emulebb-miniupnp", "emulebb-libpcpnatpmp",
 })
-CURRENT_REPOSITORY_KEYS = PRODUCT_REPOSITORY_KEYS | {"emulebb", "ed2k-server"}
+CURRENT_REPOSITORY_KEYS = PRODUCT_REPOSITORY_KEYS | {"emulebb"}
 REQUIRED_PRODUCT_KEYS = frozenset({"emulebb-rust"})
-REQUIRED_REFERENCE_URLS = frozenset({"https://github.com/amule-org/amule", "https://github.com/irwir/eMule"})
+REQUIRED_REFERENCES = {
+    "amule-upstream": "https://github.com/amule-org/amule",
+    "ed2k-server": "https://github.com/andrey23127/ed2k-server",
+    "emule-stock": "https://github.com/irwir/eMule",
+}
 READER_ROUTES = {
     "use": {"label": "Use eMuleBB Rust",
             "url": "https://emulebb.org/emulebb-tooling/products/emulebb-rust/reference/GUIDE-GETTING-STARTED/",
@@ -260,17 +264,20 @@ def validate_contract(payload: dict[str, Any]) -> list[str]:
 
     references = require_object_list(errors, payload, "compatibility_references")
     validate_unique_fields(errors, references, "compatibility_references")
-    reference_urls: set[str] = set()
+    reference_keys: set[str] = set()
     for index, reference in enumerate(references):
         prefix = f"compatibility_references[{index}]"
-        require_text(errors, reference, "key", prefix)
+        key = require_text(errors, reference, "key", prefix)
+        reference_keys.add(key)
         require_text(errors, reference, "name", prefix)
-        reference_urls.add(require_https_url(errors, reference, "url", prefix).rstrip("/"))
+        url = require_https_url(errors, reference, "url", prefix).rstrip("/")
+        if REQUIRED_REFERENCES.get(key) != url:
+            errors.append(f"{prefix} must use the official source for {key!r}")
         require_text(errors, reference, "tracking_ref", prefix)
         require_text(errors, reference, "role", prefix)
-    missing_reference_urls = sorted(REQUIRED_REFERENCE_URLS.difference(reference_urls))
-    if missing_reference_urls:
-        errors.append(f"compatibility_references is missing required URLs: {', '.join(missing_reference_urls)}")
+    missing_references = sorted(REQUIRED_REFERENCES.keys() - reference_keys)
+    if missing_references:
+        errors.append(f"compatibility_references is missing required keys: {', '.join(missing_references)}")
 
     surfaces = require_object_list(errors, payload, "public_surfaces")
     validate_unique_fields(errors, surfaces, "public_surfaces")

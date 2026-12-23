@@ -106,8 +106,8 @@ Repository statistics and access checks are dated snapshots.
 - Notes: The 3.2.0 tag contains the [upload queue](https://github.com/amule-org/amule/blob/3.2.0/src/UploadQueue.cpp)
          and [peer upload code](https://github.com/amule-org/amule/blob/3.2.0/src/UploadClient.cpp).
          The aMule 3.2.0 release notes document opt-in IPv6, server-coordinated NAT
-         traversal, uTP, and QUIC build options. The historical `emulebb/amule`
-         Windows fork remains a remote of the managed clone. PR #1715 merged on
+         traversal, uTP, and QUIC build options. The workspace tests against
+         the official default branch. PR #1715 merged on
          2026-10-29 and reports isolated accelerated publication against
          `ed2k-server v0.9.81`. Large public-server load remains outside that
          evidence.

@@ -1,15 +1,14 @@
 # ed2k-server
 
-`emulebb/ed2k-server` is the eMuleBB-managed, Linux-first Rust eD2K index-server
-fork and the workspace's sole local deterministic server. Keep it close to
-upstream: prefer harness-side adaptation and keep server changes minimal,
-generic, and upstreamable. It is not an eMuleBB production service or product
-roadmap.
+The workspace uses [andrey23127/ed2k-server](https://github.com/andrey23127/ed2k-server)
+directly for deterministic local eD2K tests. Follow the
+[workspace source and build rules](../../reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+and [harness evidence requirements](../../reference/HARNESS-LIVE-POLICY.md#ownership-and-baselines).
 
 ## Product role
 
-- **Rust server:** the selected local deterministic server and managed reference
-  implementation for bounded analysis and upstream contribution work.
+- **Rust server** provides a controlled counterpart for eD2K interoperability
+  tests. Keep its source unchanged and place test controls in the harness.
 - **Lugdunum:** a behavioral reference only. Observable wire behavior may
   inform clean-room tests; decompiled implementation code must not be copied.
 
@@ -21,10 +20,9 @@ preserved in the history archive.
 ## Tracking
 
 - [Archived production-hardening context](../../history/INDEX.md)
-- [Repository issues](https://github.com/emulebb/ed2k-server/issues)
+- [Harness issues](https://github.com/emulebb/emulebb-build-tests/issues)
 - [eMuleBB Roadmap](https://github.com/orgs/emulebb/projects/3)
-- [Source repository](https://github.com/emulebb/ed2k-server)
+- [Upstream server issues](https://github.com/andrey23127/ed2k-server/issues)
 
-New issues are appropriate for deterministic local-server capability, upstream
-alignment, or upstreamable fixes. They must not recreate the retired
-production-service program without an explicit operator decision.
+Track eMuleBB test requirements in the owning repository. Report server defects
+to the upstream project.

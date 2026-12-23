@@ -11,7 +11,7 @@ repository's current lifecycle and the risk of the proposed change.
 |---|---|
 | **emulebb-rust** | Active numbered releases. Repo-native quality, test, and cross-platform build gates are primary; add targeted workspace evidence as needed. |
 | **emulebb-mfc `0.7.x`** | Preferred observable protocol oracle. Diagnostics, deterministic controls, and oracle buildability only; no product or protocol evolution. |
-| **ed2k-server** | Managed upstream-aligned fork for eD2K cases. Verify upstream ancestry and the built binary for current-source qualification. |
+| **ed2k-server** | Deterministic eD2K cases use a verified build of the official default-branch commit selected for the run. |
 | **Current official aMule** | Independent interoperability witness, built from the upstream default-branch commit selected for each qualification run. |
 
 ## Shared rules

@@ -10,7 +10,36 @@ from unittest.mock import patch
 
 CI = Path(__file__).resolve().parents[1]
 with patch.object(sys, "path", [str(CI), *sys.path]):
-    check_contract = runpy.run_path(str(CI / "check-workspace-policy.py"))["assert_rest_contract_defers_to_openapi"]
+    policy = runpy.run_path(str(CI / "check-workspace-policy.py"))
+    check_contract = policy["assert_rest_contract_defers_to_openapi"]
+
+
+class ReferenceSourceTests(unittest.TestCase):
+    def test_server_needs_no_workspace_gitignore_or_local_target(self):
+        audit = policy["audit_output_root"]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            server = root / r"repos\ed2k-server"
+            server.mkdir(parents=True)
+            with patch.dict(audit.__globals__, run_git=lambda *_: policy["GitResult"](0, ())):
+                audit(root)
+                (server / "target").mkdir()
+                with self.assertRaisesRegex(RuntimeError, "server build output"):
+                    audit(root)
+
+    def test_current_docs_reject_fork_references_but_preserve_history(self):
+        collect = policy["collect_current_doc_stale_reference_issues"]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            tooling = root / r"repos\emulebb-tooling"
+            tooling.mkdir(parents=True)
+            doc = tooling / "README.md"
+            with patch.dict(collect.__globals__, tracked_doc_paths=lambda *_: (doc.name,)):
+                for name in ("amule", "ed2k-server"):
+                    with self.subTest(name=name):
+                        url = f"https://github.com/emulebb/{name}"
+                        doc.write_text(f"Fetch {url}.git\nHistorical source {url}\n", encoding="utf-8")
+                        self.assertEqual(len(collect(root)), 1)
 
 
 class ContractOwnershipTests(unittest.TestCase):

@@ -24,7 +24,7 @@ name instead.
 |---|---|
 | `emulebb` | Archived Windows eD2K/Kad desktop client, last released as `0.7.3` |
 | `emulebb-rust` | eMuleBB Rust, the universal eMule daemon for eD2K and Kad |
-| `ed2k-server` | Sole local deterministic eD2K test server; upstream-aligned Rust fork |
+| `ed2k-server` | Official Rust server for deterministic local eD2K tests |
 | `amule` | Managed official aMule upstream; interoperability and protocol-parity reference |
 
 Where newcomers could confuse a fork with its upstream, state that it is

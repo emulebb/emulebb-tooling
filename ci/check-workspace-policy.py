@@ -779,6 +779,8 @@ def collect_current_doc_stale_reference_issues(root: Path) -> list[str]:
         r"docs\active\reviews\*.md",
         r"docs\dependencies\*.md",
         r"docs\reference\*.md",
+        r"docs\products\ed2k-server\*.md",
+        r"docs\reference\ed2k-inventory\*.md",
         r"docs\rest\*.md",
     )
     stale_patterns = (
@@ -788,7 +790,7 @@ def collect_current_doc_stale_reference_issues(root: Path) -> list[str]:
         (re.compile(r"\bemule-bb-v\b"), "release tag prefix must use emulebb-v in current docs"),
         (re.compile(r"\beMule-broadband-\b"), "package identity must use current lowercase emulebb naming in current docs"),
     )
-    retired_repo_pattern = re.compile(r"\bemulebb-ed2k-server\b")
+    retired_repo_pattern = re.compile(r"\bemulebb(?:-ed2k-server|/(?:amule|ed2k-server)(?![\w-]))\b", re.IGNORECASE)
     retired_repo_allow = re.compile(r"\b(obsolete|stale|retired|removed|no current|no active|historical|decommissioned)\b", re.IGNORECASE)
     for relative_path in tracked_doc_paths(tooling, scan_patterns):
         path = tooling / relative_path
@@ -800,7 +802,7 @@ def collect_current_doc_stale_reference_issues(root: Path) -> list[str]:
                     issues.append(f"{path}:{index}: {message}: {line.strip()}")
             if retired_repo_pattern.search(line) and not retired_repo_allow.search(line):
                 issues.append(
-                    f"{path}:{index}: emulebb-ed2k-server may only appear in current docs as an explicit retired/obsolete reference: {line.strip()}"
+                    f"{path}:{index}: retired reference repositories require explicit historical context: {line.strip()}"
                 )
     return issues
 
@@ -870,17 +872,11 @@ def audit_doc_paths(root: Path) -> None:
     )
     for repo_root, relative_path in agent_files:
         assert_text_contains(issues, repo_root, relative_path, policy_text, "AGENTS.md must point to the central workspace policy.")
-    # In-scope downstream/sibling forks must also point at the central policy, but
-    # only when the fork is materialized in this workspace (minimal checkouts may
-    # omit them). Official upstream references such as repos/amule stay pristine;
-    # p2p-overlord-* is a separate product family and is excluded.
-    for relative_repo in (
-        r"repos\emulebb-rust",
-        r"repos\ed2k-server",
-    ):
-        fork_root = resolve_workspace_path(root, relative_repo)
-        if fork_root.is_dir():
-            assert_text_contains(issues, fork_root, "AGENTS.md", policy_text, "AGENTS.md must point to the central workspace policy.")
+    # WHY: minimal workspaces can omit Rust. External reference sources must
+    # stay unmodified, so they cannot carry our workspace policy directives.
+    rust_root = resolve_workspace_path(root, r"repos\emulebb-rust")
+    if rust_root.is_dir():
+        assert_text_contains(issues, rust_root, "AGENTS.md", policy_text, "AGENTS.md must point to the central workspace policy.")
     for repo_root, relative_path in agent_files[:6]:
         assert_text_not_contains(
             issues,
@@ -909,7 +905,7 @@ def audit_clean_worktree(root: Path) -> None:
     print("Tracked worktree cleanliness audit passed.")
 
 
-# In-scope managed forks for the cross-fork hygiene audits. Each entry is a
+# Managed checkouts for workspace hygiene audits. Each entry is a
 # (label, workspace-relative path) pair. The p2p-overlord-* family is a separate
 # product line and is intentionally excluded. The emulebb app is audited through
 # its managed worktree, not the detached repos\emulebb anchor.
@@ -947,7 +943,7 @@ ENV_OVERRIDE_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
 
 
 def _scoped_repo_roots(root: Path) -> list[tuple[str, Path]]:
-    """Returns existing (label, path) roots for the in-scope managed forks."""
+    """Returns existing (label, path) roots for the in-scope checkouts."""
 
     roots: list[tuple[str, Path]] = []
     for label, relative_path in HYGIENE_SCOPE_REPOS:
@@ -1019,7 +1015,7 @@ def audit_emulebb_env_override(root: Path) -> None:
 def audit_output_root(root: Path) -> None:
     """Checks that build output is redirected under EMULEBB_WORKSPACE_OUTPUT_ROOT.
 
-    Concretely: Rust forks must keep ``target/`` out of the source tree,
+    Rust checkouts must keep ``target/`` out of the source tree,
     no tracked script may redirect ``CARGO_TARGET_DIR`` back inside a repo, and
     no tracked build command may target the retired
     ``workspaces\\workspace\\state\\tools`` location instead of the output root.
@@ -1027,17 +1023,19 @@ def audit_output_root(root: Path) -> None:
 
     issues: list[str] = []
 
-    # Rust forks: target/ must be gitignored and untracked so ad-hoc cargo cannot
-    # pollute the source tree. CARGO_TARGET_DIR must be pre-set by the operator
-    # to EMULEBB_WORKSPACE_OUTPUT_ROOT\builds\rust\target.
+    # WHY: the upstream server has no workspace-owned .gitignore. Check
+    # its actual output boundary without requiring an upstream source edit.
     for rust_relative_path in (r"repos\emulebb-rust", r"repos\ed2k-server"):
         rust_root = resolve_workspace_path(root, rust_relative_path)
         if not rust_root.is_dir():
             continue
-        gitignore = rust_root / ".gitignore"
-        ignore_text = gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""
-        if not re.search(r"(?m)^/?target/?\s*$", ignore_text):
-            issues.append(f"{gitignore}: Rust forks must gitignore the build target/ directory")
+        if rust_relative_path == r"repos\emulebb-rust":
+            gitignore = rust_root / ".gitignore"
+            ignore_text = gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""
+            if not re.search(r"(?m)^/?target/?\s*$", ignore_text):
+                issues.append(f"{gitignore}: Rust must gitignore the build target/ directory")
+        elif (rust_root / "target").exists():
+            issues.append(f"{rust_root}: server build output must stay outside the source tree")
         tracked_target = run_git(rust_root, ["ls-files", "--", "target", "target/**"]).lines
         if tracked_target:
             issues.append(f"{rust_root}: tracked files exist under target/ (build output in source tree): {tracked_target[0]} ...")

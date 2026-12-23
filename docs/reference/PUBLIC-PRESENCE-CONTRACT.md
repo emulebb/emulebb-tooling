@@ -87,8 +87,9 @@ organization profile and both pinned port mapping libraries. Use the
 `active-stable`, `active-beta` and `active-support` entries for routine
 repository and Dependabot reviews.
 
-The compatibility section links to the archived MFC client and the
-`ed2k-server` fork used in interoperability tests. The MFC `0.7.3` Suite
+The compatibility section links to the archived MFC client, stock eMule
+and the official aMule and eD2K server sources. Keep the external projects
+in `compatibility_references`. The MFC `0.7.3` Suite
 bundle and its matching aMuTorrent artifact belong in release history.
 
 ## Publish a Stable release on emulebb.org
