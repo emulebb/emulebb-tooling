@@ -801,6 +801,82 @@ class TestPushWorkflowScope(unittest.TestCase):
             api.assert_not_called()
 
 
+class TestRetrySource(unittest.TestCase):
+    repo = "emulebb/emulebb-rust"
+    ref = "dependabot/npm_and_yarn/webui/update"
+    sha = "a" * 40
+
+    def setUp(self):
+        owner = {"full_name": self.repo}
+        head = {"ref": self.ref, "sha": self.sha, "repo": owner}
+        base = {"ref": "main", "sha": "b" * 40, "repo": owner}
+        self.pr = {"number": 596, "head": head, "base": base, "state": "open"}
+        self.run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+                    "event": "pull_request", "repository": owner, "head_repository": owner,
+                    "head_branch": self.ref, "head_sha": self.sha, "html_url": "example",
+                    "pull_requests": [{"number": 596, "head": head, "base": base}]}
+        self.job = {"id": 31, "run_attempt": 2, "run_id": 9, "head_sha": self.sha,
+                    "status": "completed", "conclusion": "failure", "name": "macos-15"}
+        self.argv = ["watch", "--repo", self.repo, "--run", "9", "--attempt", "2", "--retry-job", "31"]
+
+    def check_retry(self, run, current, *, accepted=False, job=None):
+        main = WATCHER["main"]
+        request, read = Mock(), Mock(return_value=current)
+        with (patch("sys.argv", [*self.argv, "--ref", self.ref, "--source-sha", self.sha]),
+              patch.dict(main.__globals__, {"read_run": Mock(return_value=run), "read_api": read,
+                                           "read_attempt_jobs": Mock(return_value=[job or self.job]),
+                                           "run_gh": request}),
+              redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error):
+            self.assertEqual(main(), 0 if accepted else 2, error.getvalue())
+        if accepted:
+            request.assert_called_once_with(
+                ["api", "--method", "POST", f"repos/{self.repo}/actions/jobs/31/rerun"], json_output=False)
+        else:
+            request.assert_not_called()
+        return read
+
+    def test_push_verifies_the_exact_branch_and_commit(self):
+        run = self.run | {"event": "push", "pull_requests": []}
+        branch = {"ref": f"refs/heads/{self.ref}", "object": {"sha": self.sha}}
+        self.check_retry(run, branch, accepted=True).assert_called_once_with(
+            f"repos/{self.repo}/git/ref/heads/{self.ref}")
+        for changed in ({"ref": "refs/heads/other"}, {"object": {"sha": "c" * 40}}, {"object": None}):
+            self.check_retry(run, branch | changed)
+
+    def test_pr_retry_requires_an_open_pr_at_the_same_head_and_base(self):
+        self.check_retry(self.run, self.pr, accepted=True).assert_called_once_with(f"repos/{self.repo}/pulls/596")
+        for changed in ({"number": 597}, {"state": "closed"}, {"base": None}, {"head": None}):
+            self.check_retry(self.run, self.pr | changed)
+        for side in ("head", "base"):
+            for moved in ({"ref": "another"}, {"sha": "c" * 40}, {"repo": {"full_name": "another/fork"}}):
+                with self.subTest(side=side, moved=moved):
+                    self.check_retry(self.run, self.pr | {side: self.pr[side] | moved})
+
+    def test_mismatched_or_ambiguous_sources_never_reach_the_retry_endpoint(self):
+        for change in ({"event": "workflow_dispatch"}, {"head_branch": "other"}, {"head_sha": "c" * 40},
+                       {"head_repository": None}, {"repository": {"full_name": "other/repo"}},
+                       {"pull_requests": []}, {"pull_requests": self.run["pull_requests"] * 2},
+                       {"pull_requests": [{"number": 0}]}):
+            with self.subTest(change=change):
+                self.check_retry(self.run | change, self.pr).assert_not_called()
+        self.check_retry(self.run, self.pr, job=self.job | {"head_sha": "c" * 40}).assert_not_called()
+        self.check_retry(self.run | {"pull_requests": [{"number": 596}]}, self.pr)
+        moved = self.pr | {"head": self.pr["head"] | {"sha": "c" * 40}}
+        self.check_retry(self.run | {"pull_requests": [moved]}, moved)
+
+    def test_guard_options_are_a_pair_and_the_run_id_must_match(self):
+        for args in (["--ref", self.ref], ["--source-sha", self.sha], ["--ref", self.ref, "--source-sha", "a"]):
+            with (patch("sys.argv", self.argv + args), self.assertRaisesRegex(RuntimeError, "--source-sha")):
+                WATCHER["validate_timing"](WATCHER["parse_args"]())
+        with (patch("sys.argv", ["watch", "--run", "0", "--attempt", "2", "--retry-job", "31"]),
+              self.assertRaisesRegex(RuntimeError, "--retry-job")):
+            WATCHER["validate_timing"](WATCHER["parse_args"]())
+        read = WATCHER["read_run"]
+        with (patch.dict(read.__globals__, {"read_api": Mock(return_value=self.run | {"id": 10})}),
+              self.assertRaisesRegex(ValueError, "workflow run 9")):
+            read(self.repo, 9)
+
+
 class TestRecovery(unittest.TestCase):
     repo = "emulebb/emulebb-rust"
 

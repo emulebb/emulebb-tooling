@@ -267,8 +267,10 @@ def read_run(repo: str, run_id: int, *, timeout: float = 60) -> dict[str, Any]:
     """Return one exact workflow run."""
 
     value = read_api(f"repos/{repo}/actions/runs/{run_id}", timeout=timeout)
-    if not isinstance(value, dict) or not value.get("id"):
+    if not isinstance(value, dict) or type(value.get("id")) is not int or value["id"] < 1:
         raise RuntimeError(f"workflow run {run_id} returned invalid data")
+    if value["id"] != run_id:
+        raise ValueError(f"Expected workflow run {run_id}, received {value['id']}")
     return value
 
 
@@ -963,7 +965,47 @@ def port_retry_scope(run: dict[str, Any], job: dict[str, Any], jobs: list[dict[s
     return f"{message} Check the same-run package producer and its dependents before retrying."
 
 
-def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_package: bool = False) -> None:
+def verify_branch_head(repo: str, ref: str, sha: str, operation: str) -> None:
+    """Require the full Git ref and commit before a dispatch or push retry."""
+    branch = read_api(f"repos/{repo}/git/ref/heads/{quote(ref, safe='/')}")
+    if (not isinstance(branch, dict) or branch.get("ref") != f"refs/heads/{ref}"
+            or (branch.get("object") or {}).get("sha") != sha):
+        raise RuntimeError(f"{repo} branch {ref} does not point to {sha}; no {operation} was sent")
+
+
+def verify_retry_source(repo: str, run: dict[str, Any], ref: str, sha: str) -> None:
+    """Check the live source of an explicitly pinned push or pull request retry."""
+    if (not ref or not re.fullmatch(r"[a-f0-9]{40}", sha or "")
+            or run.get("head_branch") != ref or run.get("head_sha") != sha
+            or (run.get("repository") or {}).get("full_name") != repo
+            or (run.get("head_repository") or {}).get("full_name") != repo):
+        raise RuntimeError("Retry requires the selected run to match the same-repository branch and SHA")
+    if run.get("event") == "push":
+        verify_branch_head(repo, ref, sha, "retry")
+        return
+    linked = run.get("pull_requests")
+    if (run.get("event") != "pull_request" or not isinstance(linked, list) or len(linked) != 1
+            or not isinstance(linked[0], dict) or type(linked[0].get("number")) is not int
+            or linked[0]["number"] < 1):
+        raise RuntimeError("Source-pinned retries require a push or one associated pull request")
+    # GitHub reruns the original inputs, even if the base advanced during the wait.
+    association = linked[0]
+    number = association["number"]
+    pr = read_api(f"repos/{repo}/pulls/{number}")
+    if not isinstance(pr, dict) or pr.get("number") != number or pr.get("state") != "open":
+        raise RuntimeError(f"Retry requires open pull request #{number}")
+    for side in ("head", "base"):
+        expected, current = association.get(side), pr.get(side)
+        if (not isinstance(expected, dict) or not isinstance(current, dict)
+                or not expected.get("ref") or not re.fullmatch(r"[a-f0-9]{40}", expected.get("sha") or "")
+                or (side == "head" and (expected["ref"], expected["sha"]) != (ref, sha))
+                or (current.get("repo") or {}).get("full_name") != repo
+                or current.get("ref") != expected["ref"] or current.get("sha") != expected["sha"]):
+            raise RuntimeError(f"Pull request #{number} {side} changed or could not be verified; no retry was sent")
+
+
+def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_package: bool = False,
+              ref: str | None = None, source_sha: str | None = None) -> None:
     """Request one job rerun after verifying its current failed attempt."""
     run = read_run(repo, run_id)
     if run["run_attempt"] != attempt or run["status"] != "completed":
@@ -1002,6 +1044,10 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_pa
         raise RuntimeError(blocked)
     else:
         target_id = job_id
+    if ref is not None or source_sha is not None:
+        if not ref or not source_sha or job.get("head_sha") != source_sha:
+            raise RuntimeError("Supply --ref and the selected job's exact --source-sha to verify a retry")
+        verify_retry_source(repo, run, ref, source_sha)
     try:
         run_gh(["api", "--method", "POST", f"repos/{repo}/actions/jobs/{target_id}/rerun"], json_output=False)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
@@ -1197,10 +1243,7 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
         inputs.update(lane="rest-replay", scope=args.dispatch_rest_replay, source_sha=producer_sha)
     inputs["expected_source_sha"] = sha
 
-    branch = read_api(f"repos/{repo}/git/ref/heads/{quote(ref, safe='/')}")
-    if (not isinstance(branch, dict) or branch.get("ref") != f"refs/heads/{ref}"
-            or (branch.get("object") or {}).get("sha") != sha):
-        raise RuntimeError(f"{repo} branch {ref} does not point to {sha}; no dispatch was sent")
+    verify_branch_head(repo, ref, sha, "dispatch")
 
     request_id = uuid4().hex
     receipt = destination or resolve_snapshot(Path("reports/actions-dispatch") / f"{request_id}.json")
@@ -1370,8 +1413,8 @@ def parse_args() -> argparse.Namespace:
                         help="Dispatch Rust REST replay using a retained producer artifact.")
     target.add_argument("--dispatch-soak", choices=PERSISTENCE_SOAK_SIZES, nargs="?", const="50000",
                         help="Dispatch the hosted Rust persistence comparison for this library size.")
-    parser.add_argument("--ref", help="Pushed Rust branch for validation dispatch.")
-    parser.add_argument("--source-sha", help="Full SHA expected at the dispatched Rust branch.")
+    parser.add_argument("--ref", help="Branch for Rust validation dispatch or a source-pinned PR or push retry.")
+    parser.add_argument("--source-sha", help="Full SHA expected at --ref for validation dispatch or a targeted retry.")
     parser.add_argument("--producer-source-sha", help="REST replay daemon SHA. Defaults to --source-sha.")
     parser.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="Diagnostic or replay workflow input.")
     parser.add_argument("--repo", help="OWNER/REPO. Defaults to emulebb/emulebb-rust for Rust dispatch, otherwise the current checkout.")
@@ -1431,7 +1474,8 @@ def validate_timing(args: argparse.Namespace) -> None:
     if args.fail_fast and mutation:
         raise RuntimeError("--fail-fast requires PR, commit or run monitoring")
     if args.retry_job is not None:
-        if args.run is None or not args.attempt or args.attempt < 1 or args.retry_job < 1 or args.once or args.snapshot:
+        if (not args.run or args.run < 1 or not args.attempt or args.attempt < 1
+                or args.retry_job < 1 or args.once or args.snapshot):
             raise RuntimeError("--retry-job requires --run and a positive --attempt in place of monitoring options")
     elif args.attempt is not None and args.job_log is None:
         raise RuntimeError("--attempt requires --retry-job or --job-log")
@@ -1454,7 +1498,8 @@ def validate_timing(args: argparse.Namespace) -> None:
     if rust_dispatch and args.once:
         raise RuntimeError("Rust validation dispatch does not accept --once")
     if not rust_dispatch and (args.ref is not None or args.source_sha is not None):
-        raise RuntimeError("--ref and --source-sha require Rust validation dispatch")
+        if args.retry_job is None or not args.ref or not re.fullmatch(r"[a-f0-9]{40}", args.source_sha or ""):
+            raise RuntimeError("Supply --ref and a full --source-sha together for Rust validation dispatch or --retry-job")
     if args.producer_source_sha is not None and args.dispatch_rest_replay is None:
         raise RuntimeError("--producer-source-sha requires --dispatch-rest-replay")
 
@@ -1491,7 +1536,8 @@ def main() -> int:
             report_failed_job_log(repo, args.run, args.attempt, args.job_log)
             return 0
         if args.retry_job is not None:
-            retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package)
+            retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package,
+                      ref=args.ref, source_sha=args.source_sha)
             return 0
         return monitor_actions(repo, args, destination)
     except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
