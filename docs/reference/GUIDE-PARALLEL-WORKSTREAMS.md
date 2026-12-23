@@ -56,6 +56,21 @@ is local orchestration state. GitHub issues and Project #3 retain workflow
 ownership. A missing, interrupted, or conflicting registration requires parent
 inspection; it never authorizes force-removal or deletion of unrelated files.
 
+## Resume On Another Machine
+
+Stop writes on the first machine. Record each repository's pushed topic SHA,
+base and native input revisions in the handoff. Keep local registrations,
+credentials and generated outputs on their original machine.
+
+On a fresh workspace create the same assignment with the same repositories,
+branch and owner. In each registered checkout run `git fetch origin`, compare
+`git rev-parse origin/<branch>` with the recorded SHA, then run
+`git merge --ff-only origin/<branch>` and
+`git branch --set-upstream-to=origin/<branch>`. Verify `HEAD` matches the
+recorded SHA. Stop for reconciliation on any mismatch, dirty checkout or
+divergent base. Check the complete registration and native inputs below
+before starting the next change.
+
 ## Work And Validate
 
 To check a workstream at handoff, run `python -B -m emule_workspace workstream status sample-fix --check-sources --json`.

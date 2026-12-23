@@ -236,8 +236,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
 - Before final handoff, audit open pull requests plus local and remote
   non-default branches in every touched repository. Preserve the explicitly
   active workstream branch. Merge only approved batches and delete branches
-  that are integrated or superseded. Explicitly designated
-  historical `stale/*` archives may remain. If required external state makes a
+  that are integrated or superseded. Check consumers pinned to older workflow
+  revisions before removing a named input branch. Retain it until the callers
+  can fetch the verified archive. If required external state makes a
   merge impossible, the work remains incomplete: leave a pull request with the
   exact blocker recorded and do not report the task as complete until a later
   continuation merges it and performs the cleanup above.
@@ -298,11 +299,13 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
 ### Prepare Squashed Pull Requests
 
 - Freeze the clean, pushed topic head in each affected repository. Push that
-  SHA to `refs/heads/stale/<batch>-full-history` on `origin`. Record the SHA
-  and verify the remote archive with `git ls-remote` before creating the PR
-  branch. If the archive already points to a different SHA, stop before
-  overwriting it. Preserve the verified archive after merge and leave the
-  topic history intact without a force-push.
+  SHA to `refs/archive/stale/<batch>-full-history` on `origin`. Use a unique
+  batch identifier. Record the SHA and verify the remote archive with
+  `git ls-remote` before creating the PR branch. If that name already points
+  to a different SHA, keep it and choose a fresh name. Preserve the archive
+  after merge. To recover a specific checkpoint on another machine, run
+  `git fetch --no-tags origin refs/archive/stale/<batch>-full-history` and
+  compare `git rev-parse FETCH_HEAD` with the recorded SHA.
 - Create a fresh PR branch from current `origin/main` in a separate managed
   delivery workstream. Use the same PR branch name across the batch. Squash
   the archived changes into one commit per repository, regardless of topic

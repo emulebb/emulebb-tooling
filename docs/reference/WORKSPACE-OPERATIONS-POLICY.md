@@ -190,9 +190,9 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   analysis repositories are not workspace profiles and must not be
   materialized by setup or synchronization. Normal operations must not pull
   archived, stale, paused, or unrelated product-family repositories.
-- `stale/*` branches are Git provenance only. Inspect one only when a task names
-  the exact historical comparison; do not create a persistent workspace clone
-  or worktree for it.
+- Keep [archived Git history](DELIVERY-POLICY.md#prepare-squashed-pull-requests)
+  out of routine fetches. Retrieve an exact archive only for a named comparison,
+  recovery or pinned fixture. Keep historical checkouts temporary.
 - Build output stays outside source trees. CMake uses out-of-source output below
   the output root, staged tools use `tools\<name>`, and Rust follows the
   [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md).
