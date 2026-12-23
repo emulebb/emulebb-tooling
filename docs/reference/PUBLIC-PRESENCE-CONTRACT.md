@@ -79,11 +79,17 @@ Legacy schema-1 contracts without these extensions still validate.
 - Each repository publishes itself. Cross-repository automation may check drift
   or open a change, but must not push directly into another repository.
 
-The current listing contains the approved eMuleBB repositories and points to
-the Rust `ed2k-server` fork for local interoperability testing.
-The historical MFC `0.7.3` Suite
-bundle remains a release fact and may mention its matching aMuTorrent artifact
-only as history.
+## Repository scope
+
+The profile lists eMuleBB Rust and its support repositories first. The
+inventory includes the build and test tools, documentation, website,
+organization profile and both pinned port mapping libraries. Use the
+`active-stable`, `active-beta` and `active-support` entries for routine
+repository and Dependabot reviews.
+
+The compatibility section links to the archived MFC client and the
+`ed2k-server` fork used in interoperability tests. The MFC `0.7.3` Suite
+bundle and its matching aMuTorrent artifact belong in release history.
 
 ## Publish a Stable release on emulebb.org
 

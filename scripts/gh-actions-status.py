@@ -5,17 +5,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
 import sys
 import tempfile
 import time
-from collections import Counter
+from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Timer
 from typing import Any
-from urllib.parse import quote
+from unicodedata import category
+from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
 
@@ -40,12 +43,27 @@ HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type h
 JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution time of (?:[0-9]+h)?[0-9]+m[0-9]+s")
 SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|exercise|package|qualify|replay|run|test)\b")
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
+GATEWAY_ERRORS = {502, 503, 504}
+GH_CONNECTION_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
+TRANSIENT_GET_TRANSPORT = re.compile(
+    r'(?:gh: )?Get "https://[^"\r\n]+": (?:'
+    r'dial tcp [^\r\n]+: (?:i/o timeout|connect: (?:connection timed out|connection refused)|'
+    r'connectex: A connection attempt failed because the connected party did not properly respond after a period '
+    r'of time, or established connection failed because connected host has failed to respond\.?)|'
+    r'read tcp [^\r\n]+: read: (?:connection reset by peer|i/o timeout)|'
+    r'net/http: TLS handshake timeout)',
+    re.IGNORECASE,
+)
 RUST_REPO = "emulebb/emulebb-rust"
+OPENBSD_ARM64_JOB = ("Qualify required native BSD packages / openbsd-arm64 / "
+                     "Install OpenBSD 8.0 and boot its arm64 disk")
+OPENBSD_RELEASE_GROUP = "rust-release-openbsd-arm64"
+OPENBSD_REHEARSAL_GROUP = "rust-rehearsal-openbsd-arm64"
 RUST_CI_WORKFLOW = "ci.yml"
 # Job pages include step details. The 100-job request returned HTTP 502
 # repeatedly for a large Stable rerun whose smaller pages were readable.
 JOB_PAGE_SIZE = 30
-RUST_CI_LANES = ("full", "preflight", "linux-rest", "windows", "musl")
+RUST_CI_LANES = ("full", "ci-contracts", "preflight", "linux-rest", "windows", "musl")
 REST_REPLAY_SCOPES = ("full", "category-reopen")
 PERSISTENCE_SOAK_SIZES = ("50000", "100000")
 REST_REPLAY_INPUTS = {
@@ -54,11 +72,34 @@ REST_REPLAY_INPUTS = {
 
 
 class GhApiError(RuntimeError):
-    """A failed GitHub API call with the HTTP status reported by gh."""
+    """A failed GitHub API call with its HTTP status or classified transport failure."""
 
-    def __init__(self, message: str, http_status: int | None):
+    def __init__(self, message: str, http_status: int | None, *, transient_transport: bool = False):
         super().__init__(message)
         self.http_status = http_status
+        self.transient_transport = transient_transport
+
+
+def _interrupted_pages(output: str, *, truncated: bool = False) -> bool:
+    """Recognize the page wrapper left on stdout by a failed paginated Actions read."""
+    # WHY: gh --slurp emits [] even if the first connection fails. A later
+    # failure can leave earlier pages. Discard the entire incomplete inventory.
+    try:
+        pages = json.loads(output)
+    except json.JSONDecodeError as error:
+        # A failed gh --slurp can stop part-way through the last page.
+        # Discard the whole read only for the CLI's explicit end-of-input error.
+        return (truncated and output.startswith("[")
+                and (error.pos == len(output) or error.msg.startswith("Unterminated string")))
+    if not isinstance(pages, list):
+        return False
+    for page in pages:
+        # Annotation pages are arrays. Jobs and artifacts have named arrays.
+        if isinstance(page, dict) and "message" not in page:
+            page = page.get("jobs", page.get("artifacts"))
+        if not isinstance(page, list) or not all(isinstance(row, dict) for row in page):
+            return False
+    return True
 
 
 def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 60) -> Any:
@@ -76,11 +117,20 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
     if result.returncode != 0:
         detail = result.stderr.strip() or output or f"exit code {result.returncode}"
         message = f"gh {' '.join(arguments)} failed: {detail}"
+        # gh can collapse a DNS failure to two lines with no HTTP response.
+        disconnected = detail.replace("\r\n", "\n") == GH_CONNECTION_ERROR
         if arguments[:1] == ["api"]:
             # WHY: gh api writes JSON error bodies to stdout. They cannot be
             # used as data, unlike gh pr checks JSON for a failed check suite.
             status = re.search(r"\(HTTP ([1-5][0-9]{2})\)", result.stderr)
-            raise GhApiError(message, int(status[1]) if status else None)
+            paginated = arguments[3:5] == ["--paginate", "--slurp"]
+            truncated = paginated and result.stderr.strip() == "unexpected end of JSON input"
+            transient = (arguments[1:3] == ["--method", "GET"] and status is None
+                         and (truncated or disconnected or TRANSIENT_GET_TRANSPORT.fullmatch(detail) is not None)
+                         and (not output or (paginated and _interrupted_pages(output, truncated=truncated))))
+            raise GhApiError(message, int(status[1]) if status else None, transient_transport=transient)
+        if disconnected and not output and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
+            raise GhApiError(message, None, transient_transport=True)
         if not (json_output and output):
             raise RuntimeError(message)
     if json_output and output:
@@ -94,17 +144,20 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
 
 
 def read_api(endpoint: str, *, paginate: bool = False, timeout: float = 60) -> Any:
-    """Retry transient GitHub gateway errors on bounded REST reads."""
+    """Retry transient GitHub gateway and connection errors on bounded REST reads."""
     # WHY: An ambiguous response to a mutation can follow an accepted dispatch or rerun.
     arguments = ["api", "--method", "GET", *(["--paginate", "--slurp"] if paginate else []), endpoint]
     for delay in (2, 5):
         try:
             return run_gh(arguments, timeout=timeout)
         except GhApiError as error:
-            if error.http_status not in {502, 503, 504}:
+            if error.http_status in GATEWAY_ERRORS:
+                reason = f"returned HTTP {error.http_status}"
+            elif error.transient_transport:
+                reason = "encountered a transient connection error"
+            else:
                 raise
-            print(f"GitHub API read {endpoint} returned HTTP {error.http_status}. Retrying in {delay}s.",
-                  file=sys.stderr, flush=True)
+            print(f"GitHub API read {endpoint} {reason}. Retrying in {delay}s.", file=sys.stderr, flush=True)
             time.sleep(delay)
     return run_gh(arguments, timeout=timeout)
 
@@ -170,6 +223,44 @@ def read_head_runs(repo: str, head_sha: str) -> list[dict[str, Any]]:
     if not isinstance(value, dict) or not isinstance(value.get("workflow_runs"), list):
         raise RuntimeError(f"head {head_sha} returned invalid workflow run data")
     return value["workflow_runs"]
+
+
+def read_push_workflows(
+    repo: str, head_sha: str, branch: str, workflows: list[str]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Read the latest exact push invocation and attempt for each expected workflow."""
+    runs, missing = [], []
+    query = f"head_sha={quote(head_sha, safe='')}&branch={quote(branch, safe='')}&event=push&per_page=100"
+    for workflow in workflows:
+        value = read_api(f"repos/{repo}/actions/workflows/{workflow}/runs?{query}")
+        rows = value.get("workflow_runs") if isinstance(value, dict) else None
+        if (not isinstance(rows, list) or type(value.get("total_count")) is not int
+                or value["total_count"] != len(rows)):
+            raise RuntimeError(f"Incomplete push workflow inventory for {workflow}")
+        attempts = {}
+        run_ids = {}
+        for row in rows:
+            if (not isinstance(row, dict) or row.get("head_sha") != head_sha
+                    or row.get("head_branch") != branch or row.get("event") != "push"
+                    or row.get("path") != f".github/workflows/{workflow}"
+                    or any(type(row.get(key)) is not int or row[key] < 1
+                           for key in ("id", "run_number", "run_attempt"))):
+                raise RuntimeError(f"Unexpected push workflow identity for {workflow}")
+            status, conclusion = row.get("status"), row.get("conclusion")
+            if (status not in ("queued", "in_progress", "requested", "waiting", "pending", "completed")
+                    or (status == "completed" and (not isinstance(conclusion, str) or not conclusion))
+                    or (status != "completed" and conclusion is not None)):
+                raise RuntimeError(f"Unexpected push workflow state for {workflow}")
+            number, attempt = row["run_number"], row["run_attempt"]
+            previous = attempts.setdefault((number, attempt), row)
+            if (run_ids.setdefault(number, row["id"]) != row["id"]
+                    or (previous["status"], previous["conclusion"]) != (status, conclusion)):
+                raise RuntimeError(f"Inconsistent push workflow attempts for {workflow}")
+        if attempts:
+            runs.append(attempts[max(attempts)])
+        else:
+            missing.append(workflow)
+    return runs, missing
 
 
 def read_run(repo: str, run_id: int, *, timeout: float = 60) -> dict[str, Any]:
@@ -319,7 +410,10 @@ def failure_kind(job: dict[str, Any]) -> str | None:
     if first in {"require every ci job", "report independent platform outcomes"}:
         return "required-verdict"
     if first in ("check workspace clippy before platform fanout", "check webui types before compiler fanout",
-                 "check pinned rest contract before native tool setup"):
+                 "check pinned rest contract before native tool setup", "verify the selected source revision",
+                 "check cross-repository ci and release policy before compiling",
+                 "select the release validator from the checked source",
+                 "verify the release inventory and bsd artifact routes"):
         return "source-check"
     if first.startswith(("download ", "install ", "restore ", "set up ")):
         # WHY: A combined install-and-run step gives no evidence of which phase failed.
@@ -371,22 +465,27 @@ def job_timing(job: dict[str, Any], prior_names: set[str], now: datetime) -> tup
     if job.get("conclusion") == "skipped":
         return "skipped", None, None
     created, started, completed = (job.get(field) for field in ("created_at", "started_at", "completed_at"))
+    unassigned = job.get("hosted_runner_assignment_failure") is True
     # WHY: GitHub gives copied jobs new IDs, creation times and attempt numbers,
     # while preserving the execution timestamps of the earlier attempt.
     if completion_predates_job(job) and (not started or datetime.fromisoformat(started) >= datetime.fromisoformat(created)):
-        return "reused", None, None
+        return "reused", None, 0 if unassigned else None
     if created and started and datetime.fromisoformat(started) < datetime.fromisoformat(created):
-        return "reused", None, elapsed_seconds(started, completed, now)
+        return "reused", None, 0 if unassigned else elapsed_seconds(started, completed, now)
     disposition = "rerun" if job["name"] in prior_names else "new"
+    if unassigned:
+        # The acquisition failure annotation proves that the reported start was not execution.
+        return disposition, elapsed_seconds(created, completed, now) if completed else None, 0
     if job.get("status") in {"queued", "waiting", "pending", "requested"}:
         return disposition, elapsed_seconds(created, None, now), None
     queue = elapsed_seconds(created, started, now) if started else None
     return disposition, queue, elapsed_seconds(started, completed, now)
 
 
+NATIVE_PUBLICATION_JOB = "Publish verified native release assets"
 NIGHTLY_PUBLICATION_JOBS = {
     "Publish both verified container variants",
-    "Publish verified native release assets",
+    NATIVE_PUBLICATION_JOB,
     "Advance both verified nightly image channels",
 }
 NIGHTLY_SEAL_JOB = "Seal base candidate and qualified optional packages"
@@ -400,7 +499,9 @@ STABLE_REHEARSAL_JOBS = {
     NIGHTLY_SEAL_JOB,
 }
 STABLE_REHEARSAL_ARTIFACTS = {
+    # WHY: The import suite's XML cannot establish that a stopped Stable download survived.
     "stable-windows-x64-profile-upgrade",
+    "windows-x64-partial-upgrade",
     "linux-amd64-partial-upgrade",
     "emulebb-rust-android-profile-upgrade",
     "emulebb-rust-port-candidate-windows-x86",
@@ -460,6 +561,57 @@ def nightly_phases(run: dict[str, Any], jobs: list[dict[str, Any]]) -> dict[str,
     return {"qualification": assembly, "publication": publication, "distribution": distribution}
 
 
+def runner_evidence(job: dict[str, Any]) -> dict[str, Any]:
+    """Keep numeric assignment IDs and public OpenBSD groups without host names."""
+    evidence = {}
+    for key, field in (("runner_id", "runnerId"), ("runner_group_id", "runnerGroupId")):
+        if type(job.get(key)) is int and job[key] > 0:
+            evidence[field] = job[key]
+    if job.get("runner_group_name") in (OPENBSD_RELEASE_GROUP, OPENBSD_REHEARSAL_GROUP):
+        evidence["runnerGroupName"] = job["runner_group_name"]
+    return evidence
+
+
+def openbsd_execution(job: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Resolve a copied success only to its unique original execution in the same run."""
+    now = datetime.now(timezone.utc)
+    if job_timing(job, set(), now)[0] != "reused":
+        return job
+    # WHY: Failed-only reruns can copy completion timestamps but omit runner identity.
+    matches = [row for row in history
+               if all(row.get(key) == job.get(key) for key in ("run_id", "head_sha", "name", "completed_at"))
+               and 0 < row["run_attempt"] < job["run_attempt"] and row["id"] != job["id"]
+               and row.get("status") == "completed" and row.get("conclusion") == "success"
+               and row.get("started_at") and job_timing(row, set(), now)[0] != "reused"]
+    if len(matches) != 1:
+        return None
+    original = matches[0]
+    if (job.get("started_at") and datetime.fromisoformat(job["started_at"]) < datetime.fromisoformat(job["created_at"])
+            and job["started_at"] != original["started_at"]):
+        return None
+    if any(job.get(key) and job[key] != original.get(key)
+           for key in ("runner_id", "runner_group_id", "runner_group_name")):
+        return None
+    return original
+
+
+def is_rust_stable(run: dict[str, Any]) -> bool:
+    return (run.get("path") == ".github/workflows/release.yml"
+            and (run.get("repository") or {}).get("full_name") == RUST_REPO)
+
+
+def stable_retry_block(run: dict[str, Any], jobs: list[dict[str, Any]]) -> str | None:
+    """Protect immutable Stable publication across attempts of the same run."""
+    # WHY: An optional failure can leave a published run red. Retrying even
+    # an upstream job can replay publication through its dependents.
+    if is_rust_stable(run) and any(
+        job["name"].rsplit(" / ", 1)[-1] == NATIVE_PUBLICATION_JOB and job.get("conclusion") == "success"
+        for job in jobs
+    ):
+        return "Retry unavailable: native Stable publication succeeded and the release is immutable."
+    return None
+
+
 def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    previous: dict[int, tuple[str, tuple[str, ...], str | None]], history: list[dict[str, Any]],
                    destination: Path | None, *, announce: bool = True) -> bool:
@@ -505,25 +657,51 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
               f" maxQueue={max_queue if max_queue is not None else '?'}s"
               f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
+    requirements: dict[int, dict[str, Any]] = {}
+    by_id = {job["id"]: job for job in jobs}
+    terminal = run["status"] == "completed"
     retryable_job_ids = []
     retry_scope_messages = []
+    retry_block = stable_retry_block(run, jobs + history)
+    if retry_block and run.get("conclusion") in RUN_FAILURE_CONCLUSIONS:
+        retry_scope_messages.append(retry_block)
     for job in jobs:
         state, steps, active_step = job_transition(job)
         kind = kinds[job["id"]]
         disposition, queue, duration = timings[job["id"]]
-        if (run.get("conclusion") in RUN_FAILURE_CONCLUSIONS
-                and kind != "job-execution-deadline" and exact_failed_job(run, job)
+        group = None
+        if (not retry_block and not superseded and (not terminal or run.get("conclusion") in RUN_FAILURE_CONCLUSIONS)
+                and kind != "job-execution-deadline" and job.get("run_attempt") == run["run_attempt"]
+                and actionable_job_failure(job)
                 and (job["id"] in focus_ids or job.get("assignment_source_job"))):
-            if blocked := port_retry_scope(run, job, jobs):
-                retry_scope_messages.append(blocked)
+            producers = port_package_producers(run, job, jobs)
+            # WHY: multiple failed guests can share one successful producer. A
+            # single producer replay already schedules all of its dependents.
+            if producers is not None and len(producers) == 1:
+                group = requirements.setdefault(producers[0], {
+                    "scope": "producer-and-dependents", "producerJobId": producers[0],
+                    "producerAttempt": by_id[producers[0]]["run_attempt"], "failedJobIds": [],
+                })
+                group["failedJobIds"].append(job["id"])
             else:
-                retryable_job_ids.append(job["id"])
-        snapshot.append({"id": job["id"], "name": job["name"], "state": state, "disposition": disposition,
+                group = {"scope": "direct" if producers is None else "unresolved", "failedJobIds": [job["id"]]}
+                requirements[job["id"]] = group
+            if exact_failed_job(run, job) and len(group["failedJobIds"]) == 1:
+                if blocked := port_retry_scope(run, job, jobs):
+                    retry_scope_messages.append(blocked)
+                else:
+                    retryable_job_ids.append(job["id"])
+        snapshot.append({"id": job["id"], "attempt": job.get("run_attempt"),
+                         "name": job["name"], "state": state, "disposition": disposition,
                          "queueSeconds": queue, "elapsedSeconds": duration,
                          "failedSteps": steps, "firstFailedStep": steps[0] if steps else None,
                          "activeStep": active_step,
                          "failureKind": kind, "failureElapsedSeconds": failure_times.get(job["id"]),
-                         "url": job.get("html_url")})
+                         "url": job.get("html_url"), **runner_evidence(job)})
+        if job["name"] == OPENBSD_ARM64_JOB and state == "success" and disposition == "reused":
+            original = openbsd_execution(job, history)
+            if original is not None and original is not job:
+                snapshot[-1].update(runner_evidence(original), assignmentSourceJobId=original["id"])
         if "assignment_source_job" in job:
             snapshot[-1]["assignmentSourceJobId"] = job["assignment_source_job"]
         if not announce or previous.get(job["id"]) == (state, steps, active_step) or state == "skipped":
@@ -537,6 +715,10 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
             if job["id"] in failure_times:
                 label = "firstFailureAt" if job["id"] == first_failure_id else "failedAt"
                 suffix += f" {label}={failure_times[job['id']]}s"
+            if group and not terminal:
+                suffix += f" job={job['id']} replay=pending scope={group['scope']}"
+                if "producerJobId" in group:
+                    suffix += f" producer={group['producerJobId']} producerAttempt={group['producerAttempt']}"
             suffix += f" kind={kind} {job.get('html_url') or ''}"
         print(f"  {name}: {state} ({disposition}) queue={queue if queue is not None else '?'}s"
               f" execution={duration if duration is not None else '?'}s{suffix}", flush=True)
@@ -553,14 +735,17 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
                    "retryableJobIds": retryable_job_ids,
+                   "replayRequirements": list(requirements.values()),
                    "reusedJobCount": disposition_counts["reused"],
                    "phases": phases,
                    "earlierFailures": [
                        {"attempt": row["run_attempt"], "id": row["id"], "name": row["name"],
                         "state": row["conclusion"], "failedSteps": job_state(row)[1],
-                        "failureKind": failure_kind(row), "url": row.get("html_url")}
+                        "failureKind": failure_kind(row), "url": row.get("html_url"), **runner_evidence(row)}
                        for row in history if row.get("conclusion") in RUN_FAILURE_CONCLUSIONS
                    ]}
+        if retry_block and run.get("conclusion") in RUN_FAILURE_CONCLUSIONS:
+            payload["retryBlockedReason"] = retry_block
         write_snapshot(destination, payload)
     return first_failure_id is not None
 
@@ -570,25 +755,188 @@ def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
             and actionable_job_failure(job))
 
 
+JOB_LOG_READ_LIMIT = 32 * 1024 * 1024
+JOB_LOG_LINE_BYTES = 8 * 1024
+JOB_LOG_ERROR_LINES = 18
+JOB_ANNOTATION_LIMIT = 10
+JOB_LOG_TAIL_LINES = 24
+TERMINAL_ESCAPE = re.compile(
+    r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c|\Z)"
+    r"|(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]"
+)
+CREDENTIAL_LINE = re.compile(r"\b(?:authorization|cookie|[a-z0-9_-]*(?:token|password|secret|api[-_]?key))\s*[:=]", re.I)
+CREDENTIAL_TOKEN = re.compile(r"\b(?:gh[pousr]_|github_pat_|glpat-|npm_)[A-Za-z0-9_-]+\b")
+SENSITIVE_URL = re.compile(r"https?://[^\s<>'\"]+", re.I)
+
+JOB_LOG_ERROR = re.compile(
+    r"(?:panicked at\b|##\[error\]|(?:^|\s)(?:error(?:\[[A-Z]\d+\])?|fatal|fail|[A-Z][A-Z0-9_]*Error):(?:\s|$))",
+    re.I,
+)
+
+
+def sanitized_job_log_line(line: str) -> str:
+    """Render one remote log line without terminal controls or common credentials."""
+    line = TERMINAL_ESCAPE.sub("", line)
+    line = "".join(char for char in line if not category(char).startswith("C"))
+    if CREDENTIAL_LINE.search(line):
+        return "[credential-bearing line redacted]"
+    line = CREDENTIAL_TOKEN.sub("[credential redacted]", line)
+    # Signed URLs may carry credentials in either the authority or the query.
+    line = SENSITIVE_URL.sub("[URL redacted]", line)
+    return line[:1000] + ("…" if len(line) > 1000 else "")
+
+
+class JobLogUnavailable(RuntimeError):
+    """The selected terminal job has no readable GitHub log."""
+
+
+def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list[bytes]]:
+    """Retain bounded error context and the closing log lines without spilling raw logs."""
+    errors: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_ERROR_LINES)
+    previous: deque[tuple[int, bytes]] = deque(maxlen=4)
+    tail: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_TAIL_LINES)
+    context = 0
+    received = 0
+    continued = False
+    with subprocess.Popen(
+        # WHY: gh rejects ANSI-bearing responses unless explicitly enabled.
+        # The only destination is this pipe and every printed line is sanitized.
+        ["gh", "api", "--allow-escape-sequences", "--method", "GET", f"repos/{repo}/actions/jobs/{job_id}/logs"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    ) as process:
+        assert process.stdout is not None
+        deadline = Timer(60, process.kill)
+        deadline.start()
+        try:
+            index = 0
+            while raw := process.stdout.readline(JOB_LOG_LINE_BYTES):
+                received += len(raw)
+                if received > JOB_LOG_READ_LIMIT:
+                    process.kill()
+                    raise RuntimeError("Job log exceeds the read limit; inspect the job on GitHub")
+                if not continued and raw.strip():
+                    tail.append((index, raw))
+                    if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
+                        # WHY: a command's diagnostic often precedes the generic
+                        # process exit marker and disappears behind runner cleanup.
+                        errors.extend(previous)
+                        previous.clear()
+                        errors.append((index, raw))
+                        context = 2
+                    elif context:
+                        errors.append((index, raw))
+                        context -= 1
+                    else:
+                        previous.append((index, raw))
+                continued = not raw.endswith(b"\n")
+                index += 1
+            status = process.wait()
+        finally:
+            deadline.cancel()
+    if status:
+        # WHY: gh may emit a response containing an expiring signed URL or raw log bytes.
+        raise JobLogUnavailable(f"Log for terminal job {job_id} is unavailable from GitHub")
+    tail_indexes = {index for index, _ in tail}
+    return [raw for index, raw in errors if index not in tail_indexes], [raw for _, raw in tail]
+
+
+def job_check_annotations(repo: str, job: dict[str, Any]) -> list[tuple[str, str]]:
+    """Read public-facing messages from the check run linked by the exact job."""
+    value = job.get("check_run_url")
+    if not isinstance(value, str):
+        return []
+    url = urlsplit(value)
+    endpoint = re.fullmatch(rf"/(repos/{re.escape(repo)}/check-runs/[1-9][0-9]*)", url.path, re.I)
+    if url.scheme != "https" or url.netloc != "api.github.com" or not endpoint or url.query or url.fragment:
+        return []
+    try:
+        # WHY: Requests for evidence never retry. API failures may contain private details.
+        rows = run_gh(["api", "--method", "GET",
+                       f"{endpoint[1]}/annotations?per_page={JOB_ANNOTATION_LIMIT}"], timeout=20)
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+        return []
+    if not isinstance(rows, list):
+        return []
+    messages = []
+    for row in rows[:JOB_ANNOTATION_LIMIT]:
+        if not isinstance(row, dict) or row.get("annotation_level") not in {"failure", "warning", "notice"}:
+            continue
+        message = row.get("message")
+        if isinstance(message, str) and message.strip():
+            messages.append((row["annotation_level"], message))
+    return messages
+
+
+def print_job_evidence_line(raw: str, prefix: str) -> None:
+    """Print sanitized evidence using the current pipe's encoding."""
+    if line := sanitized_job_log_line(raw):
+        encoding = sys.stdout.encoding or "utf-8"
+        print(prefix + line.encode(encoding, errors="backslashreplace").decode(encoding))
+
+
+def report_failed_job_log(repo: str, run_id: int, attempt: int, job_id: int) -> None:
+    """Show a failed job's log without waiting for unrelated jobs in its run."""
+    job = read_api(f"repos/{repo}/actions/jobs/{job_id}")
+    if (not isinstance(job, dict) or job.get("id") != job_id or job.get("run_id") != run_id
+            or job.get("run_attempt") != attempt):
+        raise RuntimeError("Job log requires a job from the exact requested run and attempt")
+    if job.get("status") != "completed" or job.get("conclusion") not in RUN_FAILURE_CONCLUSIONS:
+        raise RuntimeError("Job log requires a terminal job with a failure conclusion")
+    steps = job.get("steps")
+    no_executed_steps = isinstance(steps, list) and all(
+        isinstance(step, dict) and not step.get("started_at")
+        and step.get("conclusion") in {"cancelled", "skipped"} for step in steps
+    )
+    if no_executed_steps:
+        errors, tail = [], []
+    else:
+        try:
+            errors, tail = download_job_log_evidence(repo, job_id)
+        except JobLogUnavailable:
+            # GitHub may retain the check annotations after a job log expires.
+            errors, tail = [], []
+    title = f"job {job_id} run {run_id} attempt {attempt}: {job['conclusion']}"
+    if not (errors or tail):
+        annotations = job_check_annotations(repo, job)
+        if not annotations:
+            raise JobLogUnavailable(f"No log or check annotations are available for terminal job {job_id}")
+        reason = "no executed steps" if no_executed_steps else "log unavailable"
+        print(f"{title} ({reason}; sanitized check annotations)")
+        for level, message in annotations:
+            for raw in message[:JOB_LOG_LINE_BYTES].split("\n", maxsplit=2)[:2]:
+                print_job_evidence_line(raw, f"  | {level}: ")
+        return
+    print(f"{title} (sanitized job log)")
+    for label, block in (("earlier errors and context", errors), ("log tail", tail)):
+        if block:
+            print(f"  {label}")
+        for raw in block:
+            print_job_evidence_line(raw.decode("utf-8", errors="replace"), "  | ")
+
+
 def port_package_producers(run: dict[str, Any], job: dict[str, Any],
                            jobs: list[dict[str, Any]]) -> list[int] | None:
-    """Identify successful same-run producers for a recognized GNU port dependent."""
+    """Identify successful same-run producers for a guest bound to its producer attempt."""
     if ((run.get("repository") or {}).get("full_name") != RUST_REPO
             or run.get("path") not in {".github/workflows/nightly.yml", ".github/workflows/release.yml"}):
         return None
-    parent, _, leaf = job["name"].rpartition(" / ")
+    parent, separator, leaf = job["name"].rpartition(" / ")
     lane = parent.rsplit(" / ", 1)[-1]
-    if leaf not in PORT_DEPENDENT_JOBS.get(lane, ()):
+    # WHY: the Windows media builder checks the current attempt against the
+    # ZIP manifest. Its producer is a sibling, including inside Nightly.
+    if leaf == "Verify the exact release ZIP in native Windows 10 x86":
+        producer_name = parent + separator + "windows-x86 packaged release candidate"
+    elif leaf in PORT_DEPENDENT_JOBS.get(lane, ()):
+        producer_name = parent + " / package / Build the exact portable GNU archive"
+    else:
         return None
-    # WHY: These readers bind the artifact names and receipts to the producing attempt.
-    producer_name = parent + " / package / Build the exact portable GNU archive"
     return [row["id"] for row in jobs
             if row["name"] == producer_name and row["run_id"] == run["id"]
             and 0 < row["run_attempt"] <= run["run_attempt"] and row["conclusion"] == "success"]
 
 
 def port_retry_scope(run: dict[str, Any], job: dict[str, Any], jobs: list[dict[str, Any]]) -> str | None:
-    """Explain when a GNU port guest or verifier needs a fresh upstream package."""
+    """Explain when a guest or verifier needs a fresh upstream package."""
     producers = port_package_producers(run, job, jobs)
     if producers is None:
         return None
@@ -608,6 +956,13 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_pa
     job = next((row for row in jobs if row["id"] == job_id and row.get("run_attempt") == attempt), None)
     if not job:
         raise RuntimeError("Retry requires a failed job from that exact attempt")
+    history = None
+    if blocked := stable_retry_block(run, jobs):
+        raise RuntimeError(blocked)
+    if is_rust_stable(run) and attempt > 1:
+        history = previous_jobs(repo, run)
+        if blocked := stable_retry_block(run, history):
+            raise RuntimeError(blocked)
     observed: dict[int, str | None] = {}
     if run.get("conclusion") == "cancelled" and any(
         observe_cancellation(repo, row, observed).get("superseded_run") is True
@@ -616,7 +971,7 @@ def retry_job(repo: str, run_id: int, attempt: int, job_id: int, *, with_port_pa
         raise RuntimeError("The selected workflow attempt was superseded by a newer run")
     job = observe_cancellation(repo, job, observed)
     if not actionable_job_failure(job) and job.get("conclusion") == "cancelled" and completion_predates_job(job):
-        original = assignment_history_candidates(job, previous_jobs(repo, run))
+        original = assignment_history_candidates(job, history if history is not None else previous_jobs(repo, run))
         if len(original) == 1:
             job = inherit_runner_assignment(job, [observe_cancellation(repo, original[0], observed)])
     if not exact_failed_job(run, job):
@@ -667,6 +1022,48 @@ def verify_nightly_publication(repo: str, run: dict[str, Any], jobs: list[dict[s
     return True
 
 
+def verify_openbsd_runner(repo: str, run_id: int, run: dict[str, Any], jobs: list[dict[str, Any]],
+                          history: list[dict[str, Any]], runner_id: int, *, rehearsal: bool) -> None:
+    """Bind a successful Rust Release job to the selected dedicated OpenBSD worker."""
+    branch = run.get("head_branch") or ""
+    valid_ref = branch == "main"
+    if rehearsal:
+        valid_ref = (re.fullmatch(r"(?:chore|fix|feature)/[A-Za-z0-9][A-Za-z0-9._-]*", branch) is not None
+                     and ".." not in branch and not branch.endswith((".", ".lock")))
+    if (repo != RUST_REPO or run.get("id") != run_id or not valid_ref
+            or any((run.get(key) or {}).get("full_name") != repo for key in ("repository", "head_repository"))
+            or run.get("path") != ".github/workflows/release.yml" or run.get("event") != "workflow_dispatch"
+            or run.get("status") != "completed" or run.get("conclusion") != "success"
+            or not re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha") or "")):
+        raise RuntimeError("Expected the selected successful Rust Release dispatch on the required branch")
+    matches = [job for job in jobs if job["name"] == OPENBSD_ARM64_JOB]
+    if len(matches) != 1:
+        raise RuntimeError("Expected exactly one OpenBSD ARM64 package job")
+    job = matches[0]
+    if (job.get("run_id") != run_id or job.get("head_sha") != run["head_sha"]
+            or not 0 < job["run_attempt"] <= run["run_attempt"]
+            or job.get("status") != "completed" or job.get("conclusion") != "success"):
+        raise RuntimeError("Expected a successful OpenBSD ARM64 package job for this run and source")
+    execution = openbsd_execution(job, history)
+    group = OPENBSD_REHEARSAL_GROUP if rehearsal else OPENBSD_RELEASE_GROUP
+    if (not execution or not execution.get("started_at") or not execution.get("completed_at")
+            or type(execution.get("runner_id")) is not int or execution["runner_id"] != runner_id
+            or execution.get("runner_group_name") != group):
+        raise RuntimeError(f"Cannot confirm OpenBSD ARM64 execution on runner {runner_id} in {group}")
+    print(f"Verified OpenBSD ARM64 job {execution['id']} on runner {runner_id} in {group}")
+
+
+def rehearsal_artifact_matches(asset: dict[str, Any], run: dict[str, Any]) -> bool:
+    """Bind an archive to the rehearsal, including producers reused after a retry."""
+    workflow = asset.get("workflow_run")
+    digest = asset.get("digest")
+    return (isinstance(workflow, dict) and workflow.get("id") == run["id"]
+            and workflow.get("head_sha") == run["head_sha"]
+            and type(asset.get("id")) is int and asset["id"] > 0
+            and type(asset.get("size_in_bytes")) is int and asset["size_in_bytes"] > 0
+            and isinstance(digest, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", digest) is not None)
+
+
 def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[dict[str, Any]]) -> None:
     """Require an unpublished full Stable rehearsal for the open PR's exact head."""
     pr = read_api(f"repos/{repo}/pulls/{number}")
@@ -681,19 +1078,33 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
     comparison = read_api(f"repos/{repo}/compare/{base['sha']}...{head['sha']}?per_page=1")
     if comparison["merge_base_commit"]["sha"] != base["sha"]:
         raise RuntimeError("PR candidate head must contain the current base")
-    statuses = {job["name"].rsplit(" / ", 1)[-1]: job.get("conclusion") for job in jobs}
-    if any(statuses.get(name) != "skipped" for name in NIGHTLY_PUBLICATION_JOBS):
+    # WHY: Nested workflows can share a leaf name. A later row must never mask a
+    # publication or a failed check. Only the required leaves need to be unique.
+    by_name: dict[str, list[dict[str, Any]]] = {}
+    for job in jobs:
+        by_name.setdefault(job["name"].rsplit(" / ", 1)[-1], []).append(job)
+
+    def confirmed(name: str, conclusion: str) -> bool:
+        matches = by_name.get(name, [])
+        if len(matches) != 1:
+            return False
+        job = matches[0]
+        return (job["run_id"] == run["id"] and job.get("head_sha") == run["head_sha"]
+                and 0 < job["run_attempt"] <= run["run_attempt"]
+                and job.get("status") == "completed" and job.get("conclusion") == conclusion)
+
+    if any(not confirmed(name, "skipped") for name in NIGHTLY_PUBLICATION_JOBS):
         raise RuntimeError("Stable rehearsal requires publication explicitly skipped")
-    if statuses.get("Verify the exact release ZIP in native Windows 10 x86") != "skipped":
+    if not confirmed("Verify the exact release ZIP in native Windows 10 x86", "skipped"):
         raise RuntimeError("PR candidate must leave the dedicated Windows 10 x86 runner to main")
-    missing_jobs = sorted(name for name in STABLE_REHEARSAL_JOBS if statuses.get(name) != "success")
+    missing_jobs = sorted(name for name in STABLE_REHEARSAL_JOBS if not confirmed(name, "success"))
     if missing_jobs:
         raise RuntimeError(f"Stable rehearsal requires successful jobs: {', '.join(missing_jobs)}")
     artifacts = read_api(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100", paginate=True)
     for name in sorted(STABLE_REHEARSAL_ARTIFACTS):
         matches = [asset for page in artifacts for asset in page["artifacts"]
-                   if asset["name"] == name and asset["expired"] is False]
-        if len(matches) != 1 or not re.fullmatch(r"sha256:[0-9a-f]{64}", matches[0].get("digest") or ""):
+                   if asset.get("name") == name and asset.get("expired") is False]
+        if len(matches) != 1 or not rehearsal_artifact_matches(matches[0], run):
             raise RuntimeError(f"Stable rehearsal requires one retained digested artifact: {name}")
     print(f"Verified unpublished Stable rehearsal for PR #{number} at {head['sha']} {run['html_url']}")
 
@@ -837,14 +1248,14 @@ def check_bucket(check: dict[str, Any]) -> str:
     return "pending"
 
 
-def run_bucket(run: dict[str, Any]) -> str:
+def run_bucket(run: dict[str, Any], *, require_success: bool = False) -> str:
     """Classify one workflow run."""
 
     status = str(run.get("status") or "").lower()
     conclusion = str(run.get("conclusion") or "").lower()
     if status != "completed":
         return "pending"
-    if conclusion in RUN_FAILURE_CONCLUSIONS:
+    if conclusion in RUN_FAILURE_CONCLUSIONS or (require_success and conclusion != "success"):
         return "failed"
     return "passed"
 
@@ -903,22 +1314,22 @@ def snapshot_signature(
     return head_sha, check_values, run_values
 
 
-def print_summary(checks: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
+def print_summary(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, require_success: bool = False) -> None:
     """Print one compact state line."""
 
     check_buckets = [check_bucket(item) for item in checks]
-    run_buckets = [run_bucket(item) for item in runs]
+    run_buckets = [run_bucket(item, require_success=require_success) for item in runs]
     print(f"{format_counts('checks', check_buckets)} {format_counts('head-runs', run_buckets)}", flush=True)
 
 
-def print_failures(checks: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
+def print_failures(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, require_success: bool = False) -> None:
     """Print only failed names and links."""
 
     for check in checks:
         if check_bucket(check) == "failed":
             print(f"failed check: {check.get('name') or 'unknown'} {check.get('link') or ''}".rstrip())
     for run in runs:
-        if run_bucket(run) == "failed":
+        if run_bucket(run, require_success=require_success) == "failed":
             name = run.get("name") or run.get("path") or "unknown"
             print(f"failed run: {name} {run.get('html_url') or ''}".rstrip())
 
@@ -930,6 +1341,9 @@ def parse_args() -> argparse.Namespace:
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--pr", type=int, help="Pull request number to monitor.")
     target.add_argument("--commit", help="Exact commit or commit-ish to monitor.")
+    parser.add_argument("--push-branch", help="Exact branch for an explicit --commit push workflow scope.")
+    parser.add_argument("--push-workflow", action="append", default=[], metavar="FILE",
+                        help="Require this workflow filename in --commit push scope. Repeat for every expected workflow.")
     target.add_argument("--run", type=int, help="Exact workflow run ID to monitor.")
     target.add_argument("--dispatch-arm64", metavar="REQUEST_ID", help="Dispatch one correlated ARM64 diagnostic.")
     target.add_argument("--dispatch-ci", choices=RUST_CI_LANES, help="Dispatch a Rust CI lane without waiting.")
@@ -948,14 +1362,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--snapshot", type=Path, help="Save status or a dispatch receipt under the inherited output root.")
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--with-port-package", action="store_true",
-                        help="For a failed GNU port guest or verifier, retry its exact package producer and dependents.")
-    parser.add_argument("--attempt", type=int, help="Expected completed attempt for --retry-job.")
+                        help="Retry the package and dependents for a failed Windows x86 or GNU port guest or verifier.")
+    parser.add_argument("--job-log", type=int, metavar="JOB_ID", help="Read a bounded log tail for one failed terminal job.")
+    parser.add_argument("--attempt", type=int, help="Exact attempt for --retry-job or --job-log.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
     parser.add_argument("--candidate-pr", type=int, metavar="NUMBER",
                         help="Require an unpublished full Stable rehearsal for the current PR head in --run mode.")
+    parser.add_argument("--openbsd-arm64-runner-id", type=int, metavar="ID",
+                        help="Require the dedicated OpenBSD ARM64 worker on main or with --candidate-pr.")
     parser.add_argument("--interval-seconds", type=float, default=20.0)
     parser.add_argument("--settle-seconds", type=float, default=30.0)
-    parser.add_argument("--timeout-seconds", type=float, default=1200.0)
+    deadline = parser.add_mutually_exclusive_group()
+    deadline.add_argument("--timeout-seconds", type=float,
+                          help="Limit this observation only. The default is to wait for a terminal result.")
+    deadline.add_argument("--until-terminal", action="store_true",
+                          help="Observe PR, commit or run status until completion (the default).")
     return parser.parse_args()
 
 
@@ -965,21 +1386,36 @@ def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
 
 
 def validate_timing(args: argparse.Namespace) -> None:
-    """Reject timing values that would create a busy or unbounded poll loop."""
+    """Reject invalid poll intervals, timing conflicts and mutation-mode options."""
 
-    if args.interval_seconds < 5:
-        raise RuntimeError("--interval-seconds must be at least 5")
-    if args.settle_seconds < 0:
-        raise RuntimeError("--settle-seconds must not be negative")
-    if args.timeout_seconds <= 0:
-        raise RuntimeError("--timeout-seconds must be positive")
+    if args.push_branch is not None or args.push_workflow:
+        if not args.commit or not args.push_branch or not args.push_workflow:
+            raise RuntimeError("Push workflow scope requires --commit, --push-branch and --push-workflow")
+        if (any(not re.fullmatch(r"[A-Za-z0-9_.-]+\.ya?ml", name) for name in args.push_workflow)
+                or len(set(args.push_workflow)) != len(args.push_workflow)):
+            raise RuntimeError("Provide distinct push workflow filenames ending in .yml or .yaml")
+    if not math.isfinite(args.interval_seconds) or args.interval_seconds < 5:
+        raise RuntimeError("--interval-seconds must be finite and at least 5")
+    if not math.isfinite(args.settle_seconds) or args.settle_seconds < 0:
+        raise RuntimeError("--settle-seconds must be finite and nonnegative")
+    if args.timeout_seconds is not None and (not math.isfinite(args.timeout_seconds) or args.timeout_seconds <= 0):
+        raise RuntimeError("--timeout-seconds must be finite and positive")
+    if args.job_log is not None:
+        if (not args.run or args.run < 1 or not args.attempt or args.attempt < 1 or args.job_log < 1
+                or args.retry_job is not None or args.once or args.snapshot or args.fail_fast
+                or args.until_terminal or args.timeout_seconds is not None or args.publication_tag
+                or args.candidate_pr is not None or args.openbsd_arm64_runner_id is not None or args.with_port_package):
+            raise RuntimeError("--job-log requires --run and a positive --attempt in place of monitoring or retry options")
+    if args.until_terminal and (args.once or args.retry_job is not None or args.dispatch_arm64 is not None
+                                or is_rust_validation_dispatch(args)):
+        raise RuntimeError("--until-terminal requires PR, commit or run monitoring without --once")
     if args.fail_fast and (args.run is None or args.retry_job is not None):
         raise RuntimeError("--fail-fast requires --run monitoring")
     if args.retry_job is not None:
         if args.run is None or not args.attempt or args.attempt < 1 or args.retry_job < 1 or args.once or args.snapshot:
             raise RuntimeError("--retry-job requires --run and a positive --attempt in place of monitoring options")
-    elif args.attempt is not None:
-        raise RuntimeError("--attempt requires --retry-job")
+    elif args.attempt is not None and args.job_log is None:
+        raise RuntimeError("--attempt requires --retry-job or --job-log")
     if args.with_port_package and args.retry_job is None:
         raise RuntimeError("--with-port-package requires --retry-job")
     if args.publication_tag and (args.run is None or args.retry_job is not None):
@@ -987,6 +1423,9 @@ def validate_timing(args: argparse.Namespace) -> None:
     if args.candidate_pr is not None and (args.candidate_pr < 1 or args.run is None
                                           or args.retry_job is not None or args.publication_tag):
         raise RuntimeError("--candidate-pr requires --run monitoring and a positive PR number")
+    if args.openbsd_arm64_runner_id is not None and (args.openbsd_arm64_runner_id < 1 or not args.run or args.run < 1
+                                                    or args.retry_job is not None or args.publication_tag):
+        raise RuntimeError("--openbsd-arm64-runner-id requires --run monitoring and a positive runner ID")
     if args.dispatch_arm64 is not None:
         if args.once or args.snapshot:
             raise RuntimeError("Diagnostic dispatch does not accept monitoring options")
@@ -1016,7 +1455,7 @@ def resolve_snapshot(destination: Path | None) -> Path | None:
 
 
 def main() -> int:
-    """Poll until checks fail, complete, or time out."""
+    """Keep dispatch and rerun requests outside the read-only monitoring loop."""
 
     args = parse_args()
     try:
@@ -1029,20 +1468,37 @@ def main() -> int:
         if args.dispatch_arm64 is not None:
             dispatch_diagnostic(repo, args.dispatch_arm64, args.input)
             return 0
+        if args.job_log is not None:
+            report_failed_job_log(repo, args.run, args.attempt, args.job_log)
+            return 0
         if args.retry_job is not None:
             retry_job(repo, args.run, args.attempt, args.retry_job, with_port_package=args.with_port_package)
             return 0
-        commit_sha = resolve_commit(repo, args.commit) if args.commit else None
-        deadline = time.monotonic() + args.timeout_seconds
-        last_signature: tuple[Any, ...] | None = None
-        last_attempt = None
-        last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
-        history: list[dict[str, Any]] = []
-        cancellation_causes: dict[int, str | None] = {}
-        stable_since = time.monotonic()
+        return monitor_actions(repo, args, destination)
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
-        while True:
+
+def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | None) -> int:
+    """Resume continuous observation from a fresh snapshot after a transient read failure."""
+    commit_sha = None
+    scoped_push = bool(args.push_workflow)
+    deadline = None if args.timeout_seconds is None else time.monotonic() + args.timeout_seconds
+    last_signature: tuple[Any, ...] | None = None
+    last_attempt = None
+    last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
+    history: list[dict[str, Any]] = []
+    cancellation_causes: dict[int, str | None] = {}
+    stable_since = time.monotonic()
+    interrupted = False
+
+    while True:
+        try:
+            if args.commit and commit_sha is None:
+                commit_sha = resolve_commit(repo, args.commit)
             jobs = []
+            missing = []
             if args.pr is not None:
                 pr, checks, runs = snapshot_pr(repo, args.pr)
                 head_sha = str(pr["headRefOid"])
@@ -1057,8 +1513,13 @@ def main() -> int:
                 pr = None
                 head_sha = str(commit_sha)
                 checks = []
-                runs = read_head_runs(repo, head_sha)
+                if scoped_push:
+                    runs, missing = read_push_workflows(repo, head_sha, args.push_branch, args.push_workflow)
+                else:
+                    runs = read_head_runs(repo, head_sha)
             signature = snapshot_signature(head_sha, checks, runs)
+            if scoped_push:
+                signature += (tuple(missing), tuple(run["run_attempt"] for run in runs))
             if args.run is not None:
                 job_states = {job["id"]: job_transition(job) for job in jobs}
                 signature += (run["run_attempt"], tuple(sorted(job_states.items())))
@@ -1078,31 +1539,45 @@ def main() -> int:
                     return 1
                 last_attempt, last_jobs = run["run_attempt"], job_states
             elif changed:
-                print_summary(checks, runs)
+                print_summary(checks, runs, require_success=scoped_push)
+                if missing:
+                    print(f"awaiting push workflows: {', '.join(missing)}", flush=True)
                 if destination is not None:
-                    write_snapshot(destination, {
+                    snapshot = {
                         "repository": repo, "sourceSha": head_sha, "pullRequest": pr,
                         "checks": checks, "runs": runs, "observedAt": datetime.now(timezone.utc).isoformat(),
-                    })
+                    }
+                    if scoped_push:
+                        snapshot["pushScope"] = {
+                            "branch": args.push_branch, "workflows": args.push_workflow, "missing": missing,
+                        }
+                    write_snapshot(destination, snapshot)
+            if interrupted:
+                # WHY: elapsed time offline cannot prove that a green result settled.
+                stable_since = now
+                interrupted = False
+                print("GitHub Actions observation resumed.", file=sys.stderr, flush=True)
             if changed:
                 last_signature = signature
                 stable_since = now
 
-            failed = any(check_bucket(item) == "failed" for item in checks) or any(
-                run_bucket(item) == "failed" for item in runs
-            )
-            pending = any(check_bucket(item) == "pending" for item in checks) or any(
-                run_bucket(item) == "pending" for item in runs
-            )
+            buckets = [check_bucket(item) for item in checks] + [
+                run_bucket(item, require_success=scoped_push) for item in runs]
+            failed = "failed" in buckets
+            pending = bool(missing) or "pending" in buckets
             observed = bool(checks or runs)
 
             if failed:
-                print_failures(checks, runs)
+                print_failures(checks, runs, require_success=scoped_push)
                 return 1
             if args.publication_tag and observed and not pending:
                 return 0 if verify_nightly_publication(repo, run, jobs, args.publication_tag) else 4
-            if args.candidate_pr is not None and observed and not pending:
-                verify_pr_candidate(repo, args.candidate_pr, run, jobs)
+            if (args.candidate_pr is not None or args.openbsd_arm64_runner_id is not None) and observed and not pending:
+                if args.openbsd_arm64_runner_id is not None:
+                    verify_openbsd_runner(repo, args.run, run, jobs, history, args.openbsd_arm64_runner_id,
+                                          rehearsal=args.candidate_pr is not None)
+                if args.candidate_pr is not None:
+                    verify_pr_candidate(repo, args.candidate_pr, run, jobs)
                 return 0
             if args.once:
                 return 0 if observed and not pending else 8
@@ -1118,7 +1593,7 @@ def main() -> int:
                     detail = f"commit {head_sha[:8]} https://github.com/{repo}/commit/{head_sha}"
                 print(f"complete: {detail}", flush=True)
                 return 0
-            if now >= deadline:
+            if deadline is not None and now >= deadline:
                 if args.pr is not None:
                     target_name = f"PR #{args.pr}"
                 elif args.run is not None:
@@ -1127,10 +1602,16 @@ def main() -> int:
                     target_name = f"commit {head_sha[:8]}"
                 print(f"timeout: {target_name} did not reach a final Actions state", file=sys.stderr)
                 return 3
-            time.sleep(args.interval_seconds)
-    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
+        except (GhApiError, subprocess.TimeoutExpired) as error:
+            if args.once or deadline is not None:
+                raise
+            if isinstance(error, GhApiError) and not error.transient_transport and error.http_status not in GATEWAY_ERRORS:
+                raise
+            if not interrupted:
+                print("GitHub Actions read interrupted. Waiting to refresh the full snapshot.",
+                      file=sys.stderr, flush=True)
+                interrupted = True
+        time.sleep(args.interval_seconds)
 
 
 if __name__ == "__main__":

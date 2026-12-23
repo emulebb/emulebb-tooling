@@ -35,10 +35,10 @@ selected release lists the packages available for each CPU.
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
 | FreeBSD 15.1 | x64 / ARM64 | `-freebsd-x64.pkg` / `-freebsd-arm64.pkg` |
-| OpenBSD 8.0 | x64 | `-openbsd-x64.tgz`. OpenBSD ARM64 was deferred for Stable 0.1.0. |
+| OpenBSD 8.0 | x64 / ARM64 | `-openbsd-x64.tgz` / `-openbsd-arm64.tgz` |
 | NetBSD 11.1 | x64 / ARM64 | `-netbsd-x64.tgz` / `-netbsd-arm64.tgz` |
 | DragonFly BSD 6.4.2 | x64 | `-dragonfly-x64.pkg` |
-| macOS | Intel / Apple Silicon | `-macos-x64.dmg`, `-macos-arm64.dmg`, or `-macos-universal2.dmg` for either CPU |
+| macOS | Intel / Apple Silicon | `-macos-x64.dmg` for Intel or `-macos-arm64.dmg` for Apple Silicon |
 | Android devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
 | Linux containers (OCI) | Linux amd64 / arm64 | Debian 13 or Alpine image from GHCR |
@@ -57,11 +57,11 @@ before installing or launching any package.
 
 ## Android qualification
 
-Stable 0.1.0 ships a signed universal APK for Android 9 (API 28) or later.
-Its production run passed emulator lifecycle checks on Android APIs 28–37 and
-a separate API 34 profile upgrade. Physical-device, Android TV, and Fire OS
-results have their own evidence. Get the APK on GitHub Releases.
-[Production qualification](https://github.com/emulebb/emulebb-rust/actions/runs/49967573561)
+[Stable 0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1) ships a signed universal APK for Android 9
+(API 28) or later. The [release build](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944)
+tested the same APK on Android emulators for APIs 28–37 and verified an
+in-place upgrade from 0.1.0 on API 34. Physical devices, Android TV and
+Fire OS have separate test results.
 
 ## Verify Unattended Operation
 
@@ -102,6 +102,10 @@ eMuleBB. Choose `-windows-x64.zip` for 64-bit Windows on Intel or AMD, or
 `-windows-arm64.zip` for Windows ARM64. On Windows 10, if System type reports
 a 32-bit operating system, choose the Rust `-windows-x86.zip` listed in Stable. A 32-bit Windows installation needs the x86 ZIP even on an x64-capable
 processor.
+
+If you use Scoop on x64 or ARM64, choose the **Scoop manifest** from
+[Windows downloads](https://emulebb.org/downloads/#package-windows).
+The manifest selects the matching ZIP and includes its SHA-256.
 
 Extract the complete ZIP into a writable application directory. Keep `webui`
 and the packaged runtime files beside `emulebb-rust.exe`, then double-click
@@ -175,6 +179,15 @@ restarts and use the same writable profile.
 Choose the matching native CPU package. `uname -m` normally reports `x86_64`
 for x64 (`amd64`) or `aarch64` for ARM64. The variants below share the same daemon
 and WebUI; choose according to the host's package and library requirements.
+
+### Alpine Linux
+
+Use [Alpine downloads](https://emulebb.org/downloads/#package-linux-alpine)
+to get the APK and signing key for the same architecture. Choose
+`emulebb-rust-alpine-x86_64.rsa.pub` for x64 or
+`emulebb-rust-alpine-aarch64.rsa.pub` for ARM64. Verify the key and package
+against the release checksums before trusting the key. These APKs are for
+Alpine's package manager.
 
 ### Debian/Ubuntu DEB
 
@@ -282,7 +295,7 @@ its SHA-256 with the same release's `SHA256SUMS`.
 | `x86_64` | `-linux-amd64.deb` | `-linux-amd64-musl.tar.zst` |
 | `aarch64` | `-linux-arm64.deb` | `-linux-arm64-musl.tar.zst` |
 
-The verified Stable 0.1.0 DEBs require `libc6 >= 2.38`. Debian 12 containers
+The Stable 0.1.1 DEBs require `libc6 >= 2.38`. Debian 12 containers
 with glibc 2.36 can use the matching [static musl archive](#static-musl-archive).
 Check the selected DEB's actual dependency with `dpkg-deb -f ./<file>.deb Depends`
 before installing a different version.
@@ -364,11 +377,12 @@ earlier build.
 
 ## macOS Intel And Apple Silicon
 
-Choose `-macos-x64.dmg` for Intel, `-macos-arm64.dmg` for Apple Silicon, or the
-published `-macos-universal2.dmg` for either CPU. Open the DMG, copy
-**eMuleBB Rust.app** to Applications or another installation
-location, and launch the copied app. The app is unsigned and not notarized;
-follow the normal macOS Privacy & Security approval flow.
+In **Apple menu → About This Mac**, check the chip or processor. For
+Stable 0.1.1, choose `-macos-arm64.dmg` for an Apple chip or
+`-macos-x64.dmg` for Intel. Open the DMG, copy **eMuleBB Rust.app**
+to Applications, then launch the installed app. The app is unsigned
+and has no Apple notarization. Follow the standard macOS
+**Privacy & Security** approval flow.
 
 The launcher starts the daemon and browser console and selects
 `~/Library/Application Support/emulebb-rust` for its writable profile. Its
@@ -392,6 +406,18 @@ before using a laptop as an unattended host. [Apple sleep and wake settings](htt
 Leave the launcher running when you close the browser. Reopen the app after a
 reboot. If you launch the daemon directly, use the same persistent
 `--profile` directory each time.
+
+## Native NAS packages
+
+Choose the CPU of the NAS itself. [Synology DSM](https://emulebb.org/downloads/#package-synology)
+uses an `.spk` and [QNAP QTS](https://emulebb.org/downloads/#package-qnap)
+uses a `.qpkg`. Both have x64 and ARM64 downloads. The build checks the
+package structure and bundled daemon. Installation, startup and removal
+on DSM and QTS still need testing.
+
+If your NAS runs Linux containers, the
+[NAS Compose bundle](https://emulebb.org/downloads/#package-nas) is also
+available. The steps below apply to that bundle and other container setups.
 
 ## Containers
 
@@ -502,9 +528,8 @@ For a native Android shell, choose the archive matching your CPU.
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
-Check the selected APK's lifecycle receipt for the exact build's emulator
-coverage. Device-specific observations appear in
-[Android 9 and TV](#android-9-and-tv). [Android installation](https://emulebb.org/android/)
+For installation steps, see [Android installation](https://emulebb.org/android/).
+For supported versions and device tests, see [Android 9 and TV](#android-9-and-tv).
 
 Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
@@ -513,20 +538,20 @@ checks. Termux and Fire OS runtime qualification remain open.
 
 ### Android 9 and TV
 
-For a release that lists Android 9+, the single APK includes `arm64-v8a`,
-`armeabi-v7a`, and `x86_64`. The device installer selects the ABI. Check the
-release's lifecycle receipt for the ABI and profile scenarios tested in the
-emulators. The three-slice debug APK passed authenticated startup and shutdown on
-x86_64 phone emulators for Android 9, 10, and 11 in Actions. The unpublished
-production-signed candidate passed the basic lifecycle on those three versions
-in local x86_64 emulators. The same candidate passed an in-place update from a
-schema-compatible retained Nightly and a separate fresh-profile return to the
-last public APK on an x86_64 Android 17 emulator with 16 KiB pages. Signed retail
-ARM runtime and profile upgrades from the last public APK require separate
-evidence. The SHIELD standby result below used a retained profile.
+Android selects the right code for your device from the universal APK.
+Stable 0.1.1 includes `arm64-v8a`, `armeabi-v7a` and `x86_64`. To keep
+your 0.1.0 profile, install the signed update over the existing app.
+The [release build](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944)
+tested that upgrade on an Android 14 emulator. See the table below for
+individual TV models and the SHIELD standby test with an existing profile.
+
+Earlier tests covered debug builds on Android 9–11 and a signed candidate on
+x86_64 emulators. On Android 17 with 16 KiB pages, the candidate also passed
+an upgrade from a compatible Nightly and a separate fresh-profile test of
+the previous public APK.
 [Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
 
-The same debug APK passed TV launcher resolution, D-pad Start and Stop,
+The earlier debug APK passed TV launcher resolution, D-pad Start and Stop,
 authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV
 36 emulator. [Android TV smoke](https://github.com/emulebb/emulebb-build/actions/runs/47328985692)
 
@@ -539,7 +564,7 @@ authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV
 | Fire TV Stick HD (2024, AFTSS, Fire OS 7) | `armeabi-v7a` | Runtime pending on the retail device |
 | Chromebook with the Android runtime | `x86_64` or `arm64-v8a` | Runtime and policy pending on Chromebook hardware |
 
-The stock SHIELD Tablet, Tablet K1, and Portable are below the candidate's
+The stock SHIELD Tablet, Tablet K1, and Portable are below the app's
 Android 9 floor. The [Chromebook guide](#chromebook) covers the Android app and
 Crostini setups. [NVIDIA ABI notes](https://nvidia.custhelp.com/app/answers/detail/a_id/4911) · [NVIDIA firmware](https://www.nvidia.com/en-us/shield/software-update/) · [Amazon device specifications](https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices)
 

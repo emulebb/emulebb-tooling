@@ -138,6 +138,23 @@ it when the job can acquire sources. A selected P2P interface needs a DNS
 resolver reachable on that interface. Set `network.hostnameLookup.dnsServers`
 if the daemon cannot discover a usable resolver there.
 
+### Choose a download folder
+
+**A category's destination is a shared folder.** The daemon can share
+eligible files already in that folder. Choose a dedicated folder on the
+daemon host and check its contents before saving.
+
+Open **Categories** (under **More** on a phone). Enter a name and choose
+**Add**. To customize the category, edit **Temporary directory**,
+**Destination directory**, or **Comment** in its row and choose **Save**.
+Clear a directory field to use the daemon's default for new downloads.
+An existing partial download keeps its assigned temporary folder.
+
+In **Search**, choose the category under **Download destination** before
+queueing a result. If someone deletes the category while Search is open,
+choose another category or **Download uncategorized** to continue. In
+**Downloads**, use the category selector in a file's row to reassign it.
+
 ### Inspect a download
 
 Use **Downloads** to check state, progress, speed, and source counts. Open a
