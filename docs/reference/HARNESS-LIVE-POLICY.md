@@ -28,12 +28,15 @@ live evidence.
   add new runners, aliases, tests, or topology dependencies for it. Preserve
   historical work in Git and migrate or remove remaining consumers before the
   worktree is archived.
-- Current official aMule is the independent runtime interoperability witness.
+- For current-source interoperability tests, resolve and build the default
+  branch tip of [official aMule](https://github.com/amule-org/amule).
   Qualify Rust against both `emulebb-main` and current aMule in the applicable
   cross-client transfer and parity scenarios. Keep explicitly stock eMule
   scenarios with their recorded authority.
 - Use the same verified `ed2k-server` fork build across a campaign's eD2K
-  scenarios. Kad-only scenarios leave the server out. Packet, state-machine,
+  scenarios. For current-source runs, check the
+  [upstream revision and tracked files](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories).
+  Kad-only scenarios leave the server out. Packet, state-machine,
   and client-compatibility adaptation belongs in the harness or a scripted
   fixture. Stock protocol-parity evidence requires upstream server behavior.
 - Pin the resolved aMule and server revisions for the run. Verify build

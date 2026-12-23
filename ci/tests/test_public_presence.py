@@ -113,6 +113,24 @@ class PublicPresenceTests(unittest.TestCase):
         for reference in self.contract["compatibility_references"]:
             self.assertIn(reference["url"], rendered)
 
+    def test_repository_scope_keeps_compatibility_inputs_out_of_product_maintenance(self):
+        product, compatibility = presence.render_org_profile(self.contract).split(
+            "<summary>Compatibility and diagnostics</summary>"
+        )
+        for repository in self.contract["repositories"]:
+            link = f'({repository["url"]})'
+            if repository["key"] in presence.PRODUCT_REPOSITORY_KEYS:
+                self.assertIn(link, product)
+                self.assertNotIn(link, compatibility)
+            else:
+                self.assertIn(link, compatibility)
+                self.assertNotIn(link, product)
+        changed = copy.deepcopy(self.contract)
+        server = next(repository for repository in changed["repositories"] if repository["key"] == "ed2k-server")
+        server["lifecycle"] = "active-support"
+        self.assertTrue(any("does not match its product or compatibility role" in error
+                            for error in presence.validate_contract(changed)))
+
     def test_profile_uses_only_the_approved_artwork_and_download_badge(self):
         class Images(HTMLParser):
             def __init__(self):

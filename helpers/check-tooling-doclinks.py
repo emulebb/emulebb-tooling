@@ -10,23 +10,28 @@ every source path and fails when one is missing, so the cross-repo links can be
 guarded in CI instead of rotting unnoticed.
 
 Usage:
-    python helpers/check-tooling-doclinks.py [--docs-root DIR] PATH [PATH ...]
+    python helpers/check-tooling-doclinks.py [--docs-root DIR] [--rendered-root DIR] PATH [PATH ...]
 
 PATH may be a file or a directory. Directories are scanned recursively for
 ``*.html`` and ``*.md`` files. With no PATH, the tooling docs tree is scanned.
+Supply an exact local MkDocs build with --rendered-root to check URL fragments.
+The checker does not contact the production site.
 """
 from __future__ import annotations
 
 import argparse
+from html.parser import HTMLParser
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 SITE_DOCS_BASE = "https://emulebb.org/emulebb-tooling/"
-# Capture the path segment after the rendered-docs base. The path charset is
-# restricted to URL-path-safe characters so URL fragments embedded in prose,
-# backtick spans, or regex/code samples do not produce spurious matches.
-LINK_RE = re.compile(r"https://(?:emulebb\.org|emulebb\.github\.io)/emulebb-tooling/([A-Za-z0-9._/\-]*)")
+# Stop at prose, Markdown link, and HTML attribute delimiters.
+LINK_RE = re.compile(
+    r"""https://(?:emulebb\.org|emulebb\.github\.io)/emulebb-tooling/([A-Za-z0-9._/\-]*)"""
+    r"""(?:\?[^#\s<>"'`()[\]{}]*)?(?:#([^\s<>"'`()[\]{}]+))?"""
+)
 SCAN_SUFFIXES = (".html", ".md")
 # Suffixes that denote a literal static asset served as-is (not a rendered page).
 # Anything else - including version-dotted page names like RELEASE-0.7.3 - is a
@@ -65,21 +70,69 @@ def iter_inputs(paths: list[Path]) -> list[Path]:
     return sorted(set(files))
 
 
-def check_file(path: Path, docs_root: Path) -> list[str]:
+class PageAnchors(HTMLParser):
+    """Collect the named destinations the browser can navigate to."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.names: set[str] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for name, value in attrs:
+            if value and (name == "id" or (tag == "a" and name == "name")):
+                self.names.add(value)
+
+
+def rendered_fragment_error(url_path: str, fragment: str, rendered_root: Path) -> str | None:
+    """Check one decoded fragment against its exact rendered destination."""
+    # Windows runner temp paths can use a short alias that page.resolve() expands.
+    rendered_root = rendered_root.resolve()
+    clean = url_path.strip("/")
+    if Path(clean).suffix.lower() in STATIC_SUFFIXES:
+        page = rendered_root / clean
+    else:
+        page = rendered_root / clean / "index.html"
+    page = page.resolve()
+    if not page.is_relative_to(rendered_root):
+        return f"rendered target escapes rendered root: {page}"
+    if not page.is_file():
+        return f"missing rendered page {page}"
+    anchors = PageAnchors()
+    anchors.feed(page.read_text(encoding="utf-8", errors="replace"))
+    anchors.close()
+    if unquote(fragment) not in anchors.names:
+        return f"missing rendered fragment in {page}"
+    return None
+
+
+def check_file(path: Path, docs_root: Path, rendered_root: Path | None = None) -> list[str]:
     errors: list[str] = []
     text = path.read_text(encoding="utf-8", errors="replace")
-    for url_path in dict.fromkeys(LINK_RE.findall(text)):  # de-dup, preserve order
+    links = dict.fromkeys(
+        (url_path, fragment if rendered_root is not None else "")
+        for url_path, fragment in LINK_RE.findall(text)
+    )
+    for url_path, fragment in links:
         source = url_path_to_source(url_path, docs_root)
         if not source.exists():
             errors.append(
                 f"{path}: {SITE_DOCS_BASE}{url_path} -> missing source {source}"
             )
+        elif rendered_root is not None and fragment:
+            error = rendered_fragment_error(url_path, fragment, rendered_root)
+            if error:
+                errors.append(f"{path}: {SITE_DOCS_BASE}{url_path}#{fragment} -> {error}")
     return errors
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     default_docs_root = Path(__file__).resolve().parents[1] / "docs"
+    parser.add_argument(
+        "--rendered-root",
+        type=Path,
+        help="Root of an existing MkDocs build (opt in to checking URL fragments).",
+    )
     parser.add_argument(
         "--docs-root",
         type=Path,
@@ -98,13 +151,17 @@ def main() -> int:
     if not docs_root.is_dir():
         print(f"error: docs root not found: {docs_root}", file=sys.stderr)
         return 2
+    rendered_root = args.rendered_root.resolve() if args.rendered_root is not None else None
+    if rendered_root is not None and not rendered_root.is_dir():
+        print(f"error: rendered root not found: {rendered_root}", file=sys.stderr)
+        return 2
 
     inputs = args.inputs or [docs_root]
     files = iter_inputs([p.resolve() for p in inputs])
 
     errors: list[str] = []
     for path in files:
-        errors.extend(check_file(path, docs_root))
+        errors.extend(check_file(path, docs_root, rendered_root))
 
     if errors:
         print("Broken emulebb-tooling rendered-doc links:")

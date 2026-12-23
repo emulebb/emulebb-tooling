@@ -25,11 +25,17 @@ prereleases are available for testing.
 
 ## Built to run unattended
 
-Linux stress tests verified a 50,000-file shared library at 512 MiB and a
-100,000-file library at 1 GiB. Both ran with one CPU, no swap, and 100,000
-retained download jobs. They verified a transfer, Kad activity, and restart
-recovery. These are workload results, rather than minimum hardware specs.
-[Mixed-load qualification](https://github.com/emulebb/emulebb-rust/issues/351)
+Linux development builds ran for 30 minutes with one CPU, 256 MiB of RAM,
+no swap, 1,000 shared files and 1,000 retained jobs. Both
+[x64](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7824488628)
+and [ARM64](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7829908337)
+resumed a verified partial download after restart. When the destination ran
+out of inodes, the same job completed after space was freed.
+
+[Larger Linux tests](https://github.com/emulebb/emulebb-rust/issues/351)
+verified 50,000 shared files at 512 MiB and 100,000 at 1 GiB. Both used one
+CPU, no swap and 100,000 retained jobs. These results describe the tested
+workloads. Memory use depends on the size and activity of your library.
 
 [GitHub Actions](https://github.com/emulebb/emulebb-rust/actions) builds and
 qualifies release packages. Release assets include checksums, software bills of
