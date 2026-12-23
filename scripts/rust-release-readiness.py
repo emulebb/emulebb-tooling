@@ -28,7 +28,7 @@ SCOPE = "docs/products/emulebb-rust/RELEASE-SCOPE.md"
 SHA = re.compile(r"[0-9a-f]{40}")
 # Only show a recognized platform token, never arbitrary job or issue titles.
 PLATFORM = re.compile(r"\b(?:(?:freebsd|netbsd|openbsd|dragonfly|windows|linux|macos)-(?:x64|arm64|x86)(?:-baseline)?"
-                      r"|Windows 10 x86|IBM Z|LoongArch|Android|Debian|Alpine)\b", re.IGNORECASE | re.ASCII)
+                      r"|macos-universal2|Windows 10 x86|IBM Z|LoongArch|Android|Debian|Alpine)\b", re.IGNORECASE | re.ASCII)
 ANDROID_GUEST = re.compile(r"Android application runtime \(apk([1-9][0-9])\)")
 STATES = {"queued", "waiting", "pending", "in_progress", "completed", "requested", "success", "skipped",
           "cancelled", "neutral", "failure", "startup_failure", "action_required", "timed_out", "stale"}
@@ -168,6 +168,15 @@ def digest(milestone: int, source_sha: str, run_id: int, attempt: int) -> dict:
             attention.append({"job": job["id"], "attempt": job["run_attempt"], "state": result,
                               "platform": platform_label(job["name"]), "kind": ACTIONS["failure_kind"](job),
                               "reused": disposition == "reused", "queueSeconds": queue, "executionSeconds": execution})
+    if state(run) in ACTIONS["RUN_FAILURE_CONCLUSIONS"]:
+        # A cancelled optional job can coexist with successful publication.
+        blocked = ACTIONS["stable_retry_block"](run, jobs)
+        if not blocked and current > 1:
+            if history is None:
+                history = ACTIONS["previous_jobs"](REPO, run)
+            blocked = ACTIONS["stable_retry_block"](run, history)
+        if blocked:
+            warnings.append(blocked)
     latest = ACTIONS["read_run"](REPO, run_id)
     changed = any(latest[key] != run[key] for key in ("id", "run_attempt", "head_sha", "status", "conclusion"))
     if changed:

@@ -118,6 +118,25 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(confirmed["attention"][0]["queueSeconds"], 901)
         self.assertEqual(confirmed["attention"][0]["executionSeconds"], 0)
 
+    def test_failed_workflow_preserves_successful_native_publication(self):
+        self.run.update(status="completed", conclusion="failure")
+        interrupted = self.jobs[-1] | {"name": PRIVATE + " / macos-universal2", "conclusion": "cancelled"}
+        self.annotations[interrupted["id"]] = [{"annotation_level": "failure",
+                                                "message": REPORT["ACTIONS"]["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]}]
+        published = self.jobs[0] | {"name": "Publish verified native release assets"}
+        for current in (True, False):
+            with self.subTest(current=current):
+                self.jobs = [interrupted, published] if current else [interrupted]
+                self.history = [] if current else [published]
+                report = self.report()
+                self.assertEqual(report["runState"], "failure")
+                summary = REPORT["markdown"](report)
+                self.assertIn("macos-universal2", summary)
+                self.assertIn("Retry unavailable", summary)
+                self.assertNotIn(PRIVATE, summary)
+        self.history = []
+        self.assertNotIn("Retry unavailable", REPORT["markdown"](self.report()))
+
     def test_copied_cancellation_reuses_only_unambiguous_assignment_evidence(self):
         original = self.jobs[-1] | {"id": 45, "name": "macos-ARM64 package", "conclusion": "cancelled",
                                     "run_attempt": 2, "head_sha": SHA, "created_at": STAMP,
