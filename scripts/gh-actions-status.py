@@ -1895,6 +1895,7 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
     last_signature: tuple[Any, ...] | None = None
     last_failures: set[str] = set()
     last_attempt = None
+    pending_inventory_attempt = None
     last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
     history: list[dict[str, Any]] = []
     cancellation_causes: dict[int, str | None] = {}
@@ -1916,7 +1917,22 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
                 head_sha = str(run.get("head_sha") or "")
                 checks = []
                 runs = [run]
-                jobs = read_attempt_jobs(repo, run)
+                try:
+                    jobs = read_attempt_jobs(repo, run)
+                except GhApiError as error:
+                    # GitHub can expose a new attempt before its jobs endpoint exists.
+                    # Refresh the entire run once, without replaying the rerun request.
+                    attempt = run["run_attempt"]
+                    if (error.http_status != 404 or args.once or deadline is not None or attempt <= 1
+                            or attempt in (last_attempt, pending_inventory_attempt)
+                            or run["status"] not in {"queued", "waiting", "pending", "requested", "in_progress"}):
+                        raise
+                    pending_inventory_attempt = attempt
+                    interrupted = True
+                    print(f"Waiting for run {args.run} attempt {attempt} jobs to become visible.",
+                          file=sys.stderr, flush=True)
+                    time.sleep(args.interval_seconds)
+                    continue
             else:
                 pr = None
                 head_sha = str(commit_sha)

@@ -606,6 +606,44 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertEqual([c.args[0][-1] for c in gh.call_args_list], [base, jobs, jobs, jobs, base, jobs])
         self.assertTrue(all(c.args[0][1:4] == ["api", "--method", "GET"] for c in gh.call_args_list))
 
+    def test_monitor_refreshes_a_new_rerun_when_its_job_inventory_is_not_visible_yet(self):
+        run = {"id": 9, "run_attempt": 2, "name": "CI", "status": "queued", "conclusion": None}
+        finished = {**run, "status": "completed", "conclusion": "success"}
+        reads = [CompletedProcess([], 0, json.dumps(run), ""),
+                 CompletedProcess([], 1, "[]", "gh: Not Found (HTTP 404)"),
+                 CompletedProcess([], 0, json.dumps(finished), ""),
+                 CompletedProcess([], 0, '[{"jobs":[]}]', ""),
+                 CompletedProcess([], 0, '[{"jobs":[]}]', "")]
+        args = ["status", "--repo", "example/repo", "--run", "9", "--settle-seconds", "0"]
+        with (patch("sys.argv", args), patch("subprocess.run", side_effect=reads) as gh,
+              patch("time.sleep") as sleep, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err):
+            self.assertEqual(WATCHER["main"](), 0)
+        self.assertIn("attempt 2 jobs", err.getvalue())
+        sleep.assert_called_once_with(20)
+        base = "repos/example/repo/actions/runs/9"
+        jobs = f"{base}/attempts/2/jobs?per_page=30"
+        self.assertEqual([c.args[0][-1] for c in gh.call_args_list],
+                         [base, jobs, base, jobs, f"{base}/jobs?filter=all&per_page=30"])
+        self.assertTrue(all(c.args[0][1:4] == ["api", "--method", "GET"] for c in gh.call_args_list))
+
+    def test_inventory_visibility_grace_is_limited_to_one_new_active_rerun_read(self):
+        main = WATCHER["main"]
+        for attempt, state, flags, status, expected_reads in (
+                (2, "queued", [], 404, 2), (1, "queued", [], 404, 1), (2, "completed", [], 404, 1),
+                (2, "queued", ["--once"], 404, 1), (2, "queued", ["--timeout-seconds", "60"], 404, 1),
+                (2, "queued", [], 403, 1)):
+            run = {"id": 9, "run_attempt": attempt, "name": "CI", "status": state}
+            args = ["status", "--repo", "example/repo", "--run", "9", *flags]
+            reads = Mock(side_effect=[run] * expected_reads)
+            jobs = Mock(side_effect=WATCHER["GhApiError"]("unavailable", status))
+            with (self.subTest(args=args, state=state, attempt=attempt, status=status),
+                  patch("sys.argv", args), patch("time.sleep") as sleep, redirect_stderr(StringIO()),
+                  patch.dict(main.__globals__, {"read_run": reads, "read_attempt_jobs": jobs})):
+                self.assertEqual(main(), 2)
+            self.assertEqual(reads.call_count, expected_reads)
+            self.assertEqual(jobs.call_count, expected_reads)
+            self.assertEqual(sleep.call_count, expected_reads - 1)
+
     def test_monitor_outage_keeps_the_resolved_commit_and_restarts_settling(self):
         main = WATCHER["main"]
         resolve = Mock(return_value="a" * 40)
