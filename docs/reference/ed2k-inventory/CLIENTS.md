@@ -248,12 +248,12 @@ Repository statistics and access checks are dated snapshots.
 - Link: <https://github.com/emulebb/emulebb-rust>
 - Repo stats (GitHub, 2026-12-19):
   - `emulebb/emulebb-rust` (public): 16 stars, 1 fork, 157 open issues. `main` head
-    `fa96b7e4` (2026-12-18); latest release `rust-v0.1.0` (2026-12-17); GitHub license
-    signal GPL-2.0; head checks passed.
+    `fa96b7e4` (2026-12-18). GitHub reported GPL-2.0 and the head checks passed.
+- Verified release: [rust-v0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1) (2026-12-23).
 - Notes: Headless eD2K and Kad client with an embedded browser UI and authenticated REST API.
-         The stable 0.1.0 release notes identify tested packages and defer OpenBSD
-         ARM64. The Rust source is a separate implementation from the archived
-         eMuleBB Windows product.
+         Stable 0.1.1 adds OpenBSD ARM64 packages and a responsive WebUI with
+         shared desktop and phone URLs. The Rust source is a separate implementation
+         from the archived eMuleBB Windows product.
 
 #### aMule Android Preview
 

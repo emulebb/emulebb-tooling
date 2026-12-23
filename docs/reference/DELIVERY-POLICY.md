@@ -104,6 +104,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   workflows, and commands. Confirm their working directories and required
   inputs in the hosted layout. For recurring input failures, reproduce the
   failure in a compile-free preflight and run it before the build matrix.
+  For Rust revisions with the `ci-contracts` lane, use Tooling's
+  `python scripts/gh-actions-status.py --dispatch-ci ci-contracts --ref <branch> --source-sha <full-sha>`
+  to check workflow policy, REST pins and release wiring in isolation. The
+  shared preflight already runs it before Clippy. Avoid a second dispatch
+  when the same revision is covered. Package bytes, guest behavior and the
+  full Stable rehearsal still require their own evidence.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
@@ -135,15 +141,40 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   Review the sealed inventory and continuity receipts. A changed head needs
   new qualification. Keep the candidate run link with the PR evidence.
   Running or publishing Nightly is optional.
+- OpenBSD ARM64 uses GitHub hosting on a PR by default. For an approved
+  full Stable rehearsal, a repository administrator may instead select a
+  separate single-job runner in `rust-rehearsal-openbsd-arm64`. Restrict
+  the group to the Rust repository and the exact merged Builder revision of
+  `rust-openbsd-install.yml`. Review the ready PR and set the Rust Actions
+  variable `EMULEBB_OPENBSD_ARM64_REHEARSAL` to
+  `refs/heads/<topic>@<full-commit-sha>` before dispatch. The caller, branch
+  head, workflow input and sealed source must match. Keep the runner isolated
+  from release credentials and shared build caches. Clear the variable after
+  admission and confirm deregistration after the job.
+- For either dedicated OpenBSD ARM64 runner, add
+  `--openbsd-arm64-runner-id <runner-id>` to the run check. Supply the
+  registered runner ID, not the group ID. Use `--candidate-pr` only for a
+  branch rehearsal. The check verifies the assignment against the expected
+  group and follows reused successes to the original job in the same run.
+  Check the guest capacity and sealed package evidence separately.
 - Rehearse the numbered Stable release from `main` after integration so the
   dedicated Windows 10 x86 runner can qualify its exact package. The dedicated
-  OpenBSD ARM64 runner is also restricted to `main`. Pass `loongarch_iso_sha256`
+  OpenBSD ARM64 release runner is also restricted to `main`. The Rust
+  Actions variable `EMULEBB_OPENBSD_ARM64_SELF_HOSTED=true` selects it
+  for both rehearsal and publication on `main`. Pass `loongarch_iso_sha256`
   and `loongarch_checksums_sha256` as workflow inputs for the signed Debian
   installer. When using retained Builder media, also pass
   `loongarch_media_run_id`, `loongarch_media_artifact_id`, and
   `loongarch_media_artifact_digest` for the same unexpired media-intake artifact.
-  Use these inputs for both rehearsal and publication. After publication
-  approval, create the numbered `rust-vX.Y.Z` tag on the approved `main`
+  Keep the same media inputs for rehearsal and publication. A signed weekly
+  image can still contain modules for the wrong installer kernel. To check
+  new media before starting the matrix, use Builder's
+  `rust-distribution-candidates.yml` with `gnu_port_preflight=loongarch64`,
+  `release_version=unused`, the pinned `loongarch_harness_sha` and the ISO
+  and checksum file hashes. Leave `loongarch_source_sha` empty. If the kernel and
+  modules disagree, select matching signed media and start a new rehearsal.
+  Retrying failed jobs preserves the original inputs.
+- After publication approval, create the numbered `rust-vX.Y.Z` tag on the approved `main`
   commit. Dispatch the Release workflow
   on `main` with that tag in `publish_stable` and the exact approved commit SHA
   in `ref`. The tag and the selected workflow revision must resolve to the
@@ -161,8 +192,11 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   Builder main SHA and image digest.
   Use
   `qualify-rust-android-apk-local` on native AMD64 Docker with KVM for the signed
-  APK and its same-source x86_64 peer. Admit the seven guest reports through
-  `check-rust-release-inputs --apk-runtime-report`. For an unpublished candidate
+  APK and its same-source x86_64 peer. Admit all seven local guest reports
+  (API 31–37) through `check-rust-release-inputs --apk-runtime-report`.
+  The universal APK release workflow requires ten runtime reports (API 28–37).
+  Stable also requires a signed profile upgrade on API 34.
+  For an unpublished candidate
   signed with a separate certificate, pass its independently selected fingerprint
   as `--local-apk-signer-sha256` to both commands. Keep production signing bound
   to the release workflow's certificate. For a full release check,
@@ -195,17 +229,37 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   and failed steps with job links. Use `--snapshot reports/<name>.json` to
   persist compact state under the inherited output root. The snapshot includes
   job queue and execution times and distinguishes actual reruns from reused
-  jobs. One executor monitors the run and owns retry decisions.
-  Let productive jobs finish. Use elapsed time to prompt a check of compiler
-  or transfer progress, guest health, or runner state. Stop or retry a job
-  only when concrete evidence shows a stall or failure, or when an upstream
-  deadline has fired. Keep required platform limits and bounded probes.
-  Give productive builds and transfers the available job budget. Preserve
-  successful jobs and artifacts when a targeted retry can reuse them.
+  jobs. A failed job can appear in `replayRequirements` before the attempt
+  finishes. Inspect its evidence immediately and keep healthy siblings running.
+  After completion, recheck the source and attempt. Use the poller's explicit
+  retry for one failed job, adding `--with-port-package` only for a confirmed
+  package and its dependents. One producer rerun covers its whole group.
+  Resolve ambiguous producers before acting. Read the new attempt before
+  choosing another retry.
+  Let productive jobs finish. The poller waits for a terminal result by
+  default. After a temporary GitHub connection or gateway failure it reads
+  a fresh snapshot, keeps the selected run or resolved commit and restarts
+  the settling period. It never repeats a dispatch or rerun on connection
+  loss. Apply no local elapsed-time cutoff to builds, packaging, transfers
+  or full test runs. Give each runner its full platform allowance. Keep
+  individual protocol checks, readiness checks and deliberate measurement
+  windows separate from the lifetime of the job.
+  Use elapsed time to check compiler progress, transfers, guest health and
+  runner state. A quiet log or one idle sample is insufficient evidence of
+  a stall. Stop or retry only on a confirmed failure, an enforced platform
+  stop or evidence that work cannot progress, such as a guest halted in its
+  kernel debugger. Preserve successful jobs and artifacts on targeted retries.
   Do not use `gh run watch`, streamed logs, or
   newly improvised polling loops for routine monitoring. Use `--once` for a
   non-waiting snapshot. Inspect targeted job evidence when the compact
   poller reports a failure or progress and health observations warrant diagnosis.
+- For a failed job, add `--attempt <n> --job-log <job-id>` to the run query
+  to read bounded, sanitized error context. To retain Rust evidence, use
+  Builder's `python -B -m emule_workspace retain-rust-actions-evidence --workflow <file.yml> --run-id <id> --attempt <n> --source-sha <head>`.
+  It indexes the run first. Repeat with `--artifact-id <id>` for each ZIP
+  needed. It verifies size and digest on download and reuse. The receipt
+  records the attempt observed. Reused packages still require their original
+  producer evidence and the applicable release checks.
 
 ### Prepare Squashed Pull Requests
 
