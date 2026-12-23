@@ -22,6 +22,78 @@ WINSOCK_DIAL_TIMEOUT = (
 GH_CONNECTION_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
 
 
+class TestNativeCacheReport(unittest.TestCase):
+    def lines(self, *messages):
+        return (f"2026-01-01T00:00:00Z {line}\n".encode() for line in (
+            "##[group]Run Swatinem/rust-cache@" + "a" * 40,
+            r"  CARGO_TARGET_DIR: D:\temp\emulebb-rust-out\builds\rust\target", "Cache Paths:", *messages))
+
+    def test_cold_save_and_partial_checkout_hit_are_separate_evidence(self):
+        parse = WATCHER["cache_observations"]
+        cold = parse(self.lines("    D:/temp/emulebb-rust-out/builds/rust/target", "Cache Key:", "No cache found.",
+                                "##[group]Run build", "Cache saved successfully", "Post job cleanup.",
+                                "... Saving cache ...", "Cache Size: ~1 MB (1234567 B)", "Cache saved successfully"))
+        self.assertEqual(cold, {"restore": "miss", "target": "external", "save": "saved", "saveBytes": 1234567})
+        warm = parse(self.lines("    /work/emulebb-rust/emulebb-rust/target", "Cache Key:",
+                                "Cache Size: ~1 MB (1234567 B)", 'Restored from cache key "private" full match: false.',
+                                "##[group]Run build", "No cache found.", "Post job cleanup.", "Cache up-to-date."))
+        self.assertEqual(warm, {"restore": "hit", "fullMatch": False, "target": "checkout",
+                                "restoreBytes": 1234567, "save": "up-to-date"})
+        self.assertEqual(parse(self.lines("Cache Key:", "Cache hit for: private")), {})
+        unpinned = (line.replace(b"@" + b"a" * 40, b"@main") for line in self.lines("Cache Key:", "No cache found."))
+        self.assertEqual(parse(unpinned), {})
+
+    def test_only_current_executions_download_logs_and_unavailable_is_unknown(self):
+        main = WATCHER["main"]
+        run = {"id": 9, "run_attempt": 2, "head_sha": "a" * 40, "path": ".github/workflows/ci.yml",
+               "event": "workflow_dispatch", "run_started_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:01:15Z",
+               "repository": {"full_name": WATCHER["RUST_REPO"]}, "status": "completed", "conclusion": "failure"}
+        times = {"started_at": "2026-01-01T00:00:05Z", "completed_at": "2026-01-01T00:01:05Z"}
+        step = {"name": "Cache cargo dependencies", "conclusion": "success", **times}
+        job = {"id": 31, "run_id": 9, "run_attempt": 2, "name": "build+test (windows-latest)",
+               "head_sha": run["head_sha"], "status": "completed", "conclusion": "failure",
+               "created_at": "2026-01-01T00:00:00Z", **times,
+               "steps": [step, {**step, "name": "Rust build/test gate", "conclusion": "failure"}]}
+        original = {**job, "name": "build+test (ubuntu-24.04)", "id": 21, "run_attempt": 1, "conclusion": "success"}
+        jobs = [job, {**original, "id": 32, "run_attempt": 2, "created_at": "2026-01-01T00:02:00Z"},
+                {**job, "id": 33, "conclusion": "skipped"}, {**job, "id": 34, "conclusion": "cancelled", "steps": []},
+                {**job, "id": 35, "steps": [{**step, "conclusion": "skipped"}]}]
+        logs = Mock(side_effect=RuntimeError("private"))
+        write = Mock()
+        with (patch("sys.argv", ["status", "--run", "9", "--native-cache-report", "--snapshot", "report.json"]),
+              patch.dict(main.__globals__, {"read_run": Mock(return_value=run), "read_attempt_jobs": Mock(return_value=jobs),
+                         "previous_jobs": Mock(return_value=[original]), "job_log_lines": logs, "write_snapshot": write,
+                         "resolve_snapshot": Mock(return_value=Path("report.json"))}), redirect_stdout(StringIO()) as out):
+            self.assertEqual(main(), 0)
+        logs.assert_called_once_with(WATCHER["RUST_REPO"], 31)
+        payload = json.loads(out.getvalue())
+        self.assertEqual((payload["event"], payload["elapsedSeconds"]), ("workflow_dispatch", 75))
+        write.assert_called_once_with(Path("report.json"), payload)
+        self.assertNotIn("private", out.getvalue())
+        failed, copied, skipped, unassigned, disabled = payload["jobs"]
+        self.assertEqual((failed["queueSeconds"], failed["executionSeconds"]), (5, 60))
+        self.assertEqual(failed["steps"]["Rust build/test gate"], {"conclusion": "failure", "seconds": 60})
+        self.assertEqual(failed["cache"]["restore"], "unknown")
+        self.assertEqual((copied["sourceJobId"], copied["sourceAttempt"]), (21, 1))
+        for row in (copied, skipped, unassigned):
+            self.assertIsNone(row["executionSeconds"])
+        self.assertIsNone(disabled["steps"][step["name"]]["seconds"])
+
+    def test_refuses_other_modes_and_incomplete_runs(self):
+        for args in (["--dispatch-ci", "full"], ["--run", "9", "--repo", "example/repo"],
+                     ["--run", "9", "--retry-job", "31", "--attempt", "2"], ["--run", "9", "--candidate-pr", "1"]):
+            with patch("sys.argv", ["status", "--native-cache-report", *args]), self.assertRaisesRegex(
+                    RuntimeError, "--native-cache-report"):
+                WATCHER["validate_timing"](WATCHER["parse_args"]())
+        report = WATCHER["native_cache_report"]
+        for status, path in (("queued", "ci.yml"), ("completed", "release.yml")):
+            run = {"status": status, "path": f".github/workflows/{path}", "head_sha": "a" * 40,
+                   "repository": {"full_name": WATCHER["RUST_REPO"]}}
+            with patch.dict(report.__globals__, {"read_run": Mock(return_value=run)}), self.assertRaisesRegex(
+                    RuntimeError, "completed Rust CI"):
+                report(9, None)
+
+
 class TestFailedJobLog(unittest.TestCase):
     def test_job_log_cannot_replace_release_verification(self):
         args = ["status", "--run", "9", "--attempt", "2", "--job-log", "31"]

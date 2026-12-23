@@ -110,6 +110,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   shared preflight already runs it before Clippy. Avoid a second dispatch
   when the same revision is covered. Package bytes, guest behavior and the
   full Stable rehearsal still require their own evidence.
+- To measure native CI cache changes, use
+  `python scripts/gh-actions-status.py --run <id> --native-cache-report --snapshot reports/<name>.json`
+  after each completed CI or optional platform run. Compare distinct runs on
+  the same source SHA and lane. Check the resolved target, restore and save
+  outcomes, transferred bytes, build times and queue times. Exclude reused
+  jobs and report unknown observations separately.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`

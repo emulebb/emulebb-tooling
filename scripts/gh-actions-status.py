@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 from collections import Counter, deque
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Timer
@@ -574,7 +575,7 @@ def runner_evidence(job: dict[str, Any]) -> dict[str, Any]:
     return evidence
 
 
-def openbsd_execution(job: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any] | None:
+def original_execution(job: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Resolve a copied success only to its unique original execution in the same run."""
     now = datetime.now(timezone.utc)
     if job_timing(job, set(), now)[0] != "reused":
@@ -701,7 +702,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          "failureKind": kind, "failureElapsedSeconds": failure_times.get(job["id"]),
                          "url": job.get("html_url"), **runner_evidence(job)})
         if job["name"] == OPENBSD_ARM64_JOB and state == "success" and disposition == "reused":
-            original = openbsd_execution(job, history)
+            original = original_execution(job, history)
             if original is not None and original is not job:
                 snapshot[-1].update(runner_evidence(original), assignmentSourceJobId=original["id"])
         if "assignment_source_job" in job:
@@ -792,14 +793,8 @@ class JobLogUnavailable(RuntimeError):
     """The selected terminal job has no readable GitHub log."""
 
 
-def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list[bytes]]:
-    """Retain bounded error context and the closing log lines without spilling raw logs."""
-    errors: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_ERROR_LINES)
-    previous: deque[tuple[int, bytes]] = deque(maxlen=4)
-    tail: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_TAIL_LINES)
-    first_annotation: list[tuple[int, bytes]] = []
-    last_annotation: tuple[int, bytes] | None = None
-    context = 0
+def job_log_lines(repo: str, job_id: int) -> Iterator[bytes]:
+    """@brief Stream bounded first fragments of nonempty lines without retaining raw logs."""
     received = 0
     continued = False
     with subprocess.Popen(
@@ -812,40 +807,50 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
         deadline = Timer(60, process.kill)
         deadline.start()
         try:
-            index = 0
             while raw := process.stdout.readline(JOB_LOG_LINE_BYTES):
                 received += len(raw)
                 if received > JOB_LOG_READ_LIMIT:
                     process.kill()
                     raise RuntimeError("Job log exceeds the read limit; inspect the job on GitHub")
                 if not continued and raw.strip():
-                    tail.append((index, raw))
-                    if b"##[error]" in raw:
-                        # A noisy Docker teardown can displace the failing command
-                        # and a separate upload error from the rolling excerpt.
-                        if not first_annotation:
-                            first_annotation = list(tail)[-5:]
-                        last_annotation = (index, raw)
-                    if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
-                        # WHY: a command's diagnostic often precedes the generic
-                        # process exit marker and disappears behind runner cleanup.
-                        errors.extend(previous)
-                        previous.clear()
-                        errors.append((index, raw))
-                        context = 2
-                    elif context:
-                        errors.append((index, raw))
-                        context -= 1
-                    else:
-                        previous.append((index, raw))
+                    yield raw
                 continued = not raw.endswith(b"\n")
-                index += 1
             status = process.wait()
         finally:
             deadline.cancel()
     if status:
         # WHY: gh may emit a response containing an expiring signed URL or raw log bytes.
         raise JobLogUnavailable(f"Log for terminal job {job_id} is unavailable from GitHub")
+
+
+def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list[bytes]]:
+    """Retain bounded error context and the closing log lines without spilling raw logs."""
+    errors: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_ERROR_LINES)
+    previous: deque[tuple[int, bytes]] = deque(maxlen=4)
+    tail: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_TAIL_LINES)
+    first_annotation: list[tuple[int, bytes]] = []
+    last_annotation: tuple[int, bytes] | None = None
+    context = 0
+    for index, raw in enumerate(job_log_lines(repo, job_id)):
+        tail.append((index, raw))
+        if b"##[error]" in raw:
+            # A noisy Docker teardown can displace the failing command
+            # and a separate upload error from the rolling excerpt.
+            if not first_annotation:
+                first_annotation = list(tail)[-5:]
+            last_annotation = (index, raw)
+        if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
+            # WHY: a command's diagnostic often precedes the generic
+            # process exit marker and disappears behind runner cleanup.
+            errors.extend(previous)
+            previous.clear()
+            errors.append((index, raw))
+            context = 2
+        elif context:
+            errors.append((index, raw))
+            context -= 1
+        else:
+            previous.append((index, raw))
     tail_indexes = {index for index, _ in tail}
     if last_annotation is not None:
         first_annotation.append(last_annotation)
@@ -856,6 +861,122 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
         if i not in tail_indexes:
             earlier[i] = line
     return [earlier[i] for i in sorted(earlier)], [line for _, line in tail]
+
+
+RUST_CACHE_RUN = re.compile(r"Run Swatinem/rust-cache@[0-9a-f]{40}")
+CACHE_STEPS = {"Cache cargo dependencies", "Cache cargo build"}
+NATIVE_STEPS = {
+    "Rust build/test gate", "Check Rust with Clippy", "Check the packet diagnostics binary",
+    "Compile and run the workspace tests", "Build the debug and release workspace",
+    "Test VPN leak protection", "Build and stop the exact standalone daemon",
+    "Check workspace Clippy before platform fanout", "Check WebUI types before compiler fanout",
+}
+
+
+def cache_observations(lines: Iterator[bytes]) -> dict[str, Any]:
+    """@brief Extract recognized rust-cache outcomes without retaining paths, keys or raw output."""
+    result = {}
+    phase = ""
+    target = ""
+    for raw in lines:
+        line = raw.decode("utf-8", errors="replace").partition(" ")[2].strip()
+        if line.startswith("##[group]") and RUST_CACHE_RUN.fullmatch(line.removeprefix("##[group]")):
+            phase = "config"
+        elif not phase:
+            continue
+        elif line.startswith("##[group]Run "):
+            phase = "work"
+        elif line == "Post job cleanup.":
+            phase = "post"
+        elif phase == "config" and line.startswith("CARGO_TARGET_DIR: "):
+            target = line.removeprefix("CARGO_TARGET_DIR: ").replace("\\", "/")
+        elif phase == "config" and line == "Cache Paths:":
+            phase = "paths"
+        elif phase == "paths":
+            # WHY: A checkout-local cache can hit even when Cargo builds outside the checkout.
+            path = line.replace("\\", "/")
+            if line == "Cache Key:":
+                phase = "restore"
+            elif path == target and path.endswith(("/emulebb-rust-out/builds/rust/target",
+                                                     "/emulebb-shutdown/builds/rust/target")):
+                result["target"] = "external"
+            elif path.endswith("/emulebb-rust/emulebb-rust/target"):
+                result["target"] = "checkout"
+        elif phase in {"restore", "save"} and (size := re.fullmatch(r"Cache Size: .+ \(([0-9]{1,16}) B\)", line)):
+            result[f"{phase}Bytes"] = int(size[1])
+        elif phase == "restore":
+            if line == "No cache found.":
+                result["restore"] = "miss"
+            elif match := re.fullmatch(r'Restored from cache key ".+" full match: (true|false)\.', line):
+                result.update(restore="hit", fullMatch=match[1] == "true")
+        elif phase == "post":
+            if line == "Cache up-to-date.":
+                result["save"] = "up-to-date"
+            elif line == "... Saving cache ...":
+                phase = "save"
+        elif phase == "save" and line == "Cache saved successfully":
+            result["save"] = "saved"
+    return result
+
+
+def native_cache_report(run_id: int, destination: Path | None) -> None:
+    """@brief Read one completed Rust CI attempt without polling or modifying the run."""
+    run = read_run(RUST_REPO, run_id)
+    if ((run.get("repository") or {}).get("full_name") != RUST_REPO or run.get("status") != "completed"
+            or run.get("path") not in {".github/workflows/ci.yml", ".github/workflows/optional-platforms.yml"}
+            or not re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha") or "")):
+        raise RuntimeError("Expected a completed Rust CI or optional platforms run with a source SHA")
+    jobs = read_attempt_jobs(RUST_REPO, run)
+    history = previous_jobs(RUST_REPO, run)
+    prior_names = {row["name"] for row in history}
+    now = datetime.now(timezone.utc)
+    rows = []
+    for job in jobs:
+        if not (re.fullmatch(r"build\+test \((?:ubuntu|windows|macos)-[\w.-]+\)", job["name"])
+                or job["name"] in {"Clippy + WebUI typecheck preflight",
+                                   "Clippy + WebUI typecheck preflight / Clippy + WebUI typecheck preflight"}
+                or job["name"] == "Standalone shutdown (macOS ARM64)"):
+            continue
+        if (job.get("status") != "completed" or job.get("head_sha") != run["head_sha"]
+                or not 1 <= job["run_attempt"] <= run["run_attempt"]):
+            raise RuntimeError("Inconsistent native job identity or state")
+        disposition, queue, execution = job_timing(job, prior_names, now)
+        if job["run_attempt"] < run["run_attempt"] or disposition == "reused":
+            disposition, queue, execution = "reused", None, None
+        elif disposition != "skipped" and not job.get("steps") and not job.get("runner_id"):
+            disposition, queue, execution = "unassigned", elapsed_seconds(
+                job.get("created_at"), job.get("completed_at"), now), None
+        cache = {"restore": "unknown", "target": "unknown", "save": "unknown"}
+        steps = {}
+        rows.append({"id": job["id"], "attempt": job["run_attempt"], "name": job["name"],
+                     "conclusion": job.get("conclusion"), "disposition": disposition,
+                     "queueSeconds": queue, "executionSeconds": execution, "steps": steps, "cache": cache})
+        if disposition == "reused" and job.get("conclusion") == "success":
+            if original := original_execution(job, history):
+                rows[-1].update(sourceJobId=original["id"], sourceAttempt=original["run_attempt"])
+        if disposition not in {"new", "rerun"}:
+            continue
+        for step in job.get("steps") or []:
+            name = step["name"]
+            action = name.removeprefix("Post ")
+            cache_step = action in CACHE_STEPS or RUST_CACHE_RUN.fullmatch(action)
+            if name not in NATIVE_STEPS and not cache_step:
+                continue
+            seconds = elapsed_seconds(step.get("started_at"), step.get("completed_at"), now) if (
+                step.get("completed_at") and step.get("conclusion") != "skipped") else None
+            steps[name] = {"conclusion": step.get("conclusion"), "seconds": seconds}
+            if cache_step and action == name and step.get("conclusion") != "skipped":
+                try:
+                    cache.update(cache_observations(job_log_lines(RUST_REPO, job["id"])))
+                except (OSError, RuntimeError):
+                    cache["log"] = "unavailable"
+    wall = elapsed_seconds(run.get("run_started_at"), run["updated_at"], now) if run.get("updated_at") else None
+    payload = {"repository": RUST_REPO, "workflow": run["path"], "sourceSha": run["head_sha"],
+               "event": run.get("event"), "elapsedSeconds": wall,
+               "runId": run_id, "attempt": run["run_attempt"], "conclusion": run.get("conclusion"), "jobs": rows}
+    if destination:
+        write_snapshot(destination, payload)
+    print(json.dumps(payload))
 
 
 def job_check_annotations(repo: str, job: dict[str, Any]) -> list[tuple[str, str]]:
@@ -1169,7 +1290,7 @@ def verify_openbsd_runner(repo: str, run_id: int, run: dict[str, Any], jobs: lis
             or not 0 < job["run_attempt"] <= run["run_attempt"]
             or job.get("status") != "completed" or job.get("conclusion") != "success"):
         raise RuntimeError("Expected a successful OpenBSD ARM64 package job for this run and source")
-    execution = openbsd_execution(job, history)
+    execution = original_execution(job, history)
     group = OPENBSD_REHEARSAL_GROUP if rehearsal else OPENBSD_RELEASE_GROUP
     if (not execution or not execution.get("started_at") or not execution.get("completed_at")
             or type(execution.get("runner_id")) is not int or execution["runner_id"] != runner_id
@@ -1470,6 +1591,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--push-workflow", action="append", default=[], metavar="FILE",
                         help="Require this workflow filename in --commit push scope. Repeat for every expected workflow.")
     target.add_argument("--run", type=int, help="Exact workflow run ID to monitor.")
+    parser.add_argument("--native-cache-report", action="store_true",
+                        help="Report native job timings and cache evidence once for a completed Rust CI --run.")
     target.add_argument("--preflight-openbsd-arm64", choices=("release", "rehearsal"),
                         help="Check the Rust runner group and idle capacity once without dispatching.")
     parser.add_argument("--builder-sha", help="Reviewed merged Builder workflow SHA for --preflight-openbsd-arm64.")
@@ -1516,6 +1639,12 @@ def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
 def validate_timing(args: argparse.Namespace) -> None:
     """Reject invalid poll intervals, timing conflicts and mutation-mode options."""
 
+    if args.native_cache_report and (
+            not args.run or args.run < 1 or args.repo not in (None, RUST_REPO) or args.retry_job is not None
+            or args.job_log is not None or args.once or args.fail_fast or args.until_terminal
+            or args.timeout_seconds is not None or args.interval_seconds != 20 or args.settle_seconds != 30
+            or args.publication_tag is not None or args.candidate_pr is not None or args.openbsd_arm64_runner_id is not None):
+        raise RuntimeError("--native-cache-report requires a Rust --run without monitoring or retry options")
     if args.preflight_openbsd_arm64:
         if not re.fullmatch(r"[a-f0-9]{40}", args.builder_sha or ""):
             raise RuntimeError("--preflight-openbsd-arm64 requires a full --builder-sha")
@@ -1604,6 +1733,9 @@ def main() -> int:
             preflight_openbsd_runner(args.preflight_openbsd_arm64, args.builder_sha)
             return 0
         destination = resolve_snapshot(args.snapshot)
+        if args.native_cache_report:
+            native_cache_report(args.run, destination)
+            return 0
         if is_rust_validation_dispatch(args):
             dispatch_rust_validation(args.repo or RUST_REPO, args, destination)
             return 0
