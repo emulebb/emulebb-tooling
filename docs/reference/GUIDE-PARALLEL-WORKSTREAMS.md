@@ -209,6 +209,15 @@ and integrated. On resume, verify its registration, branch, origin, and Git
 worktree identity before editing. A stale record is a diagnostic, not a cleanup
 instruction.
 
+To review outstanding checkouts before retirement, run
+`python -m emule_workspace workstream status --retirement-plan --json`.
+Add a positional workstream ID after `status` to narrow the report. The preview
+lists each HEAD, tracked or untracked changes, ignored files and ancestry or
+patch equivalence against the local `origin/main`. Inspect `requires_review`
+even on success. An unreadable checkout or invalid registration returns a
+nonzero exit code. The preview leaves local refs untouched and skips PR
+queries. Use the guarded commands below for actual removal.
+
 ### Retire One Integrated Companion
 
 When a companion repository is integrated but another repository in the same
