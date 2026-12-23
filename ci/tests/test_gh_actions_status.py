@@ -100,6 +100,22 @@ class TestFailedJobLog(unittest.TestCase):
         self.assertLessEqual(len(errors), WATCHER["JOB_LOG_ERROR_LINES"])
         self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
 
+    def test_cleanup_noise_cannot_displace_the_first_failure_and_last_annotation(self):
+        read = WATCHER["download_job_log_evidence"]
+        process = MagicMock()
+        diagnostic = b"could not fetch pinned Alpine manifest\n"
+        first = b"##[error]Process completed with exit code 1.\n"
+        last = b"##[error]Failed to CreateArtifact: ETIMEDOUT\n"
+        noise = b"daemon connection error: session unavailable\n" * 50
+        process.stdout = BytesIO(noise + diagnostic + first + noise + last + noise + b"cleanup\n" * 40)
+        process.wait.return_value = 0
+        with patch("subprocess.Popen") as launcher:
+            launcher.return_value.__enter__.return_value = process
+            earlier, tail = read("example/repo", 31)
+        self.assertLessEqual(len(earlier), WATCHER["JOB_LOG_ERROR_LINES"])
+        self.assertEqual([line for line in earlier if line in (diagnostic, first, last)], [diagnostic, first, last])
+        self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
+
     def test_job_log_can_print_through_a_legacy_windows_encoding(self):
         report = WATCHER["report_failed_job_log"]
         metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}

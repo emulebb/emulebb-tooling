@@ -795,6 +795,8 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
     errors: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_ERROR_LINES)
     previous: deque[tuple[int, bytes]] = deque(maxlen=4)
     tail: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_TAIL_LINES)
+    first_annotation: list[tuple[int, bytes]] = []
+    last_annotation: tuple[int, bytes] | None = None
     context = 0
     received = 0
     continued = False
@@ -816,6 +818,12 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
                     raise RuntimeError("Job log exceeds the read limit; inspect the job on GitHub")
                 if not continued and raw.strip():
                     tail.append((index, raw))
+                    if b"##[error]" in raw:
+                        # A noisy Docker teardown can displace the failing command
+                        # and a separate upload error from the rolling excerpt.
+                        if not first_annotation:
+                            first_annotation = list(tail)[-5:]
+                        last_annotation = (index, raw)
                     if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
                         # WHY: a command's diagnostic often precedes the generic
                         # process exit marker and disappears behind runner cleanup.
@@ -837,7 +845,15 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
         # WHY: gh may emit a response containing an expiring signed URL or raw log bytes.
         raise JobLogUnavailable(f"Log for terminal job {job_id} is unavailable from GitHub")
     tail_indexes = {index for index, _ in tail}
-    return [raw for index, raw in errors if index not in tail_indexes], [raw for _, raw in tail]
+    if last_annotation is not None:
+        first_annotation.append(last_annotation)
+    earlier = {i: line for i, line in first_annotation if i not in tail_indexes}
+    for i, line in reversed(errors):
+        if len(earlier) >= JOB_LOG_ERROR_LINES:
+            break
+        if i not in tail_indexes:
+            earlier[i] = line
+    return [earlier[i] for i in sorted(earlier)], [line for _, line in tail]
 
 
 def job_check_annotations(repo: str, job: dict[str, Any]) -> list[tuple[str, str]]:
