@@ -701,6 +701,7 @@ class TestAttemptTiming(unittest.TestCase):
             ["--run", "9", "--retry-job", "10", "--attempt", "1"],
             ["--dispatch-arm64", "example"],
             ["--dispatch-ci", "linux-rest"],
+            ["--dispatch-platforms", "macos"],
         )
         for selection in cases:
             with self.subTest(selection=selection), redirect_stderr(StringIO()) as stderr:
@@ -1447,6 +1448,7 @@ class TestValidationDispatch(unittest.TestCase):
 
     def options(self, **overrides):
         return Namespace(**({"ref": self.ref, "source_sha": self.sha, "dispatch_ci": "linux-rest",
+                             "dispatch_platforms": None,
                              "dispatch_rest_replay": None, "dispatch_soak": None, "producer_source_sha": None,
                              "input": []} | overrides))
 
@@ -1486,6 +1488,45 @@ class TestValidationDispatch(unittest.TestCase):
         submit = gh.call_args_list[1].args[0]
         self.assertEqual([part for part in submit if part.startswith("inputs[")],
                          ["inputs[lane]=ci-contracts", f"inputs[expected_source_sha]={self.sha}"])
+
+    def test_native_and_platform_dispatch_verify_the_selected_workflow(self):
+        main = WATCHER["main"]
+        cases = [
+            ("--dispatch-ci", "native", "ci.yml"),
+            *(("--dispatch-platforms", lane, "optional-platforms.yml")
+              for lane in ("full", "macos", "android", "macos-shutdown")),
+        ]
+        for flag, lane, workflow in cases:
+            for observed in ("ci.yml", "optional-platforms.yml"):
+                path = f".github/workflows/{observed}"
+                gh = Mock(side_effect=[self.branch(), {"workflow_run_id": 42}, self.run_record(path=path)])
+                argv = ["watch", flag, lane, "--ref", self.ref, "--source-sha", self.sha]
+                with (self.subTest(flag=flag, lane=lane, observed=observed), TemporaryDirectory() as directory,
+                      patch("sys.argv", argv), redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+                    receipt = Path(directory) / "dispatch.json"
+                    with patch.dict(main.__globals__, {"run_gh": gh, "resolve_snapshot": lambda _: receipt}):
+                        self.assertEqual(main(), 0 if observed == workflow else 2)
+                    preflight, submit, read = [call.args[0] for call in gh.call_args_list]
+                    self.assertEqual(preflight[-1], f"repos/{self.repo}/git/ref/heads/{self.ref}")
+                    self.assertEqual(submit[:4], ["api", "--method", "POST",
+                                                  f"repos/{self.repo}/actions/workflows/{workflow}/dispatches"])
+                    self.assertIn(f"ref={self.ref}", submit)
+                    self.assertEqual([part for part in submit if part.startswith("inputs[")],
+                                     [f"inputs[lane]={lane}", f"inputs[expected_source_sha]={self.sha}"])
+                    self.assertEqual(read, ["api", "--method", "GET", f"repos/{self.repo}/actions/runs/42"])
+                    evidence = json.loads(receipt.read_bytes())
+                    self.assertEqual(evidence["workflow"], workflow)
+                    self.assertEqual(evidence["observedWorkflowPath"], path)
+                    self.assertEqual(evidence["status"], "verified" if observed == workflow else "identity-mismatch")
+
+    def test_dispatch_rejects_cross_workflow_lanes_and_combined_targets(self):
+        for args in (["--dispatch-ci", "macos"], ["--dispatch-platforms", "native"],
+                     ["--dispatch-platforms", "full", "--dispatch-ci", "native"],
+                     ["--dispatch-platforms", "android", "--run", "42"]):
+            with (self.subTest(args=args), patch("sys.argv", ["watch", *args]), redirect_stderr(StringIO()),
+                  self.assertRaises(SystemExit) as error):
+                WATCHER["parse_args"]()
+            self.assertEqual(error.exception.code, 2)
 
     def test_dispatch_retries_only_exact_run_reads_when_github_has_not_exposed_the_run(self):
         dispatch = WATCHER["dispatch_rust_validation"]

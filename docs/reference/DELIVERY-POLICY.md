@@ -110,6 +110,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   shared preflight already runs it before Clippy. Avoid a second dispatch
   when the same revision is covered. Package bytes, guest behavior and the
   full Stable rehearsal still require their own evidence.
+- For Linux and Windows native jobs and dependent REST checks, use
+  `python scripts/gh-actions-status.py --dispatch-ci native --ref <branch> --source-sha <full-sha>`.
+  For optional platforms, replace `--dispatch-ci native` with
+  `--dispatch-platforms <lane>` (`full`, `macos`, `android` or `macos-shutdown`).
+  Use `native` and `macos` together to measure the six native dependency
+  caches. Monitor the verified run IDs from the dispatch receipts.
 - To measure native CI cache changes, use
   `python scripts/gh-actions-status.py --run <id> --native-cache-report --snapshot reports/<name>.json`
   after each completed CI or optional platform run. Compare distinct runs on

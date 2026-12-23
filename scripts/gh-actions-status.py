@@ -61,10 +61,12 @@ OPENBSD_ARM64_JOB = ("Qualify required native BSD packages / openbsd-arm64 / "
 OPENBSD_RELEASE_GROUP = "rust-release-openbsd-arm64"
 OPENBSD_REHEARSAL_GROUP = "rust-rehearsal-openbsd-arm64"
 RUST_CI_WORKFLOW = "ci.yml"
+RUST_PLATFORMS_WORKFLOW = "optional-platforms.yml"
 # Job pages include step details. The 100-job request returned HTTP 502
 # repeatedly for a large Stable rerun whose smaller pages were readable.
 JOB_PAGE_SIZE = 30
-RUST_CI_LANES = ("full", "ci-contracts", "preflight", "linux-rest", "windows", "musl")
+RUST_CI_LANES = ("full", "ci-contracts", "preflight", "native", "linux-rest", "windows", "musl")
+RUST_PLATFORM_LANES = ("full", "macos", "android", "macos-shutdown")
 REST_REPLAY_SCOPES = ("full", "category-reopen")
 PERSISTENCE_SOAK_SIZES = ("50000", "100000")
 REST_REPLAY_INPUTS = {
@@ -928,7 +930,8 @@ def native_cache_report(run_id: int, destination: Path | None) -> None:
     """@brief Read one completed Rust CI attempt without polling or modifying the run."""
     run = read_run(RUST_REPO, run_id)
     if ((run.get("repository") or {}).get("full_name") != RUST_REPO or run.get("status") != "completed"
-            or run.get("path") not in {".github/workflows/ci.yml", ".github/workflows/optional-platforms.yml"}
+            or run.get("path") not in {f".github/workflows/{RUST_CI_WORKFLOW}",
+                                       f".github/workflows/{RUST_PLATFORMS_WORKFLOW}"}
             or not re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha") or "")):
         raise RuntimeError("Expected a completed Rust CI or optional platforms run with a source SHA")
     jobs = read_attempt_jobs(RUST_REPO, run)
@@ -1415,7 +1418,11 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
     if not ref or not re.fullmatch(r"[a-f0-9]{40}", sha or ""):
         raise RuntimeError("Supply --ref with a pushed branch name and --source-sha with its full lowercase SHA")
 
-    if args.dispatch_ci is not None:
+    workflow = RUST_CI_WORKFLOW
+    if args.dispatch_platforms is not None:
+        workflow = RUST_PLATFORMS_WORKFLOW
+        inputs = {"lane": args.dispatch_platforms}
+    elif args.dispatch_ci is not None:
         inputs = {"lane": args.dispatch_ci}
     elif args.dispatch_soak is not None:
         inputs = {"lane": "persistence-qualification", "library_files": args.dispatch_soak}
@@ -1439,7 +1446,7 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
     assert receipt is not None
     receipt.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "repository": repo, "requestId": request_id, "workflow": RUST_CI_WORKFLOW, "ref": ref,
+        "repository": repo, "requestId": request_id, "workflow": workflow, "ref": ref,
         "sourceSha": sha, "inputs": inputs, "status": "attempted",
         "requestedAt": datetime.now(timezone.utc).isoformat(),
     }
@@ -1449,7 +1456,7 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
     except FileExistsError as exc:
         raise RuntimeError(f"Dispatch receipt already exists at {receipt}; no dispatch was sent") from exc
 
-    endpoint = f"repos/{repo}/actions/workflows/{RUST_CI_WORKFLOW}/dispatches"
+    endpoint = f"repos/{repo}/actions/workflows/{workflow}/dispatches"
     arguments = ["api", "--method", "POST", endpoint, "-H", "X-GitHub-Api-Version: 2026-03-10", "-f", f"ref={ref}"]
     for name, value in inputs.items():
         arguments.extend(["-f", f"inputs[{name}]={value}"])
@@ -1473,16 +1480,17 @@ def dispatch_rust_validation(repo: str, args: argparse.Namespace, destination: P
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"Dispatched {url}; run identity is unverified. Receipt: {receipt}. {exc}") from exc
     payload.update(observedSourceSha=run.get("head_sha"), observedRef=run.get("head_branch"),
+                   observedWorkflowPath=run.get("path"),
                    observedAt=datetime.now(timezone.utc).isoformat())
     if (run.get("id") != run_id or run.get("head_sha") != sha or run.get("head_branch") != ref
-            or run.get("event") != "workflow_dispatch" or run.get("path") != f".github/workflows/{RUST_CI_WORKFLOW}"
+            or run.get("event") != "workflow_dispatch" or run.get("path") != f".github/workflows/{workflow}"
             or (run.get("head_repository") or {}).get("full_name") != repo):
         payload.update(status="identity-mismatch")
         write_snapshot(receipt, payload)
         raise RuntimeError(f"Dispatched run identity did not match the request: {url}. Receipt: {receipt}")
     payload.update(status="verified")
     write_snapshot(receipt, payload)
-    print(f"Dispatched {RUST_CI_WORKFLOW} lane {inputs['lane']} at {sha} {url}\nReceipt: {receipt}", flush=True)
+    print(f"Dispatched {workflow} lane {inputs['lane']} at {sha} {url}\nReceipt: {receipt}", flush=True)
 
 
 def check_bucket(check: dict[str, Any]) -> str:
@@ -1603,6 +1611,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--builder-sha", help="Reviewed merged Builder workflow SHA for --preflight-openbsd-arm64.")
     target.add_argument("--dispatch-arm64", metavar="REQUEST_ID", help="Dispatch one correlated ARM64 diagnostic.")
     target.add_argument("--dispatch-ci", choices=RUST_CI_LANES, help="Dispatch a Rust CI lane without waiting.")
+    target.add_argument("--dispatch-platforms", choices=RUST_PLATFORM_LANES,
+                        help="Dispatch a Rust optional platform lane without waiting.")
     target.add_argument("--dispatch-rest-replay", choices=REST_REPLAY_SCOPES,
                         help="Dispatch Rust REST replay using a retained producer artifact.")
     target.add_argument("--dispatch-soak", choices=PERSISTENCE_SOAK_SIZES, nargs="?", const="50000",
@@ -1638,7 +1648,9 @@ def parse_args() -> argparse.Namespace:
 
 def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
     """Identify one of the Rust validation dispatch modes."""
-    return any(mode is not None for mode in (args.dispatch_ci, args.dispatch_rest_replay, args.dispatch_soak))
+    return any(mode is not None for mode in (
+        args.dispatch_ci, args.dispatch_platforms, args.dispatch_rest_replay, args.dispatch_soak,
+    ))
 
 
 def validate_timing(args: argparse.Namespace) -> None:
