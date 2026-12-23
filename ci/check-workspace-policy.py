@@ -828,24 +828,28 @@ def assert_text_not_contains(issues: list[str], repo_root: Path, relative_path: 
 
 
 def assert_rest_contract_defers_to_openapi(issues: list[str], tooling: Path) -> None:
-    """Checks REST contract documentation ownership."""
+    """Check that the active Rust contract guide defers route ownership to its OpenAPI file."""
 
-    relative_path = r"docs\rest\REST-API-CONTRACT.md"
-    text = get_optional_text(tooling, relative_path)
-    if text is None:
-        issues.append(f"{tooling}: missing required file: {relative_path}")
+    api = tooling / "docs/products/emulebb-rust/api"
+    guide = api / "README.md"
+    schema = api / "REST-API-OPENAPI.yaml"
+    if not schema.is_file():
+        issues.append(f"Missing Rust OpenAPI contract at {schema}")
+    if not guide.is_file():
+        issues.append(f"Missing Rust contract guide at {guide}")
         return
-    if "Source of truth:** [REST-API-OPENAPI.yaml](REST-API-OPENAPI.yaml)" not in text:
-        issues.append(f"{tooling}\\{relative_path}: REST contract doc must identify OpenAPI as the source of truth.")
-    active_text = text.split("## Retired Before Public Release", 1)[0]
+    text = read_text(guide)
+    owner = rf"^`{re.escape(schema.name)}`\s+(?:here\s+)?is\s+the\s+source\s+of\s+truth\b"
+    if not re.search(owner, text, re.MULTILINE):
+        issues.append(f"{guide} must identify {schema.name} as the source of truth.")
     route_patterns = (
         r"(?im)^\s*\|.*\b(GET|POST|PATCH|DELETE)\b\s+(/api/v1|/app|/status|/stats|/snapshot|/categories|/transfers|/shared|/uploads|/upload-queue|/servers|/kad|/searches|/friends|/logs)\b",
         r"(?im)^\s*[-*]\s+`?(GET|POST|PATCH|DELETE)\s+(/api/v1|/app|/status|/stats|/snapshot|/categories|/transfers|/shared|/uploads|/upload-queue|/servers|/kad|/searches|/friends|/logs)\b",
     )
     for pattern in route_patterns:
-        match = re.search(pattern, active_text)
+        match = re.search(pattern, text)
         if match:
-            issues.append(f"{tooling}\\{relative_path}: active REST route tables/lists must live in REST-API-OPENAPI.yaml, not the human contract doc: {match.group(0).strip()}")
+            issues.append(f"{guide} duplicates a route owned by {schema.name} in {match.group(0).strip()}")
 
 
 def audit_doc_paths(root: Path) -> None:
