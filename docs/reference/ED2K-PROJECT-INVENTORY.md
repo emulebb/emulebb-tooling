@@ -44,7 +44,8 @@ defines the status, adoption, and participation markers.
 
 ## Selected Current Projects { #competitive-snapshot }
 
-GitHub stars and releases checked on 2026-12-19. Stars measure repository
+GitHub stars and releases were checked on 2026-12-19. The eMuleBB Rust
+release was updated on 2026-12-23. Stars measure repository
 visibility across all supported protocols. The detailed assessments track
 maintenance, maturity, and participation separately.
 
@@ -59,7 +60,7 @@ maintenance, maturity, and participation separately.
 | [Ember P2P][ember] | 51 | [v1.8.6][ember-release] | Client with protocol extensions. |
 | [njMule][njmule] | 44 | [v0.9.0][njmule-release] | Rust eD2K and Kad engine with desktop, Web, and headless modes. |
 | [Rust eD2K server][rust-server] | 37 | [v0.9.91][rust-server-release] | eDonkey2000 indexing server. |
-| [eMuleBB Rust][emulebb-rust] | 16 | [0.1.0 Stable][emulebb-rust-release] | Headless eD2K and Kad client with an embedded WebUI and REST API. |
+| [eMuleBB Rust][emulebb-rust] | 16 | [0.1.1 Stable][emulebb-rust-release] | Headless eD2K and Kad client with an embedded WebUI and REST API. |
 | [MyMule][mymule] | 16 | [v1.3.17][mymule-release] | Go client with a WebUI and automation integrations. |
 | [OctoMX][octomx] | 14 | [v6.12.0][octomx-release] | C++/Qt multi-network client with eD2K/Kad and a shared-file upload path. |
 | [eMuleRust][emulerust] | 6 | [v0.2.0-RC3][emulerust-release] | Independent Rust release candidate targeting eMule compatibility. |
@@ -85,7 +86,7 @@ maintenance, maturity, and participation separately.
 [rust-server]: https://github.com/andrey23127/ed2k-server
 [rust-server-release]: https://github.com/andrey23127/ed2k-server/releases/tag/v0.9.91
 [emulebb-rust]: https://github.com/emulebb/emulebb-rust
-[emulebb-rust-release]: https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0
+[emulebb-rust-release]: https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1
 [mymule]: https://github.com/i234dev/MyMule
 [mymule-release]: https://github.com/i234dev/MyMule/releases/tag/v1.3.17
 [octomx]: https://github.com/robtacconelli/OctoMX
@@ -96,10 +97,12 @@ maintenance, maturity, and participation separately.
 
 ### eMuleBB Rust status { #how-good-are-we }
 
-eMuleBB Rust published its first numbered Stable release on 2026-12-17. The
-[Rust release scope](../products/emulebb-rust/RELEASE-SCOPE.md) records
-qualification and exclusions. See the [client entries](ed2k-inventory/CLIENTS.md)
-for participation warnings and the evidence behind individual classifications.
+eMuleBB Rust is a headless eD2K and Kad client. Its first numbered Stable
+release appeared on 2026-12-17. [Stable 0.1.1][emulebb-rust-release] adds
+OpenBSD ARM64 and a responsive WebUI with shared phone and desktop URLs.
+See the [Rust release scope](../products/emulebb-rust/RELEASE-SCOPE.md)
+and the [client entries](ed2k-inventory/CLIENTS.md) for platform support,
+participation warnings and the evidence behind the classifications.
 
 ## Category Index
 

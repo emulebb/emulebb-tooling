@@ -14,7 +14,7 @@
       "repository_key": "emulebb-rust",
       "display_name": "eMuleBB Rust",
       "lifecycle_label": "Stable",
-      "published_version": "0.1.0",
+      "published_version": "0.1.1",
       "development_target": "Client reliability",
       "development_eta": "Follow the roadmap for planned work.",
       "testing_summary": "The platform guide describes available packages and the evidence for each platform.",

@@ -51,10 +51,12 @@ profile upgrade baseline. It included Windows 10 x86 and deferred OpenBSD ARM64.
 [Stable 0.1.0](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0) ·
 [Qualification run](https://github.com/emulebb/emulebb-rust/actions/runs/49967573561)
 
-Version 0.1.1 focuses on Client stabilization, a responsive WebUI, and
-platform qualification. Negotiated protocol expansion belongs to later Client
-work. Follow the milestone for active work and GitHub Releases for available
-packages. [0.1.1 milestone](https://github.com/emulebb/emulebb-rust/milestone/7)
+[Stable 0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1) improves eD2K and Kad
+connections, upload queues and recovery of interrupted downloads. The dark
+WebUI uses the same resource URLs on phones and desktops. OpenBSD 8.0 now
+has native packages for both x64 and ARM64. The P2P data plane uses IPv4.
+[Release build](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944) ·
+[0.1.1 milestone](https://github.com/emulebb/emulebb-rust/milestone/7)
 
 ## Historical Beta 3 hold and work priority (2026-11-13) { #current-operator-hold-and-work-priority-2026-11-13 }
 
@@ -213,10 +215,10 @@ Each release documents its supported profile range. Use the
 [Persistence Policy](reference/PERSISTENCE-POLICY.md) for forward upgrades,
 backup and recovery. The operator selects the release version and authorizes
 publication.
-[Stable 0.1.0 profile compatibility](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0#profile-compatibility)
+[Updating an existing profile](reference/GUIDE-GETTING-STARTED.md#shutdown-updates-and-rollback)
 
-- For 0.1.1, require previous-Stable continuity on Windows x64, Linux x64
-  musl, and the signed Android APK. Cover other package lanes when their
+- The 0.1.1 build verified in-place upgrades from 0.1.0 on Windows x64, Linux
+  x64 musl and the signed Android APK. Cover other package lanes when their
   installer, service, or profile handling differs.
 - Verify the existing stock eMule and eMuleBB MFC completed-library import
   with the packaged daemon and the documented Python importer. Verify
@@ -231,7 +233,7 @@ publication.
   to the full selected package inventory.
 - For BSD, pin guest versions and verify install and manual start on each
   selected CPU.
-  Stable 0.1.0 included native FreeBSD, NetBSD, DragonFly BSD, and OpenBSD
+  Stable 0.1.1 includes native FreeBSD, NetBSD, DragonFly BSD and OpenBSD
   packages. Its DSM and QTS packages passed static checks. See
   [platform evidence](reference/GUIDE-DOWNLOADS-PLATFORMS.md) for runtime coverage.
 - Collect Chromebook Crostini and Android device results separately for
