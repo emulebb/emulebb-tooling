@@ -1298,7 +1298,8 @@ def snapshot_signature(
     """Return a stable signature used to suppress unchanged polling output."""
 
     check_values = tuple(
-        sorted((str(item.get("name") or ""), str(item.get("state") or "")) for item in checks)
+        sorted((str(item.get("name") or ""), str(item.get("state") or ""), str(item.get("link") or ""))
+               for item in checks)
     )
     run_values = tuple(
         sorted(
@@ -1322,16 +1323,18 @@ def print_summary(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, r
     print(f"{format_counts('checks', check_buckets)} {format_counts('head-runs', run_buckets)}", flush=True)
 
 
-def print_failures(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, require_success: bool = False) -> None:
-    """Print only failed names and links."""
+def failure_lines(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, require_success: bool = False) -> list[str]:
+    """Return failed names and links in observation order."""
 
+    lines = []
     for check in checks:
         if check_bucket(check) == "failed":
-            print(f"failed check: {check.get('name') or 'unknown'} {check.get('link') or ''}".rstrip())
+            lines.append(f"failed check: {check.get('name') or 'unknown'} {check.get('link') or ''}".rstrip())
     for run in runs:
         if run_bucket(run, require_success=require_success) == "failed":
             name = run.get("name") or run.get("path") or "unknown"
-            print(f"failed run: {name} {run.get('html_url') or ''}".rstrip())
+            lines.append(f"failed run: {name} {run.get('html_url') or ''}".rstrip())
+    return lines
 
 
 def parse_args() -> argparse.Namespace:
@@ -1358,7 +1361,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--repo", help="OWNER/REPO. Defaults to emulebb/emulebb-rust for Rust dispatch, otherwise the current checkout.")
     parser.add_argument("--once", action="store_true", help="Print one snapshot without waiting.")
     parser.add_argument("--fail-fast", action="store_true",
-                        help="With --run, exit on the first actionable failure in the current attempt.")
+                        help="Exit on a failed PR check, commit workflow or actionable job in the selected run.")
     parser.add_argument("--snapshot", type=Path, help="Save status or a dispatch receipt under the inherited output root.")
     parser.add_argument("--retry-job", type=int, metavar="JOB_ID", help="Explicitly retry a failed job and its dependents.")
     parser.add_argument("--with-port-package", action="store_true",
@@ -1406,11 +1409,11 @@ def validate_timing(args: argparse.Namespace) -> None:
                 or args.until_terminal or args.timeout_seconds is not None or args.publication_tag
                 or args.candidate_pr is not None or args.openbsd_arm64_runner_id is not None or args.with_port_package):
             raise RuntimeError("--job-log requires --run and a positive --attempt in place of monitoring or retry options")
-    if args.until_terminal and (args.once or args.retry_job is not None or args.dispatch_arm64 is not None
-                                or is_rust_validation_dispatch(args)):
+    mutation = args.retry_job is not None or args.dispatch_arm64 is not None or is_rust_validation_dispatch(args)
+    if args.until_terminal and (args.once or mutation):
         raise RuntimeError("--until-terminal requires PR, commit or run monitoring without --once")
-    if args.fail_fast and (args.run is None or args.retry_job is not None):
-        raise RuntimeError("--fail-fast requires --run monitoring")
+    if args.fail_fast and mutation:
+        raise RuntimeError("--fail-fast requires PR, commit or run monitoring")
     if args.retry_job is not None:
         if args.run is None or not args.attempt or args.attempt < 1 or args.retry_job < 1 or args.once or args.snapshot:
             raise RuntimeError("--retry-job requires --run and a positive --attempt in place of monitoring options")
@@ -1486,6 +1489,7 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
     scoped_push = bool(args.push_workflow)
     deadline = None if args.timeout_seconds is None else time.monotonic() + args.timeout_seconds
     last_signature: tuple[Any, ...] | None = None
+    last_failures: set[str] = set()
     last_attempt = None
     last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
     history: list[dict[str, Any]] = []
@@ -1567,8 +1571,15 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
             pending = bool(missing) or "pending" in buckets
             observed = bool(checks or runs)
 
-            if failed:
-                print_failures(checks, runs, require_success=scoped_push)
+            if changed:
+                failures = failure_lines(checks, runs, require_success=scoped_push) if failed else []
+                for line in failures:
+                    if line not in last_failures:
+                        print(line, flush=True)
+                last_failures = set(failures)
+            # Report failures immediately. A retry must wait for active siblings,
+            # but a failed workflow can prevent a missing sibling from ever starting.
+            if failed and (args.once or args.fail_fast or "pending" not in buckets):
                 return 1
             if args.publication_tag and observed and not pending:
                 return 0 if verify_nightly_publication(repo, run, jobs, args.publication_tag) else 4

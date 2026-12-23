@@ -499,6 +499,56 @@ class TestAttemptTiming(unittest.TestCase):
                     self.assertIn("Verify archive inputs", stdout.getvalue())
                     self.assertIn("An actionable job failed", stderr.getvalue())
 
+    def test_mixed_results_report_early_and_keep_observing_visible_siblings(self):
+        main = WATCHER["main"]
+        source = "a" * 40
+        mac = {"name": "macos-15", "state": "CANCELLED", "link": "https://example.com/jobs/8"}
+        failed = {"id": 8, "name": "Mac", "status": "completed", "conclusion": "failure",
+                  "html_url": "https://example.com/runs/8"}
+        active = {"id": 9, "name": "Linux", "status": "in_progress"}
+        complete = {**active, "status": "completed", "conclusion": "success"}
+        for mode, target in (("--pr", "112"), ("--commit", source)):
+            for flags in ([], ["--until-terminal"], ["--once"], ["--fail-fast"]):
+                with self.subTest(mode=mode, flags=flags):
+                    snapshots = Mock(side_effect=[
+                        ({"headRefOid": source}, [mac], [active]),
+                        ({"headRefOid": source}, [mac, {"state": "SUCCESS"}], [active]),
+                        ({"headRefOid": source}, [mac], [complete]),
+                    ])
+                    runs = Mock(side_effect=[[failed, active], [failed, complete]])
+                    output = StringIO()
+                    message = ("failed check: macos-15 " + mac["link"] if mode == "--pr"
+                               else "failed run: Mac " + failed["html_url"])
+
+                    def observe_wait(_):
+                        self.assertIn(message, output.getvalue())
+
+                    argv = ["status", "--repo", "example/repo", mode, target, *flags]
+                    with (patch("sys.argv", argv), patch("time.sleep", side_effect=observe_wait) as wait,
+                          patch.dict(main.__globals__, {"snapshot_pr": snapshots, "resolve_commit": Mock(return_value=source),
+                                                       "read_head_runs": runs, "run_gh": Mock(side_effect=AssertionError)}),
+                          redirect_stdout(output)):
+                        self.assertEqual(main(), 1)
+                    self.assertEqual(output.getvalue().count(message), 1)
+                    early = "--once" in flags or "--fail-fast" in flags
+                    self.assertEqual(wait.call_count, 0 if early else (2 if mode == "--pr" else 1))
+
+    def test_pr_observer_replaces_a_superseded_failure_with_the_new_head(self):
+        main = WATCHER["main"]
+        failed = {"name": "Mac", "state": "CANCELLED"}
+        snapshots = Mock(side_effect=[
+            ({"headRefOid": "a" * 40}, [{**failed, "link": "jobs/1"}, {"state": "QUEUED"}], []),
+            ({"headRefOid": "a" * 40}, [{**failed, "link": "jobs/2"}, {"state": "QUEUED"}], []),
+            ({"headRefOid": "b" * 40}, [{"name": "Mac", "state": "SUCCESS"}], []),
+        ])
+        with (patch("sys.argv", ["status", "--repo", "example/repo", "--pr", "112", "--settle-seconds", "0"]),
+              patch("time.sleep"), patch.dict(main.__globals__, {"snapshot_pr": snapshots}),
+              redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 0)
+        self.assertIn("failed check: Mac jobs/1", output.getvalue())
+        self.assertIn("failed check: Mac jobs/2", output.getvalue())
+        self.assertIn("complete: PR #112 head=bbbbbbbb", output.getvalue())
+
     def test_watches_wait_for_terminal_status_unless_a_snapshot_or_observation_window_is_requested(self):
         main = WATCHER["main"]
         source = "a" * 40
@@ -557,6 +607,11 @@ class TestAttemptTiming(unittest.TestCase):
                 with patch("sys.argv", ["gh-actions-status.py", "--until-terminal", *selection]):
                     self.assertEqual(main(), 2)
                 self.assertIn("--until-terminal requires PR, commit or run monitoring", stderr.getvalue())
+            if "--once" not in selection:
+                with (patch("sys.argv", ["gh-actions-status.py", "--fail-fast", *selection]),
+                      redirect_stderr(StringIO()) as error):
+                    self.assertEqual(main(), 2)
+                    self.assertIn("--fail-fast requires PR, commit or run monitoring", error.getvalue())
         with (patch("sys.argv", ["gh-actions-status.py", "--commit", "main", "--until-terminal", "--timeout-seconds", "10"]),
               redirect_stderr(StringIO()), self.assertRaises(SystemExit) as failure):
             main()
@@ -620,6 +675,19 @@ class TestPushWorkflowScope(unittest.TestCase):
     source = "a" * 40
     repo = "example/repo"
     files = ["ci.yml", "codeql.yml", "optional-platforms.yml"]
+
+    def test_a_known_failure_does_not_wait_forever_for_an_absent_push_workflow(self):
+        main = WATCHER["main"]
+        failed = self.run_row("ci.yml", status="completed", conclusion="failure")
+        argv = ["status", "--repo", self.repo, "--commit", self.source, "--push-branch", "main",
+                "--push-workflow", "ci.yml", "--push-workflow", "codeql.yml"]
+        with (patch("sys.argv", argv), patch("time.sleep", side_effect=AssertionError),
+              patch.dict(main.__globals__, {"resolve_commit": Mock(return_value=self.source),
+                                            "read_push_workflows": Mock(return_value=([failed], ["codeql.yml"]))}),
+              redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 1)
+        self.assertIn("awaiting push workflows: codeql.yml", output.getvalue())
+        self.assertIn("failed run: ci.yml", output.getvalue())
 
     def run_row(self, file, **overrides):
         return {
