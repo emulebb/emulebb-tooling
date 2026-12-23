@@ -115,7 +115,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   after each completed CI or optional platform run. Compare distinct runs on
   the same source SHA and lane. Check the resolved target, restore and save
   outcomes, transferred bytes, build times and queue times. Exclude reused
-  jobs and report unknown observations separately.
+  jobs and report unknown observations separately. An `uploaded` result
+  records a completed transfer. Confirm reuse with a later restore on the
+  same target and check whether its key fully matched.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`

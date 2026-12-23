@@ -43,6 +43,18 @@ class TestNativeCacheReport(unittest.TestCase):
         unpinned = (line.replace(b"@" + b"a" * 40, b"@main") for line in self.lines("Cache Key:", "No cache found."))
         self.assertEqual(parse(unpinned), {})
 
+    def test_completed_upload_is_distinct_from_confirmed_save_or_rounded_progress(self):
+        parse = WATCHER["cache_observations"]
+        prefix = ("Cache Key:", "No cache found.", "Post job cleanup.", "... Saving cache ...")
+        complete = "Sent 765018391 of 765018391 (100.0%), 282.6 MBs/sec"
+        self.assertEqual(parse(self.lines(*prefix, complete, "Post job cleanup.")),
+                         {"restore": "miss", "save": "uploaded", "saveBytes": 765018391})
+        self.assertEqual(parse(self.lines(*prefix, complete, "Cache saved successfully"))["save"], "saved")
+        for progress in ("Sent 765018390 of 765018391 (100.0%), 282.6 MBs/sec",
+                         "Sent 0 of 0 (100%), 0.0 MBs/sec", "Sent 1 of 2 (50.0%), 1 MBs/sec"):
+            self.assertEqual(parse(self.lines(*prefix, progress)), {"restore": "miss"})
+        self.assertEqual(parse(self.lines("Cache Key:", "##[group]Run build", complete)), {})
+
     def test_only_current_executions_download_logs_and_unavailable_is_unknown(self):
         main = WATCHER["main"]
         run = {"id": 9, "run_attempt": 2, "head_sha": "a" * 40, "path": ".github/workflows/ci.yml",

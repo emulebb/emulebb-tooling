@@ -916,6 +916,11 @@ def cache_observations(lines: Iterator[bytes]) -> dict[str, Any]:
                 phase = "save"
         elif phase == "save" and line == "Cache saved successfully":
             result["save"] = "saved"
+        elif phase == "save" and (sent := re.fullmatch(
+                r"Sent ([0-9]{1,16}) of ([0-9]{1,16}) \(100(?:\.0+)?%\), .+", line)):
+            # WHY: Some runners end with upload progress. Only a later restore proves reuse.
+            if int(sent[1]) == int(sent[2]) > 0 and result.get("save") != "saved":
+                result.update(save="uploaded", saveBytes=int(sent[2]))
     return result
 
 
