@@ -15419,6 +15419,12 @@ components:
           type: string
         rating:
           type: integer
+          minimum: 0
+          maximum: 5
+          description: >-
+            Zero means no vote, including an out-of-range rating from a peer.
+            Ratings from 1 (lowest) to 5 (highest) count as votes. A comment
+            can appear with or without a vote.
         comment:
           type: string
     DownloadCommentPageEnvelope:
