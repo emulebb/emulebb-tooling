@@ -16,6 +16,15 @@ info:
     decision.
     Versioning policy and lineage:
     `emulebb-tooling/docs/active/API-V1-COMPATIBILITY.md`.
+
+    HTTP 503 alone does not authorize a retry. A Retry-After header on a
+    documented read or proven refusal suggests how long to wait in seconds.
+    It does not promise capacity. After a mutation, PERSISTENCE_COMMITTED
+    with details.committed=true confirms a durable change, while
+    PERSISTENCE_UNAVAILABLE can leave the outcome unknown. Read the affected
+    resource or collection before further changes. A busy response alone
+    does not establish which work ran. Inspect HTTP 207 items individually
+    and never replay the full batch because one item failed.
     The API uses `X-API-Key` authentication only; adapter compatibility
     (`/api/v2` qBit-compat, Torznab) must not weaken the native route shape.
 
@@ -375,12 +384,14 @@ paths:
             `PERSISTENCE_TOO_LARGE` when the inventory or its encoded response
             exceeds the persistence budget.
         "503":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CapacityResponse"
           description: |
             `EMULE_ERROR` when another inventory is in progress, all probe
             workers are busy, the storage inventory is unavailable or times out,
             or a probe worker fails. `PERSISTENCE_BUSY` when capacity for the
             inventory or its encoded response is temporarily unavailable.
+            Only the latter capacity refusal includes `Retry-After`. Repeat
+            the storage read after the suggested delay if it is still needed.
         default:
           $ref: "#/components/responses/ErrorResponse"
   /diagnostics/bundles:
@@ -393,7 +404,9 @@ paths:
         explicit confirmation field in the request body. The complete bounded
         bundle is returned inline and is never persisted by the daemon. One
         capture or retained capture response is admitted per listener. Concurrent
-        captures return HTTP 503 with SERVICE_BUSY; ordinary status reads remain
+        captures return HTTP 503 with SERVICE_BUSY. When the capture permit is
+        occupied, Retry-After suggests a delay before a fresh confirmed request.
+        The refused capture did not start. Ordinary status reads remain
         independent. Exact encoded size is measured before allocating the final
         response backing.
       requestBody:
@@ -420,7 +433,7 @@ paths:
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "503":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CapacityResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
   /diagnostics/crash-tests:
@@ -1243,7 +1256,7 @@ paths:
     post:
       tags:
       - Downloads
-      summary: Start an explicit batch of download jobs.
+      summary: Start download jobs or retry one failed delivery.
       operationId: startDownloads
       description: >-
         Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
@@ -1251,12 +1264,19 @@ paths:
         earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
         (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
         admission returns 503 without modifying jobs.
+        For a verified file with a manual delivery retry, send only retryDelivery
+        with the job ID and the exact generation from GET /downloads/{id}.
+        The reply retains the 207 envelope with one result. Accepted reopens the
+        failed destination for ordinary delivery maintenance. Stale generations,
+        stopped jobs and completed deliveries return unchanged. The retry cannot
+        change transfer intent or select new peer work. Read back the job to
+        confirm delivery.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DownloadActionRequest'
+              $ref: '#/components/schemas/DownloadStartRequest'
       responses:
         '207':
           $ref: '#/components/responses/DownloadBatchResponse'
@@ -1674,6 +1694,12 @@ paths:
       summary: Ban one download job source.
       description: A server LowID source needs a known peer user hash.
       operationId: banDownloadSource
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeerBanRequest"
       responses:
         '200':
           $ref: '#/components/responses/PeerBanResponse'
@@ -1703,6 +1729,12 @@ paths:
       summary: Unban one download job source.
       description: A server LowID source needs a known peer user hash.
       operationId: unbanDownloadSource
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeerBanRequest"
       responses:
         '200':
           $ref: '#/components/responses/PeerBanResponse'
@@ -2067,6 +2099,67 @@ paths:
           description: Persistence is unavailable or the change committed but its scan could not be scheduled or its snapshot could not be returned. The committed response includes error.details.committed.
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /bans:
+    get:
+      tags: [Uploads]
+      summary: List current client bans independently of live transfers.
+      operationId: listClientBans
+      description: >-
+        Each entry represents one active peer identity or IPv4 address. The
+        daemon retains bans in memory for four hours. Each page examines at
+        most limit records, so expiry can leave a page empty with hasMore set.
+        Follow nextCursor to continue and refresh the first page for additions.
+      parameters:
+        - $ref: "#/components/parameters/BanPageLimit"
+        - $ref: "#/components/parameters/BanPageCursor"
+      responses:
+        "200":
+          $ref: "#/components/responses/ClientBanListResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+  /bans/{id}/operations/revoke:
+    parameters:
+      - $ref: "#/components/parameters/BanId"
+    post:
+      tags: [Uploads]
+      summary: Revoke one active ban by its current ID.
+      operationId: revokeClientBan
+      description: >-
+        Revokes only this entry. The same client can remain blocked by another
+        key. Expired, already removed or refreshed IDs return 404.
+      responses:
+        "200":
+          $ref: "#/components/responses/RevokeClientBanResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /uploads:
     get:
       tags: [Uploads]
@@ -2262,6 +2355,12 @@ paths:
       tags: [Uploads]
       summary: Ban one upload client.
       operationId: banUploadClient
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeerBanRequest"
       responses:
         "200":
           $ref: "#/components/responses/PeerBanResponse"
@@ -2288,6 +2387,12 @@ paths:
       tags: [Uploads]
       summary: Unban one upload client.
       operationId: unbanUploadClient
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeerBanRequest"
       responses:
         "200":
           $ref: "#/components/responses/PeerBanResponse"
@@ -2503,6 +2608,12 @@ paths:
       tags: [Uploads]
       summary: Ban one queued upload client.
       operationId: banUploadQueueClient
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeerBanRequest"
       responses:
         "200":
           $ref: "#/components/responses/PeerBanResponse"
@@ -2529,6 +2640,12 @@ paths:
       tags: [Uploads]
       summary: Unban one queued upload client.
       operationId: unbanUploadQueueClient
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeerBanRequest"
       responses:
         "200":
           $ref: "#/components/responses/PeerBanResponse"
@@ -3934,6 +4051,26 @@ components:
         type: boolean
         enum: [true]
       description: Required explicit confirmation for destructive body-free DELETE routes.
+    BanId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\s\S])'
+      description: Opaque identifier for a single placement. Refreshing a ban replaces this ID.
+    BanPageLimit:
+      name: limit
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+    BanPageCursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque position in the live client ban list.
+      schema: {type: string, minLength: 1, maxLength: 512}
     UploadId:
       name: id
       in: path
@@ -4509,6 +4646,22 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CategoryEnvelope"
+    CapacityResponse:
+      description: Temporary unavailability. Only proven capacity waits include the optional hint.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+        Retry-After:
+          description: Suggested minimum wait in seconds before trying this operation again.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
     ErrorResponse:
       description: Error envelope.
       headers:
@@ -4614,6 +4767,24 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/OkEnvelope"
+    ClientBanListResponse:
+      description: Page of live bans.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ClientBanListEnvelope"
+    RevokeClientBanResponse:
+      description: Exact ban revocation.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RevokeClientBanEnvelope"
     PeerBanResponse:
       description: Peer ban-state operation envelope.
       headers:
@@ -5534,6 +5705,71 @@ components:
           $ref: "#/components/schemas/Ok"
         meta:
           $ref: "#/components/schemas/EnvelopeMeta"
+    PeerBanRequest:
+      type: object
+      additionalProperties: false
+      description: >-
+        Omit the body or send an empty object to select all available keys as
+        in earlier versions. Use peer for one usable user hash regardless of
+        address, or ipv4 for every client sharing one address. An unavailable
+        explicit target returns 400. A ban immediately retires matching upload
+        slots and waiters. After retirement an upload ID can revoke only the
+        still-current entries it placed in that collection. Use the independent
+        ban list when a source has departed.
+      properties:
+        scope: {type: string, enum: [peer, ipv4]}
+    ClientBanListEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ClientBan"
+        meta:
+          $ref: "#/components/schemas/CursorPageMeta"
+    ClientBan:
+      type: object
+      additionalProperties: false
+      required: [id, scope, target, origin, expiresInSeconds]
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\s\S])'
+        scope: {type: string, enum: [peer, ipv4]}
+        target:
+          type: string
+          description: Lowercase user hash or dotted decimal IPv4 address for the selected scope.
+        origin: {type: string, enum: [automatic, upload, uploadQueue, downloadSource]}
+        expiresInSeconds:
+          type: integer
+          minimum: 1
+          maximum: 14400
+          description: Remaining monotonic lifetime rounded up to whole seconds at read time.
+      oneOf:
+        - properties:
+            scope: {const: peer}
+            target: {pattern: '^[0-9a-f]{32}(?![\s\S])'}
+        - properties:
+            scope: {const: ipv4}
+            target: {format: ipv4}
+    RevokeClientBanEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              type: object
+              additionalProperties: false
+              required: [ok, scope, revoked]
+              properties:
+                ok: {type: boolean, const: true}
+                scope: {type: string, enum: [peer, ipv4]}
+                revoked: {type: boolean, const: true}
     PeerBanEnvelope:
       unevaluatedProperties: false
       allOf:
@@ -5545,13 +5781,25 @@ components:
     PeerBanResult:
       type: object
       additionalProperties: false
-      required: [ok, banned]
+      required: [ok, banned, scope, changed, retiredUploads]
       properties:
         ok:
           type: boolean
           const: true
         banned:
           type: boolean
+          description: Whether any known key for this client remains blocked after the operation.
+        scope:
+          type: string
+          enum: [peer, ipv4, both]
+          description: Keys selected by this operation. Legacy calls may apply both.
+        changed:
+          type: boolean
+          description: A ban was placed or refreshed, or an active ban was removed.
+        retiredUploads:
+          type: integer
+          minimum: 0
+          description: Count of upload slots and waiting entries retired immediately.
     DiagnosticBundle:
       type: object
       additionalProperties: false
@@ -14190,7 +14438,7 @@ components:
       enum: [network, sources, resources]
       description: >-
         Network cannot operate; no reachable peer currently confirms useful
-        missing data; or confirmed useful/local completion work awaits resources.
+        missing data, or work awaiting storage or scheduler capacity.
         Prepared-peer evidence expires with its admission deadline. Retained
         source hints alone do not establish useful reachable work.
     DownloadWaitingState:
@@ -14206,6 +14454,75 @@ components:
       else:
         properties:
           waitingReason: {type: 'null'}
+    DeliveryGeneration:
+      type: string
+      minLength: 1
+      maxLength: 19
+      pattern: '^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])'
+      description: Exact positive decimal generation up to 9223372036854775807. Preserve as text.
+    DownloadDeliveryRetry:
+      description: >-
+        Only verified pending delivery for a started job has a retry mode.
+        Automatic means the delivery owner will attempt it. Manual means the
+        recorded DELIVERY_FAILED error requires operator intervention.
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required: [mode]
+        properties:
+          mode: {const: automatic}
+      - type: object
+        additionalProperties: false
+        required: [mode, generation]
+        properties:
+          mode: {const: manual}
+          generation:
+            $ref: '#/components/schemas/DeliveryGeneration'
+    DownloadStartRequest:
+      type: object
+      additionalProperties: false
+      oneOf:
+      - required: [ids]
+      - required: [retryDelivery]
+      properties:
+        ids:
+          $ref: '#/components/schemas/DownloadIds'
+        retryDelivery:
+          type: object
+          additionalProperties: false
+          required: [id, generation]
+          properties:
+            id:
+              $ref: '#/components/schemas/DownloadId'
+            generation:
+              $ref: '#/components/schemas/DeliveryGeneration'
+    DownloadWaitingDetail:
+      type: object
+      additionalProperties: false
+      required: [code, nextEligibleAt]
+      if:
+        properties:
+          code: {const: storage-unavailable}
+      else:
+        properties:
+          nextEligibleAt: {type: 'null'}
+      properties:
+        code:
+          type: string
+          enum: [network-unavailable, awaiting-sources, storage-unavailable, scheduler-capacity]
+          description: >-
+            The current job generation has no admitted network, no confirmed useful
+            peer, a recent storage or space refusal, or work awaiting scheduler capacity,
+            respectively. The first two correspond to network and sources in
+            waitingReason. Both of the latter report resources there.
+        nextEligibleAt:
+          type: [integer, 'null']
+          minimum: 0
+          description: >-
+            Earliest retry in Unix seconds at the time of this read, rounded up.
+            Only a live scheduler delay supplies this value. It is null when
+            the delay has elapsed or no deadline is known. Other constraints may
+            delay progress. This field does not request client resubmission.
     DownloadIntent:
       type: string
       enum:
@@ -14381,6 +14698,57 @@ components:
       additionalProperties: false
       allOf:
       - $ref: '#/components/schemas/DownloadWaitingState'
+      - if:
+          properties:
+            state: {const: queued}
+        then:
+          properties:
+            waitingDetail:
+              $ref: '#/components/schemas/DownloadWaitingDetail'
+          oneOf:
+          - properties:
+              waitingReason: {const: network}
+              waitingDetail:
+                properties:
+                  code: {const: network-unavailable}
+          - properties:
+              waitingReason: {const: sources}
+              waitingDetail:
+                properties:
+                  code: {const: awaiting-sources}
+          - properties:
+              waitingReason: {const: resources}
+              waitingDetail:
+                properties:
+                  code: {enum: [storage-unavailable, scheduler-capacity]}
+        else:
+          properties:
+            waitingDetail: {type: 'null'}
+      - if:
+          properties:
+            deliveryRetry: {type: object}
+        then:
+          properties:
+            intent: {const: started}
+            completedAt: {type: 'null'}
+            payloadVerified: {const: true}
+            delivery:
+              properties:
+                state: {const: pending}
+          if:
+            properties:
+              deliveryRetry:
+                properties:
+                  mode: {const: manual}
+          then:
+            properties:
+              failure:
+                type: object
+                properties:
+                  code: {const: DELIVERY_FAILED}
+          else:
+            properties:
+              failure: {type: 'null'}
       required:
       - id
       - hash
@@ -14393,6 +14761,8 @@ components:
       - intent
       - state
       - waitingReason
+      - waitingDetail
+      - deliveryRetry
       - createdAt
       - updatedAt
       - completedAt
@@ -14439,6 +14809,14 @@ components:
         waitingReason:
           oneOf:
           - $ref: '#/components/schemas/DownloadWaitingReason'
+          - type: 'null'
+        deliveryRetry:
+          oneOf:
+          - $ref: '#/components/schemas/DownloadDeliveryRetry'
+          - type: 'null'
+        waitingDetail:
+          oneOf:
+          - $ref: '#/components/schemas/DownloadWaitingDetail'
           - type: 'null'
         createdAt:
           type: integer
