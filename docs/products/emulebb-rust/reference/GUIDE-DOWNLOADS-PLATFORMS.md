@@ -39,7 +39,7 @@ selected release lists the packages available for each CPU.
 | NetBSD 11.1 | x64 / ARM64 | `-netbsd-x64.tgz` / `-netbsd-arm64.tgz` |
 | DragonFly BSD 6.4.2 | x64 | `-dragonfly-x64.pkg` |
 | macOS | Intel / Apple Silicon | `-macos-x64.dmg` for Intel or `-macos-arm64.dmg` for Apple Silicon |
-| Android devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
+| Android devices | ARMv7 / ARM64 / x86_64 | [Choose one APK](#choose-an-android-apk) for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
 | Linux containers (OCI) | Linux amd64 / arm64 | Debian 13 or Alpine image from GHCR |
 | Docker Compose and generic NAS | Linux amd64 / arm64 | `-compose.zip` for a direct Debian deployment, or `-nas-compose.zip` for a generic NAS |
@@ -322,7 +322,7 @@ and forward only the ports and protocols your setup needs.
 ### ChromeOS Android runtime
 
 If your Chromebook supports Android 9 or newer and permits installing the
-signed APK, verify the universal APK against the release's checksums and use
+signed APK, verify your APK against the release's checksums and use
 the [Android app steps](#android-application). Start its foreground service and
 select **Open WebUI** and **Copy API key** in the app. App storage and
 Android-shared folders depend on the permissions available on the Chromebook.
@@ -524,7 +524,10 @@ For a native Android shell, choose the archive matching your CPU.
 
 | Alternative | CPU | Filename suffix |
 | --- | --- | --- |
-| Signed Android app, Android 9 and later (API 28+) | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` |
+| Signed Android app for one CPU, when listed | ARM64 | `-android-arm64-v8a.apk` |
+| Signed Android app for one CPU, when listed | ARMv7 | `-android-armeabi-v7a.apk` |
+| Signed Android app for one CPU, when listed | x86_64 | `-android-x86_64.apk` |
+| Signed universal app for Android 9 or later | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` |
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
@@ -535,6 +538,43 @@ Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
 checks. Termux and Fire OS runtime qualification remain open.
 [Android feature and evidence](https://github.com/emulebb/emulebb-rust/issues/226)
+
+### Choose an Android APK
+
+Download **one** APK. If you know which types of apps your Android system
+can run, choose the matching file. The universal APK works on all three.
+The Android version installed on a TV can be 32-bit even if the processor
+is 64-bit. With ADB, `adb shell getprop ro.product.cpu.abilist` lists
+supported app architectures in preference order.
+
+The [0.1.1 universal APK](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1)
+was about **192 MB** because it included three native Rust libraries, one
+for each CPU architecture. Android uses only one of them on each device.
+The smaller APKs contain that one library and the same app and WebUI.
+
+| Choose this file ending | Use it for | Signed size |
+| --- | --- | ---: |
+| `-android-arm64-v8a.apk` | Most recent phones, tablets and 64-bit Android TV systems | 52.3 MB |
+| `-android-armeabi-v7a.apk` | 32-bit ARM Android, including some TVs with a 64-bit CPU | 39.2 MB |
+| `-android-x86_64.apk` | 64-bit Intel or AMD Android | 56.6 MB |
+| `-android-universal.apk` | Unsure which app ABI your system supports | 136.2 MB |
+
+These are decimal MB measured on the signed 0.1.2 development build at
+[`a4c9cc97`](https://github.com/emulebb/emulebb-rust/commit/a4c9cc97acf6305315007a1130f8f6f84cae59d4).
+The release download table shows the sizes of the published files.
+Check the exact filename in `SHA256SUMS` before installing.
+
+**Updating a GitHub install.** Install a newer GitHub APK over the existing
+one to keep your profile, settings and transfers. You can switch from the
+0.1.1 universal APK to the matching standalone APK during the update.
+All four files use `org.emulebb.android`, the same signing key and the same
+version code for a given build. Each newer build has a higher code.
+
+**Switching stores.** The planned ARM64 F-Droid build uses its own signing
+key. Android requires you to uninstall the GitHub app before installing
+the F-Droid app, and vice versa. Uninstalling deletes the profile, settings
+and incomplete transfers in app storage. Save any files you need outside
+app storage first.
 
 ### Android 9 and TV
 
@@ -779,7 +819,7 @@ WebUI proofs do not qualify execution inside Termux.
 | --- | --- |
 | ZIP, DEB, AppImage, RPM, Pacman, DMG, musl tar/zstd | Runnable native packages |
 | Alpine and OpenWrt APK | Package files for the named Linux distribution or firmware |
-| Android universal APK | Signed Android 9+ app for ARMv7, ARM64, and x86_64 |
+| Android APK | Signed Android 9+ app. Choose your CPU or the universal APK. |
 | Android tar/zstd | Native shell archives for ARM64 and x86_64 |
 | `SHA256SUMS` | Compare downloaded bytes before launch |
 | `*.manifest.json` | Package version/source/CPU, payload hashes or OCI publication metadata |
