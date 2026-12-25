@@ -42,11 +42,23 @@ see [native dependency coupling](../../../reference/GUIDE-PARALLEL-WORKSTREAMS.m
 before assuming a Rust worktree is self-contained. Topology baselines are not
 substitutes for hosted immutable dependency pins.
 
-Cargo's minimum Rust version remains 1.98. OpenBSD 8.0, DragonFly 6.4 and
-NetBSD ARM64 use the exact 1.98.1 package compiler recorded in
-`tools/ci-toolchain.json` under `bsd_package_rust`. Keep source changes
-compatible with that compiler. The host uses the development toolchain for
-vendoring. FreeBSD and NetBSD x64 use upstream Rust for native builds.
+Use two product compiler versions. Match Cargo to rustc for every build and
+keep the workspace minimum at 1.98. Select the toolchain by the target's
+[Rust support tier](https://doc.rust-lang.org/rustc/platform-support.html).
+
+- Tier 1 and Tier 2 targets use the stable pin in `rust-toolchain.toml`.
+  This covers Windows, macOS, Linux, Android, FreeBSD and NetBSD x64.
+  For targets without host tools, use the matching standard library on a
+  supported build host.
+- Tier 3 ports share the reviewed `bsd_package_rust` pin (1.98.1) in
+  `tools/ci-toolchain.json`. OpenBSD 8.0, DragonFly 6.4 and NetBSD ARM64
+  advance together when all four targets have verified packages. Keep the
+  source compatible with this compiler. Vendor dependencies on the host
+  with the development toolchain.
+
+A pinned base image can bootstrap either version. Verify the active compiler
+and Cargo before packaging. The separate fuzz workflow uses its own pinned
+nightly for instrumentation. Keep it out of product builds.
 
 The parent assigns one topic branch/check-out owner per repo, reserves shared
 files and coordinates integration. Workers own edits, validation, granular
