@@ -35,7 +35,7 @@ for materialization and its private Python bootstrap/lock. Inherit valid
 Source boundaries are `repos` and `workspaces`; generated output belongs outside
 them under OUTPUT.
 
-Use the exact Rust toolchain from `rust-toolchain.toml` (currently 1.100.1), the
+Use the exact Rust toolchain from `rust-toolchain.toml` (currently 1.101.0), the
 pinned Python/locked dependencies from Builder, locked WebUI Node/npm inputs and
 the supported platform C/linker tools. Both Rust sys crates compile external C;
 see [native dependency coupling](../../../reference/GUIDE-PARALLEL-WORKSTREAMS.md)
