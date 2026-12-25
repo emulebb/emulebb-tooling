@@ -405,6 +405,20 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `security.tcpErrorFloodDetection.intervalSeconds` | `u32` | `3600` | 60..86400 step60 | restart |
 | `security.tcpErrorFloodDetection.threshold` | `u32` | `10` | 1..1000 | restart |
 
+### VPN Guard verification
+
+With `security.vpnGuard.mode` set to `block`, the selected VPN interface must
+remain available. If `allowedPublicIpCidrs` is nonempty, bound STUN and HTTPS
+probes must each return an allowed IPv4 address. The two addresses may differ.
+Disabled and interface-only configurations send no Guard probes.
+
+A healthy daemon refreshes both observations every five minutes. Approval
+lasts at most ten minutes from the older observation. Elapsed wall time since
+the round started also limits approval across system sleep. A failed check,
+a disallowed live exit, a retired route or expired evidence stops peer traffic.
+The daemon keeps local control available and requires fresh evidence before
+resuming the requested networks. Failed checks normally retry after 30 seconds.
+
 ### Free-space reservation
 
 Automatic reserves are 1% of each destination filesystem's total capacity, with
