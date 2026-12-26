@@ -547,22 +547,15 @@ The Android version installed on a TV can be 32-bit even if the processor
 is 64-bit. With ADB, `adb shell getprop ro.product.cpu.abilist` lists
 supported app architectures in preference order.
 
-The [0.1.1 universal APK](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1)
-was about **192 MB** because it included three native Rust libraries, one
-for each CPU architecture. Android uses only one of them on each device.
-The smaller APKs contain that one library and the same app and WebUI.
-
-| Choose this file ending | Use it for | Signed size |
+| Choose this file ending | Use it for | Signed size, [0.1.2 development build](https://github.com/emulebb/emulebb-rust/commit/a4c9cc97acf6305315007a1130f8f6f84cae59d4) |
 | --- | --- | ---: |
 | `-android-arm64-v8a.apk` | Most recent phones, tablets and 64-bit Android TV systems | 52.3 MB |
 | `-android-armeabi-v7a.apk` | 32-bit ARM Android, including some TVs with a 64-bit CPU | 39.2 MB |
 | `-android-x86_64.apk` | 64-bit Intel or AMD Android | 56.6 MB |
 | `-android-universal.apk` | Unsure which app ABI your system supports | 136.2 MB |
 
-These are decimal MB measured on the signed 0.1.2 development build at
-[`a4c9cc97`](https://github.com/emulebb/emulebb-rust/commit/a4c9cc97acf6305315007a1130f8f6f84cae59d4).
-The release download table shows the sizes of the published files.
-Check the exact filename in `SHA256SUMS` before installing.
+For a released build, check the download table and verify the exact
+filename against `SHA256SUMS` before installing.
 
 **Updating a GitHub install.** Install a newer GitHub APK over the existing
 one to keep your profile, settings and transfers. You can switch from the
