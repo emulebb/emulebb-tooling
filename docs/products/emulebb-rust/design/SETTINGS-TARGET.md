@@ -1,7 +1,7 @@
 # Configuration and settings target
 
 The initial 59-leaf settings contract landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349).
-The current compiled catalog exposes 63 leaves. The
+The current compiled catalog exposes 64 leaves. The
 [Public Foundation](PUBLIC-FOUNDATION.md) defines the shared behavior, and
 [SETTINGS-INVENTORY.json](SETTINGS-INVENTORY.json) records the accepted leaf catalog.
 The typed Rust definitions own the current field metadata.
@@ -346,6 +346,7 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `network.autoConnect` | `bool` | `true` | boolean | restart |
 | `network.p2p.bindIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.p2p.bindInterface` | `Option<String>` | `null` | nonempty UTF-8;256 bytes max; nullable | restart |
+| `network.p2p.forwardedPortSource` | `ForwardedPortSource` | `configured` | `configured`, `gluetun` or `leaseFile`. External sources require a selected interface, blocking VPN Guard and no daemon mapping, initial mapping requirement or external IP override. Only the source persists. | restart |
 | `network.p2p.tcpPort` | `u16` | `20019` | 1..65535 | restart |
 | `network.p2p.udpPort` | `u16` | `20020` | 1..65535 | restart |
 | `network.nickname` | `String` | `"https://emulebb.org"` | Nonempty UTF-8, 128 bytes max. Wire nickname trimmed to 50 characters. | restart |

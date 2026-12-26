@@ -3,7 +3,7 @@
   "status": "CURRENT_CATALOG_SOURCE_REVIEWED",
   "ownerIssue": "https://github.com/emulebb/emulebb-rust/issues/297",
   "reviewSourceRevision": "70e595a2",
-  "defaultStatus": "The initial settings contract landed with 59 public leaves. The current typed declaration exposes 63, including peer shared-file visibility, wire identity and both peer auto-browse controls.",
+  "defaultStatus": "The initial settings contract landed with 59 public leaves. The current typed declaration exposes 64, including external forwarding ownership, peer shared-file visibility, wire identity and both peer auto-browse controls.",
   "naming": "TOML/Rust/SQL snake_case, JSON camelCase, URL kebab-case. Current-contract validation only; no aliases, compatibility shims, fallback keys, remapping, retired-input handling or removed-name tests.",
   "commonContract": {
     "definitionOwner": "emulebb-settings",
@@ -47,7 +47,7 @@
     "serializedSavedDocumentMaximumBytes": 131072,
     "sizeConstraint": "durable overrides and the resolved saved view each have a 128 KiB serialized UTF-8 limit; validate before SQL and test escaping/byte boundaries; typed DocumentTooLarge maps HTTP 413",
     "applicationStatusBounds": {
-      "maximumFailures": 63,
+      "maximumFailures": 64,
       "failureFields": [
         "key",
         "code",
@@ -58,7 +58,7 @@
       "truncation": "explicit flag; never split UTF-8 code point",
       "exceptions": "no raw unbounded exception echo",
       "scope": "read snapshot contains resolved default-marked saved values, admitted effective values and bounded application status; surface default metadata is separate",
-      "maximumPendingRestart": 63
+      "maximumPendingRestart": 64
     },
     "definitionGeneration": "one typed definition source derives value/saved/partial DTOs, metadata and validation",
     "defaultEvolution": "review valid custom/default cross-field combinations for future compiled-default changes; no automatic clamping or custom-value discard",
@@ -259,6 +259,34 @@
       "boundsEvidence": "engineering target bound; validate centrally rather than rely on runtime coercion",
       "rustType": "Option<String>",
       "consumerSource": "current network/coordinator owner"
+    },
+    {
+      "storage": "SQLite typed custom overrides",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "restart",
+      "domain": "network",
+      "path": "network.p2p.forwardedPortSource",
+      "type": "enum",
+      "unit": "none",
+      "default": "configured",
+      "validation": {
+        "kind": "enum",
+        "values": [
+          "configured",
+          "gluetun",
+          "leaseFile"
+        ]
+      },
+      "runtimeOwner": "emulebb-daemon::vpn_guard_monitor",
+      "acceptance": "current typed declaration and OpenAPI; runtime qualification tracked separately",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "typed catalog rule and OpenAPI SettingsValues",
+      "rustType": "ForwardedPortSource",
+      "consumerSource": "crates/emulebb-daemon/src/forwarding.rs"
     },
     {
       "storage": "SQLite typed settings with explicit default/custom state",
@@ -1728,6 +1756,7 @@
   "crossValidation": [
     "Validate current typed whole candidate atomically before persistence; no per-field silent coercion.",
     "Configured bind IP/interface must be syntactically valid; membership and current route/interface availability are application-time checks, including offline cross-machine preparation.",
+    "An external listener source requires a selected P2P interface and blocking VPN Guard. Disable automatic NAT mapping, its initial requirement and any external IP override.",
     "network.connections.maxHalfOpenConnections and transfers.maxParallelDownloadPeers do not exceed network.connections.maxConnections; upload.baseSlots does not exceed the connection cap.",
     "Default/custom resolution and admitted effective snapshots preserve the master saved/effective/restart/apply-failure contract.",
     "network.hostnameLookup.enabled requires at least one valid configured resolver; resolver list is bounded and has no silently discarded invalid entries.",
@@ -2250,5 +2279,5 @@
     "getOutput": "resolved value only; diagnostics stderr",
     "storage": "SQLite application settings only"
   },
-  "acceptedLeafCount": 63
+  "acceptedLeafCount": 64
 }

@@ -6576,6 +6576,13 @@ components:
             properties:
               kind:
                 const: wireIdentity
+          - type: object
+            additionalProperties: false
+            required:
+            - kind
+            properties:
+              kind:
+                const: forwardedPortSource
     SettingSurfaceSpec:
       type: object
       additionalProperties: false
@@ -7022,6 +7029,24 @@ components:
                   - mode
                   - value
                   type: object
+                forwardedPortSource:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      enum:
+                      - configured
+                      - gluetun
+                      - leaseFile
+                      type: string
+                  required:
+                  - mode
+                  - value
+                  type: object
                 tcpPort:
                   additionalProperties: false
                   properties:
@@ -7059,6 +7084,7 @@ components:
               required:
               - bindIp
               - bindInterface
+              - forwardedPortSource
               - tcpPort
               - udpPort
               type: object
@@ -7845,6 +7871,7 @@ components:
           - network.wireIdentity
           - network.p2p.bindIp
           - network.p2p.bindInterface
+          - network.p2p.forwardedPortSource
           - network.p2p.tcpPort
           - network.p2p.udpPort
           - network.connections.maxConnections
@@ -7923,6 +7950,7 @@ components:
       - network.wireIdentity
       - network.p2p.bindIp
       - network.p2p.bindInterface
+      - network.p2p.forwardedPortSource
       - network.p2p.tcpPort
       - network.p2p.udpPort
       - network.connections.maxConnections
@@ -8000,6 +8028,7 @@ components:
                 - network.wireIdentity
                 - network.p2p.bindIp
                 - network.p2p.bindInterface
+                - network.p2p.forwardedPortSource
                 - network.p2p.tcpPort
                 - network.p2p.udpPort
                 - network.connections.maxConnections
@@ -8069,7 +8098,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 63
+          maxItems: 64
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -8082,6 +8111,7 @@ components:
             - network.wireIdentity
             - network.p2p.bindIp
             - network.p2p.bindInterface
+            - network.p2p.forwardedPortSource
             - network.p2p.tcpPort
             - network.p2p.udpPort
             - network.connections.maxConnections
@@ -8139,7 +8169,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 63
+          maxItems: 64
           type: array
           uniqueItems: true
       required:
@@ -8273,6 +8303,12 @@ components:
                     format: ipv4
                     type: string
                   - type: 'null'
+                forwardedPortSource:
+                  enum:
+                  - configured
+                  - gluetun
+                  - leaseFile
+                  type: string
                 tcpPort:
                   maximum: 65535
                   minimum: 1
@@ -8522,6 +8558,7 @@ components:
             - network.wireIdentity
             - network.p2p.bindIp
             - network.p2p.bindInterface
+            - network.p2p.forwardedPortSource
             - network.p2p.tcpPort
             - network.p2p.udpPort
             - network.connections.maxConnections
@@ -8579,7 +8616,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 63
+          maxItems: 64
           type: array
           uniqueItems: true
         set:
@@ -8709,6 +8746,12 @@ components:
                         format: ipv4
                         type: string
                       - type: 'null'
+                    forwardedPortSource:
+                      enum:
+                      - configured
+                      - gluetun
+                      - leaseFile
+                      type: string
                     tcpPort:
                       maximum: 65535
                       minimum: 1
@@ -8965,6 +9008,7 @@ components:
                     - network.wireIdentity
                     - network.p2p.bindIp
                     - network.p2p.bindInterface
+                    - network.p2p.forwardedPortSource
                     - network.p2p.tcpPort
                     - network.p2p.udpPort
                     - network.connections.maxConnections
@@ -9034,7 +9078,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 63
+              maxItems: 64
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -9047,6 +9091,7 @@ components:
                 - network.wireIdentity
                 - network.p2p.bindIp
                 - network.p2p.bindInterface
+                - network.p2p.forwardedPortSource
                 - network.p2p.tcpPort
                 - network.p2p.udpPort
                 - network.connections.maxConnections
@@ -9104,7 +9149,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 63
+              maxItems: 64
               type: array
               uniqueItems: true
           required:
@@ -9257,6 +9302,12 @@ components:
                         format: ipv4
                         type: string
                       - type: 'null'
+                    forwardedPortSource:
+                      enum:
+                      - configured
+                      - gluetun
+                      - leaseFile
+                      type: string
                     tcpPort:
                       maximum: 65535
                       minimum: 1
@@ -9270,6 +9321,7 @@ components:
                   required:
                   - bindIp
                   - bindInterface
+                  - forwardedPortSource
                   - tcpPort
                   - udpPort
                   type: object
@@ -9957,6 +10009,24 @@ components:
                       - mode
                       - value
                       type: object
+                    forwardedPortSource:
+                      additionalProperties: false
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - custom
+                          type: string
+                        value:
+                          enum:
+                          - configured
+                          - gluetun
+                          - leaseFile
+                          type: string
+                      required:
+                      - mode
+                      - value
+                      type: object
                     tcpPort:
                       additionalProperties: false
                       properties:
@@ -9994,6 +10064,7 @@ components:
                   required:
                   - bindIp
                   - bindInterface
+                  - forwardedPortSource
                   - tcpPort
                   - udpPort
                   type: object
@@ -10789,6 +10860,7 @@ components:
           - network.wireIdentity
           - network.p2p.bindIp
           - network.p2p.bindInterface
+          - network.p2p.forwardedPortSource
           - network.p2p.tcpPort
           - network.p2p.udpPort
           - network.connections.maxConnections
@@ -11006,6 +11078,12 @@ components:
                     format: ipv4
                     type: string
                   - type: 'null'
+                forwardedPortSource:
+                  enum:
+                  - configured
+                  - gluetun
+                  - leaseFile
+                  type: string
                 tcpPort:
                   maximum: 65535
                   minimum: 1
@@ -11019,6 +11097,7 @@ components:
               required:
               - bindIp
               - bindInterface
+              - forwardedPortSource
               - tcpPort
               - udpPort
               type: object
@@ -12256,12 +12335,14 @@ components:
     NetworkDiagnostics:
       type: object
       additionalProperties: false
-      required: [readiness, egress, ed2kServerVerdict, endpoints]
+      required: [readiness, forwardedPort, egress, ed2kServerVerdict, endpoints]
       properties:
         readiness:
           type: string
           enum: [disabled, waiting_for_binding, blocked_by_vpn_guard, starting, stopped, ready]
           description: Readiness of the local P2P listeners. Reachability is reported separately.
+        forwardedPort:
+          $ref: "#/components/schemas/ForwardedPortDiagnostics"
         egress:
           type: object
           additionalProperties: false
@@ -12283,6 +12364,34 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/NetworkEndpointDiagnostics"
+    ForwardedPortDiagnostics:
+      type: object
+      additionalProperties: false
+      description: Selected local listener source. An assignment is independent of listener readiness, public mapping and inbound reachability.
+      required: [source, status, port, lastConfirmedAtUnixSecs, lastChangedAtUnixSecs, bindConflict]
+      properties:
+        source:
+          type: string
+          enum: [configured, gluetun, leaseFile]
+        status:
+          type: string
+          enum: [configured, waiting, assigned, refresh_delayed, missing, expired, invalid, unauthorized, management_conflict, route_unavailable]
+        port:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 65535
+          description: Active external instruction for both local peer transports. No assignment in configured mode.
+        lastConfirmedAtUnixSecs:
+          type: [integer, "null"]
+          minimum: 0
+          description: Last valid external sample in this process.
+        lastChangedAtUnixSecs:
+          type: [integer, "null"]
+          minimum: 0
+          description: Most recent assignment, replacement or withdrawal.
+        bindConflict:
+          type: boolean
+          description: An assigned listener could not bind and the daemon is retrying.
     NetworkEgressObservation:
       type: object
       additionalProperties: false

@@ -31,6 +31,7 @@ graph TD
     daemon --> ed2k[emulebb-ed2k]
     daemon --> index[emulebb-index]
     daemon --> kaddht[emulebb-kad-dht]
+    daemon --> kadproto
     daemon --> meta[emulebb-metadata]
     daemon --> rest[emulebb-rest]
     daemon --> settings[emulebb-settings]
