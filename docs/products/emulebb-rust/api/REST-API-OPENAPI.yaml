@@ -12335,7 +12335,7 @@ components:
     NetworkDiagnostics:
       type: object
       additionalProperties: false
-      required: [readiness, forwardedPort, egress, ed2kServerVerdict, endpoints]
+      required: [readiness, forwardedPort, buddyServing, egress, ed2kServerVerdict, endpoints]
       properties:
         readiness:
           type: string
@@ -12343,6 +12343,8 @@ components:
           description: Readiness of the local P2P listeners. Reachability is reported separately.
         forwardedPort:
           $ref: "#/components/schemas/ForwardedPortDiagnostics"
+        buddyServing:
+          $ref: "#/components/schemas/BuddyServingStatus"
         egress:
           type: object
           additionalProperties: false
@@ -12364,6 +12366,71 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/NetworkEndpointDiagnostics"
+    BuddyServingStatus:
+      type: object
+      additionalProperties: false
+      description: Aggregate service for other Kad clients on the current P2P listener. Independent of any Buddy this daemon uses itself.
+      required: [eligible, capacity, active, pending, available, oldestSecs, admitted, refused, expired, callbacks, reasks, written, forwardedBytes, dropped, limited]
+      properties:
+        eligible:
+          type: boolean
+          description: Current TCP and UDP evidence permits serving. Admission also checks budgets and identity.
+        capacity:
+          type: integer
+          minimum: 0
+          description: Effective limit for this listener after applying the connection budget.
+        active:
+          type: integer
+          minimum: 0
+          description: Committed and attached firewalled clients.
+        pending:
+          type: integer
+          minimum: 0
+          description: Reserved offers including accepted clients awaiting the TCP connection.
+        available:
+          type: integer
+          minimum: 0
+          description: Immediately usable slots including global connection pressure. Zero while ineligible.
+        oldestSecs:
+          type: integer
+          minimum: 0
+          description: Age in seconds of the oldest active connection. Zero when empty.
+        admitted:
+          type: integer
+          minimum: 0
+          description: Accepted offers for this listener.
+        refused:
+          type: integer
+          minimum: 0
+          description: Offers declined by the serving registry.
+        expired:
+          type: integer
+          minimum: 0
+          description: Expired reservations or relationships.
+        callbacks:
+          type: integer
+          minimum: 0
+          description: Classic Kad callback frames queued.
+        reasks:
+          type: integer
+          minimum: 0
+          description: Client UDP reask frames queued.
+        written:
+          type: integer
+          minimum: 0
+          description: Signalling frames written to a served client. This does not prove a peer connection or a file transfer.
+        forwardedBytes:
+          type: integer
+          minimum: 0
+          description: Signalling bytes in completed writes.
+        dropped:
+          type: integer
+          minimum: 0
+          description: Refused forwarding attempts, including rate limits.
+        limited:
+          type: integer
+          minimum: 0
+          description: Dropped attempts due to a rate or byte budget.
     ForwardedPortDiagnostics:
       type: object
       additionalProperties: false
