@@ -12370,7 +12370,7 @@ components:
       type: object
       additionalProperties: false
       description: Aggregate service for other Kad clients on the current P2P listener. Independent of any Buddy this daemon uses itself.
-      required: [eligible, capacity, active, pending, available, oldestSecs, admitted, refused, expired, callbacks, reasks, written, forwardedBytes, dropped, limited]
+      required: [eligible, capacity, active, pending, available, oldestSecs, admitted, refused, expired, callbacks, reasks, written, forwardedBytes, dropped, limited, rendezvous]
       properties:
         eligible:
           type: boolean
@@ -12431,6 +12431,62 @@ components:
           type: integer
           minimum: 0
           description: Dropped attempts due to a rate or byte budget.
+        rendezvous:
+          $ref: "#/components/schemas/BuddyRendezvousStatus"
+    BuddyRendezvousStatus:
+      type: object
+      additionalProperties: false
+      description: IPv4 signalling for external peers on this listener. Counters can overlap. No file data is relayed.
+      required: [received, queued, written, hints, punches, failures, incompatible, refused, unknown, limited, malformed, expired]
+      properties:
+        received:
+          type: integer
+          minimum: 0
+          description: Recognized Buddy rendezvous envelopes including malformed requests.
+        queued:
+          type: integer
+          minimum: 0
+          description: Requests accepted by the exact serving queue.
+        written:
+          type: integer
+          minimum: 0
+          description: Introductions written to the held TCP connection. External peer connectivity is unconfirmed.
+        hints:
+          type: integer
+          minimum: 0
+          description: Endpoint hint datagrams sent including eligible corrections.
+        punches:
+          type: integer
+          minimum: 0
+          description: Hole punch datagrams sent to eligible requesters.
+        failures:
+          type: integer
+          minimum: 0
+          description: Failure replies sent to eligible requesters.
+        incompatible:
+          type: integer
+          minimum: 0
+          description: Rejected due to explicit disjoint transport declarations.
+        refused:
+          type: integer
+          minimum: 0
+          description: Refusals for policy, eligibility or dispatch including post-queue policy changes.
+        unknown:
+          type: integer
+          minimum: 0
+          description: Requests without a committed target.
+        limited:
+          type: integer
+          minimum: 0
+          description: Requests or response datagrams limited by address, queue, slot or byte budgets.
+        malformed:
+          type: integer
+          minimum: 0
+          description: Invalid rendezvous cores.
+        expired:
+          type: integer
+          minimum: 0
+          description: Introductions too old to send or to warrant endpoint assistance.
     ForwardedPortDiagnostics:
       type: object
       additionalProperties: false
