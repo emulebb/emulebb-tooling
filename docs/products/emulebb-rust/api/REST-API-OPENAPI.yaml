@@ -11718,6 +11718,7 @@ components:
           type: boolean
         kadFirewallState:
           $ref: "#/components/schemas/FirewallState"
+          description: The current Kad UDP verdict. See network diagnostics for the independent Kad TCP result.
     DownloadResources:
       type: object
       additionalProperties: false
@@ -12335,7 +12336,7 @@ components:
     NetworkDiagnostics:
       type: object
       additionalProperties: false
-      required: [readiness, forwardedPort, buddyServing, egress, ed2kServerVerdict, endpoints]
+      required: [readiness, forwardedPort, buddyServing, egress, ed2kServerVerdict, ed2kCallbackRefreshPending, kadTcpVerdict, kadUdpVerdict, endpoints]
       properties:
         readiness:
           type: string
@@ -12361,7 +12362,16 @@ components:
         ed2kServerVerdict:
           type: string
           enum: [unknown, high_id, low_id]
-          description: Verdict from the current eD2K server session.
+          description: ID assigned by the connected server. A port change can leave this ID in effect until the next login.
+        ed2kCallbackRefreshPending:
+          type: boolean
+          description: The connected server last tested a previous TCP assignment. The daemon is waiting to refresh its login.
+        kadTcpVerdict:
+          $ref: "#/components/schemas/FirewallState"
+          description: Independent Kad TCP helper verdict for the current address and listener assignment. A server ID or gateway grant alone leaves it unknown.
+        kadUdpVerdict:
+          $ref: "#/components/schemas/FirewallState"
+          description: Current Kad UDP verdict for this public address and socket. A TCP result or gateway grant alone leaves it unknown.
         endpoints:
           type: array
           items:
@@ -13688,6 +13698,7 @@ components:
           type: boolean
         firewallState:
           $ref: "#/components/schemas/FirewallState"
+          description: The current Kad UDP verdict. See network diagnostics for the independent Kad TCP result.
         nodes:
           type: integer
           minimum: 0
