@@ -13918,6 +13918,16 @@ components:
           type:
           - string
           - 'null'
+          description: >-
+            Machine-readable reason for the current status. A completed search can
+            retain useful results with incomplete connected-server coverage.
+            `server-timeout` means no first page arrived. `server-continuation-timeout`
+            means one or more pages arrived but the next requested page missed the
+            overall deadline. `server-page-limit` means the sixth page still offered
+            more results after five follow-ups. A valid final page, including an
+            empty one, sets none of these reasons. These reasons describe the
+            connected server, even for a global search. They do not assess the
+            separate UDP phase or prove that all sources were found.
         progress:
           anyOf:
           - $ref: '#/components/schemas/SearchProgress'
