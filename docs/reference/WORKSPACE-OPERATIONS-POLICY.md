@@ -266,8 +266,14 @@ and `archives` families. Validation rejects redirects and unexpected families.
   A pinned legacy base may remain a read-only input while its replay depends
   on that location. Keep machine paths and raw operator logs outside GitHub.
 - The local Windows x86 Nightly replay resolves the `windows-x86` workload
-  before staging. Use `qualify-windows-x86-nightly.py --plan-placement` for a
+  before staging. Its assigned disk may differ from the registered
+  `EMULEBB_MECHANICAL_VOLUME_ROOT` default. Keep that variable unchanged.
+  The launcher, media writer and guest use the same assigned disk and lease.
+  From the selected Harness run
+  `python -B scripts/qualify-windows-x86-nightly.py --plan-placement` for a
   write-free preview and `--resolve-legacy-proof <id>` to locate old evidence.
+  Check the physical identity and reserve when resolving every managed
+  workload, including Linux packaging. A placement preview does not boot a VM.
   Extend the same inventory and lease when adopting the placement rule in a
   new local lane.
 
