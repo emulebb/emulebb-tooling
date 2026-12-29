@@ -35,13 +35,10 @@ scope defined by the [Product Direction](PRODUCT-DIRECTION.md).
 
 - `emulebb-build`, `emulebb-build-tests`, and `emulebb-tooling` keep their
   existing CI, privacy, documentation, and topology checks.
-- `ed2k-server` is the sole local deterministic server and an upstream-aligned
-  reference fork. Validate its required harness behavior and any proposed
-  upstream patch, while keeping server changes minimal, generic, and
-  upstreamable. The retired production-hardening gates remain available from
+- Verify official aMule and `ed2k-server` revisions and staged binaries
+  under the [harness evidence rules](../reference/HARNESS-LIVE-POLICY.md#ownership-and-baselines).
+  The retired server production-hardening gates remain available from
   the archival commit recorded in the [history overview](../history/INDEX.md).
-- The aMule fork remains an analysis/build reference with its existing
-  automation.
 
 ## Archived work
 

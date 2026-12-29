@@ -22,6 +22,200 @@ WINSOCK_DIAL_TIMEOUT = (
 GH_CONNECTION_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
 
 
+class TestNativeCacheReport(unittest.TestCase):
+    def lines(self, *messages):
+        return (f"2026-01-01T00:00:00Z {line}\n".encode() for line in (
+            "##[group]Run Swatinem/rust-cache@" + "a" * 40,
+            r"  CARGO_TARGET_DIR: D:\temp\emulebb-rust-out\builds\rust\target", "Cache Paths:", *messages))
+
+    def test_cold_save_and_partial_checkout_hit_are_separate_evidence(self):
+        parse = WATCHER["cache_observations"]
+        cold = parse(self.lines("    D:/temp/emulebb-rust-out/builds/rust/target", "Cache Key:", "No cache found.",
+                                "##[group]Run build", "Cache saved successfully", "Post job cleanup.",
+                                "... Saving cache ...", "Cache Size: ~1 MB (1234567 B)", "Cache saved successfully"))
+        self.assertEqual(cold, {"restore": "miss", "target": "external", "save": "saved", "saveBytes": 1234567})
+        warm = parse(self.lines("    /work/emulebb-rust/emulebb-rust/target", "Cache Key:",
+                                "Cache Size: ~1 MB (1234567 B)", 'Restored from cache key "private" full match: false.',
+                                "##[group]Run build", "No cache found.", "Post job cleanup.", "Cache up-to-date."))
+        self.assertEqual(warm, {"restore": "hit", "fullMatch": False, "target": "checkout",
+                                "restoreBytes": 1234567, "save": "up-to-date"})
+        self.assertEqual(parse(self.lines("Cache Key:", "Cache hit for: private")), {})
+        unpinned = (line.replace(b"@" + b"a" * 40, b"@main") for line in self.lines("Cache Key:", "No cache found."))
+        self.assertEqual(parse(unpinned), {})
+
+    def test_completed_upload_is_distinct_from_confirmed_save_or_rounded_progress(self):
+        parse = WATCHER["cache_observations"]
+        prefix = ("Cache Key:", "No cache found.", "Post job cleanup.", "... Saving cache ...")
+        complete = "Sent 765018391 of 765018391 (100.0%), 282.6 MBs/sec"
+        self.assertEqual(parse(self.lines(*prefix, complete, "Post job cleanup.")),
+                         {"restore": "miss", "save": "uploaded", "saveBytes": 765018391})
+        self.assertEqual(parse(self.lines(*prefix, complete, "Cache saved successfully"))["save"], "saved")
+        for progress in ("Sent 765018390 of 765018391 (100.0%), 282.6 MBs/sec",
+                         "Sent 0 of 0 (100%), 0.0 MBs/sec", "Sent 1 of 2 (50.0%), 1 MBs/sec"):
+            self.assertEqual(parse(self.lines(*prefix, progress)), {"restore": "miss"})
+        self.assertEqual(parse(self.lines("Cache Key:", "##[group]Run build", complete)), {})
+
+    def test_counts_cargo_work_without_retaining_package_names_or_paths(self):
+        evidence = WATCHER["cache_observations"](self.lines(
+            "Cache Key:", "Compiling in-configuration v1", "##[group]Run build",
+            "\x1b[1m\x1b[92m    Checking\x1b[0m sample-core v0.1.2 (private)",
+            "Compiling a_crate v2.0.0", "Compiling a_crate v2.0.0", "Checking formatting",
+            "test Compiling fake v1 ... ok", "Post job cleanup.", "Compiling after-build v1"))
+        self.assertEqual(evidence, {"cargoMessages": {"Compiling": 2, "Checking": 1}})
+
+    def test_only_current_executions_download_logs_and_unavailable_is_unknown(self):
+        main = WATCHER["main"]
+        run = {"id": 9, "run_attempt": 2, "head_sha": "a" * 40, "path": ".github/workflows/ci.yml",
+               "event": "workflow_dispatch", "head_branch": "feature/topic",
+               "run_started_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:01:15Z",
+               "repository": {"full_name": WATCHER["RUST_REPO"]}, "status": "completed", "conclusion": "failure"}
+        times = {"started_at": "2026-01-01T00:00:05Z", "completed_at": "2026-01-01T00:01:05Z"}
+        step = {"name": "Cache cargo dependencies", "conclusion": "success", **times}
+        job = {"id": 31, "run_id": 9, "run_attempt": 2, "name": "build+test (windows-latest)",
+               "head_sha": run["head_sha"], "status": "completed", "conclusion": "failure",
+               "created_at": "2026-01-01T00:00:00Z", **times,
+               "steps": [step, {**step, "name": "Rust build/test gate", "conclusion": "failure"}]}
+        original = {**job, "name": "build+test (ubuntu-24.04)", "id": 21, "run_attempt": 1, "conclusion": "success"}
+        jobs = [{"name": "Ad-hoc CI (full)", "conclusion": "success"},
+                {"name": "extra-platforms", "conclusion": "skipped"},
+                job, {**original, "id": 32, "run_attempt": 2, "created_at": "2026-01-01T00:02:00Z"},
+                {**job, "id": 33, "conclusion": "skipped"}, {**job, "id": 34, "conclusion": "cancelled", "steps": []},
+                {**job, "id": 35, "steps": [{**step, "conclusion": "skipped"}]}]
+        logs = Mock(side_effect=RuntimeError("private"))
+        write = Mock()
+        with (patch("sys.argv", ["status", "--run", "9", "--native-cache-report", "--snapshot", "report.json"]),
+              patch.dict(main.__globals__, {"read_run": Mock(return_value=run), "read_attempt_jobs": Mock(return_value=jobs),
+                         "previous_jobs": Mock(return_value=[original]), "job_log_lines": logs, "write_snapshot": write,
+                         "resolve_snapshot": Mock(return_value=Path("report.json"))}), redirect_stdout(StringIO()) as out):
+            self.assertEqual(main(), 0)
+        logs.assert_called_once_with(WATCHER["RUST_REPO"], 31)
+        payload = json.loads(out.getvalue())
+        self.assertEqual((payload["event"], payload["elapsedSeconds"]), ("workflow_dispatch", 75))
+        self.assertEqual(payload["headBranch"], "feature/topic")
+        self.assertIn("Ad-hoc CI (full)", payload["executedJobs"])
+        self.assertNotIn("extra-platforms", payload["executedJobs"])
+        write.assert_called_once_with(Path("report.json"), payload)
+        self.assertNotIn("private", out.getvalue())
+        failed, copied, skipped, unassigned, disabled = payload["jobs"]
+        self.assertEqual((failed["queueSeconds"], failed["executionSeconds"]), (5, 60))
+        self.assertEqual((failed["startedAt"], failed["completedAt"]), tuple(times.values()))
+        self.assertEqual(failed["steps"]["Rust build/test gate"], {"conclusion": "failure", "seconds": 60})
+        self.assertEqual(failed["cache"]["restore"], "unknown")
+        self.assertEqual((copied["sourceJobId"], copied["sourceAttempt"]), (21, 1))
+        for row in (copied, skipped, unassigned):
+            self.assertIsNone(row["executionSeconds"])
+        self.assertIsNone(disabled["steps"][step["name"]]["seconds"])
+
+    def test_refuses_other_modes_and_incomplete_runs(self):
+        for args in (["--dispatch-ci", "full"], ["--run", "9", "--repo", "example/repo"],
+                     ["--run", "9", "--retry-job", "31", "--attempt", "2"], ["--run", "9", "--candidate-pr", "1"]):
+            with patch("sys.argv", ["status", "--native-cache-report", *args]), self.assertRaisesRegex(
+                    RuntimeError, "--native-cache-report"):
+                WATCHER["validate_timing"](WATCHER["parse_args"]())
+        report = WATCHER["native_cache_report"]
+        for status, path in (("queued", "ci.yml"), ("completed", "release.yml")):
+            run = {"status": status, "path": f".github/workflows/{path}", "head_sha": "a" * 40,
+                   "repository": {"full_name": WATCHER["RUST_REPO"]}}
+            with patch.dict(report.__globals__, {"read_run": Mock(return_value=run)}), self.assertRaisesRegex(
+                    RuntimeError, "completed Rust CI"):
+                report(9, None)
+
+
+class TestNativeCacheComparison(unittest.TestCase):
+    def setUp(self):
+        self.name = "build+test (ubuntu-24.04)"
+        self.compare = WATCHER["compare_native_cache_reports"]
+        self.first, self.second = self.report(9, 100), self.report(10, 85)
+
+    def report(self, run, seconds):
+        steps = {name: {"seconds": value, "conclusion": "success"} for name, value in (
+            ("Rust build/test gate", seconds), ("Cache cargo dependencies", run),
+            ("Post Cache cargo dependencies", 5))}
+        cache = ({"restore": "miss", "save": "uploaded", "saveBytes": 1234} if run == 9 else
+                 {"restore": "hit", "fullMatch": True, "restoreBytes": 1234, "save": "up-to-date"})
+        job = {"id": run * 100, "name": self.name, "attempt": 1, "disposition": "new", "conclusion": "success",
+               "startedAt": f"2026-01-01T{run:02}:00:00Z", "completedAt": f"2026-01-01T{run:02}:02:00Z",
+               "steps": steps, "cache": {"target": "external", **cache}, "queueSeconds": run, "executionSeconds": 120}
+        return {"repository": WATCHER["RUST_REPO"], "workflow": ".github/workflows/ci.yml",
+                "sourceSha": "a" * 40, "event": "workflow_dispatch", "headBranch": "feature/topic",
+                "runId": run, "attempt": 1, "conclusion": "success", "elapsedSeconds": seconds + 200,
+                "executedJobs": [self.name, "Ad-hoc CI (full)"], "jobs": [job]}
+
+    def test_distinguishes_build_transfer_queue_and_job_time(self):
+        result = self.compare(self.first, self.second)
+        self.assertEqual(result["elapsedSecondsDelta"], -15)
+        self.assertEqual(result["executedJobs"], self.first["executedJobs"])
+        row, = result["jobs"]
+        self.assertEqual(row["name"], self.name)
+        self.assertEqual(row["restore"], "full")
+        self.assertEqual((row["buildSecondsDelta"], row["cacheSecondsDelta"]), (-15, 1))
+        self.assertEqual((row["queueSecondsDelta"], row["executionSecondsDelta"]), (1, 0))
+        self.assertEqual((row["saveBytes"], row["restoreBytes"]), (1234, 1234))
+        self.assertIsNone(row["laterCargoMessages"])
+
+    def test_partial_miss_and_unknown_do_not_establish_full_reuse(self):
+        for changes, outcome in (({"fullMatch": False}, "partial"), ({"restore": "miss"}, "miss"),
+                                 ({"fullMatch": None}, "unknown"), ({"target": "checkout"}, "unknown"),
+                                 ({"restore": "unknown"}, "unknown")):
+            second = self.report(10, 85)
+            second["jobs"][0]["cache"].update(changes)
+            with self.subTest(changes=changes):
+                self.assertEqual(self.compare(self.first, second)["jobs"][0]["restore"], outcome)
+        self.first["jobs"][0]["cache"]["save"] = "unknown"
+        self.assertEqual(self.compare(self.first, self.second)["jobs"][0]["restore"], "unknown")
+
+    def test_rejects_mixed_scope_attempts_sources_and_incomplete_or_overlapping_jobs(self):
+        for changes in ({"executedJobs": [self.name, "Ad-hoc CI (native)"]}, {"sourceSha": "b" * 40},
+                        {"headBranch": "main"}, {"conclusion": "cancelled"}, {"attempt": 2},
+                        {"runId": 9}, {"event": "push"}, {"workflow": ".github/workflows/optional-platforms.yml"},
+                        {"jobs": []}, {"jobs": self.second["jobs"] * 2}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                self.compare(self.first, {**self.second, **changes})
+        for changes in ({"attempt": 2}, {"disposition": "reused"}, {"conclusion": "skipped"},
+                        {"startedAt": "2026-01-01T09:01:00Z"}, {"completedAt": None}, {"steps": {}}):
+            second = self.report(10, 85)
+            second["jobs"][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                self.compare(self.first, second)
+        self.second["jobs"][0]["steps"]["Rust build/test gate"]["seconds"] = None
+        with self.assertRaises(ValueError):
+            self.compare(self.first, self.second)
+
+    def test_rejects_missing_job_or_unrecognized_step_in_both_snapshots(self):
+        for report in (self.first, self.second):
+            report["executedJobs"].append("build+test (windows-latest)")
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            self.compare(self.first, self.second)
+        for report in (self.first, self.second):
+            report["executedJobs"].pop()
+            report["jobs"][0]["steps"]["Unrelated step"] = {"seconds": 5, "conclusion": "success"}
+        with self.assertRaisesRegex(ValueError, "Unexpected native step"):
+            self.compare(self.first, self.second)
+
+    def test_requires_both_cache_steps_even_if_both_reports_omit_post(self):
+        for report in (self.first, self.second):
+            report["jobs"][0]["steps"].pop("Post Cache cargo dependencies")
+        with self.assertRaisesRegex(ValueError, "post-cache"):
+            self.compare(self.first, self.second)
+
+    def test_offline_command_stays_under_output_root_and_preserves_inputs(self):
+        main = WATCHER["main"]
+        with TemporaryDirectory() as directory, patch.dict("os.environ", {"EMULEBB_WORKSPACE_OUTPUT_ROOT": directory}):
+            root = Path(directory)
+            for label, data in (("first", self.first), ("second", self.second)):
+                (root / label).write_text(json.dumps(data), encoding="utf-8")
+            argv = ["status", "--compare-native-caches", "first", "second"]
+            with (patch("sys.argv", [*argv, "--snapshot", "diff"]), redirect_stdout(StringIO()) as out,
+                  patch.dict(main.__globals__, {"read_api": Mock(side_effect=AssertionError("offline"))})):
+                self.assertEqual(main(), 0)
+                self.assertEqual(json.loads(out.getvalue()), json.loads((root / "diff").read_text(encoding="utf-8")))
+            for args in ([*argv, "--snapshot", "first"], [*argv, "--once"], [*argv, "--retry-job", "1"],
+                         [*argv, "--native-cache-report"], [*argv[:-1], "../outside"], [*argv[:-1], "diff"]):
+                with self.subTest(args=args), patch("sys.argv", args), redirect_stderr(StringIO()):
+                    self.assertEqual(main(), 2)
+            self.assertEqual(json.loads((root / "first").read_text(encoding="utf-8")), self.first)
+
+
 class TestFailedJobLog(unittest.TestCase):
     def test_job_log_cannot_replace_release_verification(self):
         args = ["status", "--run", "9", "--attempt", "2", "--job-log", "31"]
@@ -98,6 +292,40 @@ class TestFailedJobLog(unittest.TestCase):
         self.assertIn(b"FAIL: test_output", b"".join(errors))
         self.assertIn(b"AssertionError: expected a single report", b"".join(errors))
         self.assertLessEqual(len(errors), WATCHER["JOB_LOG_ERROR_LINES"])
+        self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
+
+    def test_rust_panics_survive_later_targets_and_checkout_cleanup(self):
+        read = WATCHER["download_job_log_evidence"]
+        panics = [
+            (f"thread 'kad_{case}' panicked at src/tests.rs:27:49:\n".encode(),
+             b"Os { code: 49, kind: AddrNotAvailable }\n")
+            for case in range(6)
+        ]
+        lines = [line for panic in panics for line in (*panic, *([b"backtrace\n"] * 20))]
+        lines += [b"error: test failed, to rerun pass -p emulebb-core\n"] * 36
+        lines += [b"##[error]Process completed with exit code 1.\n"] + [b"cleanup\n"] * 45
+        with patch.dict(read.__globals__, {"job_log_lines": lambda *_: iter(lines)}):
+            earlier, tail = read("owner/repo", 31)
+        for header, reason in panics[:4]:
+            self.assertIn(header + reason, b"".join(earlier))
+        self.assertIn(b"##[error]Process completed with exit code 1.\n", earlier)
+        self.assertLessEqual(len(earlier), WATCHER["JOB_LOG_ERROR_LINES"])
+        self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
+
+    def test_cleanup_noise_cannot_displace_the_first_failure_and_last_annotation(self):
+        read = WATCHER["download_job_log_evidence"]
+        process = MagicMock()
+        diagnostic = b"could not fetch pinned Alpine manifest\n"
+        first = b"##[error]Process completed with exit code 1.\n"
+        last = b"##[error]Failed to CreateArtifact: ETIMEDOUT\n"
+        noise = b"daemon connection error: session unavailable\n" * 50
+        process.stdout = BytesIO(noise + diagnostic + first + noise + last + noise + b"cleanup\n" * 40)
+        process.wait.return_value = 0
+        with patch("subprocess.Popen") as launcher:
+            launcher.return_value.__enter__.return_value = process
+            earlier, tail = read("example/repo", 31)
+        self.assertLessEqual(len(earlier), WATCHER["JOB_LOG_ERROR_LINES"])
+        self.assertEqual([line for line in earlier if line in (diagnostic, first, last)], [diagnostic, first, last])
         self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
 
     def test_job_log_can_print_through_a_legacy_windows_encoding(self):
@@ -396,6 +624,44 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertEqual([c.args[0][-1] for c in gh.call_args_list], [base, jobs, jobs, jobs, base, jobs])
         self.assertTrue(all(c.args[0][1:4] == ["api", "--method", "GET"] for c in gh.call_args_list))
 
+    def test_monitor_refreshes_a_new_rerun_when_its_job_inventory_is_not_visible_yet(self):
+        run = {"id": 9, "run_attempt": 2, "name": "CI", "status": "queued", "conclusion": None}
+        finished = {**run, "status": "completed", "conclusion": "success"}
+        reads = [CompletedProcess([], 0, json.dumps(run), ""),
+                 CompletedProcess([], 1, "[]", "gh: Not Found (HTTP 404)"),
+                 CompletedProcess([], 0, json.dumps(finished), ""),
+                 CompletedProcess([], 0, '[{"jobs":[]}]', ""),
+                 CompletedProcess([], 0, '[{"jobs":[]}]', "")]
+        args = ["status", "--repo", "example/repo", "--run", "9", "--settle-seconds", "0"]
+        with (patch("sys.argv", args), patch("subprocess.run", side_effect=reads) as gh,
+              patch("time.sleep") as sleep, redirect_stdout(StringIO()), redirect_stderr(StringIO()) as err):
+            self.assertEqual(WATCHER["main"](), 0)
+        self.assertIn("attempt 2 jobs", err.getvalue())
+        sleep.assert_called_once_with(20)
+        base = "repos/example/repo/actions/runs/9"
+        jobs = f"{base}/attempts/2/jobs?per_page=30"
+        self.assertEqual([c.args[0][-1] for c in gh.call_args_list],
+                         [base, jobs, base, jobs, f"{base}/jobs?filter=all&per_page=30"])
+        self.assertTrue(all(c.args[0][1:4] == ["api", "--method", "GET"] for c in gh.call_args_list))
+
+    def test_inventory_visibility_grace_is_limited_to_one_new_active_rerun_read(self):
+        main = WATCHER["main"]
+        for attempt, state, flags, status, expected_reads in (
+                (2, "queued", [], 404, 2), (1, "queued", [], 404, 1), (2, "completed", [], 404, 1),
+                (2, "queued", ["--once"], 404, 1), (2, "queued", ["--timeout-seconds", "60"], 404, 1),
+                (2, "queued", [], 403, 1)):
+            run = {"id": 9, "run_attempt": attempt, "name": "CI", "status": state}
+            args = ["status", "--repo", "example/repo", "--run", "9", *flags]
+            reads = Mock(side_effect=[run] * expected_reads)
+            jobs = Mock(side_effect=WATCHER["GhApiError"]("unavailable", status))
+            with (self.subTest(args=args, state=state, attempt=attempt, status=status),
+                  patch("sys.argv", args), patch("time.sleep") as sleep, redirect_stderr(StringIO()),
+                  patch.dict(main.__globals__, {"read_run": reads, "read_attempt_jobs": jobs})):
+                self.assertEqual(main(), 2)
+            self.assertEqual(reads.call_count, expected_reads)
+            self.assertEqual(jobs.call_count, expected_reads)
+            self.assertEqual(sleep.call_count, expected_reads - 1)
+
     def test_monitor_outage_keeps_the_resolved_commit_and_restarts_settling(self):
         main = WATCHER["main"]
         resolve = Mock(return_value="a" * 40)
@@ -499,6 +765,56 @@ class TestAttemptTiming(unittest.TestCase):
                     self.assertIn("Verify archive inputs", stdout.getvalue())
                     self.assertIn("An actionable job failed", stderr.getvalue())
 
+    def test_mixed_results_report_early_and_keep_observing_visible_siblings(self):
+        main = WATCHER["main"]
+        source = "a" * 40
+        mac = {"name": "macos-15", "state": "CANCELLED", "link": "https://example.com/jobs/8"}
+        failed = {"id": 8, "name": "Mac", "status": "completed", "conclusion": "failure",
+                  "html_url": "https://example.com/runs/8"}
+        active = {"id": 9, "name": "Linux", "status": "in_progress"}
+        complete = {**active, "status": "completed", "conclusion": "success"}
+        for mode, target in (("--pr", "112"), ("--commit", source)):
+            for flags in ([], ["--until-terminal"], ["--once"], ["--fail-fast"]):
+                with self.subTest(mode=mode, flags=flags):
+                    snapshots = Mock(side_effect=[
+                        ({"headRefOid": source}, [mac], [active]),
+                        ({"headRefOid": source}, [mac, {"state": "SUCCESS"}], [active]),
+                        ({"headRefOid": source}, [mac], [complete]),
+                    ])
+                    runs = Mock(side_effect=[[failed, active], [failed, complete]])
+                    output = StringIO()
+                    message = ("failed check: macos-15 " + mac["link"] if mode == "--pr"
+                               else "failed run: Mac " + failed["html_url"])
+
+                    def observe_wait(_):
+                        self.assertIn(message, output.getvalue())
+
+                    argv = ["status", "--repo", "example/repo", mode, target, *flags]
+                    with (patch("sys.argv", argv), patch("time.sleep", side_effect=observe_wait) as wait,
+                          patch.dict(main.__globals__, {"snapshot_pr": snapshots, "resolve_commit": Mock(return_value=source),
+                                                       "read_head_runs": runs, "run_gh": Mock(side_effect=AssertionError)}),
+                          redirect_stdout(output)):
+                        self.assertEqual(main(), 1)
+                    self.assertEqual(output.getvalue().count(message), 1)
+                    early = "--once" in flags or "--fail-fast" in flags
+                    self.assertEqual(wait.call_count, 0 if early else (2 if mode == "--pr" else 1))
+
+    def test_pr_observer_replaces_a_superseded_failure_with_the_new_head(self):
+        main = WATCHER["main"]
+        failed = {"name": "Mac", "state": "CANCELLED"}
+        snapshots = Mock(side_effect=[
+            ({"headRefOid": "a" * 40}, [{**failed, "link": "jobs/1"}, {"state": "QUEUED"}], []),
+            ({"headRefOid": "a" * 40}, [{**failed, "link": "jobs/2"}, {"state": "QUEUED"}], []),
+            ({"headRefOid": "b" * 40}, [{"name": "Mac", "state": "SUCCESS"}], []),
+        ])
+        with (patch("sys.argv", ["status", "--repo", "example/repo", "--pr", "112", "--settle-seconds", "0"]),
+              patch("time.sleep"), patch.dict(main.__globals__, {"snapshot_pr": snapshots}),
+              redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 0)
+        self.assertIn("failed check: Mac jobs/1", output.getvalue())
+        self.assertIn("failed check: Mac jobs/2", output.getvalue())
+        self.assertIn("complete: PR #112 head=bbbbbbbb", output.getvalue())
+
     def test_watches_wait_for_terminal_status_unless_a_snapshot_or_observation_window_is_requested(self):
         main = WATCHER["main"]
         source = "a" * 40
@@ -551,12 +867,18 @@ class TestAttemptTiming(unittest.TestCase):
             ["--run", "9", "--retry-job", "10", "--attempt", "1"],
             ["--dispatch-arm64", "example"],
             ["--dispatch-ci", "linux-rest"],
+            ["--dispatch-platforms", "macos"],
         )
         for selection in cases:
             with self.subTest(selection=selection), redirect_stderr(StringIO()) as stderr:
                 with patch("sys.argv", ["gh-actions-status.py", "--until-terminal", *selection]):
                     self.assertEqual(main(), 2)
                 self.assertIn("--until-terminal requires PR, commit or run monitoring", stderr.getvalue())
+            if "--once" not in selection:
+                with (patch("sys.argv", ["gh-actions-status.py", "--fail-fast", *selection]),
+                      redirect_stderr(StringIO()) as error):
+                    self.assertEqual(main(), 2)
+                    self.assertIn("--fail-fast requires PR, commit or run monitoring", error.getvalue())
         with (patch("sys.argv", ["gh-actions-status.py", "--commit", "main", "--until-terminal", "--timeout-seconds", "10"]),
               redirect_stderr(StringIO()), self.assertRaises(SystemExit) as failure):
             main()
@@ -620,6 +942,19 @@ class TestPushWorkflowScope(unittest.TestCase):
     source = "a" * 40
     repo = "example/repo"
     files = ["ci.yml", "codeql.yml", "optional-platforms.yml"]
+
+    def test_a_known_failure_does_not_wait_forever_for_an_absent_push_workflow(self):
+        main = WATCHER["main"]
+        failed = self.run_row("ci.yml", status="completed", conclusion="failure")
+        argv = ["status", "--repo", self.repo, "--commit", self.source, "--push-branch", "main",
+                "--push-workflow", "ci.yml", "--push-workflow", "codeql.yml"]
+        with (patch("sys.argv", argv), patch("time.sleep", side_effect=AssertionError),
+              patch.dict(main.__globals__, {"resolve_commit": Mock(return_value=self.source),
+                                            "read_push_workflows": Mock(return_value=([failed], ["codeql.yml"]))}),
+              redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 1)
+        self.assertIn("awaiting push workflows: codeql.yml", output.getvalue())
+        self.assertIn("failed run: ci.yml", output.getvalue())
 
     def run_row(self, file, **overrides):
         return {
@@ -715,6 +1050,99 @@ class TestPushWorkflowScope(unittest.TestCase):
                   patch.dict(main.__globals__, {"read_api": api}), redirect_stderr(StringIO())):
                 self.assertEqual(main(), 2)
             api.assert_not_called()
+
+
+class TestRetrySource(unittest.TestCase):
+    repo = "emulebb/emulebb-rust"
+    ref = "dependabot/npm_and_yarn/webui/update"
+    sha = "a" * 40
+
+    def setUp(self):
+        owner = {"full_name": self.repo}
+        head = {"ref": self.ref, "sha": self.sha, "repo": owner}
+        base = {"ref": "main", "sha": "b" * 40, "repo": owner}
+        self.pr = {"number": 596, "head": head, "base": base, "state": "open"}
+        self.run = {"id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+                    "event": "pull_request", "repository": owner, "head_repository": owner,
+                    "head_branch": self.ref, "head_sha": self.sha, "html_url": "example",
+                    "pull_requests": [{"number": 596, "head": head, "base": base}]}
+        self.job = {"id": 31, "run_attempt": 2, "run_id": 9, "head_sha": self.sha,
+                    "status": "completed", "conclusion": "failure", "name": "macos-15"}
+        self.argv = ["watch", "--repo", self.repo, "--run", "9", "--attempt", "2", "--retry-job", "31"]
+
+    def check_retry(self, run, current, *, accepted=False, job=None):
+        main = WATCHER["main"]
+        request, read = Mock(), Mock(return_value=current)
+        with (patch("sys.argv", [*self.argv, "--ref", self.ref, "--source-sha", self.sha]),
+              patch.dict(main.__globals__, {"read_run": Mock(return_value=run), "read_api": read,
+                                           "read_attempt_jobs": Mock(return_value=[job or self.job]),
+                                           "run_gh": request}),
+              redirect_stdout(StringIO()), redirect_stderr(StringIO()) as error):
+            self.assertEqual(main(), 0 if accepted else 2, error.getvalue())
+        if accepted:
+            request.assert_called_once_with(
+                ["api", "--method", "POST", f"repos/{self.repo}/actions/jobs/31/rerun"], json_output=False)
+        else:
+            request.assert_not_called()
+        return read
+
+    def test_push_verifies_the_exact_branch_and_commit(self):
+        run = self.run | {"event": "push", "pull_requests": []}
+        branch = {"ref": f"refs/heads/{self.ref}", "object": {"sha": self.sha}}
+        self.check_retry(run, branch, accepted=True).assert_called_once_with(
+            f"repos/{self.repo}/git/ref/heads/{self.ref}")
+        for changed in ({"ref": "refs/heads/other"}, {"object": {"sha": "c" * 40}}, {"object": None}):
+            self.check_retry(run, branch | changed)
+
+    def test_manual_rust_ci_retry_rechecks_the_live_branch_without_touching_release(self):
+        branch = {"ref": f"refs/heads/{self.ref}", "object": {"sha": self.sha}}
+        dispatch = self.run | {"event": "workflow_dispatch", "pull_requests": []}
+        for name in ("ci.yml", "optional-platforms.yml"):
+            run = dispatch | {"path": f".github/workflows/{name}"}
+            self.check_retry(run, branch, accepted=True).assert_called_once_with(
+                f"repos/{self.repo}/git/ref/heads/{self.ref}")
+            self.check_retry(run, branch | {"object": {"sha": "c" * 40}})
+            self.check_retry(run | {"pull_requests": self.run["pull_requests"]}, branch).assert_not_called()
+            self.check_retry(run | {"head_branch": "other"}, branch).assert_not_called()
+            self.check_retry(run | {"head_repository": {"full_name": "other/repo"}}, branch).assert_not_called()
+        history = Mock(return_value=[])
+        with patch.dict(WATCHER["retry_job"].__globals__, {"previous_jobs": history}):
+            for path in ("release.yml", "nightly.yml", "other/ci.yml", "branch-check.yml"):
+                self.check_retry(dispatch | {"path": f".github/workflows/{path}"}, branch).assert_not_called()
+        history.assert_called_once_with(self.repo, dispatch | {"path": ".github/workflows/release.yml"})
+
+    def test_pr_retry_requires_an_open_pr_at_the_same_head_and_base(self):
+        self.check_retry(self.run, self.pr, accepted=True).assert_called_once_with(f"repos/{self.repo}/pulls/596")
+        for changed in ({"number": 597}, {"state": "closed"}, {"base": None}, {"head": None}):
+            self.check_retry(self.run, self.pr | changed)
+        for side in ("head", "base"):
+            for moved in ({"ref": "another"}, {"sha": "c" * 40}, {"repo": {"full_name": "another/fork"}}):
+                with self.subTest(side=side, moved=moved):
+                    self.check_retry(self.run, self.pr | {side: self.pr[side] | moved})
+
+    def test_mismatched_or_ambiguous_sources_never_reach_the_retry_endpoint(self):
+        for change in ({"event": "workflow_dispatch"}, {"head_branch": "other"}, {"head_sha": "c" * 40},
+                       {"head_repository": None}, {"repository": {"full_name": "other/repo"}},
+                       {"pull_requests": []}, {"pull_requests": self.run["pull_requests"] * 2},
+                       {"pull_requests": [{"number": 0}]}):
+            with self.subTest(change=change):
+                self.check_retry(self.run | change, self.pr).assert_not_called()
+        self.check_retry(self.run, self.pr, job=self.job | {"head_sha": "c" * 40}).assert_not_called()
+        self.check_retry(self.run | {"pull_requests": [{"number": 596}]}, self.pr)
+        moved = self.pr | {"head": self.pr["head"] | {"sha": "c" * 40}}
+        self.check_retry(self.run | {"pull_requests": [moved]}, moved)
+
+    def test_guard_options_are_a_pair_and_the_run_id_must_match(self):
+        for args in (["--ref", self.ref], ["--source-sha", self.sha], ["--ref", self.ref, "--source-sha", "a"]):
+            with (patch("sys.argv", self.argv + args), self.assertRaisesRegex(RuntimeError, "--source-sha")):
+                WATCHER["validate_timing"](WATCHER["parse_args"]())
+        with (patch("sys.argv", ["watch", "--run", "0", "--attempt", "2", "--retry-job", "31"]),
+              self.assertRaisesRegex(RuntimeError, "--retry-job")):
+            WATCHER["validate_timing"](WATCHER["parse_args"]())
+        read = WATCHER["read_run"]
+        with (patch.dict(read.__globals__, {"read_api": Mock(return_value=self.run | {"id": 10})}),
+              self.assertRaisesRegex(ValueError, "workflow run 9")):
+            read(self.repo, 9)
 
 
 class TestRecovery(unittest.TestCase):
@@ -1203,6 +1631,7 @@ class TestValidationDispatch(unittest.TestCase):
 
     def options(self, **overrides):
         return Namespace(**({"ref": self.ref, "source_sha": self.sha, "dispatch_ci": "linux-rest",
+                             "dispatch_platforms": None,
                              "dispatch_rest_replay": None, "dispatch_soak": None, "producer_source_sha": None,
                              "input": []} | overrides))
 
@@ -1242,6 +1671,45 @@ class TestValidationDispatch(unittest.TestCase):
         submit = gh.call_args_list[1].args[0]
         self.assertEqual([part for part in submit if part.startswith("inputs[")],
                          ["inputs[lane]=ci-contracts", f"inputs[expected_source_sha]={self.sha}"])
+
+    def test_native_and_platform_dispatch_verify_the_selected_workflow(self):
+        main = WATCHER["main"]
+        cases = [
+            ("--dispatch-ci", "native", "ci.yml"),
+            *(("--dispatch-platforms", lane, "optional-platforms.yml")
+              for lane in ("full", "macos", "android", "macos-shutdown")),
+        ]
+        for flag, lane, workflow in cases:
+            for observed in ("ci.yml", "optional-platforms.yml"):
+                path = f".github/workflows/{observed}"
+                gh = Mock(side_effect=[self.branch(), {"workflow_run_id": 42}, self.run_record(path=path)])
+                argv = ["watch", flag, lane, "--ref", self.ref, "--source-sha", self.sha]
+                with (self.subTest(flag=flag, lane=lane, observed=observed), TemporaryDirectory() as directory,
+                      patch("sys.argv", argv), redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+                    receipt = Path(directory) / "dispatch.json"
+                    with patch.dict(main.__globals__, {"run_gh": gh, "resolve_snapshot": lambda _: receipt}):
+                        self.assertEqual(main(), 0 if observed == workflow else 2)
+                    preflight, submit, read = [call.args[0] for call in gh.call_args_list]
+                    self.assertEqual(preflight[-1], f"repos/{self.repo}/git/ref/heads/{self.ref}")
+                    self.assertEqual(submit[:4], ["api", "--method", "POST",
+                                                  f"repos/{self.repo}/actions/workflows/{workflow}/dispatches"])
+                    self.assertIn(f"ref={self.ref}", submit)
+                    self.assertEqual([part for part in submit if part.startswith("inputs[")],
+                                     [f"inputs[lane]={lane}", f"inputs[expected_source_sha]={self.sha}"])
+                    self.assertEqual(read, ["api", "--method", "GET", f"repos/{self.repo}/actions/runs/42"])
+                    evidence = json.loads(receipt.read_bytes())
+                    self.assertEqual(evidence["workflow"], workflow)
+                    self.assertEqual(evidence["observedWorkflowPath"], path)
+                    self.assertEqual(evidence["status"], "verified" if observed == workflow else "identity-mismatch")
+
+    def test_dispatch_rejects_cross_workflow_lanes_and_combined_targets(self):
+        for args in (["--dispatch-ci", "macos"], ["--dispatch-platforms", "native"],
+                     ["--dispatch-platforms", "full", "--dispatch-ci", "native"],
+                     ["--dispatch-platforms", "android", "--run", "42"]):
+            with (self.subTest(args=args), patch("sys.argv", ["watch", *args]), redirect_stderr(StringIO()),
+                  self.assertRaises(SystemExit) as error):
+                WATCHER["parse_args"]()
+            self.assertEqual(error.exception.code, 2)
 
     def test_dispatch_retries_only_exact_run_reads_when_github_has_not_exposed_the_run(self):
         dispatch = WATCHER["dispatch_rust_validation"]
@@ -1371,6 +1839,86 @@ class TestValidationDispatch(unittest.TestCase):
                           f"inputs[expected_source_sha]={self.sha}"])
 
 
+class TestOpenBSDPreflight(unittest.TestCase):
+    sha = "a" * 40
+    workflow = "emulebb/emulebb-build/.github/workflows/rust-openbsd-install.yml@" + sha
+
+    def check(self, *, role="release", group=None, repository=None, comparison=None, runner=None,
+              capacity=None, extra=()):
+        name = f"rust-{role}-openbsd-arm64"
+        policy = {"name": name, "id": 5, "visibility": "selected", "allows_public_repositories": True,
+                  "default": False, "inherited": False, "restricted_to_workflows": True,
+                  "selected_workflows": [self.workflow]} | (group or {})
+        repo = {"id": 9, "full_name": "emulebb/emulebb-rust"} | (repository or {})
+        worker = {"id": 42, "status": "online", "busy": False, "name": "private-host",
+                  "labels": [{"name": label} for label in ("self-hosted", "Linux", "X64")]} | (runner or {})
+        gh = Mock(side_effect=[
+            [{"total_count": 2, "runner_groups": [{"id": 1, "name": "Default"}]},
+             {"total_count": 2, "runner_groups": [policy]}],
+            [{"total_count": 1, "repositories": [repo]}],
+            {"status": "ahead", "merge_base_commit": {"sha": self.sha}} | (comparison or {}),
+            [{"total_count": 1, "runners": [worker]}] if capacity is None else capacity,
+        ])
+        main = WATCHER["main"]
+        argv = ["status", "--preflight-openbsd-arm64", role, "--builder-sha", self.sha, *extra]
+        with patch("sys.argv", argv), patch.dict(main.__globals__, {"run_gh": gh}), \
+                redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            result = main()
+        for call in gh.call_args_list:
+            self.assertEqual(call.args[0][:3], ["api", "--method", "GET"])
+        self.assertNotIn("private-host", out.getvalue() + err.getvalue())
+        return result, out.getvalue() + err.getvalue(), [call.args[0][-1] for call in gh.call_args_list]
+
+    def test_read_only_capacity_for_both_roles(self):
+        root = "orgs/emulebb/actions/runner-groups"
+        for role in ("release", "rehearsal"):
+            code, message, endpoints = self.check(role=role)
+            self.assertEqual(code, 0, message)
+            self.assertIn(f"rust-{role}-openbsd-arm64", message)
+            self.assertIn("runner IDs=42", message)
+            self.assertEqual(endpoints, [
+                f"{root}?per_page=100", f"{root}/5/repositories?per_page=100",
+                f"repos/emulebb/emulebb-build/compare/{self.sha}...main?per_page=1",
+                f"{root}/5/runners?per_page=100"])
+
+    def test_refuse_stale_unrestricted_or_unavailable_group(self):
+        for change in (
+            {"group": {"name": "rust-rehearsal-openbsd-arm64"}}, {"group": {"visibility": "all"}},
+            {"group": {"restricted_to_workflows": False}}, {"group": {"allows_public_repositories": False}},
+            {"group": {"selected_workflows": [self.workflow, "other"]}},
+            {"group": {"selected_workflows": [self.workflow[:-1] + "b"]}},
+            {"repository": {"full_name": "emulebb/other"}}, {"comparison": {"status": "diverged"}},
+            {"comparison": {"merge_base_commit": {}}}, {"runner": {"busy": True}},
+            {"runner": {"busy": None}}, {"runner": {"status": "offline"}},
+            {"runner": {"labels": [{"name": "Linux"}]}}, {"runner": {"id": 0}},
+        ):
+            with self.subTest(change=change):
+                code, message, _ = self.check(**change)
+                self.assertEqual(code, 2, message)
+
+    def test_missing_capacity_or_runner_access(self):
+        for capacity, reason in (([{"total_count": 0, "runners": []}], "0 registered"),
+                                 (RuntimeError("HTTP 403"), "HTTP 403")):
+            code, message, _ = self.check(role="rehearsal", capacity=capacity)
+            self.assertEqual(code, 2)
+            self.assertIn(reason, message)
+
+    def test_incomplete_or_duplicated_records(self):
+        listing = WATCHER["runner_group_items"]
+        for records in ([], [{"id": 9}], [{"id": 9}, {"id": 9}]):
+            api = Mock(return_value=[{"total_count": 2, "runners": records}])
+            with patch.dict(listing.__globals__, {"read_api": api}), self.assertRaises(RuntimeError):
+                listing("group/runners", "runners")
+
+    def test_invalid_arguments_fail_before_remote_reads(self):
+        for extra in (["--repo", "other/repo"], ["--builder-sha", "abc"], ["--once"],
+                      ["--snapshot", "status.json"], ["--retry-job", "42"], ["--openbsd-arm64-runner-id", "42"]):
+            with self.subTest(extra=extra):
+                code, message, endpoints = self.check(extra=extra)
+                self.assertEqual(code, 2, message)
+                self.assertEqual(endpoints, [])
+
+
 class TestOpenBSDRunner(unittest.TestCase):
     def setUp(self):
         self.repo = "emulebb/emulebb-rust"
@@ -1447,6 +1995,92 @@ class TestOpenBSDRunner(unittest.TestCase):
         row, = json.loads(raw)["jobs"]
         self.assertEqual((row["runnerId"], row["runnerGroupId"], row["runnerGroupName"], row["assignmentSourceJobId"]),
                          (42, 8, "rust-release-openbsd-arm64", 31))
+
+
+class TestStagedMain(unittest.TestCase):
+    def setUp(self):
+        self.sha = "a" * 40
+        repo = {"full_name": WATCHER["RUST_REPO"]}
+        self.run_row = {"id": 9, "run_attempt": 1, "repository": repo, "head_repository": repo,
+                        "head_sha": self.sha, "head_branch": "main", "event": "workflow_dispatch",
+                        "path": ".github/workflows/release.yml", "status": "in_progress", "conclusion": None}
+        self.argv = ["status", "--repo", repo["full_name"], "--run", "9", "--staged-main", self.sha]
+        self.branch = {"ref": "refs/heads/main", "object": {"sha": self.sha}}
+        self.wait = {"name": "Wait for the bound Stable tag", "status": "in_progress", "conclusion": None}
+        self.hold = {"id": 90, "run_id": 9, "run_attempt": 1, "head_sha": self.sha,
+                     "name": "Hold the sealed Stable candidate for an approved tag",
+                     "status": "in_progress", "conclusion": None, "steps": [self.wait]}
+        self.proofs = [self.hold | {"id": index, "name": name, "status": "completed", "conclusion": "success",
+                                    "steps": []} for index, name in enumerate(sorted(WATCHER["STAGED_MAIN_JOBS"]), 1)]
+        self.jobs = [*self.proofs, self.hold]
+        self.assets = [{"id": index, "name": name, "expired": False, "digest": "sha256:" + "b" * 64,
+                        "size_in_bytes": 512, "workflow_run": {"id": 9, "head_sha": self.sha}}
+                       for index, name in enumerate(sorted(WATCHER["STABLE_REHEARSAL_ARTIFACTS"]
+                                                          | {"emulebb-rust-windows-x86-guest-proof"}), 1)]
+
+    def observe(self, *inventories, flags=("--once",), history=()):
+        main = WATCHER["main"]
+        reads = Mock(side_effect=[[{"artifacts": self.assets}], self.branch])
+        with (patch("sys.argv", [*self.argv, *flags]), patch("time.sleep"), patch.dict(main.__globals__, {
+                "read_run": Mock(return_value=self.run_row), "read_attempt_jobs": Mock(side_effect=inventories),
+                "previous_jobs": Mock(return_value=list(history)), "read_api": reads,
+                "run_gh": Mock(side_effect=AssertionError("unexpected gh command")),
+        }), redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+            return main()
+
+    def test_only_live_wait_finishes_monitoring(self):
+        setup = [*self.proofs, self.hold | {"steps": [self.wait | {"name": "Set up job"}]}]
+        self.assertEqual(self.observe(setup), 8)
+        self.assertEqual(self.observe([], setup, self.jobs, flags=("--until-terminal",)), 0)
+        self.assertEqual(self.observe(self.jobs, flags=("--once", "--openbsd-arm64-runner-id", "42")), 2)
+        runner = self.proofs[0] | {"id": 91, "name": WATCHER["OPENBSD_ARM64_JOB"], "runner_id": 42,
+                                   "runner_group_name": WATCHER["OPENBSD_RELEASE_GROUP"],
+                                   "started_at": "2026-11-25T00:02:00Z", "completed_at": "2026-11-25T01:02:00Z"}
+        self.assertEqual(self.observe([*self.jobs, runner], flags=("--once", "--openbsd-arm64-runner-id", "42")), 0)
+        self.run_row.update(status="completed", conclusion="success")
+        self.assertEqual(self.observe(self.jobs), 2)
+
+    def test_rejects_failed_ambiguous_or_started_publication(self):
+        for change in ({"status": "completed", "conclusion": "success"}, {"name": "other / " + self.hold["name"]},
+                       {"steps": [self.wait, self.wait]}, {"run_attempt": 2}, {"head_sha": "b" * 40}):
+            with self.subTest(change=change):
+                self.assertEqual(self.observe([*self.proofs, self.hold | change]), 2)
+        for name in WATCHER["STAGED_MAIN_JOBS"]:
+            with self.subTest(missing=name):
+                self.assertEqual(self.observe([job for job in self.jobs if job["name"] != name]), 2)
+        for name in WATCHER["STAGED_PUBLICATION_JOBS"] | {self.proofs[0]["name"]}:
+            with self.subTest(name=name):
+                self.assertEqual(self.observe([*self.jobs, self.hold | {"id": 91, "name": "extra / " + name}]), 2)
+        for conclusion in ("failure", "cancelled", "unknown"):
+            extra = self.proofs[0] | {"id": 91, "name": "other", "conclusion": conclusion}
+            self.assertEqual(self.observe([*self.jobs, extra]), 2)
+
+    def test_reused_proof_needs_one_original_and_no_earlier_publication(self):
+        self.run_row["run_attempt"] = self.hold["run_attempt"] = 2
+        original = self.proofs[0] | {"id": 71, "started_at": "2026-11-25T00:02:00Z",
+                                     "completed_at": "2026-11-25T01:02:00Z"}
+        self.proofs[0].update(run_attempt=2, created_at="2026-11-25T02:00:00Z", completed_at=original["completed_at"])
+        self.assertEqual(self.observe(self.jobs), 2)
+        self.assertEqual(self.observe(self.jobs, history=[original]), 0)
+        published = original | {"id": 72, "name": WATCHER["NATIVE_PUBLICATION_JOB"]}
+        self.assertEqual(self.observe(self.jobs, history=[original, published]), 2)
+
+    def test_staged_source_and_retained_guest_proof(self):
+        for change in ({"head_branch": "topic"}, {"head_repository": {}}, {"repository": {}}, {"event": "push"},
+                       {"path": ".github/workflows/nightly.yml"}, {"head_sha": "b" * 40}):
+            with self.subTest(change=change), patch.dict(self.run_row, change):
+                self.assertEqual(self.observe(self.jobs), 2)
+        with patch.dict(self.branch, object={"sha": "b" * 40}):
+            self.assertEqual(self.observe(self.jobs), 2)
+        next(asset for asset in self.assets if asset["name"] == "emulebb-rust-windows-x86-guest-proof")["expired"] = True
+        self.assertEqual(self.observe(self.jobs), 2)
+
+    def test_mode_conflicts_precede_remote_reads(self):
+        for flags in (["--candidate-pr", "1"], ["--publication-tag", "nightly"], ["--retry-job", "1", "--attempt", "1"],
+                      ["--native-cache-report"], ["--job-log", "1", "--attempt", "1"], ["--repo", "other/repo"],
+                      ["--staged-main", "abc"], ["--run", "0"]):
+            with self.subTest(flags=flags), patch("sys.argv", self.argv + flags), self.assertRaises(RuntimeError):
+                WATCHER["validate_timing"](WATCHER["parse_args"]())
 
 
 class TestNightlyPhases(unittest.TestCase):

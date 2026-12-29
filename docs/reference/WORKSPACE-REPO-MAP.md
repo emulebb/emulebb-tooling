@@ -50,9 +50,8 @@ read-only sibling outside the canonical workspace source boundary.
   selected for the run, with source in `repos/amule`.
 - `stock eMule` means `repos/emule-stock`, the frozen community eMule v0.72a
   stock source authority.
-- `eD2K Rust server` means `repos/ed2k-server`, the managed upstream-aligned
-  fork. Current-source qualification records the selected fork revision and
-  the official upstream tip it contains.
+- `eD2K Rust server` means official `andrey23127/ed2k-server` at the
+  default-branch commit selected for the run, with source in `repos/ed2k-server`.
 - `Lugdunum decompiled` means
   `../eMule-server/lugdunum/lugdunum_eserver_17.15_linux/decompiled`, external
   decompiled Lugdunum 17.15 protocol evidence with no Git synchronization
@@ -81,8 +80,8 @@ products require explicit work and are not materialized by the core profile.
 
 | Path | Branch | Role | Validation |
 |---|---|---|---|
-| `repos/ed2k-server` | `master` | Managed upstream-aligned deterministic server fork for eD2K qualification. | upstream ancestry, build, harness |
-| `repos/amule` | official default branch | Current independent runtime interoperability witness. | clean fast-forward sync, build, harness |
+| `repos/ed2k-server` | official default branch | Deterministic local server for eD2K qualification. | official revision, build receipt, harness |
+| `repos/amule` | official default branch | Current independent runtime interoperability witness. | official revision, build receipt, harness |
 | `repos/emule-stock` | `v0.72a` | Frozen clean stock eMule source authority. | verify pinned revision; source/parity comparison |
 
 Historical documentation does not make retired product-family checkouts part
@@ -121,7 +120,6 @@ The GitHub organization uses these repo classes for settings consistency:
 | Class | Repositories |
 |---|---|
 | Active / maintained products | `emulebb-rust`, `emulebb` |
-| Reference / harness | `ed2k-server`, `amule` |
 | Build, test, tooling, docs | `emulebb-build`, `emulebb-build-tests`, `emulebb-tooling`, `.github`, `emulebb.github.io` |
 | Dependency forks | `emulebb-*` dependency forks under `repos/third_party` |
 | Research, archive, and mirrors | `emulebb-mods-archive`, `emulebb-ai`, `trackmulebb`, `JEmuleServer`, p2p-overlord repos |

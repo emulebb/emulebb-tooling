@@ -16,6 +16,9 @@ for automation and WebUIs.
 Each entry identifies the project's role, maintenance evidence, and available
 source or release links. Historical projects remain useful for protocol and
 source research. Review their present status before choosing a dependency.
+For interoperability tests, the workspace selects the
+[official aMule and eD2K server sources](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+at run time. The dates and releases below describe the inventory review.
 
 The [eMule Today ecosystem directory](https://emule-today.pages.dev/ecosystem/)
 is maintained in parallel using the same evidence and classification rules.

@@ -1,7 +1,7 @@
 # Configuration and settings target
 
 The initial 59-leaf settings contract landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349).
-The current compiled catalog exposes 63 leaves. The
+The current compiled catalog exposes 64 leaves. The
 [Public Foundation](PUBLIC-FOUNDATION.md) defines the shared behavior, and
 [SETTINGS-INVENTORY.json](SETTINGS-INVENTORY.json) records the accepted leaf catalog.
 The typed Rust definitions own the current field metadata.
@@ -346,6 +346,7 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `network.autoConnect` | `bool` | `true` | boolean | restart |
 | `network.p2p.bindIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.p2p.bindInterface` | `Option<String>` | `null` | nonempty UTF-8;256 bytes max; nullable | restart |
+| `network.p2p.forwardedPortSource` | `ForwardedPortSource` | `configured` | `configured`, `gluetun` or `leaseFile`. External sources require a selected interface, blocking VPN Guard and no daemon mapping, initial mapping requirement or external IP override. Only the source persists. | restart |
 | `network.p2p.tcpPort` | `u16` | `20019` | 1..65535 | restart |
 | `network.p2p.udpPort` | `u16` | `20020` | 1..65535 | restart |
 | `network.nickname` | `String` | `"https://emulebb.org"` | Nonempty UTF-8, 128 bytes max. Wire nickname trimmed to 50 characters. | restart |
@@ -404,6 +405,20 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `security.tcpErrorFloodDetection.enabled` | `bool` | `true` | boolean | restart |
 | `security.tcpErrorFloodDetection.intervalSeconds` | `u32` | `3600` | 60..86400 step60 | restart |
 | `security.tcpErrorFloodDetection.threshold` | `u32` | `10` | 1..1000 | restart |
+
+### VPN Guard verification
+
+With `security.vpnGuard.mode` set to `block`, the selected VPN interface must
+remain available. If `allowedPublicIpCidrs` is nonempty, bound STUN and HTTPS
+probes must each return an allowed IPv4 address. The two addresses may differ.
+Disabled and interface-only configurations send no Guard probes.
+
+A healthy daemon refreshes both observations every five minutes. Approval
+lasts at most ten minutes from the older observation. Elapsed wall time since
+the round started also limits approval across system sleep. A failed check,
+a disallowed live exit, a retired route or expired evidence stops peer traffic.
+The daemon keeps local control available and requires fresh evidence before
+resuming the requested networks. Failed checks normally retry after 30 seconds.
 
 ### Free-space reservation
 

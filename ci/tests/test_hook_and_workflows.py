@@ -11,6 +11,15 @@ SPEC.loader.exec_module(HOOK)
 
 
 class HookAndWorkflowTests(unittest.TestCase):
+    def test_localization_preflight_does_not_write_bytecode_in_canonical_helpers(self):
+        with patch.object(HOOK, "resolve_workspace_root", return_value=ROOT), \
+                patch.object(Path, "is_file", return_value=True), patch.object(HOOK.subprocess, "run") as run:
+            HOOK.run_localization_preflight(ROOT)
+            self.assertEqual(run.call_args.args[0][1], "-B")
+            self.assertEqual(run.call_args.kwargs["env"]["PYTHONDONTWRITEBYTECODE"], "1")
+            HOOK.run_normalizer(ROOT, ["README.md"])
+            self.assertEqual(run.call_args.args[0][1], "-B")
+
     def test_hooks_route_normalization_and_checks_through_workspace_python(self):
         for name in ("pre-commit", "pre-push"):
             source = (ROOT / "hooks" / name).read_text(encoding="utf-8")

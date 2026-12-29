@@ -74,7 +74,7 @@ def run_normalizer(repo_root: Path, files: list[str]) -> tuple[int, str]:
     if not normalizer.is_file():
         raise RuntimeError(f"Missing source normalizer: {normalizer}")
     completed = subprocess.run(
-        [sys.executable, str(normalizer), "--root", str(repo_root), "--write", *files],
+        [sys.executable, "-B", str(normalizer), "--root", str(repo_root), "--write", *files],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -113,7 +113,8 @@ def run_localization_preflight(repo_root: Path) -> tuple[int, str]:
     if not preflight.is_file():
         return 1, f"Missing localization preflight: {preflight}\n"
     completed = subprocess.run(
-        [sys.executable, str(preflight), "--workspace-root", str(workspace_root)],
+        [sys.executable, "-B", str(preflight), "--workspace-root", str(workspace_root)],
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,

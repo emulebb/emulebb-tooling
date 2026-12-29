@@ -1,6 +1,6 @@
 # eMule Workspace Policy
 
-This document is the mandatory, product-neutral policy entrypoint for the
+This document is the mandatory policy entrypoint for the
 canonical eMuleBB workspace. Read it once before making workspace decisions,
 then load only the repo-local `AGENTS.md` and policy annexes selected by
 [Task routing](#task-routing). The
@@ -27,6 +27,10 @@ policy rather than choosing one silently.
   that will be read for current-state decisions or edited.
 - Read the nearest repo-local `AGENTS.md` after this core. Do not sweep
   `repos`, `workspaces`, or dormant products after the focus is known.
+- In a registered workstream, edit the assigned checkout. Canonical paths
+  identify owners. Follow [checkout selection](reference/WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams)
+  for commands and evidence. Keep proposed policy changes in the selected
+  Tooling checkout until integration.
 - Revalidate backlog and release documents against current `main`, dependency
   pins, and policy before implementation. See [document authority](DOCS-POLICY.md#current-authority).
 
@@ -42,7 +46,8 @@ After this core and the nearest `AGENTS.md`, read only the matching annexes:
 - MFC diagnostics, parity, or supporting C++ builds:
   [MFC Product Policy](products/emulebb-mfc/reference/AGENT-POLICY.md).
 - Materialization, topology, shared orchestration, packaging, managed forks,
-  workspace docs/policy, normalization, or automation runtime:
+  storage placement, tool installations, workspace hygiene, documentation,
+  policy, normalization, or automation runtime:
   [Workspace Operations Policy](reference/WORKSPACE-OPERATIONS-POLICY.md).
 - Commits, pushes, branches, pull requests, merges, cleanup, or release tags:
   [Delivery Policy](reference/DELIVERY-POLICY.md).
@@ -56,6 +61,27 @@ within the selected task scope when reading an annex.
 
 ## Project Focus
 
+**eMuleBB Rust is the universal eMule daemon.** It is the active product.
+One headless eD2K/Kad client owns the queue, transfers and shared files.
+The embedded WebUI and authenticated REST API control that same client.
+See [Product Direction](active/PRODUCT-DIRECTION.md) for lifecycle and scope.
+
+### Protocol references
+
+| Scope | Reference | How to use it |
+| --- | --- | --- |
+| Stock wire behavior | Stock eMule v0.72a in `repos\emule-stock` | Preserve observable exchanges. Use the frozen community baseline for instrumented comparisons. |
+| Client evolution | [Official aMule](https://github.com/amule-org/amule) in `repos\amule` | Track shared extensions. Test negotiation and stock fallback. |
+| Server behavior | [Rust ed2k-server](https://github.com/andrey23127/ed2k-server) in `repos\ed2k-server` | Track server changes. Use verified builds for eD2K tests. |
+
+Keep the three reference sources unmodified. Omit the server from Kad-only
+tests. If implementations disagree on a stock exchange, follow stock eMule.
+Review new upstream features before adopting them.
+The [Rust protocol policy](products/emulebb-rust/reference/PROTOCOL-POLICY.md#reference-clients)
+defines the evidence needed to adopt it.
+
+### Checkout selection
+
 - For an organization-wide review of eMuleBB repositories or Dependabot,
   use the [product and support inventory](reference/PUBLIC-PRESENCE-CONTRACT.md#repository-scope).
   For release changes, the [Delivery Policy](reference/DELIVERY-POLICY.md#commits-and-branches)
@@ -68,7 +94,7 @@ within the selected task scope when reading an annex.
 - MFC diagnostics and parity work uses `workspaces\workspace\app\emulebb-main`
   and the frozen `emulebb-community-baseline` reference. The
   [MFC policy](products/emulebb-mfc/reference/AGENT-POLICY.md) owns that scope.
-- For `repos\ed2k-server`, see
+- For official sources, revisions and builds, follow
   [managed repositories](reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories).
 - Broad workspace scans are allowed only for an explicitly workspace-wide
   request, unclear dependency topology, required orchestration, or genuinely
@@ -79,10 +105,28 @@ within the selected task scope when reading an annex.
 - Canonical sources live only below `EMULEBB_WORKSPACE_ROOT\repos` and
   `EMULEBB_WORKSPACE_ROOT\workspaces`. Maintained docs and scripts express
   paths through `EMULEBB_WORKSPACE_ROOT`, never machine-specific absolute paths.
-- Generated build, test, package, profile, release, and runtime output belongs
+- The only root entries are `repos`, `workspaces`, generated `AGENTS.md` and
+  `workspace.props`. Keep only managed sources, generated contracts and
+  approved operator inputs below them. Git ignores grant no storage privileges.
+  Keep downloads, caches, logs, test output and temporary directories out of
+  the source tree. Remove your own scratch on exit, including failed runs,
+  subject to the evidence retention rules.
+- Follow the [source hygiene procedure](reference/WORKSPACE-OPERATIONS-POLICY.md#source-hygiene)
+  before handoff. The parent runs `python -B -m emule_workspace audit-artifacts`
+  in the selected Builder checkout. Resolve owned findings and report uncertain
+  ownership. Never discard someone else's work to make the check pass.
+- Before storage handoff run `python -B -m emule_workspace health --online`
+  in the selected Builder. Follow the [recovery guide](reference/GUIDE-WORKSPACE-RECOVERY.md)
+  after sign-in, disk replacement or a clean setup.
+- Active build, test, package, profile, release, and runtime output belongs
   below `EMULEBB_WORKSPACE_OUTPUT_ROOT`, which must be outside the source
   workspace. Do not create build output or scratch/lab trees below a repo or
   elsewhere under `EMULEBB_WORKSPACE_ROOT`.
+- Use the [registered storage rules](reference/WORKSPACE-OPERATIONS-POLICY.md#registered-storage)
+  for offline archives under `EMULEBB_ARCHIVE_ROOT`, pinned Android inputs under
+  `EMULEBB_COLD_CACHE_ROOT` and VM lab data. Check the registered volumes before
+  moving data. Never choose an arbitrary disk or create a new top-level output
+  directory to bypass the inventory.
 - The [Harness And Live Policy](reference/HARNESS-LIVE-POLICY.md) owns the
   exception for an explicitly selected, operator-owned diagnostic-soak profile
   outside the output root. Campaign outputs stay under the output root.
@@ -93,7 +137,7 @@ within the selected task scope when reading an annex.
   requires it.
 - `repos\emulebb-build` owns materialization and supported build, validation,
   test, live-test, packaging, and release orchestration. Interactive operations
-  use `python -m emule_workspace` and its single workspace lock; do not start
+  use `python -B -m emule_workspace` and its single workspace lock. Do not start
   competing orchestration runs.
 
 Detailed layout, environment-knob, setup, and automation rules are in the

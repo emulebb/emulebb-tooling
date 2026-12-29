@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from contextvars import ContextVar
 import json
 import os
 import re
@@ -12,7 +13,7 @@ import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Sequence
 
 from policy_guards import run_clean_worktree_guard
 
@@ -40,9 +41,39 @@ def workspace_root_from_env() -> Path:
     return Path(value).resolve()
 
 
-def resolve_workspace_path(root: Path, relative_path: str) -> Path:
-    """Resolves one workspace-relative path."""
+_selected_roots: ContextVar[dict[Path, Path] | None] = ContextVar("policy_sources", default=None)
 
+
+def registered_sources(root: Path, workstream: str) -> dict[Path, Path]:
+    """Use Builder's registration checks without accepting arbitrary replacement paths."""
+    output = os.environ.get("EMULEBB_WORKSPACE_OUTPUT_ROOT", "")
+    builder = root / "repos/emulebb-build"
+    if not Path(output).is_absolute() or not builder.is_dir() or builder.resolve() != builder:
+        raise RuntimeError("Registered audits require the output root and canonical Builder")
+    sys.path.insert(0, str(builder))
+    try:
+        from emule_workspace import workstreams
+        if Path(workstreams.__file__).resolve() != builder / "emule_workspace/workstreams.py":
+            raise RuntimeError("Unexpected workstream resolver")
+        registration = workstreams.resolve_workstream(root, Path(output), workstream_id=workstream)
+    finally:
+        sys.path.pop(0)
+    return {Path(entry["canonical_path"]): Path(entry["path"])
+            for entry in registration["repositories"].values()}
+
+
+def resolve_workspace_path(root: Path, relative_path: str) -> Path:
+    """Use registered checkouts only for their own repository and descendants."""
+
+    selected = _selected_roots.get()
+    if selected:
+        path = root / relative_path.replace("\\", "/")
+        for source, checkout in selected.items():
+            if path.is_relative_to(source):
+                candidate = checkout / path.relative_to(source)
+                if candidate.resolve() != candidate:
+                    raise RuntimeError(f"Redirected policy input: {candidate}")
+                return candidate
     return (root / relative_path).resolve()
 
 
@@ -592,7 +623,8 @@ def audit_localization_policy(root: Path) -> None:
     if not preflight.is_file():
         raise RuntimeError(f"Required localization preflight is missing: {preflight}")
     completed = subprocess.run(
-        [sys.executable, str(preflight), "--workspace-root", str(root)],
+        [sys.executable, "-B", str(preflight), "--workspace-root", str(root)],
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         cwd=tooling_root,
         check=False,
     )
@@ -713,7 +745,7 @@ def audit_editorconfig_policy(root: Path) -> None:
             continue
         print(f"Editorconfig audit: {label}")
         completed = subprocess.run(
-            [sys.executable, str(normalizer), "--root", str(repo_root), "--check", *paths],
+            [sys.executable, "-B", str(normalizer), "--root", str(repo_root), "--check", *paths],
             check=False,
         )
         if completed.returncode != 0:
@@ -779,6 +811,8 @@ def collect_current_doc_stale_reference_issues(root: Path) -> list[str]:
         r"docs\active\reviews\*.md",
         r"docs\dependencies\*.md",
         r"docs\reference\*.md",
+        r"docs\products\ed2k-server\*.md",
+        r"docs\reference\ed2k-inventory\*.md",
         r"docs\rest\*.md",
     )
     stale_patterns = (
@@ -788,7 +822,7 @@ def collect_current_doc_stale_reference_issues(root: Path) -> list[str]:
         (re.compile(r"\bemule-bb-v\b"), "release tag prefix must use emulebb-v in current docs"),
         (re.compile(r"\beMule-broadband-\b"), "package identity must use current lowercase emulebb naming in current docs"),
     )
-    retired_repo_pattern = re.compile(r"\bemulebb-ed2k-server\b")
+    retired_repo_pattern = re.compile(r"\bemulebb(?:-ed2k-server|/(?:amule|ed2k-server)(?![\w-]))\b", re.IGNORECASE)
     retired_repo_allow = re.compile(r"\b(obsolete|stale|retired|removed|no current|no active|historical|decommissioned)\b", re.IGNORECASE)
     for relative_path in tracked_doc_paths(tooling, scan_patterns):
         path = tooling / relative_path
@@ -800,7 +834,7 @@ def collect_current_doc_stale_reference_issues(root: Path) -> list[str]:
                     issues.append(f"{path}:{index}: {message}: {line.strip()}")
             if retired_repo_pattern.search(line) and not retired_repo_allow.search(line):
                 issues.append(
-                    f"{path}:{index}: emulebb-ed2k-server may only appear in current docs as an explicit retired/obsolete reference: {line.strip()}"
+                    f"{path}:{index}: retired reference repositories require explicit historical context: {line.strip()}"
                 )
     return issues
 
@@ -828,24 +862,65 @@ def assert_text_not_contains(issues: list[str], repo_root: Path, relative_path: 
 
 
 def assert_rest_contract_defers_to_openapi(issues: list[str], tooling: Path) -> None:
-    """Checks REST contract documentation ownership."""
+    """Check that the active Rust contract guide defers route ownership to its OpenAPI file."""
 
-    relative_path = r"docs\rest\REST-API-CONTRACT.md"
-    text = get_optional_text(tooling, relative_path)
-    if text is None:
-        issues.append(f"{tooling}: missing required file: {relative_path}")
+    api = tooling / "docs/products/emulebb-rust/api"
+    guide = api / "README.md"
+    schema = api / "REST-API-OPENAPI.yaml"
+    if not schema.is_file():
+        issues.append(f"Missing Rust OpenAPI contract at {schema}")
+    if not guide.is_file():
+        issues.append(f"Missing Rust contract guide at {guide}")
         return
-    if "Source of truth:** [REST-API-OPENAPI.yaml](REST-API-OPENAPI.yaml)" not in text:
-        issues.append(f"{tooling}\\{relative_path}: REST contract doc must identify OpenAPI as the source of truth.")
-    active_text = text.split("## Retired Before Public Release", 1)[0]
+    text = read_text(guide)
+    owner = rf"^`{re.escape(schema.name)}`\s+(?:here\s+)?is\s+the\s+source\s+of\s+truth\b"
+    if not re.search(owner, text, re.MULTILINE):
+        issues.append(f"{guide} must identify {schema.name} as the source of truth.")
     route_patterns = (
         r"(?im)^\s*\|.*\b(GET|POST|PATCH|DELETE)\b\s+(/api/v1|/app|/status|/stats|/snapshot|/categories|/transfers|/shared|/uploads|/upload-queue|/servers|/kad|/searches|/friends|/logs)\b",
         r"(?im)^\s*[-*]\s+`?(GET|POST|PATCH|DELETE)\s+(/api/v1|/app|/status|/stats|/snapshot|/categories|/transfers|/shared|/uploads|/upload-queue|/servers|/kad|/searches|/friends|/logs)\b",
     )
     for pattern in route_patterns:
-        match = re.search(pattern, active_text)
+        match = re.search(pattern, text)
         if match:
-            issues.append(f"{tooling}\\{relative_path}: active REST route tables/lists must live in REST-API-OPENAPI.yaml, not the human contract doc: {match.group(0).strip()}")
+            issues.append(f"{guide} duplicates a route owned by {schema.name} in {match.group(0).strip()}")
+
+
+def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
+    """Keep the active daemon and both official upstream references discoverable."""
+    core = "docs/WORKSPACE-POLICY.md"
+    for term in ("universal eMule daemon", "Stock eMule v0.72a",
+                 "https://github.com/amule-org/amule)", "https://github.com/andrey23127/ed2k-server)",
+                 "PROTOCOL-POLICY.md#reference-clients"):
+        assert_text_contains(issues, tooling, core, term, f"Missing product or protocol reference: {term}")
+    protocol = "docs/products/emulebb-rust/reference/PROTOCOL-POLICY.md"
+    for heading in ("## Reference clients", "### Recurring upstream review", "### Server interoperability"):
+        assert_text_contains(issues, tooling, protocol, heading, f"Missing protocol guidance: {heading}")
+    # WHY: a global link check still passes when the client and server rows swap sources.
+    rows = (get_optional_text(tooling, core) or "").splitlines()
+    for role, path, reference in (
+        ("Stock wire behavior", "emule-stock", "Stock eMule v0.72a"),
+        ("Client evolution", "amule", "https://github.com/amule-org/amule)"),
+        ("Server behavior", "ed2k-server", "https://github.com/andrey23127/ed2k-server)"),
+    ):
+        matches = [row for row in rows if row.startswith(f"| {role} |")]
+        if len(matches) != 1 or reference not in matches[0] or f"`repos\\{path}`" not in matches[0]:
+            issues.append(f"{core}: {role} must identify {reference} in repos/{path}")
+    for document, markers in (
+        (protocol, ("amule-org/amule/releases", "andrey23127/ed2k-server)", "scripts/upstream-review.py",
+                    "stock wire behavior", "Kad-only", "stock fallback", "constrained hardware", "large library")),
+        ("docs/reference/GUIDE-WORKSPACE-RECOVERY.md", ("bootstrap-python", "health --after-login",
+                                                      "refresh-references", "storage daily", "upstreamTask")),
+        ("docs/products/ed2k-server/README.md", ("andrey23127/ed2k-server)", "deterministic local eD2K tests",
+                                                "PROTOCOL-POLICY.md#server-interoperability")),
+        ("docs/reference/WORKSPACE-OPERATIONS-POLICY.md", ("amule-org/amule)", "andrey23127/ed2k-server)",
+                                                         "PROTOCOL-POLICY.md#reference-clients", "GUIDE-WORKSPACE-RECOVERY.md",
+                                                         "health --online", ".artifact.json")),
+    ):
+        guidance = " ".join((get_optional_text(tooling, document) or "").split())
+        for marker in markers:
+            if marker not in guidance:
+                issues.append(f"{document}: missing reference guidance {marker}")
 
 
 def audit_doc_paths(root: Path) -> None:
@@ -854,6 +929,7 @@ def audit_doc_paths(root: Path) -> None:
     issues = collect_doc_path_issues(root)
     issues.extend(collect_current_doc_stale_reference_issues(root))
     tooling = resolve_workspace_path(root, r"repos\emulebb-tooling")
+    check_protocol_guidance(issues, tooling)
     policy_text = r"repos\emulebb-tooling\docs\WORKSPACE-POLICY.md"
     agent_files = (
         (root, "AGENTS.md"),
@@ -866,17 +942,11 @@ def audit_doc_paths(root: Path) -> None:
     )
     for repo_root, relative_path in agent_files:
         assert_text_contains(issues, repo_root, relative_path, policy_text, "AGENTS.md must point to the central workspace policy.")
-    # In-scope downstream/sibling forks must also point at the central policy, but
-    # only when the fork is materialized in this workspace (minimal checkouts may
-    # omit them). Official upstream references such as repos/amule stay pristine;
-    # p2p-overlord-* is a separate product family and is excluded.
-    for relative_repo in (
-        r"repos\emulebb-rust",
-        r"repos\ed2k-server",
-    ):
-        fork_root = resolve_workspace_path(root, relative_repo)
-        if fork_root.is_dir():
-            assert_text_contains(issues, fork_root, "AGENTS.md", policy_text, "AGENTS.md must point to the central workspace policy.")
+    # WHY: minimal workspaces can omit Rust. External reference sources must
+    # stay unmodified, so they cannot carry our workspace policy directives.
+    rust_root = resolve_workspace_path(root, r"repos\emulebb-rust")
+    if rust_root.is_dir():
+        assert_text_contains(issues, rust_root, "AGENTS.md", policy_text, "AGENTS.md must point to the central workspace policy.")
     for repo_root, relative_path in agent_files[:6]:
         assert_text_not_contains(
             issues,
@@ -905,7 +975,7 @@ def audit_clean_worktree(root: Path) -> None:
     print("Tracked worktree cleanliness audit passed.")
 
 
-# In-scope managed forks for the cross-fork hygiene audits. Each entry is a
+# Managed checkouts for workspace hygiene audits. Each entry is a
 # (label, workspace-relative path) pair. The p2p-overlord-* family is a separate
 # product line and is intentionally excluded. The emulebb app is audited through
 # its managed worktree, not the detached repos\emulebb anchor.
@@ -943,7 +1013,7 @@ ENV_OVERRIDE_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
 
 
 def _scoped_repo_roots(root: Path) -> list[tuple[str, Path]]:
-    """Returns existing (label, path) roots for the in-scope managed forks."""
+    """Returns existing (label, path) roots for the in-scope checkouts."""
 
     roots: list[tuple[str, Path]] = []
     for label, relative_path in HYGIENE_SCOPE_REPOS:
@@ -1015,7 +1085,7 @@ def audit_emulebb_env_override(root: Path) -> None:
 def audit_output_root(root: Path) -> None:
     """Checks that build output is redirected under EMULEBB_WORKSPACE_OUTPUT_ROOT.
 
-    Concretely: Rust forks must keep ``target/`` out of the source tree,
+    Rust checkouts must keep ``target/`` out of the source tree,
     no tracked script may redirect ``CARGO_TARGET_DIR`` back inside a repo, and
     no tracked build command may target the retired
     ``workspaces\\workspace\\state\\tools`` location instead of the output root.
@@ -1023,17 +1093,19 @@ def audit_output_root(root: Path) -> None:
 
     issues: list[str] = []
 
-    # Rust forks: target/ must be gitignored and untracked so ad-hoc cargo cannot
-    # pollute the source tree. CARGO_TARGET_DIR must be pre-set by the operator
-    # to EMULEBB_WORKSPACE_OUTPUT_ROOT\builds\rust\target.
+    # WHY: the upstream server has no workspace-owned .gitignore. Check
+    # its actual output boundary without requiring an upstream source edit.
     for rust_relative_path in (r"repos\emulebb-rust", r"repos\ed2k-server"):
         rust_root = resolve_workspace_path(root, rust_relative_path)
         if not rust_root.is_dir():
             continue
-        gitignore = rust_root / ".gitignore"
-        ignore_text = gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""
-        if not re.search(r"(?m)^/?target/?\s*$", ignore_text):
-            issues.append(f"{gitignore}: Rust forks must gitignore the build target/ directory")
+        if rust_relative_path == r"repos\emulebb-rust":
+            gitignore = rust_root / ".gitignore"
+            ignore_text = gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""
+            if not re.search(r"(?m)^/?target/?\s*$", ignore_text):
+                issues.append(f"{gitignore}: Rust must gitignore the build target/ directory")
+        elif (rust_root / "target").exists():
+            issues.append(f"{rust_root}: server build output must stay outside the source tree")
         tracked_target = run_git(rust_root, ["ls-files", "--", "target", "target/**"]).lines
         if tracked_target:
             issues.append(f"{rust_root}: tracked files exist under target/ (build output in source tree): {tracked_target[0]} ...")
@@ -1121,13 +1193,21 @@ AUDITS = {
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Runs one requested workspace policy audit."""
+    """Run policy audits against canonical sources or a verified workstream."""
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("audit", choices=sorted(AUDITS))
+    parser.add_argument("audit", nargs="+", choices=sorted(AUDITS))
+    parser.add_argument("--workstream", help="Registered workstream ID")
     args = parser.parse_args(argv)
     try:
-        AUDITS[args.audit](workspace_root_from_env())
+        root = workspace_root_from_env()
+        sources = registered_sources(root, args.workstream) if args.workstream is not None else None
+        token = _selected_roots.set(sources)
+        try:
+            for name in args.audit:
+                AUDITS[name](root)
+        finally:
+            _selected_roots.reset(token)
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         return 1

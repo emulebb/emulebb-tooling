@@ -21,6 +21,10 @@ the other native family. Match the package to the system running the daemon,
 which can differ from the computer displaying its browser console. The
 selected release lists the packages available for each CPU.
 
+On the [latest Stable release](https://github.com/emulebb/emulebb-rust/releases/latest),
+open **Complete package index** to find packages outside the main table.
+Use the index for that same version to find its checksums and candidate manifest.
+
 | System | CPU | Runnable package |
 | --- | --- | --- |
 | Windows | x64 / ARM64 | `-windows-x64.zip`, `-windows-arm64.zip`, or `-scoop.json` |
@@ -32,14 +36,15 @@ selected release lists the packages available for each CPU.
 | Arch Linux and Arch Linux ARM | x86_64 / ARM64 | `-linux-x86_64-arch.pkg.tar.zst` / `-linux-aarch64-arch.pkg.tar.zst` when listed for your CPU |
 | IBM Z Linux | s390x | `-linux-s390x-gnu.tar.zst` when listed in the release notes |
 | LoongArch Linux | LoongArch64 (`loong64`) | `-linux-loong64-gnu.tar.zst` when listed in the release notes |
+| Other GNU/Linux ports | ARMv7 hard-float / i686 / RISC-V64 / PPC64LE | [GNU archives](#portable-gnu-archives-for-ibm-z-and-loongarch64) only when listed in the selected release |
 | Alpine Linux | x86_64 / ARM64 | `-linux-x86_64-alpine.apk` / `-linux-aarch64-alpine.apk` and the matching signing key |
 | OpenWrt | x86_64 / ARM64 | `-linux-x86_64-openwrt.apk` / `-linux-aarch64-openwrt.apk` for the named firmware target |
 | FreeBSD 15.1 | x64 / ARM64 | `-freebsd-x64.pkg` / `-freebsd-arm64.pkg` |
 | OpenBSD 8.0 | x64 / ARM64 | `-openbsd-x64.tgz` / `-openbsd-arm64.tgz` |
 | NetBSD 11.1 | x64 / ARM64 | `-netbsd-x64.tgz` / `-netbsd-arm64.tgz` |
 | DragonFly BSD 6.4.2 | x64 | `-dragonfly-x64.pkg` |
-| macOS | Intel / Apple Silicon | `-macos-x64.dmg` for Intel or `-macos-arm64.dmg` for Apple Silicon |
-| Android devices | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` for Android 9 or later |
+| macOS | Intel / Apple Silicon | `-macos-x64.dmg` for Intel, `-macos-arm64.dmg` for Apple Silicon or `-macos-universal2.dmg` for both when listed |
+| Android devices | ARMv7 / ARM64 / x86_64 | [Choose one APK](#choose-an-android-apk) for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
 | Linux containers (OCI) | Linux amd64 / arm64 | Debian 13 or Alpine image from GHCR |
 | Docker Compose and generic NAS | Linux amd64 / arm64 | `-compose.zip` for a direct Debian deployment, or `-nas-compose.zip` for a generic NAS |
@@ -227,15 +232,26 @@ packages the GNU daemon; host kernel, libraries and AppImage runtime/FUSE
 compatibility still matter. An exact oldest distribution or FUSE requirement
 has not been established here.
 
-### Portable GNU Archives for IBM Z and LoongArch64
+### Portable GNU Archives { #portable-gnu-archives-for-ibm-z-and-loongarch64 }
 
-On GNU/Linux, choose `-linux-s390x-gnu.tar.zst` for IBM Z or
-`-linux-loong64-gnu.tar.zst` for LoongArch64. Match the archive to `uname -m`,
-which reports `s390x` or `loongarch64`. Extract the complete archive with a
-tar/zstd-capable tool and keep the bundled WebUI beside the daemon. Use a
-writable profile directory. The selected Nightly's asset table links the
-guest evidence for the exact archive, including the tested distribution and
-runtime checks.
+Check the selected release's package index first. These filenames identify
+the target architecture. Availability varies by release.
+
+| GNU/Linux system | Archive suffix |
+| --- | --- |
+| IBM Z | `-linux-s390x-gnu.tar.zst` |
+| LoongArch64 | `-linux-loong64-gnu.tar.zst` |
+| 32-bit ARMv7 with hard-float libraries (armhf) | `-linux-armv7-gnu.tar.zst` |
+| 32-bit x86 (i686) | `-linux-i686-gnu.tar.zst` |
+| 64-bit RISC-V | `-linux-riscv64-gnu.tar.zst` |
+| 64-bit little-endian PowerPC | `-linux-ppc64le-gnu.tar.zst` |
+
+Check `uname -m` and your distribution's package architecture. For example,
+on a Raspberry Pi with a 64-bit kernel, `dpkg --print-architecture` can
+still report `armhf`. Choose the ARMv7 build if listed and your CPU
+supports ARMv7 or newer. Older ARMv6 CPUs cannot use that build.
+Extract the complete archive with a tar/zstd-capable tool, keep the bundled
+WebUI beside the daemon and use a writable profile directory.
 
 ### Static musl Archive
 
@@ -322,7 +338,7 @@ and forward only the ports and protocols your setup needs.
 ### ChromeOS Android runtime
 
 If your Chromebook supports Android 9 or newer and permits installing the
-signed APK, verify the universal APK against the release's checksums and use
+signed APK, verify your APK against the release's checksums and use
 the [Android app steps](#android-application). Start its foreground service and
 select **Open WebUI** and **Copy API key** in the app. App storage and
 Android-shared folders depend on the permissions available on the Chromebook.
@@ -377,9 +393,10 @@ earlier build.
 
 ## macOS Intel And Apple Silicon
 
-In **Apple menu → About This Mac**, check the chip or processor. For
-Stable 0.1.1, choose `-macos-arm64.dmg` for an Apple chip or
-`-macos-x64.dmg` for Intel. Open the DMG, copy **eMuleBB Rust.app**
+In **Apple menu → About This Mac**, check the chip or processor.
+Choose `-macos-arm64.dmg` for an Apple chip or `-macos-x64.dmg` for Intel.
+If you need one installer for both, choose `-macos-universal2.dmg` when
+listed. Open the DMG, copy **eMuleBB Rust.app**
 to Applications, then launch the installed app. The app is unsigned
 and has no Apple notarization. Follow the standard macOS
 **Privacy & Security** approval flow.
@@ -524,7 +541,10 @@ For a native Android shell, choose the archive matching your CPU.
 
 | Alternative | CPU | Filename suffix |
 | --- | --- | --- |
-| Signed Android app, Android 9 and later (API 28+) | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` |
+| Signed Android app for one CPU, when listed | ARM64 | `-android-arm64-v8a.apk` |
+| Signed Android app for one CPU, when listed | ARMv7 | `-android-armeabi-v7a.apk` |
+| Signed Android app for one CPU, when listed | x86_64 | `-android-x86_64.apk` |
+| Signed universal app for Android 9 or later | ARMv7 / ARM64 / x86_64 | `-android-universal.apk` |
 | Native Android shell archive | ARM64 / aarch64 | `-android-arm64-v8a.tar.zst` |
 | Native Android shell archive | x86_64 / amd64 | `-android-x86_64.tar.zst` |
 
@@ -535,6 +555,37 @@ Both native archive builds target API 28 (Android 9) with 16 KiB-compatible
 ELF alignment. Published archive evidence covers cross-compilation and ELF
 checks. Termux and Fire OS runtime qualification remain open.
 [Android feature and evidence](https://github.com/emulebb/emulebb-rust/issues/226)
+
+### Choose an Android APK
+
+Download **one** APK. If you know which types of apps your Android system
+can run, choose the matching file. The universal APK works on all three.
+The Android version installed on a TV can be 32-bit even if the processor
+is 64-bit. With ADB, `adb shell getprop ro.product.cpu.abilist` lists
+supported app architectures in preference order.
+
+| Choose this file ending | Use it for | Signed size, [0.1.2 development build](https://github.com/emulebb/emulebb-rust/commit/a4c9cc97acf6305315007a1130f8f6f84cae59d4) |
+| --- | --- | ---: |
+| `-android-arm64-v8a.apk` | Most recent phones, tablets and 64-bit Android TV systems | 52.3 MB |
+| `-android-armeabi-v7a.apk` | 32-bit ARM Android, including some TVs with a 64-bit CPU | 39.2 MB |
+| `-android-x86_64.apk` | 64-bit Intel or AMD Android | 56.6 MB |
+| `-android-universal.apk` | Unsure which app ABI your system supports | 136.2 MB |
+
+For a released build, check the download table and verify the exact
+filename against `SHA256SUMS` before installing.
+
+**Updating a GitHub install.** Install a newer GitHub APK over the existing
+one to keep your profile, settings and transfers. You can switch from the
+0.1.1 universal APK to the matching standalone APK during the update.
+All four files use `org.emulebb.android`, the same signing key and the same
+version code for a given build. Each newer build has a higher code.
+
+**Switching stores.** [F-Droid inclusion](https://github.com/emulebb/emulebb-rust/issues/226)
+is planned. The proposed ARM64 build would use a different signing key.
+Android requires you to uninstall the GitHub app before installing
+the F-Droid app, and vice versa. Uninstalling deletes the profile, settings
+and incomplete transfers in app storage. Save any files you need outside
+app storage first.
 
 ### Android 9 and TV
 
@@ -777,9 +828,9 @@ WebUI proofs do not qualify execution inside Termux.
 
 | Asset family | Purpose |
 | --- | --- |
-| ZIP, DEB, AppImage, RPM, Pacman, DMG, musl tar/zstd | Runnable native packages |
+| ZIP, DEB, AppImage, RPM, Pacman, DMG, GNU and musl tar/zstd | Runnable native packages |
 | Alpine and OpenWrt APK | Package files for the named Linux distribution or firmware |
-| Android universal APK | Signed Android 9+ app for ARMv7, ARM64, and x86_64 |
+| Android APK | Signed Android 9+ app. Choose your CPU or the universal APK. |
 | Android tar/zstd | Native shell archives for ARM64 and x86_64 |
 | `SHA256SUMS` | Compare downloaded bytes before launch |
 | `*.manifest.json` | Package version/source/CPU, payload hashes or OCI publication metadata |
@@ -789,7 +840,9 @@ WebUI proofs do not qualify execution inside Termux.
 | `*-compile-elf.json` | Android compile/ELF evidence, not runtime proof |
 | `*-security.json`, `*.vulnerabilities.txt`, `*-scanner.txt` | Image policy results and scanner identity |
 | `*-security-SHA256SUMS`, `*.oci.digest` | Image evidence checksums and published digests |
-| Release notes | Changes, provenance context and profile/schema warnings |
+| `RELEASE-<VERSION>-PACKAGE-INDEX.md` | Download links, sizes, SHA-256 hashes and a link to the candidate manifest |
+| `RELEASE-<VERSION>-NOTES.md` | Profile compatibility and source details |
+| `RELEASE-<VERSION>-CHANGELOG.md` | Changes since the comparison release |
 | GitHub Source code ZIP/tar.gz | Source snapshots; not runnable client packages |
 
 Nightly candidate manifests with `formatVersion: 5` use

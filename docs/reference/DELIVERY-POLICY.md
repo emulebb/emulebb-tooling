@@ -4,6 +4,10 @@ Read the [Workspace Policy](../WORKSPACE-POLICY.md) first. This annex is
 mandatory only for work that creates commits, pushes changes, manages branches
 or pull requests, merges work, cleans delivery state, or creates release tags.
 
+Use `glab` for GitLab. Use the GitHub connector first and `gh` when the
+connector lacks the required operation or evidence. Keep the persisted
+dispatch and monitoring scripts for workflow gates.
+
 ## Commits And Branches
 
 The active batch repositories are `emulebb-rust`, `emulebb-build`,
@@ -51,7 +55,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   reviewable, validated intermediate checkpoints; do not accumulate the whole
   task into one final commit.
 - Feature, bug, refactor, and CI backlog commits include their stable item id.
-  Do not create release tags without separate operator approval after proof.
+  Create release tags only after proof and explicit operator authorization
+  for the selected release. The [current mandate](PM-COORDINATION-POLICY.md#current-operator-mandate)
+  records any release-specific authorization given in advance.
 
 ## Pull Requests And Completion
 
@@ -110,6 +116,42 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   shared preflight already runs it before Clippy. Avoid a second dispatch
   when the same revision is covered. Package bytes, guest behavior and the
   full Stable rehearsal still require their own evidence.
+- To exercise Stable profile upgrades locally on Windows x64, run the following
+  from the selected Builder with clean, registered inputs and a numbered Cargo
+  version. Both commands hold the workspace lock. The first builds a fresh
+  local ZIP, replacing the selected regular runtime stage. The second checks
+  its Stable identity and exact source before downloading the verified
+  historical fixture. It requires every stock and MFC import case to pass.
+  Keep the generated package local. The hosted Stable rehearsal independently
+  verifies the ZIP produced from the selected release source.
+
+  ```powershell
+  python -B -m emule_workspace package-emulebb-rust --stable-rehearsal --workstream <id>
+  python -B -m emule_workspace test rust-profile-imports --workstream <id>
+  ```
+
+- For Linux and Windows native jobs and dependent REST checks, use
+  `python scripts/gh-actions-status.py --dispatch-ci native --ref <branch> --source-sha <full-sha>`.
+  For optional platforms, replace `--dispatch-ci native` with
+  `--dispatch-platforms <lane>` (`full`, `macos`, `android` or `macos-shutdown`).
+  Use `native` and `macos` together to measure the six native dependency
+  caches. Monitor the verified run IDs from the dispatch receipts.
+- To measure native CI cache changes, use
+  `python scripts/gh-actions-status.py --run <id> --native-cache-report --snapshot reports/<name>.json`
+  after each completed CI or optional platform run. Keep the verified
+  dispatch receipts with those reports to identify the requested lane.
+  Compare a cold run and its repeat offline with
+  `python scripts/gh-actions-status.py --compare-native-caches reports/cold.json reports/repeat.json`.
+  Both inputs and any optional `--snapshot` live under the output root.
+  Use two successful first attempts on the same branch, SHA, workflow and
+  lane. The helper checks the executed jobs and requires each earlier native
+  job to finish before its repeat starts. Deltas are repeat minus cold in
+  seconds. Keep queue, execution, build and cache times separate. Cargo
+  message counts measure logged activity and may count one crate across
+  multiple profiles. Check the resolved target, transferred bytes and full
+  or partial restore in both reports. An `uploaded` result records a
+  completed transfer. A later hit confirms reuse without identifying which
+  run produced the cache.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
@@ -151,6 +193,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   head, workflow input and sealed source must match. Keep the runner isolated
   from release credentials and shared build caches. Clear the variable after
   admission and confirm deregistration after the job.
+- Before dispatch with a dedicated runner, run
+  `python scripts/gh-actions-status.py --preflight-openbsd-arm64 release --builder-sha <full-sha>`
+  for `main` or use `--preflight-openbsd-arm64 rehearsal` for a PR. Supply the
+  reviewed Builder workflow pin. This read-only check verifies merge ancestry,
+  group restrictions and idle capacity. It requires organization runner read
+  access and does not reserve a runner.
 - For either dedicated OpenBSD ARM64 runner, add
   `--openbsd-arm64-runner-id <runner-id>` to the run check. Supply the
   registered runner ID, not the group ID. Use `--candidate-pr` only for a
@@ -174,12 +222,52 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   and checksum file hashes. Leave `loongarch_source_sha` empty. If the kernel and
   modules disagree, select matching signed media and start a new rehearsal.
   Retrying failed jobs preserves the original inputs.
-- After publication approval, create the numbered `rust-vX.Y.Z` tag on the approved `main`
-  commit. Dispatch the Release workflow
-  on `main` with that tag in `publish_stable` and the exact approved commit SHA
-  in `ref`. The tag and the selected workflow revision must resolve to the
-  same commit. Stable publication requires same-run qualification for Windows
-  10 x86, Arch Linux ARM64, IBM Z, and LoongArch64.
+- From the selected Windows Builder, run
+  `python -B -m emule_workspace.windows_x86_runner --workstream <id> --check`
+  before the main rehearsal. This checks local media, placement and idle
+  state without taking a disk lease. Verify on GitHub that runner 1020
+  belongs to `rust-release-x86`, is idle and is restricted to the Rust
+  repository's `release.yml` on `main`. Once the approved run requests
+  that worker, repeat the command with `--once` in place of `--check`.
+  The listener holds the workspace lock. The job acquires its own disk
+  lease. Confirm the job used runner 1020 and passed the guest checks.
+  Listener exit alone cannot establish that result.
+- Choose the publication path before the full rehearsal on merged `main`.
+  Both paths require explicit publication approval, current main checks, the
+  ready PR rehearsal above and all same-run platform qualifications. Record
+  the exact source and provider revisions, artifact digests and workflow link.
+  The publishing workflow and numbered tag must select the same main commit.
+  - To rehearse and then publish the identical sealed bytes in one run, first
+    verify that only approved maintainers can create the numbered tag. Dispatch
+    Release on `main` with `publish_stable=rust-vX.Y.Z`, `await_stable_tag=true`,
+    `platform_profile=full` and the exact SHA in `ref`. Leave `stable_rehearsal`
+    off. The tag must be absent. Keep the approved media and port selection.
+    Check the unpublished result with
+    `python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <id> --staged-main <sha> --until-terminal`
+    and the dedicated runner ID when applicable. Confirm the wait is still
+    active, download the exact run's sealed candidate and verify the archive,
+    manifest and inventory including continuity with the last Stable release.
+    Recheck the main ref and run attempt immediately before approval.
+    Only after these checks pass may the authorized operator or delegated
+    release owner create an annotated tag at that SHA. Use these three lines
+    for its message, substituting the exact release, run and lowercase digests.
+
+    ```text
+    Approve rust-vX.Y.Z from emulebb/emulebb-rust run <id>
+    Source <40-character main SHA>
+    Candidate SHA-256 <64-character sealed candidate manifest SHA-256>
+    ```
+
+    The read-only hold expires after two hours. If the source, approval or
+    inventory differs, stop and investigate. Never move an existing tag.
+    Check that the same run publishes the approved manifest and verify the
+    public bytes. A successful hold check proves only the unpublished stage.
+  - For a separate unpublished rehearsal, use `stable_rehearsal=true`,
+    `platform_profile=full` and the exact main SHA. Leave `publish_stable`
+    empty and `await_stable_tag` off. After qualification and approval, tag
+    that main commit. Dispatch Release on main with the existing tag in
+    `publish_stable`, the same exact SHA in `ref` and the same media and
+    ports. This path rebuilds and qualifies every package before publication.
 - For a separately requested full local release check, require the complete native package and runtime
   inventory and both OCI variants with their native CPU evidence. The portable
   GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to
@@ -208,8 +296,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
 - Before final handoff, audit open pull requests plus local and remote
   non-default branches in every touched repository. Preserve the explicitly
   active workstream branch. Merge only approved batches and delete branches
-  that are integrated or superseded. Explicitly designated
-  historical `stale/*` archives may remain. If required external state makes a
+  that are integrated or superseded. Check consumers pinned to older workflow
+  revisions before removing a named input branch. Retain it until the callers
+  can fetch the verified archive. If required external state makes a
   merge impossible, the work remains incomplete: leave a pull request with the
   exact blocker recorded and do not report the task as complete until a later
   continuation merges it and performs the cleanup above.
@@ -222,17 +311,23 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   For a manual dispatch, rerun, or another workflow run sharing a commit with
   older failures, monitor only that run with
   `python scripts/gh-actions-status.py --run <run-id> --repo <owner/repo>`.
-  Add `--fail-fast` when any actionable job failure in that attempt should
-  end the wait. The poller reports the failed job and leaves the hosted run
-  active.
+  The poller prints failed checks and workflow links immediately and keeps
+  watching visible pending siblings. Use `--fail-fast` to end the wait on
+  a failed PR check, commit workflow or actionable job in the selected run.
+  Exiting the poller leaves the hosted work active.
   Run monitoring reports the current attempt, elapsed time, job transitions,
   and failed steps with job links. Use `--snapshot reports/<name>.json` to
   persist compact state under the inherited output root. The snapshot includes
   job queue and execution times and distinguishes actual reruns from reused
   jobs. A failed job can appear in `replayRequirements` before the attempt
   finishes. Inspect its evidence immediately and keep healthy siblings running.
-  After completion, recheck the source and attempt. Use the poller's explicit
-  retry for one failed job, adding `--with-port-package` only for a confirmed
+  After completion, recheck the source and attempt. Add
+  `--ref <branch> --source-sha <full-sha>` to
+  `--run <id> --attempt <n> --retry-job <job-id>` for same-repository
+  pushes, PRs and manual Rust `ci.yml` or `optional-platforms.yml` runs.
+  Check the run ID and workflow against the original manual dispatch receipt.
+  The helper rechecks the live branch or the open PR's head and base.
+  Use `--with-port-package` only for a confirmed
   package and its dependents. One producer rerun covers its whole group.
   Resolve ambiguous producers before acting. Read the new attempt before
   choosing another retry.
@@ -264,11 +359,13 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
 ### Prepare Squashed Pull Requests
 
 - Freeze the clean, pushed topic head in each affected repository. Push that
-  SHA to `refs/heads/stale/<batch>-full-history` on `origin`. Record the SHA
-  and verify the remote archive with `git ls-remote` before creating the PR
-  branch. If the archive already points to a different SHA, stop before
-  overwriting it. Preserve the verified archive after merge and leave the
-  topic history intact without a force-push.
+  SHA to `refs/archive/stale/<batch>-full-history` on `origin`. Use a unique
+  batch identifier. Record the SHA and verify the remote archive with
+  `git ls-remote` before creating the PR branch. If that name already points
+  to a different SHA, keep it and choose a fresh name. Preserve the archive
+  after merge. To recover a specific checkpoint on another machine, run
+  `git fetch --no-tags origin refs/archive/stale/<batch>-full-history` and
+  compare `git rev-parse FETCH_HEAD` with the recorded SHA.
 - Create a fresh PR branch from current `origin/main` in a separate managed
   delivery workstream. Use the same PR branch name across the batch. Squash
   the archived changes into one commit per repository, regardless of topic
@@ -314,7 +411,7 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   hook runs fast staged-file checks and requires tracked files to have no
   unstaged edits. The shared pre-push hook runs fast
   host-only checks for outgoing changes through
-  `python -m emule_workspace local-check --repo <path> --stage push`.
+  `python -B -m emule_workspace local-check --repo <path> --stage push`.
   These cover privacy, hygiene, applicable policy/format/workflow checks and
   existing direct Python test owners. File-level Python tests are not a fixed
   time budget. Push checks never fall back to an entire Python suite or run
@@ -322,7 +419,7 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   and push checks use independent scratch without taking the heavy lock.
   Push non-HEAD refs separately from the checked-out branch.
 - Full local validation is explicit:
-  `python -m emule_workspace local-check --repo <path> --stage full`.
+  `python -B -m emule_workspace local-check --repo <path> --stage full`.
   It selects all tracked HEAD inputs, including clean main or already-pushed
   commits, and runs applicable full host/platform checks under the workspace
   lock. Registered Rust build/REST validation requires the selected sources to
