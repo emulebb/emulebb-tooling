@@ -86,6 +86,13 @@ Do not load unrelated Rust annexes merely because the repository is active.
   the existing heavy-validation lock and disposable harness profiles. Manual,
   persisted-soak and application allow-list paths retain the operator runtime.
   Cargo target directories remain intermediate caches.
+- Test fixtures use the launcher's `EMULEBB_RUST_TEST_SCRATCH` when present.
+  Keep standalone workspace fixtures under
+  `EMULEBB_WORKSPACE_OUTPUT_ROOT/tmp/emulebb-rust-tests`. Reserve fresh
+  directories without pre-deleting a collision. Own sibling locks and
+  rollback files inside the same run. The launcher cleans successful runs
+  after child processes exit. Preserve failed runs for managed retention.
+  Follow the [output policy](../../../reference/WORKSPACE-OPERATIONS-POLICY.md#output-storage).
 - Windows long-path support applies only to shared-directory trees, incoming
   delivery, and category output paths. Config, logs, metadata DB, hash-named
   piece stores, and other internal paths remain short-path. Exact classes and

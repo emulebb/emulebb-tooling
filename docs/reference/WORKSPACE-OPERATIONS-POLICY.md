@@ -219,15 +219,17 @@ target names, stage receipt, file list and sizes. Stage publication and
 retirement verify the bytes. Use Builder to retire a stage with its checkout.
 
 Immediate children of `tools`, `cache`, `tmp` and `logs` must be direct
-directories. Preserve regular `.retain` markers, Builder's active command
-metadata and the one-byte release finalization locks under `tmp`. Never
-delete a guard to clear a finding. Placement checks report loose files.
+directories except for regular `.retain` markers and Builder's active
+command metadata. Never delete a guard to clear a finding. Release tests
+must own the parent of the candidate, its sibling locks and rollback notes.
+Keep production locks with their release owner. Loose test locks under
+`tmp` and the retired shared `cache/tmp` directory fail placement checks.
 
 On hosts with `storage.directoryReview` in the private inventory, `health`
-flags new or replaced direct directories under `cache`, `logs` and `tmp`
+and `validate` reject new or replaced direct directories under `cache`, `logs` and `tmp`
 at handoff. Builder excludes recurring scratch and build log families
 listed in `storage_review.track`. A removed directory needs no update.
-Validation and daily maintenance report changes without deleting them.
+Daily maintenance reports directory changes without deleting them.
 The baseline records directory identities only. It grants no ownership,
 retirement permission or assurance about contents.
 
@@ -261,6 +263,12 @@ and `archives` families. Validation rejects redirects and unexpected families.
 
 - `storage scratch` reclaims verified old Rust and local-check scratch. A
   successful check discards its own scratch after writing the evidence.
+  Builder and Rust quality gates allocate one `tmp/rust-unit/<uuid>` per run.
+  Pass it to children through `EMULEBB_RUST_TEST_SCRATCH`, `TEMP`, `TMP` and
+  `TMPDIR`. Clean up after the subprocess exits so database handles close.
+  Standalone Rust fixtures use `tmp/emulebb-rust-tests`. Never put individual
+  fixtures directly under `tmp`. WebUI tools own a temporary directory in
+  their external build stage and release it on exit.
   Older successful checks require one day and failed checks seven days.
   Preserve uncertain receipts, holds, and unrecognized links.
   Pair each new local check with matching `.artifact.json` records under
