@@ -116,6 +116,20 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   shared preflight already runs it before Clippy. Avoid a second dispatch
   when the same revision is covered. Package bytes, guest behavior and the
   full Stable rehearsal still require their own evidence.
+- To exercise Stable profile upgrades locally on Windows x64, run the following
+  from the selected Builder with clean, registered inputs and a numbered Cargo
+  version. Both commands hold the workspace lock. The first builds a fresh
+  local ZIP, replacing the selected regular runtime stage. The second checks
+  its Stable identity and exact source before downloading the verified
+  historical fixture. It requires every stock and MFC import case to pass.
+  Keep the generated package local. The hosted Stable rehearsal independently
+  verifies the ZIP produced from the selected release source.
+
+  ```powershell
+  python -B -m emule_workspace package-emulebb-rust --stable-rehearsal --workstream <id>
+  python -B -m emule_workspace test rust-profile-imports --workstream <id>
+  ```
+
 - For Linux and Windows native jobs and dependent REST checks, use
   `python scripts/gh-actions-status.py --dispatch-ci native --ref <branch> --source-sha <full-sha>`.
   For optional platforms, replace `--dispatch-ci native` with

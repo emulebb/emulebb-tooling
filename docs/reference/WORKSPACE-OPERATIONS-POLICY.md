@@ -69,7 +69,17 @@ sync configure the shared hook and must not overwrite dirty managed work.
   `PYTHONDONTWRITEBYTECODE=1` in the launcher's child environment. Verify
   the checkout after invoking tools that import local plugins.
   Builder places pytest under `tmp/local-check/<run-id>/pytest` and records
-  outcomes under `reports/local-check/<repo>/<run-id>`. Use the local docs
+  outcomes under `reports/local-check/<repo>/<run-id>`. The same ownership
+  checks cover `test builder-unit` and `test rust-profile-imports`. Run them
+  through the selected Builder to use its pinned Python, including Zstandard
+  support. Inspect the printed report directory for the source and test
+  evidence. A successful check drops its own scratch after writing the report.
+  Held scratch and failed checks follow the retention rules below. Historical
+  `reports/builder-unit` evidence stays in place.
+  Docker image builds inspect the verified packages inside a unique
+  `tmp/emulebb-rust-image-<variant>-<run>` context. Release the context on
+  success and failure. Keep build diagnostics under `reports/rust-image-build`
+  and leave staging directories from other runs alone. Use the local docs
   publishing gate for a private, temporary HTML site. Placement checks reject
   the retired shared pytest directories and the old browser tool directory.
   Keep downloads, package installs, extracted archives,
