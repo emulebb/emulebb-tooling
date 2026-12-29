@@ -60,7 +60,10 @@ sync configure the shared hook and must not overwrite dirty managed work.
   the exact exceptions in `emule_workspace/artifact_audit.py`. An ignored
   directory, a previous registration or an empty folder grants no exception.
 - Before writing, choose the registered destination. Use a unique run directory
-  under `EMULEBB_WORKSPACE_OUTPUT_ROOT/tmp` for scratch. Run Python with `-B`,
+  under `EMULEBB_WORKSPACE_OUTPUT_ROOT/tmp` for scratch. Put logs under
+  `logs/<producer>/<run>`. Never leave loose scripts, notes, patches, PID
+  files or logs directly under `tmp` or `logs`. Inspect new paths before
+  handoff and run `health` after cleaning your own scratch. Run Python with `-B`,
   pytest with `-p no:cacheprovider` and an external, unique `--basetemp`, and
   Ruff with `--no-cache`. Python child processes need their own `-B` or
   `PYTHONDONTWRITEBYTECODE=1` in the launcher's child environment. Verify
@@ -215,7 +218,30 @@ Only a workstream registered for Rust may own a runtime namespace under
 target names, stage receipt, file list and sizes. Stage publication and
 retirement verify the bytes. Use Builder to retire a stage with its checkout.
 
-Every immediate child of `tools` and `cache` must be a direct directory.
+Immediate children of `tools`, `cache`, `tmp` and `logs` must be direct
+directories. Preserve regular `.retain` markers, Builder's active command
+metadata and the one-byte release finalization locks under `tmp`. Never
+delete a guard to clear a finding. Placement checks report loose files.
+
+On hosts with `storage.directoryReview` in the private inventory, `health`
+flags new or replaced direct directories under `cache`, `logs` and `tmp`
+at handoff. Builder excludes recurring scratch and build log families
+listed in `storage_review.track`. A removed directory needs no update.
+Validation and daily maintenance report changes without deleting them.
+The baseline records directory identities only. It grants no ownership,
+retirement permission or assurance about contents.
+
+To establish or update the baseline, finish active runs and run `storage audit`.
+Review the journal's `directoryChanges` and `directoryIdentities` against
+the actual producers. Remove only scratch you own. Investigate unexplained
+paths before accepting additions. Run a fresh audit after any changes.
+Under the workspace lock, set `storage.directoryReview.journal` to the
+completed audit's filename and `storage.directoryReview.sha256` to its
+lowercase SHA-256 from `Get-FileHash`. Keep that journal in
+`reports/storage-maintenance`. Verify with `health`. Saving health reports
+never advances this baseline. If the journal is missing or changed, use the
+same review process with a fresh audit.
+
 Builder identifies standard tool families in `storage.SHARED_TOOLS` and
 `storage_plan._tool_owner`. Before adding a host-specific tool family, map
 its directory name to its purpose in `storage.toolOwners` in the private
@@ -264,6 +290,8 @@ and `archives` families. Validation rejects redirects and unexpected families.
   Use `--item reports/<suite>/<run>` to narrow the operation. Only
   explicitly selected historical families can move as a whole.
   Read back every member and verify its digest before retiring the source.
+  Leave held, shared, encrypted or named-stream inputs in place for review.
+  Preserve retention markers regardless of letter case on Windows.
   Replay `storage restore --item reports/<suite>/<run> --apply` to restore
   a verified bundle into a vacant location. Retain the archive.
 - Keep only current, referenced tools in active locations. Check all active
@@ -272,7 +300,10 @@ and `archives` families. Validation rejects redirects and unexpected families.
   consumer. Use the tool manager for managed interpreters and shared caches.
   Never select by age alone or use a broad directory purge.
 - For reviewed, inactive outputs, stage a closed batch below
-  `EMULEBB_WORKSPACE_OUTPUT_ROOT/archives/retired-YYYYMMDD`. Journal the
+  `EMULEBB_WORKSPACE_OUTPUT_ROOT/archives/retired-YYYYMMDD`. For another
+  batch that day append a hyphen and eight lowercase hexadecimal digits.
+  Check both staging and archive destinations for collisions. Use the exact
+  batch name, including any suffix, in both commands below. Journal the
   original relative paths and batch names under `reports/storage-maintenance`.
   Use `storage archive --item archives/retired-YYYYMMDD` after all contents
   have aged seven days. Preview first. Daily maintenance cannot select it.
