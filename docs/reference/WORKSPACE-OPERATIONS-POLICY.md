@@ -97,6 +97,12 @@ sync configure the shared hook and must not overwrite dirty managed work.
   stage under `artifacts/materialize/<workspace>/seeds/<repo>` in output.
   Consumers must select these inputs explicitly. Never add generated files
   to the Git index to hide drift.
+- Cleanup is a standing responsibility across releases. The parent may remove
+  identified generated output, recoverable caches and completed workstreams
+  under these ownership rules without a separate approval or release window.
+  A blocked path does not suspend independent cleanup. Use the narrowest
+  supported Builder operation, verify the result and record any remaining
+  external restrictions. Preserve unknown entries for identification.
 - On success, error or cancellation, clean only the scratch owned by that run.
   Preserve Builder's failed-check evidence and any scratch it retains for
   review until the documented maintenance criteria are met.
@@ -154,13 +160,20 @@ Builder with `python -B -m emule_workspace`. A preview can write a journal.
 | Need | Command | Scope |
 | --- | --- | --- |
 | Inspect source hygiene | `audit-artifacts` | Reports unexpected source entries without deleting them |
+| Clean generated Python bytecode | `cleanup --profile bytecode` | Only recognized Python caches in the selected checkouts |
 | Review batch storage pressure | `cleanup --profile storage` | Budget-based output cleanup described below |
 | Review registered placement | `storage audit` | Inventory, physical disks, registered directory boundaries and placements |
 | Preview scheduled maintenance | `storage daily` | Registered storage only, with independent retention rules |
 
-The separate `cleanup` command defaults to the routine profile. It can
-select caches and old reports inside checkouts. Inspect every candidate
-before applying it. Never use it as an automatic fix for a source finding.
+When a child process leaves Python bytecode in a checkout, correct the
+launcher and add a regression check. Pass `-B` to child interpreters as well
+as the parent. For a registered batch use
+`python -B -m emule_workspace cleanup --profile bytecode --workstream <id> --apply`.
+Omit `--apply` to preview. Check Git status and run `audit-artifacts` again.
+
+The default `routine` profile can also select older reports and other test
+caches. Review its candidates before applying it. Keep active runs, retained
+evidence, links, operator inputs and unrecognized files intact.
 
 - Track logical file size under `EMULEBB_WORKSPACE_OUTPUT_ROOT` against a
   250 GiB soft cap and measure volume free space against a 150 GiB floor.
