@@ -15,6 +15,14 @@ for product and contract decisions.
 
 ## Current Operator Mandate
 
+For Rust 0.1.2, continue the existing development batch through core Client
+backlog resolution, broader review, gated PRs and merges, and the unpublished
+Stable rehearsals on the candidate and merged source. Exercise engineering
+judgment on implementation, sequencing and policy improvements within that
+goal. Preserve the [platform baseline](../products/emulebb-rust/RELEASE-SCOPE.md#platform-contract)
+and apply the [selected public tests](HARNESS-LIVE-POLICY.md#selected-route-safety).
+Stop before tagging or publishing. This approval ends with the batch.
+
 Bring material scope changes, new infrastructure and new automation to the
 operator. Use existing harnesses and the
 [local validation schedule](#local-validation-schedule).

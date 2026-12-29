@@ -129,6 +129,15 @@ previous-release fixtures isolated from current product behavior.
 
 ## Selected-Route Safety
 
+The operator selected bounded public-network qualification on Windows x64
+and Linux x64 for the Rust 0.1.2 batch, including reruns after relevant fixes.
+Use the persisted harness with existing operator-approved routes and inputs,
+fresh isolated profiles, empty shared roots, loopback REST, explicit traffic
+and time limits, automatic teardown and local evidence. Verify approved
+downloads by exact hash, size and SHA-256. If a prerequisite is missing,
+report the affected lane and continue independent work. This selection expires
+with the batch and excludes persistent profiles and changes to VPN settings.
+
 Public-network P2P routing is always explicit. Direct mode intentionally uses
 the host route and makes no anonymity claim. Selecting VPN mode creates a P0
 fail-closed invariant: if the tunnel is unavailable, the product must emit zero

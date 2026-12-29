@@ -393,6 +393,20 @@ follow their phase gates.
 
 ## Platform contract
 
+Build the universal eMule daemon for every platform where Rust and the
+required operating system services can support it. Keep the daemon portable
+and isolate platform differences behind narrow interfaces. Track compilation,
+package creation, installation and runtime evidence separately for each
+target. Describe support only to the level verified.
+
+For 0.1.2, preserve every platform, architecture, package format and image
+shipped in [Stable 0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1).
+Compare the candidate inventory with the published assets and manifests,
+including previously optional packages. A missing combination blocks release.
+Qualify additions through existing builds, starting with a Universal2 macOS
+package alongside the two architecture-specific DMGs. New combinations stay
+optional unless a required gate already selects them.
+
 Windows, Linux, and macOS on x64 and ARM64 remain supported release targets.
 Every target requires compile/test viability and packaged runtime smoke. Deep
 public-network and VPN evidence remains concentrated on Windows x64 and Linux
