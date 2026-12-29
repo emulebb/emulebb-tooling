@@ -184,6 +184,11 @@ before applying it. Never use it as an automatic fix for a source finding.
 - The storage profile is limited to verified paths inside the output root.
   Preserve active paths, profiles, signing material, releases, archives, and
   build caches. Skip reparse points and unreadable or ambiguous paths.
+  On Windows, measure trailing dots and spaces through the exact native
+  path so a normalized sibling cannot be counted twice. A successful
+  inventory does not admit those names to cleanup. Tests that create them
+  must remove their own fixtures with the exact path helper before generic
+  test teardown, including on failure.
 - Record estimated reclaimable bytes, skipped entries, and measured free
   space before and after cleanup. If the output is still over budget or
   the drive is still below the floor, report the largest remaining folders
