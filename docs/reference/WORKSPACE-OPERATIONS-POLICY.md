@@ -136,6 +136,10 @@ before applying it. Never use it as an automatic fix for a source finding.
   marker inside a scratch or run tree to hold it. Managed Rust tests discard
   per-run scratch on success and keep failed or interrupted runs for the
   72-hour window. Test logs and result receipts stay in their report locations.
+  Under `tmp/rust-unit` require the producer's `.run.json` marker. A UUID
+  directory without that evidence stays for review. Immediately before
+  removal, recheck the selected file or directory identity and holds on
+  its ancestors through the output root. Skip replacements and late holds.
 - The storage profile is limited to verified paths inside the output root.
   Preserve active paths, profiles, signing material, releases, archives, and
   build caches. Skip reparse points and unreadable or ambiguous paths.
@@ -235,12 +239,21 @@ and `archives` families. Validation rejects redirects and unexpected families.
   Preserve uncertain receipts, holds, and unrecognized links.
   Pair each new local check with matching `.artifact.json` records under
   `tmp/local-check/<run>` and `reports/local-check/<repo>/<run>`. Bind the
-  producer, workstream, stage, process, unique owner and directory identities
+  producer, workstream, stage, process ID and creation time, unique owner and directory identities
   before writing payloads. Finalize the report first. An interrupted, mismatched
   or still running pair requires inspection. Only recognize bounded pytest
   fixture links within that run. Never follow a junction during cleanup.
   Every new output family needs an owner, registered location, completion
   evidence, retention rule and tested recovery or rebuild path before use.
+- `storage snapshots` previews disposable Linux runtime source clones.
+  Require a unique matching receipt, a passing result at the same revision
+  and seven days without use. Preserve the reports and verify the revision
+  is reachable from the selected repository's tracked main or upstream.
+  Only a clean, independent, detached clone with the expected origin, refs
+  and no additional worktrees may retire. Keep failed, incomplete, held,
+  changed, linked or unverified trees. Check external consumers before
+  manual retirement. Do not reuse a disposable runtime clone as a worktree.
+  Keep a hold on any snapshot needed for investigation or replay.
 - `storage build-cache` retires verified Android and Linux cross-target
   caches after 14 idle days or their incremental output after seven.
   Explicit `--cold` also permits an idle hour for an operator-approved
@@ -276,7 +289,8 @@ and `archives` families. Validation rejects redirects and unexpected families.
   same-volume legacy lab renames. Preserve bases, live runtimes and pinned
   replay paths. Review drift before approving another move.
 - `storage daily --apply` runs the audit, checks eligible caches under the
-  maintenance threshold, retires scratch and archives up to 20 runs.
+  maintenance threshold, retires scratch, reclaims up to 20 verified
+  runtime snapshots and archives up to 20 completed runs.
   Schedule as the operator without elevation. Check the task working
   directory at integration and rebind it to the integrated Builder checkout
   before retiring a development workstream. Update the private
@@ -286,13 +300,19 @@ and `archives` families. Validation rejects redirects and unexpected families.
   last result against a completed journal. After a move, pin change or
   integration, rerun the preview from the new directory before enabling
   writes. Check the next scheduled journal for failures and skipped work.
-  Daily retirement is limited to an idle superseded uv installation and its
+  Daily tool retirement is limited to an idle superseded uv installation and its
   verified download with a matching historical pin. Recheck all registered
   consumers, ownership, holds and bytes immediately before removal. Keep
   managed interpreters, SDKs, opaque families and unknown versions for their
   producer. Inventory failures block automatic tool retirement.
 
 ### Health and recovery
+
+The shared command lock records the local owner and process creation time.
+A reused process ID does not keep an interrupted command alive. Preserve
+foreign, unreadable or ambiguous records for owner review. Never manually
+remove an active lock. Investigate interrupted checks through their paired
+receipts and retain the evidence until ownership is established.
 
 Run `python -B -m emule_workspace health --online --save` before storage
 handoff. Inspect dirty checkouts, reference stages, pins, disk reserves,
