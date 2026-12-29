@@ -1552,7 +1552,14 @@ class TestRecovery(unittest.TestCase):
         gnu_package = "package / Build the exact portable GNU archive"
         windows_guest = "Verify the exact release ZIP in native Windows 10 x86"
         windows_package = "windows-x86 packaged release candidate"
+        ports = ("ARMv7", "RISC-V64", "PPC64LE", "i686")
+        lanes = tuple(f"Build and independently qualify the GNU/Linux {cpu} archive" for cpu in ports)
         cases = (
+            *((".github/workflows/release.yml", lane, name, gnu_package, 9, 31, 50 + index)
+              for index, lane in enumerate(lanes) for name in (
+                  "Replay the same-attempt GNU archive in an isolated guest",
+                  "Read back the GNU package and guest evidence independently",
+              )),
             (".github/workflows/release.yml", "Build and independently qualify the LoongArch64 archive",
              "Install and replay the LoongArch guest", gnu_package, 49406277071, 152076172578, 152069942271),
             (".github/workflows/nightly.yml",
@@ -1564,7 +1571,7 @@ class TestRecovery(unittest.TestCase):
              51025257247, 157544208256, 157536190524),
         )
         for path, parent, leaf, package, run_id, failed_id, producer_id in cases:
-            with self.subTest(path=path, guest=leaf):
+            with self.subTest(path=path, parent=parent, guest=leaf):
                 prefix = f"{parent} / " if parent else ""
                 run = {"id": run_id, "run_attempt": 2, "status": "completed", "conclusion": "failure",
                        "path": path, "repository": {"full_name": self.repo}, "html_url": "https://example.com/run"}
@@ -1573,6 +1580,9 @@ class TestRecovery(unittest.TestCase):
                 producer = {**job, "id": producer_id, "name": prefix + package,
                             "run_attempt": 1, "conclusion": "success"}
                 jobs = [job, producer]
+                if parent in lanes:
+                    jobs.extend({**producer, "id": 50 + index, "name": f"{lane} / {package}"}
+                                for index, lane in enumerate(lanes) if lane != parent)
                 with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
                     target = Path(directory) / "attempt.json"
                     self.assertTrue(WATCHER["report_attempt"](run, jobs, {}, [], target))

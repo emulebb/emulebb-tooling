@@ -534,6 +534,15 @@ STAGED_PUBLICATION_JOBS = NIGHTLY_PUBLICATION_JOBS | {
     "Retain the newest 14 nightlies",
 }
 PORT_DEPENDENT_JOBS = {
+    # Each GNU guest and its verifier require the sibling package generated
+    # in the same attempt. The caller identifies which CPU owns that package.
+    **{
+        f"Build and independently qualify the GNU/Linux {cpu} archive": {
+            "Replay the same-attempt GNU archive in an isolated guest",
+            "Read back the GNU package and guest evidence independently",
+        }
+        for cpu in ("ARMv7", "RISC-V64", "PPC64LE", "i686")
+    },
     "Build and independently qualify the IBM Z archive": {
         "Replay the same IBM Z package in full-system QEMU",
         "Verify IBM Z package and guest independently",
