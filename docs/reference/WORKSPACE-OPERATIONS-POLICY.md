@@ -67,6 +67,68 @@ sync configure the shared hook and must not overwrite dirty managed work.
   and what they would cost to rebuild. Broader cleanup remains an explicit
   operator action. Automatic retention runs as part of delivery checkpoints.
 
+### Registered Storage
+
+For local storage maintenance use the selected Builder checkout. The operator
+sets the user environment variables and registers the host once in the
+[local VM inventory](#local-vm-lab-placement). Keep the optional `storage`
+section (`emulebb.storage/1`) and all machine paths outside Git. Hosts without
+registered storage retain the ordinary output-only cleanup workflow.
+
+| Variable | Purpose |
+| --- | --- |
+| `EMULEBB_WORKSPACE_OUTPUT_ROOT` | Active build output, reports, profiles, tools, packages and scratch |
+| `CARGO_TARGET_DIR` | Native Rust target below the active output root |
+| `EMULEBB_MECHANICAL_VOLUME_ROOT` | Operator-selected registered guest volume |
+| `EMULEBB_ARCHIVE_ROOT` | Verified archives below `emulebb-archive` on the assigned archive volume |
+| `EMULEBB_COLD_CACHE_ROOT` | Reserved `emulebb-cache` on the assigned cache volume |
+
+Bind `environment` to those paths and the workspace root. Match `archiveVolume`
+and `cacheVolume` to IDs in `volumes`. Pin the SSD and each registered HDD in
+`identities` by mount and volume GUID. Configure `limitsGiB` in ascending order
+from `critical` through `aggressive`, `maintenance` and `target`. Keep
+`reservePercent` at least 10. Record every allowed output child in
+`outputChildren`. Keep historical physical roots in `legacy` with their volume
+and disposition, and record replay dependencies in `legacyProofs`. The host
+must resolve the expected independent disks. Fail on path drift, missing
+volumes or conflicting settings. Never substitute an SSD directory, junction
+or another HDD. Register a new owner before introducing a storage location.
+Retain active SDK caches at their existing locations until their consumers
+support the cold cache.
+
+Run `python -B -m emule_workspace storage audit` before changing placement
+and after migration. Workspace validation checks placement on registered
+hosts. Review the journals under
+`EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/storage-maintenance` for the paths,
+skips, free-space changes and recovery records. Use the shared workspace
+lock, plus the physical volume lease for archive and lab operations.
+Maintenance commands preview by default. Add `--apply` only for approved work.
+
+- `storage scratch` reclaims verified old Rust and local-check scratch. A
+  successful check discards its own scratch after writing the evidence.
+  Older successful checks require one day and failed checks seven days.
+  Preserve uncertain receipts, holds, and unrecognized links.
+- `storage build-cache` retires verified Android and Linux cross-target
+  caches after 14 idle days or their incremental output after seven.
+  Explicit `--cold` also permits an idle hour for an operator-approved
+  rebuild. Preserve the native target. Never race a build.
+- `storage archive` packs completed transfer, matrix and live suite runs
+  after seven days for passes or 30 for failures. Protect the two newest
+  completed runs, manually named evidence, latest snapshots and holds.
+  Use `--item reports/<suite>/<run>` to narrow the operation. Only
+  explicitly selected historical families can move as a whole.
+  Read back every member and verify its digest before retiring the source.
+  Replay `storage restore --item reports/<suite>/<run> --apply` to restore
+  a verified bundle into a vacant location. Retain the archive.
+- `storage consolidate` uses registered file identities for explicit
+  same-volume legacy lab renames. Preserve bases, live runtimes and pinned
+  replay paths. Review drift before approving another move.
+- `storage daily --apply` runs the audit, checks eligible caches under the
+  maintenance threshold, retires scratch and archives up to 20 runs.
+  Schedule as the operator without elevation. Check the task working
+  directory at integration and rebind it to the integrated Builder checkout
+  before retiring a development workstream.
+
 ## Local VM Lab Placement
 
 - The host operator maintains `workspaces/.local/vm-lab/vm-io-volumes.local.json`

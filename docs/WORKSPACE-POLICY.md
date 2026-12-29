@@ -83,6 +83,11 @@ within the selected task scope when reading an annex.
   below `EMULEBB_WORKSPACE_OUTPUT_ROOT`, which must be outside the source
   workspace. Do not create build output or scratch/lab trees below a repo or
   elsewhere under `EMULEBB_WORKSPACE_ROOT`.
+- Use the [storage placement rules](reference/WORKSPACE-OPERATIONS-POLICY.md#output-storage)
+  for offline reports under `EMULEBB_ARCHIVE_ROOT`, reusable cold assets under
+  `EMULEBB_COLD_CACHE_ROOT` and VM lab data. Check the registered volumes before
+  moving data. Never choose an arbitrary disk or create a new top-level output
+  directory to bypass the inventory.
 - The [Harness And Live Policy](reference/HARNESS-LIVE-POLICY.md) owns the
   exception for an explicitly selected, operator-owned diagnostic-soak profile
   outside the output root. Campaign outputs stay under the output root.
