@@ -157,6 +157,9 @@ hosts. Review the journals under
 skips, free-space changes and recovery records. Use the shared workspace
 lock, plus the physical volume lease for archive and lab operations.
 Maintenance commands preview by default. Add `--apply` only for approved work.
+Use direct directories for managed output, lab, cache and archive roots.
+The offline archive mirrors only the approved `reports`, `tmp`, `tools`
+and `archives` families. Validation rejects redirects and unexpected families.
 
 - `storage scratch` reclaims verified old Rust and local-check scratch. A
   successful check discards its own scratch after writing the evidence.
@@ -174,6 +177,19 @@ Maintenance commands preview by default. Add `--apply` only for approved work.
   Read back every member and verify its digest before retiring the source.
   Replay `storage restore --item reports/<suite>/<run> --apply` to restore
   a verified bundle into a vacant location. Retain the archive.
+- Keep only current, referenced tools in active locations. Check all active
+  pins, open processes, task bindings, worktree registrations and VM backing
+  paths before retiring a version. Confirm its replacement from a fresh
+  consumer. Use the tool manager for managed interpreters and shared caches.
+  Never select by age alone or use a broad directory purge.
+- For reviewed, inactive outputs, stage a closed batch below
+  `EMULEBB_WORKSPACE_OUTPUT_ROOT/archives/retired-YYYYMMDD`. Journal the
+  original relative paths and batch names under `reports/storage-maintenance`.
+  Use `storage archive --item archives/retired-YYYYMMDD` after all contents
+  have aged seven days. Preview first. Daily maintenance cannot select it.
+  Use `storage restore --item archives/retired-YYYYMMDD --apply` to recover
+  into staging and consult the journal before returning any file to use.
+  Keep credentials, personal backups and active or held inputs out of batches.
 - Two retired guest trees also support explicit `storage archive --item`
   and `storage restore --item` operations using
   `tmp/distribution-phase-2-windows-x86` or `tools/android-x86-phase2`.
