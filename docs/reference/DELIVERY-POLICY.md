@@ -222,12 +222,42 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   and checksum file hashes. Leave `loongarch_source_sha` empty. If the kernel and
   modules disagree, select matching signed media and start a new rehearsal.
   Retrying failed jobs preserves the original inputs.
-- After publication approval, create the numbered `rust-vX.Y.Z` tag on the approved `main`
-  commit. Dispatch the Release workflow
-  on `main` with that tag in `publish_stable` and the exact approved commit SHA
-  in `ref`. The tag and the selected workflow revision must resolve to the
-  same commit. Stable publication requires same-run qualification for Windows
-  10 x86, Arch Linux ARM64, IBM Z, and LoongArch64.
+- Choose the publication path before the full rehearsal on merged `main`.
+  Both paths require explicit publication approval, current main checks, the
+  ready PR rehearsal above and all same-run platform qualifications. Record
+  the exact source and provider revisions, artifact digests and workflow link.
+  The publishing workflow and numbered tag must select the same main commit.
+  - To rehearse and then publish the identical sealed bytes in one run, first
+    verify that only approved maintainers can create the numbered tag. Dispatch
+    Release on `main` with `publish_stable=rust-vX.Y.Z`, `await_stable_tag=true`,
+    `platform_profile=full` and the exact SHA in `ref`. Leave `stable_rehearsal`
+    off. The tag must be absent. Keep the approved media and port selection.
+    Check the unpublished result with
+    `python -B scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <id> --staged-main <sha> --until-terminal`
+    and the dedicated runner ID when applicable. Confirm the wait is still
+    active, download the exact run's sealed candidate and verify the archive,
+    manifest and inventory including continuity with the last Stable release.
+    Recheck the main ref and run attempt immediately before approval.
+    Only after these checks pass may the authorized operator or delegated
+    release owner create an annotated tag at that SHA. Use these three lines
+    for its message, substituting the exact release, run and lowercase digests.
+
+    ```text
+    Approve rust-vX.Y.Z from emulebb/emulebb-rust run <id>
+    Source <40-character main SHA>
+    Candidate SHA-256 <64-character sealed candidate manifest SHA-256>
+    ```
+
+    The read-only hold expires after two hours. If the source, approval or
+    inventory differs, stop and investigate. Never move an existing tag.
+    Check that the same run publishes the approved manifest and verify the
+    public bytes. A successful hold check proves only the unpublished stage.
+  - For a separate unpublished rehearsal, use `stable_rehearsal=true`,
+    `platform_profile=full` and the exact main SHA. Leave `publish_stable`
+    empty and `await_stable_tag` off. After qualification and approval, tag
+    that main commit. Dispatch Release on main with the existing tag in
+    `publish_stable`, the same exact SHA in `ref` and the same media and
+    ports. This path rebuilds and qualifies every package before publication.
 - For a separately requested full local release check, require the complete native package and runtime
   inventory and both OCI variants with their native CPU evidence. The portable
   GNU and musl pair is scoped to its tested CPU. Use `--android-shell-dir` to

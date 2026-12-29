@@ -1997,6 +1997,92 @@ class TestOpenBSDRunner(unittest.TestCase):
                          (42, 8, "rust-release-openbsd-arm64", 31))
 
 
+class TestStagedMain(unittest.TestCase):
+    def setUp(self):
+        self.sha = "a" * 40
+        repo = {"full_name": WATCHER["RUST_REPO"]}
+        self.run_row = {"id": 9, "run_attempt": 1, "repository": repo, "head_repository": repo,
+                        "head_sha": self.sha, "head_branch": "main", "event": "workflow_dispatch",
+                        "path": ".github/workflows/release.yml", "status": "in_progress", "conclusion": None}
+        self.argv = ["status", "--repo", repo["full_name"], "--run", "9", "--staged-main", self.sha]
+        self.branch = {"ref": "refs/heads/main", "object": {"sha": self.sha}}
+        self.wait = {"name": "Wait for the bound Stable tag", "status": "in_progress", "conclusion": None}
+        self.hold = {"id": 90, "run_id": 9, "run_attempt": 1, "head_sha": self.sha,
+                     "name": "Hold the sealed Stable candidate for an approved tag",
+                     "status": "in_progress", "conclusion": None, "steps": [self.wait]}
+        self.proofs = [self.hold | {"id": index, "name": name, "status": "completed", "conclusion": "success",
+                                    "steps": []} for index, name in enumerate(sorted(WATCHER["STAGED_MAIN_JOBS"]), 1)]
+        self.jobs = [*self.proofs, self.hold]
+        self.assets = [{"id": index, "name": name, "expired": False, "digest": "sha256:" + "b" * 64,
+                        "size_in_bytes": 512, "workflow_run": {"id": 9, "head_sha": self.sha}}
+                       for index, name in enumerate(sorted(WATCHER["STABLE_REHEARSAL_ARTIFACTS"]
+                                                          | {"emulebb-rust-windows-x86-guest-proof"}), 1)]
+
+    def observe(self, *inventories, flags=("--once",), history=()):
+        main = WATCHER["main"]
+        reads = Mock(side_effect=[[{"artifacts": self.assets}], self.branch])
+        with (patch("sys.argv", [*self.argv, *flags]), patch("time.sleep"), patch.dict(main.__globals__, {
+                "read_run": Mock(return_value=self.run_row), "read_attempt_jobs": Mock(side_effect=inventories),
+                "previous_jobs": Mock(return_value=list(history)), "read_api": reads,
+                "run_gh": Mock(side_effect=AssertionError("unexpected gh command")),
+        }), redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+            return main()
+
+    def test_only_live_wait_finishes_monitoring(self):
+        setup = [*self.proofs, self.hold | {"steps": [self.wait | {"name": "Set up job"}]}]
+        self.assertEqual(self.observe(setup), 8)
+        self.assertEqual(self.observe([], setup, self.jobs, flags=("--until-terminal",)), 0)
+        self.assertEqual(self.observe(self.jobs, flags=("--once", "--openbsd-arm64-runner-id", "42")), 2)
+        runner = self.proofs[0] | {"id": 91, "name": WATCHER["OPENBSD_ARM64_JOB"], "runner_id": 42,
+                                   "runner_group_name": WATCHER["OPENBSD_RELEASE_GROUP"],
+                                   "started_at": "2026-11-25T00:02:00Z", "completed_at": "2026-11-25T01:02:00Z"}
+        self.assertEqual(self.observe([*self.jobs, runner], flags=("--once", "--openbsd-arm64-runner-id", "42")), 0)
+        self.run_row.update(status="completed", conclusion="success")
+        self.assertEqual(self.observe(self.jobs), 2)
+
+    def test_rejects_failed_ambiguous_or_started_publication(self):
+        for change in ({"status": "completed", "conclusion": "success"}, {"name": "other / " + self.hold["name"]},
+                       {"steps": [self.wait, self.wait]}, {"run_attempt": 2}, {"head_sha": "b" * 40}):
+            with self.subTest(change=change):
+                self.assertEqual(self.observe([*self.proofs, self.hold | change]), 2)
+        for name in WATCHER["STAGED_MAIN_JOBS"]:
+            with self.subTest(missing=name):
+                self.assertEqual(self.observe([job for job in self.jobs if job["name"] != name]), 2)
+        for name in WATCHER["STAGED_PUBLICATION_JOBS"] | {self.proofs[0]["name"]}:
+            with self.subTest(name=name):
+                self.assertEqual(self.observe([*self.jobs, self.hold | {"id": 91, "name": "extra / " + name}]), 2)
+        for conclusion in ("failure", "cancelled", "unknown"):
+            extra = self.proofs[0] | {"id": 91, "name": "other", "conclusion": conclusion}
+            self.assertEqual(self.observe([*self.jobs, extra]), 2)
+
+    def test_reused_proof_needs_one_original_and_no_earlier_publication(self):
+        self.run_row["run_attempt"] = self.hold["run_attempt"] = 2
+        original = self.proofs[0] | {"id": 71, "started_at": "2026-11-25T00:02:00Z",
+                                     "completed_at": "2026-11-25T01:02:00Z"}
+        self.proofs[0].update(run_attempt=2, created_at="2026-11-25T02:00:00Z", completed_at=original["completed_at"])
+        self.assertEqual(self.observe(self.jobs), 2)
+        self.assertEqual(self.observe(self.jobs, history=[original]), 0)
+        published = original | {"id": 72, "name": WATCHER["NATIVE_PUBLICATION_JOB"]}
+        self.assertEqual(self.observe(self.jobs, history=[original, published]), 2)
+
+    def test_staged_source_and_retained_guest_proof(self):
+        for change in ({"head_branch": "topic"}, {"head_repository": {}}, {"repository": {}}, {"event": "push"},
+                       {"path": ".github/workflows/nightly.yml"}, {"head_sha": "b" * 40}):
+            with self.subTest(change=change), patch.dict(self.run_row, change):
+                self.assertEqual(self.observe(self.jobs), 2)
+        with patch.dict(self.branch, object={"sha": "b" * 40}):
+            self.assertEqual(self.observe(self.jobs), 2)
+        next(asset for asset in self.assets if asset["name"] == "emulebb-rust-windows-x86-guest-proof")["expired"] = True
+        self.assertEqual(self.observe(self.jobs), 2)
+
+    def test_mode_conflicts_precede_remote_reads(self):
+        for flags in (["--candidate-pr", "1"], ["--publication-tag", "nightly"], ["--retry-job", "1", "--attempt", "1"],
+                      ["--native-cache-report"], ["--job-log", "1", "--attempt", "1"], ["--repo", "other/repo"],
+                      ["--staged-main", "abc"], ["--run", "0"]):
+            with self.subTest(flags=flags), patch("sys.argv", self.argv + flags), self.assertRaises(RuntimeError):
+                WATCHER["validate_timing"](WATCHER["parse_args"]())
+
+
 class TestNightlyPhases(unittest.TestCase):
     def test_pr_candidate_requires_current_head_assembly_and_unpublished_artifact(self):
         verify = WATCHER["verify_pr_candidate"]

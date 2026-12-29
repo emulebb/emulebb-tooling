@@ -513,6 +513,18 @@ STABLE_REHEARSAL_ARTIFACTS = {
     "emulebb-rust-port-candidate-windows-x86",
     "emulebb-rust-release-candidate",
 }
+STABLE_HOLD_JOB = "Hold the sealed Stable candidate for an approved tag"
+STABLE_WAIT_STEP = "Wait for the bound Stable tag"
+STAGED_MAIN_JOBS = STABLE_REHEARSAL_JOBS | {
+    "Prepare release identity",
+    "Require green source checks",
+    "Verify the exact release ZIP in native Windows 10 x86",
+    "Verify IBM Z package and guest independently",
+}
+STAGED_PUBLICATION_JOBS = NIGHTLY_PUBLICATION_JOBS | {
+    "Verify GitHub release state before registry publication",
+    "Retain the newest 14 nightlies",
+}
 PORT_DEPENDENT_JOBS = {
     "Build and independently qualify the IBM Z archive": {
         "Replay the same IBM Z package in full-system QEMU",
@@ -1399,6 +1411,13 @@ def verify_openbsd_runner(repo: str, run_id: int, run: dict[str, Any], jobs: lis
             or run.get("status") != "completed" or run.get("conclusion") != "success"
             or not re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha") or "")):
         raise RuntimeError("Expected the selected successful Rust Release dispatch on the required branch")
+    verify_openbsd_assignment(run, jobs, history, runner_id, rehearsal=rehearsal)
+
+
+def verify_openbsd_assignment(run: dict[str, Any], jobs: list[dict[str, Any]], history: list[dict[str, Any]],
+                              runner_id: int, *, rehearsal: bool) -> None:
+    """@brief Check the dedicated worker after the caller verifies the Release dispatch."""
+    run_id = run["id"]
     matches = [job for job in jobs if job["name"] == OPENBSD_ARM64_JOB]
     if len(matches) != 1:
         raise RuntimeError("Expected exactly one OpenBSD ARM64 package job")
@@ -1463,13 +1482,81 @@ def verify_pr_candidate(repo: str, number: int, run: dict[str, Any], jobs: list[
     missing_jobs = sorted(name for name in STABLE_REHEARSAL_JOBS if not confirmed(name, "success"))
     if missing_jobs:
         raise RuntimeError(f"Stable rehearsal requires successful jobs: {', '.join(missing_jobs)}")
+    verify_rehearsal_artifacts(repo, run, STABLE_REHEARSAL_ARTIFACTS)
+    print(f"Verified unpublished Stable rehearsal for PR #{number} at {head['sha']} {run['html_url']}")
+
+
+def verify_rehearsal_artifacts(repo: str, run: dict[str, Any], required: set[str]) -> None:
+    """@brief Require one retained archive for each selected Stable proof."""
     artifacts = read_api(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100", paginate=True)
-    for name in sorted(STABLE_REHEARSAL_ARTIFACTS):
+    for name in sorted(required):
         matches = [asset for page in artifacts for asset in page["artifacts"]
                    if asset.get("name") == name and asset.get("expired") is False]
         if len(matches) != 1 or not rehearsal_artifact_matches(matches[0], run):
             raise RuntimeError(f"Stable rehearsal requires one retained digested artifact: {name}")
-    print(f"Verified unpublished Stable rehearsal for PR #{number} at {head['sha']} {run['html_url']}")
+
+
+def staged_main_ready(args: argparse.Namespace, run: dict[str, Any], jobs: list[dict[str, Any]],
+                      history: list[dict[str, Any]]) -> bool:
+    """@brief Observe the sealed candidate only during its live pre-publication wait."""
+    pending = {"queued", "waiting", "pending", "requested"}
+    if (not is_rust_stable(run) or run["id"] != args.run or run.get("event") != "workflow_dispatch"
+            or (run.get("head_repository") or {}).get("full_name") != RUST_REPO
+            or run.get("head_branch") != "main" or run.get("head_sha") != args.staged_main
+            or run["status"] not in pending | {"in_progress"} or run.get("conclusion") is not None):
+        raise RuntimeError("Expected an open Rust Release dispatch on the selected main commit")
+
+    # WHY: A failed-only rerun can hide publication from the current inventory.
+    if any(row["name"].rsplit(" / ", 1)[-1] in STAGED_PUBLICATION_JOBS for row in history):
+        raise RuntimeError("Publication already started on an earlier attempt")
+    if len({job["id"] for job in jobs}) != len(jobs):
+        raise RuntimeError("Ambiguous Stable job inventory")
+    relevant = STAGED_MAIN_JOBS | STAGED_PUBLICATION_JOBS | {STABLE_HOLD_JOB}
+    selected = {}
+    for job in jobs:
+        name = job["name"].rsplit(" / ", 1)[-1]
+        status, conclusion = job.get("status"), job.get("conclusion")
+        if (job["id"] < 1 or job["run_id"] != run["id"] or job.get("head_sha") != args.staged_main
+                or not 0 < job["run_attempt"] <= run["run_attempt"]
+                or not ((status == "completed" and conclusion in {"success", "skipped"})
+                        or (status in pending | {"in_progress"} and conclusion is None))):
+            raise RuntimeError(f"Failed or unverified Stable job: {job['name']}")
+        if name not in relevant:
+            continue
+        if name in selected:
+            raise RuntimeError(f"Ambiguous Stable job: {name}")
+        selected[name] = job
+        if name in STAGED_PUBLICATION_JOBS and conclusion != "skipped" and (
+                status not in pending or job.get("started_at")):
+            raise RuntimeError(f"Publication already started: {name}")
+
+    hold = selected.get(STABLE_HOLD_JOB)
+    if not hold or hold["status"] in pending:
+        return False
+    if (hold["name"] != STABLE_HOLD_JOB or hold["run_attempt"] != run["run_attempt"]
+            or hold["status"] != "in_progress" or run["status"] != "in_progress"):
+        raise RuntimeError("Expected the active Stable tag hold in the current attempt")
+    steps = hold.get("steps") or []
+    waits = [step for step in steps if step.get("name") == STABLE_WAIT_STEP]
+    if job_state(hold)[1] or len(waits) > 1 or any(step.get("conclusion") is not None for step in waits):
+        raise RuntimeError("Ambiguous or finished Stable tag wait")
+    if not waits or waits[0].get("status") in pending:
+        return False
+    if [step for step in steps if step.get("status") == "in_progress"] != waits:
+        raise RuntimeError("Expected only the bound Stable tag wait to be active")
+    if any(job["status"] != "completed" and job is not hold
+           and job["name"].rsplit(" / ", 1)[-1] not in STAGED_PUBLICATION_JOBS for job in jobs):
+        return False
+    for name in sorted(STAGED_MAIN_JOBS):
+        job = selected.get(name)
+        if not job or job.get("conclusion") != "success" or not original_execution(job, history):
+            raise RuntimeError(f"Missing or unverified Stable qualification: {name}")
+    if args.openbsd_arm64_runner_id is not None:
+        verify_openbsd_assignment(run, jobs, history, args.openbsd_arm64_runner_id, rehearsal=False)
+    verify_rehearsal_artifacts(RUST_REPO, run, STABLE_REHEARSAL_ARTIFACTS | {"emulebb-rust-windows-x86-guest-proof"})
+    verify_branch_head(RUST_REPO, "main", args.staged_main, "tag request")
+    print(f"Verified sealed Stable candidate at {args.staged_main} awaiting the approved tag in run {run['id']}")
+    return True
 
 
 def read_dispatch_inputs(inputs: list[str], required: set[str]) -> dict[str, str]:
@@ -1743,6 +1830,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--job-log", type=int, metavar="JOB_ID", help="Read a bounded log tail for one failed terminal job.")
     parser.add_argument("--attempt", type=int, help="Exact attempt for --retry-job or --job-log.")
     parser.add_argument("--publication-tag", help="Require actual Nightly publication of this exact tag in --run mode.")
+    parser.add_argument("--staged-main", metavar="SHA",
+                        help="Stop at the sealed Stable tag wait on this exact Rust main commit in --run mode.")
     parser.add_argument("--candidate-pr", type=int, metavar="NUMBER",
                         help="Require an unpublished full Stable rehearsal for the current PR head in --run mode.")
     parser.add_argument("--openbsd-arm64-runner-id", type=int, metavar="ID",
@@ -1767,6 +1856,11 @@ def is_rust_validation_dispatch(args: argparse.Namespace) -> bool:
 def validate_timing(args: argparse.Namespace) -> None:
     """Reject invalid poll intervals, timing conflicts and mutation-mode options."""
 
+    if args.staged_main is not None and (
+            not re.fullmatch(r"[0-9a-f]{40}", args.staged_main) or args.repo != RUST_REPO
+            or not args.run or args.run < 1 or args.candidate_pr is not None or args.publication_tag is not None
+            or args.retry_job is not None or args.job_log is not None or args.native_cache_report):
+        raise RuntimeError(f"--staged-main requires a full SHA and read-only --repo {RUST_REPO} --run monitoring")
     if args.native_cache_report and (
             not args.run or args.run < 1 or args.repo not in (None, RUST_REPO) or args.retry_job is not None
             or args.job_log is not None or args.once or args.fail_fast or args.until_terminal
@@ -2011,6 +2105,8 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
             # but a failed workflow can prevent a missing sibling from ever starting.
             if failed and (args.once or args.fail_fast or "pending" not in buckets):
                 return 1
+            if args.staged_main is not None and staged_main_ready(args, run, jobs, history):
+                return 0
             if args.publication_tag and observed and not pending:
                 return 0 if verify_nightly_publication(repo, run, jobs, args.publication_tag) else 4
             if (args.candidate_pr is not None or args.openbsd_arm64_runner_id is not None) and observed and not pending:

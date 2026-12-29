@@ -24,8 +24,10 @@ and apply the [standing public test selection](HARNESS-LIVE-POLICY.md#selected-r
 The operator authorized publication of Rust 0.1.2 on 2026-12-29. Carry the
 batch through gated PRs, merges, unpublished Stable rehearsals on the candidate
 and merged source, the numbered tag and publication on verified main. Verify
-the public bytes and installation guidance. Future batches follow the usual
-delivery approvals.
+the public bytes and installation guidance. The
+[sealed main hold](DELIVERY-POLICY.md#pull-requests-and-completion) allows
+the approved tag to promote the exact rehearsed bytes. Inspect the sealed
+candidate before tagging. Future batches follow the usual delivery approvals.
 
 Own code quality, CI, documentation, performance and platform support together.
 When an integration failure recurs, reproduce it at the earliest reliable
