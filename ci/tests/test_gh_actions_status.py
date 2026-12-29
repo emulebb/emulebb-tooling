@@ -294,6 +294,24 @@ class TestFailedJobLog(unittest.TestCase):
         self.assertLessEqual(len(errors), WATCHER["JOB_LOG_ERROR_LINES"])
         self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
 
+    def test_rust_panics_survive_later_targets_and_checkout_cleanup(self):
+        read = WATCHER["download_job_log_evidence"]
+        panics = [
+            (f"thread 'kad_{case}' panicked at src/tests.rs:27:49:\n".encode(),
+             b"Os { code: 49, kind: AddrNotAvailable }\n")
+            for case in range(6)
+        ]
+        lines = [line for panic in panics for line in (*panic, *([b"backtrace\n"] * 20))]
+        lines += [b"error: test failed, to rerun pass -p emulebb-core\n"] * 36
+        lines += [b"##[error]Process completed with exit code 1.\n"] + [b"cleanup\n"] * 45
+        with patch.dict(read.__globals__, {"job_log_lines": lambda *_: iter(lines)}):
+            earlier, tail = read("owner/repo", 31)
+        for header, reason in panics[:4]:
+            self.assertIn(header + reason, b"".join(earlier))
+        self.assertIn(b"##[error]Process completed with exit code 1.\n", earlier)
+        self.assertLessEqual(len(earlier), WATCHER["JOB_LOG_ERROR_LINES"])
+        self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
+
     def test_cleanup_noise_cannot_displace_the_first_failure_and_last_annotation(self):
         read = WATCHER["download_job_log_evidence"]
         process = MagicMock()

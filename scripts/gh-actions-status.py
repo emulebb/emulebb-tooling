@@ -832,6 +832,10 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
     previous: deque[tuple[int, bytes]] = deque(maxlen=4)
     tail: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_TAIL_LINES)
     first_annotation: list[tuple[int, bytes]] = []
+    # Cargo --no-fail-fast can print thousands of later test lines, backtraces
+    # and generic target failures before the runner's first annotation.
+    panic_context: list[tuple[int, bytes]] = []
+    keep_reason = False
     last_annotation: tuple[int, bytes] | None = None
     context = 0
     for index, raw in enumerate(job_log_lines(repo, job_id)):
@@ -842,6 +846,12 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
             if not first_annotation:
                 first_annotation = list(tail)[-5:]
             last_annotation = (index, raw)
+        if keep_reason:
+            panic_context.append((index, raw))
+            keep_reason = False
+        elif b"panicked at" in raw and len(panic_context) < 8:
+            panic_context.append((index, raw))
+            keep_reason = True
         if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
             # WHY: a command's diagnostic often precedes the generic
             # process exit marker and disappears behind runner cleanup.
@@ -857,7 +867,7 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
     tail_indexes = {index for index, _ in tail}
     if last_annotation is not None:
         first_annotation.append(last_annotation)
-    earlier = {i: line for i, line in first_annotation if i not in tail_indexes}
+    earlier = {i: line for i, line in first_annotation + panic_context if i not in tail_indexes}
     for i, line in reversed(errors):
         if len(earlier) >= JOB_LOG_ERROR_LINES:
             break
