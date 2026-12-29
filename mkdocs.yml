@@ -196,6 +196,7 @@ nav:
           - Workspace: WORKSPACE-POLICY.md
           - Coordination: reference/PM-COORDINATION-POLICY.md
           - Operations: reference/WORKSPACE-OPERATIONS-POLICY.md
+          - Recovery: reference/GUIDE-WORKSPACE-RECOVERY.md
           - Delivery: reference/DELIVERY-POLICY.md
           - Harness and Live Testing: reference/HARNESS-LIVE-POLICY.md
           - Rust Agent Policy: products/emulebb-rust/reference/AGENT-POLICY.md

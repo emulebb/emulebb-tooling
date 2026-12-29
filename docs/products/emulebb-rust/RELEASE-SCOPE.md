@@ -393,6 +393,35 @@ follow their phase gates.
 
 ## Platform contract
 
+Build the universal eMule daemon for every platform where Rust and the
+required operating system services can support it. Keep the daemon portable
+and isolate platform differences behind narrow interfaces. Track compilation,
+package creation, installation and runtime evidence separately for each
+target. Describe support only to the level verified.
+
+Each Stable release must preserve every platform, architecture, package format
+and image shipped in the preceding Stable release. Compare the candidate
+inventory with the preceding published assets and manifests, including
+previously optional packages. A missing combination blocks release.
+Qualify additions through existing builds. New combinations stay optional
+unless a required gate selects them. Once shipped, they join the minimum
+inventory for the next release.
+
+For 0.1.2, use [Stable 0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1)
+as the baseline and prioritize a Universal2 macOS package alongside the two
+architecture-specific DMGs. Qualify the three standalone Android APKs
+alongside the universal APK. Evaluate ARMv7 GNU/Linux through the existing
+package and guest checks, followed by RISC-V64 and PPC64LE where ready.
+
+[F-Droid inclusion](https://github.com/emulebb/emulebb-rust/issues/226#issuecomment-8062195424)
+is a 0.1.2 goal. Rehearse the ARM64 source build using public inputs, verify
+the unsigned APK and scans, and test a separately signed disposable copy.
+Prepare the listing, source pins and inclusion evidence before release.
+Select the final commit from the public Stable tag for submission. Track
+the upstream build, F-Droid signature and catalog listing separately.
+Keep the [store-switching warning](reference/GUIDE-DOWNLOADS-PLATFORMS.md#android-qualification)
+visible because the signing keys differ and uninstalling removes app storage.
+
 Windows, Linux, and macOS on x64 and ARM64 remain supported release targets.
 Every target requires compile/test viability and packaged runtime smoke. Deep
 public-network and VPN evidence remains concentrated on Windows x64 and Linux

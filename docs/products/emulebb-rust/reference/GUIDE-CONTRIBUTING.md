@@ -35,12 +35,30 @@ for materialization and its private Python bootstrap/lock. Inherit valid
 Source boundaries are `repos` and `workspaces`; generated output belongs outside
 them under OUTPUT.
 
-Use the exact Rust toolchain from `rust-toolchain.toml` (currently 1.98.1), the
+Use the exact Rust toolchain from `rust-toolchain.toml` (currently 1.101.0), the
 pinned Python/locked dependencies from Builder, locked WebUI Node/npm inputs and
 the supported platform C/linker tools. Both Rust sys crates compile external C;
 see [native dependency coupling](../../../reference/GUIDE-PARALLEL-WORKSTREAMS.md)
 before assuming a Rust worktree is self-contained. Topology baselines are not
 substitutes for hosted immutable dependency pins.
+
+Use two product compiler versions. Match Cargo to rustc for every build and
+keep the workspace minimum at 1.98. Select the toolchain by the target's
+[Rust support tier](https://doc.rust-lang.org/rustc/platform-support.html).
+
+- Tier 1 and Tier 2 targets use the stable pin in `rust-toolchain.toml`.
+  This covers Windows, macOS, Linux, Android, FreeBSD and NetBSD x64.
+  For targets without host tools, use the matching standard library on a
+  supported build host.
+- Tier 3 ports share the reviewed `bsd_package_rust` pin (1.98.1) in
+  `tools/ci-toolchain.json`. OpenBSD 8.0, DragonFly 6.4 and NetBSD ARM64
+  advance together when all four targets have verified packages. Keep the
+  source compatible with this compiler. Vendor dependencies on the host
+  with the development toolchain.
+
+A pinned base image can bootstrap either version. Verify the active compiler
+and Cargo before packaging. The separate fuzz workflow uses its own pinned
+nightly for instrumentation. Keep it out of product builds.
 
 The parent assigns one topic branch/check-out owner per repo, reserves shared
 files and coordinates integration. Workers own edits, validation, granular

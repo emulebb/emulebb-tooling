@@ -31,6 +31,7 @@ graph TD
     daemon --> ed2k[emulebb-ed2k]
     daemon --> index[emulebb-index]
     daemon --> kaddht[emulebb-kad-dht]
+    daemon --> kadproto
     daemon --> meta[emulebb-metadata]
     daemon --> rest[emulebb-rest]
     daemon --> settings[emulebb-settings]
@@ -227,6 +228,23 @@ graph TB
   relationship per peer, and redirects a No Needed Parts outcome to the best
   other wanted file. This A4AF-lite policy preserves independent per-transfer
   tasks; it deliberately does not hijack a live TCP connection between files.
+- Core keeps one Kad reask deadline and one review entry per file hash.
+  A first request starts a one-hour cooldown. Subsequent requests add an hour
+  up to seven hours. Removing and re-adding a file cannot skip an outstanding
+  cooldown. Each cleanup turn checks up to 64 due entries against the durable
+  active job index, including waiting downloads. It retires expired, inactive
+  entries after outstanding lookup owners have settled.
+- Usable Kad replies enter the current job's registry immediately. The final
+  750 ms reply window begins only after the last scheduled send has settled
+  and a usable reply exists. The source limit, cancellation and overall
+  deadline still end the walk. A confirmed zero sends across all attempts
+  restores the prior multiplier and permits a retry after 30 seconds. Missing
+  dispatch evidence keeps normal pacing.
+- Each job in a server reply has its own generation check. Endpoint updates
+  commit in arrival order in groups of at most 32 rows and 8 KiB per job.
+  A paused or replaced job cannot discard other jobs' results. Remembered
+  sources share a single registry cleanup per page, with lease checks for
+  each endpoint.
 - `ed2k_client_udp/` owns the client UDP socket, opcode-context dispatch,
   pending anti-spoof correlation, source state, reciprocity, and LowID buddy
   relay. Each transfer owns its reask cadence; UDP-eligible queued sources

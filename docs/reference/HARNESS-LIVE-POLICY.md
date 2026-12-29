@@ -33,18 +33,18 @@ live evidence.
   Qualify Rust against both `emulebb-main` and current aMule in the applicable
   cross-client transfer and parity scenarios. Keep explicitly stock eMule
   scenarios with their recorded authority.
-- Use the same verified `ed2k-server` fork build across a campaign's eD2K
-  scenarios. For current-source runs, check the
-  [upstream revision and tracked files](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories).
+- Use the same verified [official server build](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+  across a campaign's eD2K scenarios.
   Kad-only scenarios leave the server out. Packet, state-machine,
   and client-compatibility adaptation belongs in the harness or a scripted
   fixture. Stock protocol-parity evidence requires upstream server behavior.
 - Pin the resolved aMule and server revisions for the run. Verify build
   receipts against the selected source URLs and revisions, build target, and
-  staged executable SHA-256 hashes. For the server, retain both the fork
-  revision and the upstream commit it contains. Missing, stale, or mismatched
-  evidence cannot qualify a current-source run. Historical replay keeps the
-  exact recorded inputs.
+  staged executable SHA-256 hashes. The server receipt must identify the
+  same official repository and commit for both source and upstream. Record
+  the verified revisions with the results. Missing, stale, or mismatched
+  evidence cannot qualify a current-source run. Only explicit historical
+  replay may use older receipts and the exact inputs they describe.
 - Rust metadata schema helpers are internal, bounded, backup-first
   infrastructure for known persisted test/soak profiles. They are never an
   end-user migration or recovery path.
@@ -128,6 +128,17 @@ parity campaigns. Use current report and test contracts. Keep any
 previous-release fixtures isolated from current product behavior.
 
 ## Selected-Route Safety
+
+The operator explicitly selects bounded public-network qualification on
+Windows x64 and Linux x64 for Rust 0.1.2 and all subsequent releases,
+including reruns after relevant fixes. No repeat approval is needed within
+these limits.
+Use the persisted harness with existing operator-approved routes and inputs,
+fresh isolated profiles, empty shared roots, loopback REST, explicit traffic
+and time limits, automatic teardown and local evidence. Verify approved
+downloads by exact hash, size and SHA-256. If a prerequisite is missing,
+report the affected lane and continue independent work. This selection
+excludes persistent profiles and changes to VPN settings.
 
 Public-network P2P routing is always explicit. Direct mode intentionally uses
 the host route and makes no anonymity claim. Selecting VPN mode creates a P0

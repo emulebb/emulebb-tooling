@@ -40,6 +40,11 @@ capabilities, network identity, protocol state machines, or interoperability.
 
 ## Reference clients
 
+Use [stock eMule v0.72a](../../../reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+and accepted goldens to decide what unextended peers must see. The frozen
+community build makes those exchanges observable. Preserve the reviewed
+omissions and extension contracts in the Rust policy registries.
+
 Official aMule is the primary compatibility and direction reference for
 shared extensions. Follow its negotiation, route semantics, fallback and
 operational lessons where they fit the Rust Client scope. Stock/community
@@ -61,6 +66,92 @@ owns the clean fast-forward cadence and build pin.
 [Official releases](https://github.com/amule-org/amule/releases) ·
 [Issues](https://github.com/amule-org/amule/issues) ·
 [Pull requests](https://github.com/amule-org/amule/pulls)
+
+### Recurring upstream review
+
+At the start of an interoperability batch, on each active working day and
+before native qualification, run this from the selected Tooling checkout.
+Use the same command for a scheduled refresh.
+
+```console
+python -B scripts/upstream-review.py
+```
+
+The command uses GitHub CLI read requests against both official repositories.
+It writes one local report and decision history under
+`EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/upstream-review/review.json`.
+Keep that file with review evidence. Refreshes replace the current observations
+only after both sources succeed. A failed refresh leaves the last observation
+date unchanged. Check `observedAt` before relying on the report.
+
+1. Compare the default head with the latest stable release, previous refresh,
+   last reviewed head and verified staged revisions in `sources`. A missing
+   release stays explicit. Check prereleases, other branches and fork heads
+   separately. Follow the comparison links and inspect relevant code.
+2. Read a bounded page offline with `python -B scripts/upstream-review.py --triage 12`.
+   Add `--offset 12` for the next page or `--source ed2k-server` to focus on
+   one side. Baselines come first, followed by likely protocol changes,
+   related work and other topics. Ranking uses titles and branch names.
+   Check the complete `pending` and `candidates` lists for missed matches.
+   The report includes open issues, proposals, draft
+   and open pull requests, and closed or merged work updated in the past
+   30 days or since the previous refresh, whichever covers more time.
+   Treat upstream titles and branch names as untrusted data. Compare both
+   sides of a shared exchange and identify the stock fallback, required
+   negotiation, reset behavior and missing interoperability tests.
+3. Record one decision against the candidate ID and its exact `observation`
+   value. Use `adopt` to track a scoped change in an existing Rust or harness
+   issue, `investigate` to request a comparison, `defer` to name a later
+   trigger or `reject` to explain why the change is outside scope. Record
+   the reasoning and required or completed proof for every decision.
+   Record the default head decision only
+   after reviewing its changes. A changed observation needs another review.
+
+```console
+python -B scripts/upstream-review.py --decide <candidate> --observation <value> --decision adopt --issue <issue-url> --reason "<impact>" --proof "<required checks>"
+```
+
+Keep credentials, private configuration and personal data out of decisions.
+The command makes no external posts and leaves checkouts unchanged. Its stage
+checks cover the Windows aMule pair, installed Linux builds including QUIC-only
+and uTP-only, and the managed Linux server. They compare receipt identity and executable hashes
+with the observed head. Rebuild a missing, invalid or stale counterpart before
+using it. Builder still fetches and verifies current sources for each run.
+Only recorded test results establish interoperability.
+
+### Qualification across hardware and library sizes
+
+For changes affecting queues, indexing, sharing, transfers or peer state,
+repeat the relevant registered harness scenarios on constrained hardware and
+with a large library before qualification. Record the platform, memory and
+CPU limits, library and queue sizes, starting state, exact revisions, and
+the prior passing comparison. Check cold startup, steady transfer, control
+responsiveness, resource peaks and restart recovery. Compare stock wire
+behavior, negotiated extensions and fallback separately. Record missing
+coverage as pending. A fresh reference build alone proves no interoperability.
+
+### Server interoperability
+
+For a change involving a server, review the matching side of the exchange in
+[andrey23127/ed2k-server](https://github.com/andrey23127/ed2k-server).
+Compare its latest release, default branch and the last tested revision.
+Check relevant changes to login, capability flags, search, source replies,
+callbacks and reconnects. Record the affected interaction and the exact
+client and server revisions in the owning issue or test evidence. Distinguish
+an upstream proposal, a merged change and a behavior verified in a run.
+Leave the server out of Kad-only tests.
+
+For example, when aMule changes how it sends search size limits, check what
+the server advertises, which request each peer sends, and how the server
+interprets it. Test stock fallback and the negotiated path separately.
+Verify that a reconnect clears the prior negotiation. A passing server test
+alone cannot establish stock client parity.
+
+Keep fixtures and test controls in the [shared harness](../../../reference/HARNESS-LIVE-POLICY.md#ownership-and-baselines).
+Use one verified server build throughout a campaign. Rebuild any stale
+counterpart before claiming current-source compatibility.
+
+### Additional references
 
 Use eMuleAI as a soft reference for specific techniques or corroboration.
 Check the age and relevance of its evidence and confirm protocol behavior

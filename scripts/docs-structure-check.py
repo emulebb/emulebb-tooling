@@ -156,6 +156,29 @@ def check_agent_checklist(errors: list[str]) -> None:
         errors.append("mkdocs.yml: missing Agent Checklist nav entry")
 
 
+def check_workspace_guidance(errors: list[str]) -> None:
+    """Check the operator entrypoints without imposing local commands on standalone projects."""
+    core = DOCS / "WORKSPACE-POLICY.md"
+    operations = DOCS / "reference/WORKSPACE-OPERATIONS-POLICY.md"
+    checklist = DOCS / AGENT_CHECKLIST_REL
+    for path in (core, checklist, operations, DOCS / "reference/DEVELOPMENT-GUIDE.md",
+                 DOCS / "reference/GUIDE-PARALLEL-WORKSTREAMS.md", DOCS / "reference/DELIVERY-POLICY.md"):
+        if not path.is_file():
+            errors.append(f"{path.relative_to(ROOT)}: missing workspace guide")
+            continue
+        for number, line in enumerate(read_text(path).splitlines(), 1):
+            if re.search(r"\bpython(?:3|\.exe)?\s+-m\s+emule_workspace\b", line, re.I):
+                errors.append(f"{path.relative_to(ROOT)}:{number}: use python -B -m emule_workspace")
+            if re.search(r"\bworkspaces[\\/][^/\\\s]+[\\/]state[\\/]", line, re.I):
+                errors.append(f"{path.relative_to(ROOT)}:{number}: use the registered output root")
+    for path in (core, checklist):
+        for anchor in ("source-hygiene", "registered-storage"):
+            assert_contains(path, f"WORKSPACE-OPERATIONS-POLICY.md#{anchor})", errors,
+                            f"missing operations policy link for {anchor}")
+    for heading in ("## Source Hygiene", "### Registered Storage"):
+        assert_contains(operations, heading, errors, f"missing linked heading {heading}")
+
+
 def check_rust_product_structure(errors: list[str]) -> None:
     """Keep emulebb-rust current docs focused on product guidance and free of duplicate ledgers."""
 
@@ -230,6 +253,7 @@ def main() -> int:
         check_filename(path, errors)
         check_heading(path, errors)
     check_agent_checklist(errors)
+    check_workspace_guidance(errors)
     check_rust_product_structure(errors)
 
     wide_rows = find_wide_table_rows(args.wide_table_limit)

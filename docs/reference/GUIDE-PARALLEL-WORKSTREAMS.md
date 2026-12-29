@@ -15,7 +15,9 @@ Check inherited `EMULEBB_WORKSPACE_ROOT`, `EMULEBB_WORKSPACE_OUTPUT_ROOT`, and
 `CARGO_TARGET_DIR` before the selected operation needs them. Stop on missing or
 invalid operator configuration. Do not set per-worker replacements.
 
-Run supported commands from the canonical `repos/emulebb-build` checkout.
+Create the assignment from canonical `repos/emulebb-build`. Once registered,
+use [checkout selection](WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams)
+for checks. Run lifecycle removal from outside the affected workstream.
 Repository names remain unchanged inside each workstream:
 
 ```text
@@ -35,9 +37,9 @@ not use shared Git administration to change another worker's state.
 The parent creates an assignment with an explicit owner and topic branch:
 
 ```powershell
-python -m emule_workspace workstream create sample-fix --branch fix/sample-fix --owner parent-agent --repo emulebb-rust
-python -m emule_workspace workstream add-repo sample-fix --repo emulebb-tooling
-python -m emule_workspace workstream status sample-fix --json
+python -B -m emule_workspace workstream create sample-fix --branch fix/sample-fix --owner parent-agent --repo emulebb-rust
+python -B -m emule_workspace workstream add-repo sample-fix --repo emulebb-tooling
+python -B -m emule_workspace workstream status sample-fix --json
 ```
 
 Use repeated `--repo` options to create several required checkouts together.
@@ -56,7 +58,32 @@ is local orchestration state. GitHub issues and Project #3 retain workflow
 ownership. A missing, interrupted, or conflicting registration requires parent
 inspection; it never authorizes force-removal or deletion of unrelated files.
 
+## Resume On Another Machine
+
+Stop writes on the first machine. Record each repository's pushed topic SHA,
+base and native input revisions in the handoff. Keep local registrations,
+credentials and generated outputs on their original machine.
+
+On a fresh workspace create the same assignment with the same repositories,
+branch and owner. In each registered checkout run `git fetch origin`, compare
+`git rev-parse origin/<branch>` with the recorded SHA, then run
+`git merge --ff-only origin/<branch>` and
+`git branch --set-upstream-to=origin/<branch>`. Verify `HEAD` matches the
+recorded SHA. Stop for reconciliation on any mismatch, dirty checkout or
+divergent base. Check the complete registration and native inputs below
+before starting the next change.
+
 ## Work And Validate
+
+To check a workstream at handoff, run `python -B -m emule_workspace workstream status sample-fix --check-sources --json`.
+It reports each registered checkout's local HEAD and exits nonzero for dirty,
+unreadable or invalid sources. It works without a Rust checkout and does not
+check remote branches or replace release readiness.
+
+Before handoff the parent also runs `python -B -m emule_workspace audit-artifacts`.
+Follow [source hygiene](WORKSPACE-OPERATIONS-POLICY.md#source-hygiene) for
+ignored files, abandoned directories and scratch. Check registered storage
+after a placement change. Keep local paths and journals outside Git.
 
 The worker edits only its assigned checkout and reserved files. Coordinate
 schema, manifest, lockfile, API contract, or cross-repository changes through
@@ -66,7 +93,7 @@ Commit hooks derive the registered workstream from the checkout. The supported
 manual validation entrypoint also accepts explicit selection:
 
 ```powershell
-python -m emule_workspace local-check --repo <worker-checkout-root> --stage push --workstream sample-fix
+python -B -m emule_workspace local-check --repo <worker-checkout-root> --stage push --workstream sample-fix
 ```
 
 Hooks use a workstream's registered Builder companion when it has one. Updating
@@ -121,7 +148,7 @@ and [libpcpnatpmp build script](https://github.com/emulebb/emulebb-rust/blob/mai
 
 Use the Rust toolchain pin in
 [`rust-toolchain.toml`](https://github.com/emulebb/emulebb-rust/blob/main/rust-toolchain.toml)
-(currently `1.98.1`). For hosted native-source revisions, read `MINIUPNP_REF`
+(currently `1.101.0`). For hosted native-source revisions, read `MINIUPNP_REF`
 and `PCPNATPMP_REF` in the Rust
 [CI](https://github.com/emulebb/emulebb-rust/blob/main/.github/workflows/ci.yml),
 [release](https://github.com/emulebb/emulebb-rust/blob/main/.github/workflows/release.yml),
@@ -204,6 +231,22 @@ and integrated. On resume, verify its registration, branch, origin, and Git
 worktree identity before editing. A stale record is a diagnostic, not a cleanup
 instruction.
 
+To review outstanding checkouts before retirement, run
+`python -B -m emule_workspace workstream status --retirement-plan --json`.
+Add a positional workstream ID after `status` to narrow the report. The preview
+lists each HEAD, tracked or untracked changes, ignored files and ancestry or
+patch equivalence against the local `origin/main`. Inspect `requires_review`
+even on success. An unreadable checkout or invalid registration returns a
+nonzero exit code. The preview leaves local refs untouched and skips PR
+queries. Use the guarded commands below for actual removal.
+
+Before retiring a Builder checkout, check scheduled tasks and other consumers
+that use its working directory, executable or scripts. Follow the
+[registered storage handoff](WORKSPACE-OPERATIONS-POLICY.md#registered-storage)
+for daily maintenance. Confirm the integrated Builder supports the same
+commands, pins and generated instructions before running sync or retiring
+the checkout. Recheck the source audit after removal.
+
 ### Retire One Integrated Companion
 
 When a companion repository is integrated but another repository in the same
@@ -211,7 +254,7 @@ workstream is still active, the parent can retire just the completed checkout.
 Run from the canonical Builder, outside the workstream being changed:
 
 ```powershell
-python -m emule_workspace workstream remove-repo sample-fix --repo emulebb-build --owner parent-agent
+python -B -m emule_workspace workstream remove-repo sample-fix --repo emulebb-build --owner parent-agent
 ```
 
 This operation takes the normal heavyweight workspace lock, then the shared
@@ -245,7 +288,7 @@ After verifying merged work and remote branch disposition, the parent removes
 the completed workstream:
 
 ```powershell
-python -m emule_workspace workstream remove sample-fix --owner parent-agent
+python -B -m emule_workspace workstream remove sample-fix --owner parent-agent
 ```
 
 Removal must refuse dirty worktrees, unpublished commits, and unresolved pull

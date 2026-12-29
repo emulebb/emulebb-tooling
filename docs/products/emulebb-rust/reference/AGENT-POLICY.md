@@ -26,7 +26,8 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - [Product Direction](../../../active/PRODUCT-DIRECTION.md) owns release
   channels. [Release Scope](../RELEASE-SCOPE.md#first-stable-release) identifies
   the current profile baseline and package qualification.
-- One universal headless eD2K/Kad daemon is delivered through hard-gated Client,
+- eMuleBB Rust is the universal eMule daemon. One headless eD2K/Kad client
+  serves the embedded WebUI and authenticated REST API. Delivery follows Client,
   Indexer and Arr phases. Production stays in Client until the mandatory core
   gate in [Release Scope](../RELEASE-SCOPE.md#client-gate) closes. Explicitly
   classified distribution/environment expansion does not block that phase
@@ -39,10 +40,11 @@ Do not load unrelated Rust annexes merely because the repository is active.
   state. Maintained eMuleBB MFC owns only explicitly identified non-wire
   defaults, ceilings, and disk/network I/O outcomes. Official aMule leads
   interoperability and direction for shared protocol extensions within the
-  scope set in Release Scope. The [Protocol Policy](PROTOCOL-POLICY.md#reference-clients)
-  defines how to track upstream work and use secondary references.
-  Rust-native async
-  design owns internal implementation when required outcomes remain intact.
+  scope set in Release Scope. Track the upstream Rust `ed2k-server` for
+  server-side behavior and deterministic eD2K tests. The
+  [Protocol Policy](PROTOCOL-POLICY.md#reference-clients) defines how to
+  review changes on both sides of an exchange. Rust owns the internal
+  async design while preserving the required observable outcomes.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future
   autonomous indexer and Arr adapters must not introduce parallel client state.
@@ -84,6 +86,13 @@ Do not load unrelated Rust annexes merely because the repository is active.
   the existing heavy-validation lock and disposable harness profiles. Manual,
   persisted-soak and application allow-list paths retain the operator runtime.
   Cargo target directories remain intermediate caches.
+- Test fixtures use the launcher's `EMULEBB_RUST_TEST_SCRATCH` when present.
+  Keep standalone workspace fixtures under
+  `EMULEBB_WORKSPACE_OUTPUT_ROOT/tmp/emulebb-rust-tests`. Reserve fresh
+  directories without pre-deleting a collision. Own sibling locks and
+  rollback files inside the same run. The launcher cleans successful runs
+  after child processes exit. Preserve failed runs for managed retention.
+  Follow the [output policy](../../../reference/WORKSPACE-OPERATIONS-POLICY.md#output-storage).
 - Windows long-path support applies only to shared-directory trees, incoming
   delivery, and category output paths. Config, logs, metadata DB, hash-named
   piece stores, and other internal paths remain short-path. Exact classes and

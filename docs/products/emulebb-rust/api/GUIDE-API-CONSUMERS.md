@@ -39,8 +39,28 @@ necessarily exists in client memory; do not log it or include it in screenshots.
 
 Authentication is **`X-API-Key` only** for all `/api/v1` routes. There is no
 Basic/Bearer login exchange or query-token substitute. Keep the key out of URLs,
-committed scripts and public reports. The daemon serves HTTP; remote TLS is the
-reverse proxy's responsibility.
+committed scripts and public reports.
+
+### Remote management
+
+The daemon serves plain HTTP. Keep the listener on loopback when possible.
+For remote use, terminate TLS at a trusted reverse proxy and restrict direct
+access to the listener. Forward the API key without logging it. Allow
+streaming responses and disable buffering for server-sent events.
+
+Each listener accepts up to 64 concurrent non-loopback connections. Excess
+connections close before a request reaches the API. Remote clients have 60
+seconds to finish headers and another 60 seconds to send a request body.
+A body timeout returns HTTP 400 before the handler runs. An idle connection
+or stalled response expires after 60 seconds. Active handlers can take
+longer and event stream keepalives renew the response timer. Remote HTTP 401
+responses incur a 250 ms delay. Correct the key before retrying.
+
+These limits use the immediate TCP peer. A local proxy connecting over
+loopback must enforce its own connection, request and authentication limits.
+Forwarded address headers cannot change the daemon's classification. Keep
+local shutdown access available. Verify the outcome of a disconnected write
+before resubmitting it.
 
 ## Contract And Response Handling
 
