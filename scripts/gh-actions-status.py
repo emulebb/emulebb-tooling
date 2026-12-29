@@ -140,6 +140,11 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
             raise GhApiError(message, int(status[1]) if status else None, transient_transport=transient)
         # gh sends both read-only PR commands as GraphQL POSTs. Only the monitor
         # may restart an empty read. Never replay a general API call or mutation.
+        # GitHub may expose a replacement head before the first check suite.
+        # gh pr checks then exits 1 instead of returning an empty JSON array.
+        if (json_output and result.returncode == 1 and not output and arguments[:2] == ["pr", "checks"]
+                and re.fullmatch(r"no checks reported on the '[^\r\n]+' branch", detail)):
+            return []
         if not output and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
             if disconnected or TRANSIENT_PR_TRANSPORT.fullmatch(detail):
                 raise GhApiError(message, None, transient_transport=True)
@@ -1758,7 +1763,10 @@ def snapshot_pr(
     head_sha = str(pr.get("headRefOid") or "")
     if not head_sha:
         raise RuntimeError(f"pull request #{pr_number} has no head SHA")
-    return pr, read_checks(repo, pr_number), read_head_runs(repo, head_sha)
+    checks = read_checks(repo, pr_number)
+    if not checks and pr.get("state") != "OPEN":
+        raise RuntimeError(f"pull request #{pr_number} has no checks and is not open")
+    return pr, checks, read_head_runs(repo, head_sha)
 
 
 def snapshot_signature(
@@ -2109,7 +2117,8 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
             buckets = [check_bucket(item) for item in checks] + [
                 run_bucket(item, require_success=scoped_push) for item in runs]
             failed = "failed" in buckets
-            pending = bool(missing) or "pending" in buckets
+            # A push-only workflow can finish before the PR checks are registered.
+            pending = bool(missing) or "pending" in buckets or (pr is not None and not checks)
             observed = bool(checks or runs)
 
             if changed:
