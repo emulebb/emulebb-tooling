@@ -79,6 +79,16 @@ within the selected task scope when reading an annex.
 - Canonical sources live only below `EMULEBB_WORKSPACE_ROOT\repos` and
   `EMULEBB_WORKSPACE_ROOT\workspaces`. Maintained docs and scripts express
   paths through `EMULEBB_WORKSPACE_ROOT`, never machine-specific absolute paths.
+- The only root entries are `repos`, `workspaces`, generated `AGENTS.md` and
+  `workspace.props`. Keep only managed sources, generated contracts and
+  approved operator inputs below them. Git ignores grant no storage privileges.
+  Keep downloads, caches, logs, test output and temporary directories out of
+  the source tree. Remove your own scratch on exit, including failed runs,
+  subject to the evidence retention rules.
+- Follow the [source hygiene procedure](reference/WORKSPACE-OPERATIONS-POLICY.md#source-hygiene)
+  before handoff. The parent runs `python -B -m emule_workspace audit-artifacts`
+  in the selected Builder checkout. Resolve owned findings and report uncertain
+  ownership. Never discard someone else's work to make the check pass.
 - Generated build, test, package, profile, release, and runtime output belongs
   below `EMULEBB_WORKSPACE_OUTPUT_ROOT`, which must be outside the source
   workspace. Do not create build output or scratch/lab trees below a repo or
@@ -98,7 +108,7 @@ within the selected task scope when reading an annex.
   requires it.
 - `repos\emulebb-build` owns materialization and supported build, validation,
   test, live-test, packaging, and release orchestration. Interactive operations
-  use `python -m emule_workspace` and its single workspace lock; do not start
+  use `python -B -m emule_workspace` and its single workspace lock. Do not start
   competing orchestration runs.
 
 Detailed layout, environment-knob, setup, and automation rules are in the

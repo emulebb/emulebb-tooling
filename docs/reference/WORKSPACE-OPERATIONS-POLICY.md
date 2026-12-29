@@ -38,8 +38,48 @@ runtime work.
   `builds\third_party`.
 
 Python topology in `repos\emulebb-build\emule_workspace` is the source of truth.
-`python -m emule_workspace validate` fails generated-contract drift. Setup and
+`python -B -m emule_workspace validate` fails generated-contract drift. Setup and
 sync configure the shared hook and must not overwrite dirty managed work.
+
+## Source Hygiene
+
+- Keep `EMULEBB_WORKSPACE_ROOT` limited to `repos`, `workspaces`, generated
+  `AGENTS.md` and `workspace.props`. Builder owns the root instructions.
+  Change the generator and policy together. Never maintain a local policy fork.
+- Under `repos` allow topology-defined clones, their tracked submodules and
+  the `third_party` container. Under `workspaces` keep the named workspace
+  with its two generated manifests and managed `app` worktrees, registered
+  `agents/<workstream>/<repo>` checkouts and the local VM inventory described
+  below. Only documented operator inputs may remain untracked. Builder lists
+  the exact exceptions in `emule_workspace/artifact_audit.py`. An ignored
+  directory, a previous registration or an empty folder grants no exception.
+- Before writing, choose the registered destination. Use a unique run directory
+  under `EMULEBB_WORKSPACE_OUTPUT_ROOT/tmp` for scratch. Run Python with `-B`,
+  pytest with `-p no:cacheprovider` and an external, unique `--basetemp`, and
+  Ruff with `--no-cache`. Keep downloads, package installs, extracted archives,
+  screenshots, coverage, fuzz data and site previews under the output root.
+  Setup logs use `logs/setup/<workspace>` and comparison launchers use
+  `tools/compare/<workspace>` there. Optional `--artifacts-seed-root` inputs
+  stage under `artifacts/materialize/<workspace>/seeds/<repo>` in output.
+  Consumers must select these inputs explicitly. Never add generated files
+  to the Git index to hide drift.
+- On success, error or cancellation, clean only the scratch owned by that run.
+  Retain required evidence in its approved output location. The parent uses
+  Builder's workstream lifecycle to retire checkouts and verifies the empty
+  parent is gone. Check registrations and Git worktree records before removing
+  an abandoned empty directory. Use nonrecursive removal. Preserve private
+  inputs, active work, unknown files, links and Git administration. Report the
+  path and owner when known. Never use blanket Git cleanup or recursive source
+  deletion. Archive approved recoverable material with verification under
+  `EMULEBB_WORKSPACE_OUTPUT_ROOT/archives` before removing the source copy.
+- At handoff each worker checks its own changes and ignored paths. The parent
+  runs `python -B -m emule_workspace audit-artifacts` from the selected Builder
+  after staging intended changes. This check covers workspace boundaries,
+  registrations, generated artifacts, ignored and untracked entries, caches
+  and empty directories. It also runs in `validate`. Resolve or explicitly
+  report each finding. A clean artifact audit does not establish a clean Git
+  index. Check Git status separately. Daily storage maintenance journals
+  source findings for review and never deletes source files.
 
 ## Output Storage
 
@@ -259,7 +299,7 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   the output root, staged tools use `tools\<name>`, and Rust follows the
   [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md).
 - `repos\ed2k-server` supplies the sole local deterministic eD2K server.
-  Use `python -m emule_workspace build ed2k-server` to build for Linux, using
+  Use `python -B -m emule_workspace build ed2k-server` to build for Linux, using
   WSL on Windows. Keep Cargo output under the workspace output root and stage
   the binary under `tools\ed2k-server\bin`. The
   [server role](../products/ed2k-server/README.md) governs release and production use.
