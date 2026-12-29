@@ -70,12 +70,16 @@ sync configure the shared hook and must not overwrite dirty managed work.
   the checkout after invoking tools that import local plugins.
   Builder places pytest under `tmp/local-check/<run-id>/pytest` and records
   outcomes under `reports/local-check/<repo>/<run-id>`. The same ownership
-  checks cover `test builder-unit` and `test rust-profile-imports`. Run them
+  checks cover `test builder-unit`, `test rust-profile-imports` and
+  `test rust-release-package`. Run them
   through the selected Builder to use its pinned Python, including Zstandard
   support. Inspect the printed report directory for the source and test
   evidence. A successful check drops its own scratch after writing the report.
   Held scratch and failed checks follow the retention rules below. Historical
-  `reports/builder-unit` evidence stays in place.
+  `reports/builder-unit` and `reports/rust-release-package` evidence stays
+  in place. Register a fixture finalizer when a unit test creates a synthetic
+  `.retain` marker so the outer successful check can release its scratch.
+  Always preserve operator holds.
   Docker image builds inspect the verified packages inside a unique
   `tmp/emulebb-rust-image-<variant>-<run>` context. Release the context on
   success and failure. Keep build diagnostics under `reports/rust-image-build`
