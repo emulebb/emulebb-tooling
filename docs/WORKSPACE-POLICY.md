@@ -27,6 +27,10 @@ policy rather than choosing one silently.
   that will be read for current-state decisions or edited.
 - Read the nearest repo-local `AGENTS.md` after this core. Do not sweep
   `repos`, `workspaces`, or dormant products after the focus is known.
+- In a registered workstream, edit the assigned checkout. Canonical paths
+  identify owners. Follow [checkout selection](reference/WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams)
+  for commands and evidence. Keep proposed policy changes in the selected
+  Tooling checkout until integration.
 - Revalidate backlog and release documents against current `main`, dependency
   pins, and policy before implementation. See [document authority](DOCS-POLICY.md#current-authority).
 
@@ -42,7 +46,8 @@ After this core and the nearest `AGENTS.md`, read only the matching annexes:
 - MFC diagnostics, parity, or supporting C++ builds:
   [MFC Product Policy](products/emulebb-mfc/reference/AGENT-POLICY.md).
 - Materialization, topology, shared orchestration, packaging, managed forks,
-  workspace docs/policy, normalization, or automation runtime:
+  storage placement, tool installations, workspace hygiene, documentation,
+  policy, normalization, or automation runtime:
   [Workspace Operations Policy](reference/WORKSPACE-OPERATIONS-POLICY.md).
 - Commits, pushes, branches, pull requests, merges, cleanup, or release tags:
   [Delivery Policy](reference/DELIVERY-POLICY.md).
@@ -89,12 +94,12 @@ within the selected task scope when reading an annex.
   before handoff. The parent runs `python -B -m emule_workspace audit-artifacts`
   in the selected Builder checkout. Resolve owned findings and report uncertain
   ownership. Never discard someone else's work to make the check pass.
-- Generated build, test, package, profile, release, and runtime output belongs
+- Active build, test, package, profile, release, and runtime output belongs
   below `EMULEBB_WORKSPACE_OUTPUT_ROOT`, which must be outside the source
   workspace. Do not create build output or scratch/lab trees below a repo or
   elsewhere under `EMULEBB_WORKSPACE_ROOT`.
-- Use the [storage placement rules](reference/WORKSPACE-OPERATIONS-POLICY.md#output-storage)
-  for offline reports under `EMULEBB_ARCHIVE_ROOT`, reusable cold assets under
+- Use the [registered storage rules](reference/WORKSPACE-OPERATIONS-POLICY.md#registered-storage)
+  for offline archives under `EMULEBB_ARCHIVE_ROOT`, pinned Android inputs under
   `EMULEBB_COLD_CACHE_ROOT` and VM lab data. Check the registered volumes before
   moving data. Never choose an arbitrary disk or create a new top-level output
   directory to bypass the inventory.

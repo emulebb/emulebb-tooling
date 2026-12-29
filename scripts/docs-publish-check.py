@@ -48,7 +48,11 @@ def run_step(label: str, args: list[str], env: dict[str, str] | None = None) -> 
     """Run one publishing check and return its process status."""
 
     print(f"==> {label}")
-    result = subprocess.run(args, cwd=ROOT, env=env)
+    # WHY: the launcher's -B flag stops at the process boundary. MkDocs
+    # imports hooks from the checkout and otherwise leaves bytecode there.
+    child_env = (os.environ if env is None else env).copy()
+    child_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    result = subprocess.run(args, cwd=ROOT, env=child_env)
     if result.returncode != 0:
         print(f"failed: {label}", file=sys.stderr)
     return result.returncode

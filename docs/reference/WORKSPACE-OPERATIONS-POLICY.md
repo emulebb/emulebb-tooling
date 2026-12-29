@@ -46,6 +46,10 @@ sync configure the shared hook and must not overwrite dirty managed work.
 - Keep `EMULEBB_WORKSPACE_ROOT` limited to `repos`, `workspaces`, generated
   `AGENTS.md` and `workspace.props`. Builder owns the root instructions.
   Change the generator and policy together. Never maintain a local policy fork.
+  If instructions drift, compare the live file with the selected Builder's
+  `ROOT_AGENTS_CONTENT` before sync. Preserve unexplained edits. Verify the
+  integrated Builder and Tooling revisions before regenerating the root with
+  canonical sync. An older checkout can overwrite newer instructions.
 - Under `repos` allow topology-defined clones, their tracked submodules and
   the `third_party` container. Under `workspaces` keep the named workspace
   with its two generated manifests and managed `app` worktrees, registered
@@ -56,8 +60,15 @@ sync configure the shared hook and must not overwrite dirty managed work.
 - Before writing, choose the registered destination. Use a unique run directory
   under `EMULEBB_WORKSPACE_OUTPUT_ROOT/tmp` for scratch. Run Python with `-B`,
   pytest with `-p no:cacheprovider` and an external, unique `--basetemp`, and
-  Ruff with `--no-cache`. Keep downloads, package installs, extracted archives,
-  screenshots, coverage, fuzz data and site previews under the output root.
+  Ruff with `--no-cache`. Python child processes need their own `-B` or
+  `PYTHONDONTWRITEBYTECODE=1` in the launcher's child environment. Verify
+  the checkout after invoking tools that import local plugins.
+  Keep downloads, package installs, extracted archives,
+  screenshots, coverage, fuzz data and site previews under the output root
+  except for the [registered storage](#registered-storage) assignments below.
+  Give each reusable cache an owner, a version or content key, a way to
+  rebuild it and a retirement rule. Keep one authoritative copy of each
+  input. Record evidence in the owning report directory before exit.
   Setup logs use `logs/setup/<workspace>` and comparison launchers use
   `tools/compare/<workspace>` there. Optional `--artifacts-seed-root` inputs
   stage under `artifacts/materialize/<workspace>/seeds/<repo>` in output.
@@ -83,6 +94,20 @@ sync configure the shared hook and must not overwrite dirty managed work.
 
 ## Output Storage
 
+Choose the narrowest command for the job. Run commands from the selected
+Builder with `python -B -m emule_workspace`. A preview can write a journal.
+
+| Need | Command | Scope |
+| --- | --- | --- |
+| Inspect source hygiene | `audit-artifacts` | Reports unexpected source entries without deleting them |
+| Review batch storage pressure | `cleanup --profile storage` | Budget-based output cleanup described below |
+| Review registered placement | `storage audit` | Inventory, physical disks, registered directory boundaries and placements |
+| Preview scheduled maintenance | `storage daily` | Registered storage only, with independent retention rules |
+
+The separate `cleanup` command defaults to the routine profile. It can
+select caches and old reports inside checkouts. Inspect every candidate
+before applying it. Never use it as an automatic fix for a source finding.
+
 - Track logical file size under `EMULEBB_WORKSPACE_OUTPUT_ROOT` against a
   250 GiB soft cap and measure volume free space against a 150 GiB floor.
   Logical size counts file lengths and can differ from physical usage.
@@ -98,7 +123,7 @@ sync configure the shared hook and must not overwrite dirty managed work.
   marker inside a scratch or run tree to hold it. Managed Rust tests discard
   per-run scratch on success and keep failed or interrupted runs for the
   72-hour window. Test logs and result receipts stay in their report locations.
-- Automatic cleanup is limited to verified paths inside the output root.
+- The storage profile is limited to verified paths inside the output root.
   Preserve active paths, profiles, signing material, releases, archives, and
   build caches. Skip reparse points and unreadable or ambiguous paths.
 - Record estimated reclaimable bytes, skipped entries, and measured free
@@ -113,20 +138,24 @@ For local storage maintenance use the selected Builder checkout. The operator
 sets the user environment variables and registers the host once in the
 [local VM inventory](#local-vm-lab-placement). Keep the optional `storage`
 section (`emulebb.storage/1`) and all machine paths outside Git. Hosts without
-registered storage retain the ordinary output-only cleanup workflow.
+registered storage can use `cleanup --profile storage` for output-only cleanup.
 
 | Variable | Purpose |
 | --- | --- |
+| `EMULEBB_WORKSPACE_ROOT` | Managed sources, generated contracts and the private inventory |
 | `EMULEBB_WORKSPACE_OUTPUT_ROOT` | Active build output, reports, profiles, tools, packages and scratch |
-| `CARGO_TARGET_DIR` | Native Rust target below the active output root |
+| `CARGO_TARGET_DIR` | Native target at `EMULEBB_WORKSPACE_OUTPUT_ROOT/builds/rust/target` |
+| `EMULEBB_LOCAL_TEST_PROFILE_PATH` | Operator-selected local profile when configured |
 | `EMULEBB_MECHANICAL_VOLUME_ROOT` | Operator-selected registered guest volume |
 | `EMULEBB_ARCHIVE_ROOT` | Verified archives below `emulebb-archive` on the assigned archive volume |
 | `EMULEBB_COLD_CACHE_ROOT` | Pinned Android SDK and guest downloads under `emulebb-cache` on the assigned cache volume |
 
-Bind `environment` to those paths and the workspace root. Match `archiveVolume`
+Bind `environment` to the configured paths above. Match `archiveVolume`
 and `cacheVolume` to IDs in `volumes`. Pin the SSD and each registered HDD in
 `identities` by mount and volume GUID. Configure `limitsGiB` in ascending order
-from `critical` through `aggressive`, `maintenance` and `target`. Keep
+from `critical` through `aggressive`, `maintenance` and `target`. Only
+`maintenance` triggers daily build-cache review. The other thresholds
+inform the operator and grant no additional deletion authority. Keep
 `reservePercent` at least 10. Record every allowed output child in
 `outputChildren`. Keep historical physical roots in `legacy` with their volume
 and disposition, and record replay dependencies in `legacyProofs`. The host
@@ -152,7 +181,8 @@ cache. An unexpected SSD copy fails placement validation.
 
 Run `python -B -m emule_workspace storage audit` before changing placement
 and after migration. Workspace validation checks placement on registered
-hosts. Review the journals under
+hosts. A clean placement audit checks boundaries. It cannot prove that
+every nested file is current or that a task has run. Review the journals under
 `EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/storage-maintenance` for the paths,
 skips, free-space changes and recovery records. Use the shared workspace
 lock, plus the physical volume lease for archive and lab operations.
@@ -206,6 +236,10 @@ and `archives` families. Validation rejects redirects and unexpected families.
   before retiring a development workstream. Update the private
   `storage.dailyTask.workingDirectory` after checking the actual task.
   Builder refuses to retire a checkout still referenced by this setting.
+  Verify the task account, executable, arguments, working directory and
+  last result against a completed journal. After a move, pin change or
+  integration, rerun the preview from the new directory before enabling
+  writes. Check the next scheduled journal for failures and skipped work.
 
 ## Local VM Lab Placement
 
@@ -241,8 +275,15 @@ and `archives` families. Validation rejects redirects and unexpected families.
 
 - Managed batch and worker checkouts live below
   `EMULEBB_WORKSPACE_ROOT\workspaces\agents\<workstream>\<repo>`. Create only
-  the Rust, build, tooling, or build-tests worktrees required by the assignment;
-  canonical `repos` checkouts and generated workspace topology remain stable.
+  the repositories required by the assignment, including public-presence
+  repositories only when that profile is installed. Keep canonical `repos`
+  checkouts and generated workspace topology stable.
+- Start from the canonical policy entrypoint. Read the nearest local rules
+  in the assigned checkout. Run checks from the registered Builder companion
+  when present. Otherwise use canonical Builder with the workstream selector
+  where supported. Run Tooling scripts from the selected Tooling checkout.
+  A selector chooses sources for a command. It cannot replace the Python
+  module loaded from the invoking checkout.
 - `emulebb-build` owns the persisted `workstream` command lifecycle and local
   registration below `EMULEBB_WORKSPACE_OUTPUT_ROOT\tmp\workstreams`.
   Registration identifies checkout ownership, branches, base revisions, and
@@ -272,7 +313,7 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   The exact stable Python version is owned by `repos/emulebb-build/.python-version`;
   GitHub host jobs use the same pin. Updates change the pin and dependency lock
   together rather than resolving a floating `latest` during validation.
-- Run `python -B -m emule_workspace bootstrap-python` from `repos/emulebb-build`
+- Run `python -B -m emule_workspace bootstrap-python` from the selected Builder
   to install the reviewed manager, managed interpreter, and locked development
   dependencies below `EMULEBB_WORKSPACE_OUTPUT_ROOT/tools` and `cache`.
   An existing Python is only the initial launcher. This operation does not
@@ -336,7 +377,13 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   for interactive checks, including MSBuild for the app and test worktrees.
 - Routine validate runs build, branch, dependency, documentation-path,
   PowerShell-boundary, entrypoint, warning, localization, English-language, and
-  normalization audits. `check-clean-worktree.py` is reserved for CI,
+  normalization audits. Full workspace validation requires the MFC harness.
+  Some central policy checks resolve canonical paths even with `--workstream`.
+  Record the failing checkout and revision separately from branch checks.
+  Run the corresponding check on the selected inputs when available and
+  repeat full validation after integration. Preserve canonical failures in
+  the handoff until verified. Never switch canonical branches to obtain a pass.
+  `check-clean-worktree.py` is reserved for CI,
   release-prep, or explicit hygiene work.
 - Prefer build-level fixes over third-party source edits when the issue is
   orchestration, toolchain, or warning policy.

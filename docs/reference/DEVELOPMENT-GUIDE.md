@@ -4,8 +4,8 @@ This guide is the practical entry point for internal contributors and operators
 who make routine documentation updates and light code changes in the canonical
 workspace. [Workspace Policy](../WORKSPACE-POLICY.md) remains the authority for
 branch, worktree, build, test, release, and documentation rules.
-AI contributors should start with the [Agent Checklist](AGENT-CHECKLIST.md)
-for the repeatable end-to-end operating path.
+After reading the core policy, contributors can use the
+[Agent Checklist](AGENT-CHECKLIST.md) for the handoff.
 
 ## Contributor Model
 
@@ -50,23 +50,22 @@ Before editing:
 
 ## Supported Commands
 
-Run workspace build, validation, test, live-test, and packaging work through
-`repos\emulebb-build` orchestration:
+Run workspace commands from the
+[selected Builder checkout](WORKSPACE-OPERATIONS-POLICY.md#parent-coordinated-workstreams).
+For source hygiene use the first command. The second runs the full
+mixed-workspace audit on a host with the MFC harness installed.
 
 ```powershell
-cd $env:EMULEBB_WORKSPACE_ROOT\repos\emulebb-build
-python -m emule_workspace validate
+python -B -m emule_workspace audit-artifacts
+python -B -m emule_workspace validate
 ```
 
 Do not run ad hoc direct `MSBuild` from the app worktree, `srchybrid`, or
 `repos\emulebb-build-tests`.
 
-Every app code change must rebuild both active x64 app configurations and the
-diagnostics Release executable before commit. Those exact build commands are
-defined once in
-[Workspace Operations Policy](WORKSPACE-OPERATIONS-POLICY.md#build-and-validation); run
-them from `repos\emulebb-build`. Documentation-only changes do not require an app
-build when they do not alter the build contract.
+Use the [task routing rules](../WORKSPACE-POLICY.md#task-routing) for the
+affected product's build and test requirements. Documentation-only changes
+can use the lighter checks below when they leave the build contract unchanged.
 
 ## Markdown To HTML Publishing
 
@@ -80,11 +79,10 @@ need to be published as formatted HTML:
 1. Edit the owning Markdown source under `docs\`.
 2. Keep links and navigation current in `docs\INDEX.md` and `mkdocs.yml` when
    adding or moving discoverable pages.
-3. Run the local publish gate:
+3. Run the local publish gate from the selected Tooling checkout:
 
    ```powershell
-   cd $env:EMULEBB_WORKSPACE_ROOT\repos\emulebb-tooling
-   python scripts\docs-publish-check.py
+   python -B scripts\docs-publish-check.py
    ```
 
 4. Commit and push the Markdown source. The `Documentation Site` GitHub Actions
@@ -94,7 +92,7 @@ need to be published as formatted HTML:
 Generated MkDocs output belongs below inherited
 `EMULEBB_WORKSPACE_OUTPUT_ROOT`, never in a source `.local` directory. An
 explicit strict-build destination can use
-`python -m mkdocs build --strict --site-dir "$env:EMULEBB_WORKSPACE_OUTPUT_ROOT\reports\docs\site"`
+`python -B -m mkdocs build --strict --site-dir "$env:EMULEBB_WORKSPACE_OUTPUT_ROOT\reports\docs\site"`
 when the parent has allocated that destination; normal publishing checks own
 their documented output. Do not run competing builds into the same site tree.
 
@@ -111,15 +109,14 @@ packaging, or API behavior.
   MkDocs CSS behavior for unavoidable wide tables.
 - Update `docs\INDEX.md`, `mkdocs.yml`, or README links when discoverability
   changes.
-- Run:
+- Run from the selected Tooling checkout:
 
 ```powershell
-cd $env:EMULEBB_WORKSPACE_ROOT\repos\emulebb-tooling
 git diff --check
-python scripts\docs-publish-check.py
+python -B scripts\docs-publish-check.py
 ```
 
-Run `python scripts\docs-item-taxonomy-check.py` when active items, backlog
+Run `python -B scripts\docs-item-taxonomy-check.py` when active items, backlog
 metadata, active indexes, or taxonomy status counts change.
 
 ## Backlog And Roadmap Checklist
@@ -149,8 +146,8 @@ Use this for small source, helper, or test-harness changes.
 - Keep MFC diagnostics and parity edits in `workspaces\workspace\app\emulebb-main`.
 - Update docs only when behavior, workflow, command-line surface, REST surface,
   or validation expectations change.
-- Run `python -m emule_workspace validate`.
-- For app code, run both required x64 app builds.
+- Run the [applicable checks](WORKSPACE-OPERATIONS-POLICY.md#build-and-validation)
+  and follow the product policy for builds.
 - Add targeted tests or evidence for the changed surface.
 
 ## Evidence By Changed Surface
@@ -159,7 +156,7 @@ Use this for small source, helper, or test-harness changes.
 |---|---|
 | Docs-only or policy-only | `git diff --check`, docs structure check, MkDocs strict build |
 | Active item metadata | Docs-only checks plus item taxonomy check |
-| App code | Workspace validation plus both x64 app builds required by policy |
+| Product code | Build and test gates from the routed product policy |
 | Command-line parser | Parser seam/native coverage and guide updates |
 | VPN or bind policy | Bind-resolution coverage, diagnostics review, and network-guide updates |
 | UPnP or NAT mapping | Backend-selection coverage, failure-path diagnostics, and network/preference docs |
