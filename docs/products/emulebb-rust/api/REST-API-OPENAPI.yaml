@@ -13919,15 +13919,21 @@ components:
           - string
           - 'null'
           description: >-
-            Machine-readable reason for the current status. A completed search can
-            retain useful results with incomplete connected-server coverage.
+            Machine-readable reason for the current status. Completed searches
+            keep any accepted results. Independent reasons are joined with a
+            plus sign in TCP, UDP dispatch and UDP receive order.
             `server-timeout` means no first page arrived. `server-continuation-timeout`
             means one or more pages arrived but the next requested page missed the
             overall deadline. `server-page-limit` means the sixth page still offered
             more results after five follow-ups. A valid final page, including an
-            empty one, sets none of these reasons. These reasons describe the
-            connected server, even for a global search. They do not assess the
-            separate UDP phase or prove that all sources were found.
+            empty one, sets none of these TCP reasons. For the global phase,
+            `global-udp-no-destinations` means there were no eligible additional
+            servers. `global-udp-dispatch-failed` means a local setup, resolution
+            or send error prevented any UDP requests. `global-udp-partial-dispatch`
+            means some requests were sent and others failed. A local failure
+            while collecting replies adds `global-udp-receive-interrupted`.
+            Silence after a successful send adds no reason. A completed
+            search without any of these conditions has a null reason.
         progress:
           anyOf:
           - $ref: '#/components/schemas/SearchProgress'
@@ -14224,6 +14230,15 @@ components:
       additionalProperties: false
       required:
       - query
+      if:
+        required: [method]
+        properties:
+          method:
+            const: kad
+      then:
+        properties:
+          minCompleteSources:
+            const: 0
       properties:
         query:
           type: string
@@ -14234,10 +14249,11 @@ components:
             contain no control characters and occupy at most 160 UTF-16 code units.
         method:
           type: string
-          description: 'Requested native search method. automatic resolves from live network state: connected
-            eD2K uses global, Kad-only uses kad, and offline searches are rejected as not connected.
-
-            '
+          description: >-
+            Automatic prefers a ready eD2K server for a global search. It may
+            use Kad if the criteria are compatible. A positive minimum complete
+            source count requires eD2K. A search waits for a compatible enabled
+            backend for up to ten minutes and fails if none becomes ready.
           enum:
           - automatic
           - server
@@ -14273,6 +14289,10 @@ components:
           type: integer
           minimum: 0
           maximum: 1000000
+          description: >-
+            Minimum reported number of complete copies. Use zero or omit
+            this field for Kad. A positive value limits Automatic to eD2K
+            servers. Availability alone does not establish a complete copy.
         minBitrateKbps:
           type: integer
           minimum: 0
