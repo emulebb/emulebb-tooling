@@ -108,6 +108,30 @@ sync configure the shared hook and must not overwrite dirty managed work.
   index. Check Git status separately. Daily storage maintenance journals
   source findings for review and never deletes source files.
 
+## Local build capacity
+
+Batch related integration tests with repeated `--test-target` arguments
+on one Builder `test rust-unit --package <name>` command. Use distinct
+exact names. Filters and ignored tests stay scoped to one target. This
+shares compilation, the source check and scratch ownership. Keep the
+workspace lock and the physical disk leases in effect.
+
+Use `health` for current CPU and memory headroom. For Windows Rust unit
+tests and Rust dev/full local checks, Builder reduces native Cargo jobs
+when available RAM is low. The estimate allows 4 GiB per job after a
+6 GiB reserve, with at least one job. These are scheduling estimates.
+Windows and WSL share physical RAM. For local WSL Linux packaging and
+Android builds, use the smallest of Windows available RAM, WSL available
+RAM and Docker memory capacity. Allow up to eight jobs and leave one
+logical CPU available when possible. If probing fails, use at most four
+jobs within known limits. Hosted jobs and explicit reproducibility runs
+keep their existing defaults.
+
+Use a command's `--cargo-jobs` override when supported. It takes priority
+over inherited `CARGO_BUILD_JOBS`, which takes priority over automatic
+sizing. Keep machine-specific settings out of version control. Avoid
+permanent global caps based on a single workload.
+
 ## Output Storage
 
 Choose the narrowest command for the job. Run commands from the selected
