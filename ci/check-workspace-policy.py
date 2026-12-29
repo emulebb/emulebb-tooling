@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from contextvars import ContextVar
 import json
 import os
 import re
@@ -12,7 +13,7 @@ import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Sequence
 
 from policy_guards import run_clean_worktree_guard
 
@@ -40,9 +41,39 @@ def workspace_root_from_env() -> Path:
     return Path(value).resolve()
 
 
-def resolve_workspace_path(root: Path, relative_path: str) -> Path:
-    """Resolves one workspace-relative path."""
+_selected_roots: ContextVar[dict[Path, Path] | None] = ContextVar("policy_sources", default=None)
 
+
+def registered_sources(root: Path, workstream: str) -> dict[Path, Path]:
+    """Use Builder's registration checks without accepting arbitrary replacement paths."""
+    output = os.environ.get("EMULEBB_WORKSPACE_OUTPUT_ROOT", "")
+    builder = root / "repos/emulebb-build"
+    if not Path(output).is_absolute() or not builder.is_dir() or builder.resolve() != builder:
+        raise RuntimeError("Registered audits require the output root and canonical Builder")
+    sys.path.insert(0, str(builder))
+    try:
+        from emule_workspace import workstreams
+        if Path(workstreams.__file__).resolve() != builder / "emule_workspace/workstreams.py":
+            raise RuntimeError("Unexpected workstream resolver")
+        registration = workstreams.resolve_workstream(root, Path(output), workstream_id=workstream)
+    finally:
+        sys.path.pop(0)
+    return {Path(entry["canonical_path"]): Path(entry["path"])
+            for entry in registration["repositories"].values()}
+
+
+def resolve_workspace_path(root: Path, relative_path: str) -> Path:
+    """Use registered checkouts only for their own repository and descendants."""
+
+    selected = _selected_roots.get()
+    if selected:
+        path = root / relative_path.replace("\\", "/")
+        for source, checkout in selected.items():
+            if path.is_relative_to(source):
+                candidate = checkout / path.relative_to(source)
+                if candidate.resolve() != candidate:
+                    raise RuntimeError(f"Redirected policy input: {candidate}")
+                return candidate
     return (root / relative_path).resolve()
 
 
@@ -592,7 +623,8 @@ def audit_localization_policy(root: Path) -> None:
     if not preflight.is_file():
         raise RuntimeError(f"Required localization preflight is missing: {preflight}")
     completed = subprocess.run(
-        [sys.executable, str(preflight), "--workspace-root", str(root)],
+        [sys.executable, "-B", str(preflight), "--workspace-root", str(root)],
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         cwd=tooling_root,
         check=False,
     )
@@ -713,7 +745,7 @@ def audit_editorconfig_policy(root: Path) -> None:
             continue
         print(f"Editorconfig audit: {label}")
         completed = subprocess.run(
-            [sys.executable, str(normalizer), "--root", str(repo_root), "--check", *paths],
+            [sys.executable, "-B", str(normalizer), "--root", str(repo_root), "--check", *paths],
             check=False,
         )
         if completed.returncode != 0:
@@ -1123,13 +1155,21 @@ AUDITS = {
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Runs one requested workspace policy audit."""
+    """Run policy audits against canonical sources or a verified workstream."""
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("audit", choices=sorted(AUDITS))
+    parser.add_argument("audit", nargs="+", choices=sorted(AUDITS))
+    parser.add_argument("--workstream", help="Registered workstream ID")
     args = parser.parse_args(argv)
     try:
-        AUDITS[args.audit](workspace_root_from_env())
+        root = workspace_root_from_env()
+        sources = registered_sources(root, args.workstream) if args.workstream is not None else None
+        token = _selected_roots.set(sources)
+        try:
+            for name in args.audit:
+                AUDITS[name](root)
+        finally:
+            _selected_roots.reset(token)
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         return 1

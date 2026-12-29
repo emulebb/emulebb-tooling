@@ -14,6 +14,59 @@ with patch.object(sys, "path", [str(CI), *sys.path]):
     check_contract = policy["assert_rest_contract_defers_to_openapi"]
 
 
+class WorkstreamPolicyTests(unittest.TestCase):
+    def test_localization_helper_and_its_children_cannot_write_source_bytecode(self):
+        audit = policy["audit_localization_policy"]
+        with TemporaryDirectory() as directory:
+            tooling = Path(directory)
+            (tooling / r"helpers\rc-localization-preflight.py").parent.mkdir(exist_ok=True)
+            (tooling / r"helpers\rc-localization-preflight.py").touch()
+            with patch.dict(audit.__globals__, resolve_workspace_path=lambda *_: tooling):
+                with patch.object(audit.__globals__["subprocess"], "run") as run:
+                    run.return_value.returncode = 0
+                    audit(tooling)
+                    self.assertEqual(run.call_args.args[0][1], "-B")
+                    self.assertEqual(run.call_args.kwargs["env"]["PYTHONDONTWRITEBYTECODE"], "1")
+
+    def test_batch_checks_registered_docs_and_restores_canonical_selection(self):
+        main = policy["main"]
+        resolve = policy["resolve_workspace_path"]
+        collect = policy["collect_current_doc_stale_reference_issues"]
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            tooling = root / "repos/emulebb-tooling"
+            topic = root / "workspaces/agents/topic/emulebb-tooling"
+            topic.mkdir(parents=True)
+            (topic / "README.md").write_text("Fetch https://github.com/emulebb/amule.git\n", encoding="utf-8")
+            calls = []
+
+            def check(base):
+                calls.append(base)
+                self.assertEqual(resolve(base, r"repos\emulebb-tooling\README.md"), topic / "README.md")
+                for name in ("repos/emulebb-tooling-extra", "repos/emulebb-build", "AGENTS.md"):
+                    self.assertEqual(resolve(base, name), root / name)
+                issues = collect(base)
+                self.assertEqual(len(issues), 1)
+                self.assertIn(str(topic), issues[0])
+
+            with patch.dict(main.__globals__, AUDITS={"docs": check, "other": check},
+                            workspace_root_from_env=lambda: root,
+                            tracked_doc_paths=lambda *_: ("README.md",),
+                            registered_sources=lambda *_: {tooling: topic}):
+                self.assertEqual(main(["--workstream", "topic", "docs", "other"]), 0)
+                self.assertEqual(calls, [root, root])
+                self.assertEqual(resolve(root, "repos/emulebb-tooling"), tooling)
+
+    def test_missing_registration_cannot_fall_back_to_canonical(self):
+        main = policy["main"]
+        calls = []
+        with TemporaryDirectory() as directory:
+            with patch.dict(main.__globals__, AUDITS={"docs": calls.append},
+                            workspace_root_from_env=lambda: Path(directory)):
+                self.assertEqual(main(["--workstream", "../outside", "docs"]), 1)
+        self.assertFalse(calls)
+
+
 class ReferenceSourceTests(unittest.TestCase):
     def test_server_needs_no_workspace_gitignore_or_local_target(self):
         audit = policy["audit_output_root"]

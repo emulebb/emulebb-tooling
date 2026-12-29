@@ -207,8 +207,25 @@ Maintenance commands preview by default. Add `--apply` only for approved work.
 Use direct directories for managed output, lab, cache and archive roots.
 Reserve `tmp/workstreams` for registration JSON files and the lifecycle lock.
 Only a workstream registered for Rust may own a runtime namespace under
-`tools/workstreams/<id>/emulebb-rust`. Report stray files and stale runtime
-owners. Use Builder to retire a registered stage with its checkout.
+`tools/workstreams/<id>/emulebb-rust`. The audit checks the registration,
+target names, stage receipt, file list and sizes. Stage publication and
+retirement verify the bytes. Use Builder to retire a stage with its checkout.
+
+Every immediate child of `tools` and `cache` must be a direct directory.
+Builder identifies standard tool families in `storage.SHARED_TOOLS` and
+`storage_plan._tool_owner`. Before adding a host-specific tool family, map
+its directory name to its purpose in `storage.toolOwners` in the private
+inventory. Review its consumers and pins first. A family registration
+grants no authority to replace existing files or retire older versions.
+Keep each managed Cargo target component direct, including `builds`,
+`builds/rust` and `builds/rust/target`. A junction fails preflight even
+when the inherited target and the expected path resolve to the same place.
+
+Portable package-helper downloads use
+`EMULEBB_WORKSPACE_OUTPUT_ROOT/cache/test-tools-cache`. The optional
+`--dependency-cache-root` must name that exact absolute directory.
+Explicit executable overrides are read-only inputs. Refresh requires the
+archive receipt and matching digest. Keep unknown entries for owner review.
 The offline archive mirrors only the approved `reports`, `tmp`, `tools`
 and `archives` families. Validation rejects redirects and unexpected families.
 
@@ -355,6 +372,9 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   Managed environments also separate reviewed dependency inputs so a workstream
   lock update cannot replace the canonical hook runtime. The development lock
   includes the process sampler and browser harness dependencies.
+  Keep the manager archive, installation, environment receipt and cache
+  on direct paths. Preserve uv's shared coordination files under
+  `tmp/workspace-python`. A zero-byte lock file does not establish idleness.
 - Dependency authors explicitly use `bootstrap-python --update-lock` after
   changing the reviewed project requirements. Ordinary setup uses the existing
   lock and refuses stale environments. `--reinstall` replaces only the managed
@@ -419,11 +439,15 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 - Routine validate runs build, branch, dependency, documentation-path,
   PowerShell-boundary, entrypoint, warning, localization, English-language, and
   normalization audits. Full workspace validation requires the MFC harness.
-  Some central policy checks resolve canonical paths even with `--workstream`.
-  Record the failing checkout and revision separately from branch checks.
-  Run the corresponding check on the selected inputs when available and
-  repeat full validation after integration. Preserve canonical failures in
-  the handoff until verified. Never switch canonical branches to obtain a pass.
+  Run `python -B -m emule_workspace validate --workstream <id>` from the
+  selected Builder. Central audits verify the registration and use each
+  participating checkout for its own repository paths. Other repositories,
+  generated contracts and app worktrees keep their canonical locations.
+  Validation scans source artifacts before and after the checks. Use
+  `-B` on Python helpers and propagate bytecode suppression to children.
+  A workstream pass applies to the selected inputs. Repeat validation from
+  canonical Builder after integration. Record any canonical failures with
+  their revisions. Never switch canonical branches to obtain a pass.
   `check-clean-worktree.py` is reserved for CI,
   release-prep, or explicit hygiene work.
 - Prefer build-level fixes over third-party source edits when the issue is
