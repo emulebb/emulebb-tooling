@@ -342,6 +342,15 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   Use the locked private Python environment for BSD media work including
   `pycdlib`. Keep older tool versions needed by other active checkouts.
 
+- Local Windows Builder commands default Python Playwright to the WebUI
+  cache at `EMULEBB_WORKSPACE_OUTPUT_ROOT/cache/ms-playwright`. Preserve
+  explicit browser selections and leave the system browser cache alone.
+  For direct provisioning pass `PLAYWRIGHT_BROWSERS_PATH` to the private
+  interpreter's child process only. Use each locked package's installer
+  and keep its registration in that cache. Python and Node can require
+  different Chromium and WebKit revisions. Verify both consumers before
+  retiring a browser tree. Do not set a global browser path.
+
 - Follow the [workspace environment boundaries](../WORKSPACE-POLICY.md#workspace-and-environment-boundaries).
   Never override an already-present `EMULEBB_*` variable.
 - `EMULEBB_RELEASE_VERSION` selects release orchestration; its default is pinned
