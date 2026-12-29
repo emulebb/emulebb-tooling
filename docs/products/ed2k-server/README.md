@@ -19,10 +19,17 @@ preserved in the history archive.
 
 ## Tracking
 
+When server behavior changes, compare the upstream release and default branch
+with the revision in the last verified build receipt. Review the matching
+client behavior in official aMule and the stock eMule baseline. Follow the
+[server interoperability policy](../emulebb-rust/reference/PROTOCOL-POLICY.md#server-interoperability)
+for evidence and stock fallback.
+
 - [Archived production-hardening context](../../history/INDEX.md)
 - [Harness issues](https://github.com/emulebb/emulebb-build-tests/issues)
 - [eMuleBB Roadmap](https://github.com/orgs/emulebb/projects/3)
 - [Upstream server issues](https://github.com/andrey23127/ed2k-server/issues)
+- [Upstream server releases](https://github.com/andrey23127/ed2k-server/releases)
 
 Track eMuleBB test requirements in the owning repository. Report server defects
 to the upstream project.

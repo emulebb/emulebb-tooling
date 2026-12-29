@@ -26,7 +26,8 @@ Do not load unrelated Rust annexes merely because the repository is active.
 - [Product Direction](../../../active/PRODUCT-DIRECTION.md) owns release
   channels. [Release Scope](../RELEASE-SCOPE.md#first-stable-release) identifies
   the current profile baseline and package qualification.
-- One universal headless eD2K/Kad daemon is delivered through hard-gated Client,
+- eMuleBB Rust is the universal eMule daemon. One headless eD2K/Kad client
+  serves the embedded WebUI and authenticated REST API. Delivery follows Client,
   Indexer and Arr phases. Production stays in Client until the mandatory core
   gate in [Release Scope](../RELEASE-SCOPE.md#client-gate) closes. Explicitly
   classified distribution/environment expansion does not block that phase
@@ -39,10 +40,11 @@ Do not load unrelated Rust annexes merely because the repository is active.
   state. Maintained eMuleBB MFC owns only explicitly identified non-wire
   defaults, ceilings, and disk/network I/O outcomes. Official aMule leads
   interoperability and direction for shared protocol extensions within the
-  scope set in Release Scope. The [Protocol Policy](PROTOCOL-POLICY.md#reference-clients)
-  defines how to track upstream work and use secondary references.
-  Rust-native async
-  design owns internal implementation when required outcomes remain intact.
+  scope set in Release Scope. Track the upstream Rust `ed2k-server` for
+  server-side behavior and deterministic eD2K tests. The
+  [Protocol Policy](PROTOCOL-POLICY.md#reference-clients) defines how to
+  review changes on both sides of an exchange. Rust owns the internal
+  async design while preserving the required observable outcomes.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future
   autonomous indexer and Arr adapters must not introduce parallel client state.

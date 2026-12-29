@@ -40,6 +40,11 @@ capabilities, network identity, protocol state machines, or interoperability.
 
 ## Reference clients
 
+Use [stock eMule v0.72a](../../../reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+and accepted goldens to decide what unextended peers must see. The frozen
+community build makes those exchanges observable. Preserve the reviewed
+omissions and extension contracts in the Rust policy registries.
+
 Official aMule is the primary compatibility and direction reference for
 shared extensions. Follow its negotiation, route semantics, fallback and
 operational lessons where they fit the Rust Client scope. Stock/community
@@ -61,6 +66,29 @@ owns the clean fast-forward cadence and build pin.
 [Official releases](https://github.com/amule-org/amule/releases) ·
 [Issues](https://github.com/amule-org/amule/issues) ·
 [Pull requests](https://github.com/amule-org/amule/pulls)
+
+### Server interoperability
+
+For a change involving a server, review the matching side of the exchange in
+[andrey23127/ed2k-server](https://github.com/andrey23127/ed2k-server).
+Compare its latest release, default branch and the last tested revision.
+Check relevant changes to login, capability flags, search, source replies,
+callbacks and reconnects. Record the affected interaction and the exact
+client and server revisions in the owning issue or test evidence. Distinguish
+an upstream proposal, a merged change and a behavior verified in a run.
+Leave the server out of Kad-only tests.
+
+For example, when aMule changes how it sends search size limits, check what
+the server advertises, which request each peer sends, and how the server
+interprets it. Test stock fallback and the negotiated path separately.
+Verify that a reconnect clears the prior negotiation. A passing server test
+alone cannot establish stock client parity.
+
+Keep fixtures and test controls in the [shared harness](../../../reference/HARNESS-LIVE-POLICY.md#ownership-and-baselines).
+Use one verified server build throughout a campaign. Rebuild any stale
+counterpart before claiming current-source compatibility.
+
+### Additional references
 
 Use eMuleAI as a soft reference for specific techniques or corroboration.
 Check the age and relevance of its evidence and confirm protocol behavior

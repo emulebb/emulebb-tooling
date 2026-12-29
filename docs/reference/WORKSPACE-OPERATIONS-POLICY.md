@@ -485,11 +485,13 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   cannot be verified. Build from that commit and use the
   [harness evidence rules](HARNESS-LIVE-POLICY.md#ownership-and-baselines)
   for staged binary reuse and historical replay.
+- Check the relevant upstream default branches when starting or resuming
+  interoperability work, once per working day during an active batch and
+  for each native qualification run. Include the Rust server for server
+  scenarios. Fast-forward only clean tracking branches. Leave stock frozen.
+  Updating source alone cannot qualify a previously staged executable.
 - `repos\amule` is the sole active aMule checkout and follows official
-  `amule-org/amule`. Check the official default branch when starting or
-  resuming aMule-related work, once per working day during an active
-  interoperability batch, and for every native qualification run. Fast-forward only a
-  clean tracking branch. Build `amuled` and `amulecmd` from the same selected
+  `amule-org/amule`. Build `amuled` and `amulecmd` from the same selected
   revision and record it with the evidence. Use the
   [Rust protocol policy](../products/emulebb-rust/reference/PROTOCOL-POLICY.md#reference-clients)
   for upstream review and pre-release branch evidence.

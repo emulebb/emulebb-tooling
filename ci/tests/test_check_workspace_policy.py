@@ -68,6 +68,20 @@ class WorkstreamPolicyTests(unittest.TestCase):
 
 
 class ReferenceSourceTests(unittest.TestCase):
+    def test_protocol_guidance_covers_both_upstreams_and_stock(self):
+        check = policy["check_protocol_guidance"]
+        issues = []
+        check(issues, CI.parent)
+        self.assertEqual(issues, [])
+        for name in ("Stock eMule v0.72a", "amule-org/amule", "andrey23127/ed2k-server"):
+            with self.subTest(name=name):
+                issues = []
+                def without_reference(repo, relative):
+                    return (repo / relative).read_text(encoding="utf-8").replace(name, "missing")
+                with patch.dict(check.__globals__, get_optional_text=without_reference):
+                    check(issues, CI.parent)
+                self.assertTrue(any(name in issue for issue in issues))
+
     def test_server_needs_no_workspace_gitignore_or_local_target(self):
         audit = policy["audit_output_root"]
         with TemporaryDirectory() as directory:

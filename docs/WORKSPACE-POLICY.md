@@ -1,6 +1,6 @@
 # eMule Workspace Policy
 
-This document is the mandatory, product-neutral policy entrypoint for the
+This document is the mandatory policy entrypoint for the
 canonical eMuleBB workspace. Read it once before making workspace decisions,
 then load only the repo-local `AGENTS.md` and policy annexes selected by
 [Task routing](#task-routing). The
@@ -61,6 +61,27 @@ within the selected task scope when reading an annex.
 
 ## Project Focus
 
+**eMuleBB Rust is the universal eMule daemon.** It is the active product.
+One headless eD2K/Kad client owns the queue, transfers and shared files.
+The embedded WebUI and authenticated REST API control that same client.
+See [Product Direction](active/PRODUCT-DIRECTION.md) for lifecycle and scope.
+
+### Protocol references
+
+| Scope | Reference | How to use it |
+| --- | --- | --- |
+| Stock wire behavior | Stock eMule v0.72a in `repos\emule-stock` | Preserve observable exchanges. Use the frozen community baseline for instrumented comparisons. |
+| Client evolution | [Official aMule](https://github.com/amule-org/amule) in `repos\amule` | Track shared extensions. Test negotiation and stock fallback. |
+| Server behavior | [Rust ed2k-server](https://github.com/andrey23127/ed2k-server) in `repos\ed2k-server` | Track server changes. Use verified builds for eD2K tests. |
+
+Keep the three reference sources unmodified. Omit the server from Kad-only
+tests. If implementations disagree on a stock exchange, follow stock eMule.
+Review new upstream features before adopting them.
+The [Rust protocol policy](products/emulebb-rust/reference/PROTOCOL-POLICY.md#reference-clients)
+defines the evidence needed to adopt it.
+
+### Checkout selection
+
 - For an organization-wide review of eMuleBB repositories or Dependabot,
   use the [product and support inventory](reference/PUBLIC-PRESENCE-CONTRACT.md#repository-scope).
   For release changes, the [Delivery Policy](reference/DELIVERY-POLICY.md#commits-and-branches)
@@ -73,7 +94,7 @@ within the selected task scope when reading an annex.
 - MFC diagnostics and parity work uses `workspaces\workspace\app\emulebb-main`
   and the frozen `emulebb-community-baseline` reference. The
   [MFC policy](products/emulebb-mfc/reference/AGENT-POLICY.md) owns that scope.
-- For `repos\ed2k-server`, see
+- For official sources, revisions and builds, follow
   [managed repositories](reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories).
 - Broad workspace scans are allowed only for an explicitly workspace-wide
   request, unclear dependency topology, required orchestration, or genuinely

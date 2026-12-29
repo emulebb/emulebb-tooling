@@ -886,12 +886,25 @@ def assert_rest_contract_defers_to_openapi(issues: list[str], tooling: Path) -> 
             issues.append(f"{guide} duplicates a route owned by {schema.name} in {match.group(0).strip()}")
 
 
+def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
+    """Keep the active daemon and both official upstream references discoverable."""
+    core = "docs/WORKSPACE-POLICY.md"
+    for term in ("universal eMule daemon", "Stock eMule v0.72a",
+                 "https://github.com/amule-org/amule)", "https://github.com/andrey23127/ed2k-server)",
+                 "PROTOCOL-POLICY.md#reference-clients"):
+        assert_text_contains(issues, tooling, core, term, f"Missing product or protocol reference: {term}")
+    protocol = "docs/products/emulebb-rust/reference/PROTOCOL-POLICY.md"
+    for heading in ("## Reference clients", "### Server interoperability"):
+        assert_text_contains(issues, tooling, protocol, heading, f"Missing protocol guidance: {heading}")
+
+
 def audit_doc_paths(root: Path) -> None:
     """Runs active documentation path checks."""
 
     issues = collect_doc_path_issues(root)
     issues.extend(collect_current_doc_stale_reference_issues(root))
     tooling = resolve_workspace_path(root, r"repos\emulebb-tooling")
+    check_protocol_guidance(issues, tooling)
     policy_text = r"repos\emulebb-tooling\docs\WORKSPACE-POLICY.md"
     agent_files = (
         (root, "AGENTS.md"),
