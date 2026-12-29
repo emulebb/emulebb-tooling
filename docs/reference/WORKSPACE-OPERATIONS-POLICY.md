@@ -121,7 +121,7 @@ registered storage retain the ordinary output-only cleanup workflow.
 | `CARGO_TARGET_DIR` | Native Rust target below the active output root |
 | `EMULEBB_MECHANICAL_VOLUME_ROOT` | Operator-selected registered guest volume |
 | `EMULEBB_ARCHIVE_ROOT` | Verified archives below `emulebb-archive` on the assigned archive volume |
-| `EMULEBB_COLD_CACHE_ROOT` | Reserved `emulebb-cache` on the assigned cache volume |
+| `EMULEBB_COLD_CACHE_ROOT` | Pinned Android SDK and guest downloads under `emulebb-cache` on the assigned cache volume |
 
 Bind `environment` to those paths and the workspace root. Match `archiveVolume`
 and `cacheVolume` to IDs in `volumes`. Pin the SSD and each registered HDD in
@@ -133,8 +133,22 @@ and disposition, and record replay dependencies in `legacyProofs`. The host
 must resolve the expected independent disks. Fail on path drift, missing
 volumes or conflicting settings. Never substitute an SSD directory, junction
 or another HDD. Register a new owner before introducing a storage location.
-Retain active SDK caches at their existing locations until their consumers
-support the cold cache.
+Use persistent user settings on Windows. Restart existing terminals after
+registration. The audit compares persisted paths to the private inventory,
+checks inherited values for conflicts and checks registered WSL names, paths
+and disk presence. Use native WSL management only for an idle distribution
+with exclusive disk access. Never unregister a guest or stop unrelated
+distributions to clear a file lock. Keep the registration and disk together.
+
+For registered hosts, Builder acquires the cache disk lease on first use
+and keeps it through the command. Only `android-tool-inputs`,
+`android-emulator-inputs` and `android-emulator-authoring` belong there.
+Keep executable SDK installations, guest state and reports separate from
+these downloads. Each reviewed input is addressed by SHA-256. Version 2
+receipts resolve paths from `EMULEBB_COLD_CACHE_ROOT`. Unmanaged hosts
+and standalone catalog builds retain their output-relative cache receipts.
+Confirm both copies against the reviewed pins before retiring a previous
+cache. An unexpected SSD copy fails placement validation.
 
 Run `python -B -m emule_workspace storage audit` before changing placement
 and after migration. Workspace validation checks placement on registered
@@ -160,6 +174,12 @@ Maintenance commands preview by default. Add `--apply` only for approved work.
   Read back every member and verify its digest before retiring the source.
   Replay `storage restore --item reports/<suite>/<run> --apply` to restore
   a verified bundle into a vacant location. Retain the archive.
+- Two retired guest trees also support explicit `storage archive --item`
+  and `storage restore --item` operations using
+  `tmp/distribution-phase-2-windows-x86` or `tools/android-x86-phase2`.
+  Verify there are no external backing references, active processes or
+  holds. Daily maintenance never selects these guests. Keep active Android
+  SDKs, current guest homes and registered WSL disks out of this procedure.
 - `storage consolidate` uses registered file identities for explicit
   same-volume legacy lab renames. Preserve bases, live runtimes and pinned
   replay paths. Review drift before approving another move.
@@ -167,7 +187,9 @@ Maintenance commands preview by default. Add `--apply` only for approved work.
   maintenance threshold, retires scratch and archives up to 20 runs.
   Schedule as the operator without elevation. Check the task working
   directory at integration and rebind it to the integrated Builder checkout
-  before retiring a development workstream.
+  before retiring a development workstream. Update the private
+  `storage.dailyTask.workingDirectory` after checking the actual task.
+  Builder refuses to retire a checkout still referenced by this setting.
 
 ## Local VM Lab Placement
 
@@ -181,6 +203,14 @@ Maintenance commands preview by default. Add `--apply` only for approved work.
   the assigned external volume. Keep run receipts below the managed output
   root. Register one lease root per physical disk so workloads sharing a disk
   contend for the same lease. Reserve both disks for cross-disk copies.
+- BSD admission, boot and installation resolve `openbsd`, `netbsd`,
+  `dragonfly-bsd` or `freebsd` in the local inventory. They check physical
+  identity and the free-space reserve on storage-managed hosts. Use
+  `emulebb-lab/media/bsd/<target>` and `emulebb-lab/bases/bsd` on that
+  volume. Hosts without a local inventory use the inherited guest volume.
+  Keep published proof paths and disks referenced by overlays intact until
+  replacement chains are verified. A directory rename cannot update an
+  absolute QCOW2 backing path.
 - Record historical artifacts in `legacyProofs` by proof ID with a `path` and
   a description of the artifact. Historical entries are read references.
   A pinned legacy base may remain a read-only input while its replay depends
@@ -240,6 +270,20 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   changing the reviewed project requirements. Ordinary setup uses the existing
   lock and refuses stale environments. `--reinstall` replaces only the managed
   interpreter and must run from an external bootstrap Python.
+
+- The Rust checkout owns `rust-toolchain.toml` and `tools/ci-toolchain.json`.
+  Run `python -B -m emule_workspace workstream readiness <workstream-id> --json`
+  and inspect `deliveryTools`. Builder verifies Go, Node, npm and cargo-deny
+  versions offline. Use the exact native Go toolchain or its verified cached
+  selection. Install verified private executables in
+  `EMULEBB_WORKSPACE_OUTPUT_ROOT/tools/<tool>/<version>` on Windows or its
+  `bin` subdirectory on Unix for `node`, `npm` and `cargo-deny`. Keep npm
+  and its package tree together. Builder selects these for child processes.
+  Do not install global replacements, commit machine paths or create per-batch
+  wrapper directories. Check publisher signatures or reviewed archive hashes
+  before installation. The readiness check verifies executable versions.
+  Use the locked private Python environment for BSD media work including
+  `pycdlib`. Keep older tool versions needed by other active checkouts.
 
 - Follow the [workspace environment boundaries](../WORKSPACE-POLICY.md#workspace-and-environment-boundaries).
   Never override an already-present `EMULEBB_*` variable.
