@@ -2,6 +2,7 @@
 """Review public client and server changes without modifying either reference checkout."""
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -274,16 +275,34 @@ def publish(staged: Path, target: Path) -> None:
     staged.replace(target)
 
 
+@contextmanager
+def writer_guard(target: Path):
+    """Serialize refresh and decision writers, including across process termination."""
+    lock = target.with_suffix(".lock")
+    # WHY: a killed writer cannot run finally. Let the kernel release ownership
+    # and preserve unexpected lock files left by an earlier implementation.
+    if os.name == "nt":
+        with open(lock, "xb", opener=lambda path, flags: os.open(path, flags | os.O_TEMPORARY)):
+            yield
+        return
+    import fcntl
+    fd = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if os.path.lexists(lock):
+            raise FileExistsError(lock)
+        yield
+    finally:
+        os.close(fd)
+
+
 def update(output: Path, args, now: datetime) -> Path:
     """Serialize writers and atomically replace a complete report on the output volume."""
     target = direct(output / "reports/upstream-review/review.json")
     scratch = direct(output / "tmp")
     target.parent.mkdir(parents=True, exist_ok=True)
     scratch.mkdir(exist_ok=True)
-    lock = target.with_suffix(".lock")
-    with lock.open("x"):
-        pass
-    try:
+    with writer_guard(target):
         with TemporaryDirectory(prefix="upstream-review-", dir=scratch) as temp:
             state = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {"schema": SCHEMA, "decisions": []}
             if state["schema"] != SCHEMA or not isinstance(state["decisions"], list):
@@ -302,8 +321,6 @@ def update(output: Path, args, now: datetime) -> Path:
                 print(f"{name} {source['tip']}  {statuses}")
             print(f"{len(state['pending'])} observations pending review in {target}")
             return target
-    finally:
-        lock.unlink()
 
 
 def main(argv=None) -> int:

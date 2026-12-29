@@ -305,6 +305,15 @@ syncing. Never reset or edit a reference checkout to satisfy the gate.
 Keep task bindings in the private storage inventory under `dailyTask`,
 `healthTask` and `upstreamTask`. Rebind every affected action before
 retiring its checkout. A successful preview cannot satisfy the daily check.
+For scheduled hosts, verify the three bindings as a group. Require one
+instance per job, no repeating trigger and no automatic catch-up or retry
+for daily writes. Check the actual last scheduler results and the dates of
+their evidence. A fresh manual report cannot clear a failed scheduled run.
+At sign-in verify the inherited bind address against the persistent user
+setting and active adapters. Keep the address out of reports.
+When a local profile is configured, bind `operatorProfile` to its environment
+key and registered volume with `owner` set to `operator` and `cleanup` set
+to false. Check only the directory and its ancestors below the mount.
 Follow the [workspace recovery guide](GUIDE-WORKSPACE-RECOVERY.md) for
 scheduled actions, sign-in verification and clean-disk restoration.
 

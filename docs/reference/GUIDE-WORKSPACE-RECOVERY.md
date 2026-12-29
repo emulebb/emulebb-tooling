@@ -87,7 +87,11 @@ task unelevated. Never reset permissions recursively.
 Record `timeLocal` for calendar triggers and `atLogon`, `logonUser` and
 `delay` for sign-in. Preview before enabling writes. Start each registered
 action once while idle, upstream review and daily maintenance before health.
-Check scheduler results and timestamps against fresh output. Inspect journal
+Check scheduler results and timestamps against fresh output. If a scheduled
+run failed, resolve the cause and start its registered action again. Check
+the resulting journal or report. A manual command alone leaves the task
+failure in place. Review writers release their lock on process exit.
+Preserve an unexpected existing lock for inspection. Inspect journal
 failures, skips and source findings in `reports/storage-maintenance`. Health
 requires recent evidence within 48 hours for configured recurring maintenance.
 A missed window calls for inspection before a manual run.
@@ -95,7 +99,12 @@ A missed window calls for inspection before a manual run.
 ## Verify after sign-in
 
 Check that `reports/workspace-health/login.json` is newer than this sign-in
-and has `ok` set to true. Compare inherited settings and registered storage
+and has `ok` set to true. Confirm the recorded scheduler results for both
+daily jobs. A running health task sees itself in progress. Verify that its
+own result is zero after it exits. If the bind check fails, verify that the
+intended adapter is up and has the persisted address. Keep live work paused
+until the operator settings and adapter agree.
+Compare inherited settings and registered storage
 before starting a guest. Run `python -B -m emule_workspace health --after-login
 --online --save` for a fresh online check. The ordinary saved snapshot is
 `reports/workspace-health/latest.json`. Verify the daily journal and upstream

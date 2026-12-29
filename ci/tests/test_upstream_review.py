@@ -6,6 +6,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -104,6 +105,25 @@ class UpstreamReviewTests(unittest.TestCase):
         self.assertEqual(items[2]["priority"], "protocol")
         self.assertEqual(next(item["priority"] for item in items if item["candidate"] == "amule:issues:1"), "other")
         self.assertEqual(review.DECISIONS, ("adopt", "investigate", "defer", "reject"))
+
+    def test_abrupt_writer_exit_releases_guard_and_preserves_report(self):
+        target = self.refresh()
+        prior = target.read_bytes()
+        with review.writer_guard(target):
+            with self.assertRaises(OSError):
+                self.refresh()
+        worker = """
+import os, runpy, sys
+from pathlib import Path
+guard = runpy.run_path(sys.argv[1])["writer_guard"]
+with guard(Path(sys.argv[2])):
+    os._exit(17)
+"""
+        result = subprocess.run([sys.executable, "-B", "-c", worker, review.__file__, str(target)], timeout=20)
+        self.assertEqual(result.returncode, 17)
+        self.assertEqual(target.read_bytes(), prior)
+        self.refresh()
+        self.assertEqual(list(target.parent.iterdir()), [target])
 
     def test_failed_refresh_preserves_decisions_and_removes_scratch(self):
         target = self.refresh()
