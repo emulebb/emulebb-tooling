@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,11 +22,15 @@ def require_path_env(name: str) -> Path:
     path = Path(value).expanduser()
     if not path.is_absolute():
         raise SystemExit(f"{name} must be an absolute path: {path}")
-    return path.resolve()
+    if path.resolve() != path:
+        raise SystemExit(f"{name} must be a direct path without redirects: {path}")
+    if not path.is_dir():
+        raise SystemExit(f"{name} must be an existing directory: {path}")
+    return path
 
 
-def docs_site_dir() -> Path:
-    """Return the MkDocs build directory below the workspace output root."""
+def docs_scratch_root() -> Path:
+    """Return the validated parent for private local publishing runs."""
 
     workspace_root = require_path_env("EMULEBB_WORKSPACE_ROOT")
     output_root = require_path_env("EMULEBB_WORKSPACE_OUTPUT_ROOT")
@@ -33,46 +38,43 @@ def docs_site_dir() -> Path:
         ROOT.resolve().relative_to(workspace_root)
     except ValueError as exc:
         raise SystemExit(f"EMULEBB_WORKSPACE_ROOT must contain this checkout: {workspace_root}") from exc
-    try:
-        output_root.relative_to(workspace_root)
-    except ValueError:
-        pass
-    else:
-        raise SystemExit(
-            f"EMULEBB_WORKSPACE_OUTPUT_ROOT must be outside EMULEBB_WORKSPACE_ROOT: {output_root}"
-        )
-    return output_root / "artifacts" / "docs" / "emulebb-tooling-site"
+    if output_root.is_relative_to(workspace_root) or workspace_root.is_relative_to(output_root):
+        raise SystemExit(f"EMULEBB_WORKSPACE_OUTPUT_ROOT must be separate from the source tree: {output_root}")
+    scratch_root = output_root / "tmp"
+    if scratch_root.resolve() != scratch_root:
+        raise SystemExit(f"Refusing redirected documentation scratch: {scratch_root}")
+    scratch_root.mkdir(exist_ok=True)
+    return scratch_root
 
 
-def run_step(label: str, args: list[str], env: dict[str, str] | None = None) -> int:
+def run_step(label: str, args: list[str], env: dict[str, str]) -> int:
     """Run one publishing check and return its process status."""
 
     print(f"==> {label}")
-    # WHY: the launcher's -B flag stops at the process boundary. MkDocs
-    # imports hooks from the checkout and otherwise leaves bytecode there.
-    child_env = (os.environ if env is None else env).copy()
-    child_env["PYTHONDONTWRITEBYTECODE"] = "1"
-    result = subprocess.run(args, cwd=ROOT, env=child_env)
+    result = subprocess.run(args, cwd=ROOT, env=env)
     if result.returncode != 0:
         print(f"failed: {label}", file=sys.stderr)
     return result.returncode
 
 
-def main() -> int:
+def run_checks(scratch: Path) -> int:
     """Run docs taxonomy, structure, and MkDocs HTML checks."""
 
-    site_dir = docs_site_dir()
+    site_dir = scratch / "site"
+    # WHY: -B stops at the process boundary. MkDocs imports checkout hooks.
+    child_env = os.environ.copy()
+    child_env.update(PYTHONDONTWRITEBYTECODE="1", TEMP=str(scratch), TMP=str(scratch), TMPDIR=str(scratch))
     steps = [
-        ("item taxonomy", [sys.executable, "scripts/docs-item-taxonomy-check.py"], None),
-        ("eD2K inventory", [sys.executable, "scripts/ed2k-inventory-check.py"], None),
+        ("item taxonomy", [sys.executable, "scripts/docs-item-taxonomy-check.py"], child_env),
+        ("eD2K inventory", [sys.executable, "scripts/ed2k-inventory-check.py"], child_env),
         (
             "docs structure",
             [sys.executable, "scripts/docs-structure-check.py", "--fail-on-wide-tables"],
-            None,
+            child_env,
         ),
     ]
 
-    mkdocs_env = os.environ.copy()
+    mkdocs_env = child_env.copy()
     mkdocs_env["NO_MKDOCS_2_WARNING"] = "1"
     steps.append(
         (
@@ -90,7 +92,7 @@ def main() -> int:
         )
     )
     steps.append(
-        ("eD2K inventory feed", [sys.executable, "scripts/ed2k-inventory-check.py", "--site-dir", str(site_dir)], None)
+        ("eD2K inventory feed", [sys.executable, "scripts/ed2k-inventory-check.py", "--site-dir", str(site_dir)], child_env)
     )
 
     for label, args, env in steps:
@@ -100,6 +102,12 @@ def main() -> int:
 
     print("docs publish check passed")
     return 0
+
+
+def main() -> int:
+    """Isolate concurrent checks and discard their rendered sites on exit."""
+    with TemporaryDirectory(prefix="docs-publish-", dir=docs_scratch_root()) as scratch:
+        return run_checks(Path(scratch))
 
 
 if __name__ == "__main__":

@@ -45,6 +45,8 @@ sync configure the shared hook and must not overwrite dirty managed work.
 
 - Keep `EMULEBB_WORKSPACE_ROOT` limited to `repos`, `workspaces`, generated
   `AGENTS.md` and `workspace.props`. Builder owns the root instructions.
+  Read the canonical core policy first. When the workstream includes
+  Tooling, use its operations annex alongside the selected Builder.
   Change the generator and policy together. Never maintain a local policy fork.
   If instructions drift, compare the live file with the selected Builder's
   `ROOT_AGENTS_CONTENT` before sync. Preserve unexplained edits. Verify the
@@ -63,6 +65,10 @@ sync configure the shared hook and must not overwrite dirty managed work.
   Ruff with `--no-cache`. Python child processes need their own `-B` or
   `PYTHONDONTWRITEBYTECODE=1` in the launcher's child environment. Verify
   the checkout after invoking tools that import local plugins.
+  Builder places pytest under `tmp/local-check/<run-id>/pytest` and records
+  outcomes under `reports/local-check/<repo>/<run-id>`. Use the local docs
+  publishing gate for a private, temporary HTML site. Placement checks reject
+  the retired shared pytest directories and the old browser tool directory.
   Keep downloads, package installs, extracted archives,
   screenshots, coverage, fuzz data and site previews under the output root
   except for the [registered storage](#registered-storage) assignments below.
@@ -75,9 +81,13 @@ sync configure the shared hook and must not overwrite dirty managed work.
   Consumers must select these inputs explicitly. Never add generated files
   to the Git index to hide drift.
 - On success, error or cancellation, clean only the scratch owned by that run.
+  Preserve Builder's failed-check evidence and any scratch it retains for
+  review until the documented maintenance criteria are met.
   Retain required evidence in its approved output location. The parent uses
-  Builder's workstream lifecycle to retire checkouts and verifies the empty
-  parent is gone. Check registrations and Git worktree records before removing
+  Builder's workstream lifecycle from outside the retiring directory. Check
+  for unexpected siblings before removal and verify the empty parent is
+  gone afterwards. Resolve any reported leftover by its exact path.
+  Check registrations and Git worktree records before removing
   an abandoned empty directory. Use nonrecursive removal. Preserve private
   inputs, active work, unknown files, links and Git administration. Report the
   path and owner when known. Never use blanket Git cleanup or recursive source
@@ -87,7 +97,10 @@ sync configure the shared hook and must not overwrite dirty managed work.
   runs `python -B -m emule_workspace audit-artifacts` from the selected Builder
   after staging intended changes. This check covers workspace boundaries,
   registrations, generated artifacts, ignored and untracked entries, caches
-  and empty directories. It also runs in `validate`. Resolve or explicitly
+  and empty directories. It checks Git worktree records against their owning
+  repositories, including missing, stale or external records. An external
+  record grants no authority to visit or prune that path. The check also
+  runs in `validate`. Resolve or explicitly
   report each finding. A clean artifact audit does not establish a clean Git
   index. Check Git status separately. Daily storage maintenance journals
   source findings for review and never deletes source files.
@@ -176,6 +189,10 @@ Keep executable SDK installations, guest state and reports separate from
 these downloads. Each reviewed input is addressed by SHA-256. Version 2
 receipts resolve paths from `EMULEBB_COLD_CACHE_ROOT`. Unmanaged hosts
 and standalone catalog builds retain their output-relative cache receipts.
+Builder refuses standalone Android staging on managed hosts. Both assigned
+archive and cache directories must exist. Missing inventory with configured
+storage variables blocks fallback, including when an older Windows shell
+has yet to inherit persisted settings.
 Confirm both copies against the reviewed pins before retiring a previous
 cache. An unexpected SSD copy fails placement validation.
 
@@ -188,6 +205,10 @@ skips, free-space changes and recovery records. Use the shared workspace
 lock, plus the physical volume lease for archive and lab operations.
 Maintenance commands preview by default. Add `--apply` only for approved work.
 Use direct directories for managed output, lab, cache and archive roots.
+Reserve `tmp/workstreams` for registration JSON files and the lifecycle lock.
+Only a workstream registered for Rust may own a runtime namespace under
+`tools/workstreams/<id>/emulebb-rust`. Report stray files and stale runtime
+owners. Use Builder to retire a registered stage with its checkout.
 The offline archive mirrors only the approved `reports`, `tmp`, `tools`
 and `archives` families. Validation rejects redirects and unexpected families.
 
@@ -253,6 +274,11 @@ and `archives` families. Validation rejects redirects and unexpected families.
   the assigned external volume. Keep run receipts below the managed output
   root. Register one lease root per physical disk so workloads sharing a disk
   contend for the same lease. Reserve both disks for cross-disk copies.
+- Check the inherited default volume against its registered path, identity
+  and free-space reserve before using it for a local guest. Local LoongArch
+  installation requires a fresh `emulebb-lab/runs/<run-id>` on that disk.
+  Only GitHub Actions without a local inventory or mechanical volume may
+  place that guest in a private directory under runner output.
 - BSD admission, boot and installation resolve `openbsd`, `netbsd`,
   `dragonfly-bsd` or `freebsd` in the local inventory. They check physical
   identity and the free-space reserve on storage-managed hosts. Use

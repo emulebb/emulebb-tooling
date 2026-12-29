@@ -89,12 +89,11 @@ need to be published as formatted HTML:
    workflow builds the same MkDocs site from `main` and deploys the HTML to
    GitHub Pages.
 
-Generated MkDocs output belongs below inherited
-`EMULEBB_WORKSPACE_OUTPUT_ROOT`, never in a source `.local` directory. An
-explicit strict-build destination can use
-`python -B -m mkdocs build --strict --site-dir "$env:EMULEBB_WORKSPACE_OUTPUT_ROOT\reports\docs\site"`
-when the parent has allocated that destination; normal publishing checks own
-their documented output. Do not run competing builds into the same site tree.
+Use the local gate for strict MkDocs builds. Each invocation creates a private
+`EMULEBB_WORKSPACE_OUTPUT_ROOT/tmp/docs-publish-<run>` directory, checks the
+inventory feed against that run's HTML and removes the directory on exit.
+Keep the inherited roots unchanged. Stop on a missing or redirected root.
+The Pages workflow manages its own deployment artifact.
 
 ## Docs-Only Checklist
 
