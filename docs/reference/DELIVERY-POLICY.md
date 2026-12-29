@@ -93,8 +93,11 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   retry recoverable failures. A post-merge source fix that needs another PR goes
   through follow-up batch approval. Release publication and tags retain their
   separate authorization. For a managed checkout, the parent verifies the
-  merged result, removes the
-  clean worktree and its integrated branch, and reconciles the registration.
+  merged result, removes the clean worktree and its integrated branch, and
+  reconciles the registration. This cleanup is already authorized for each
+  release. Verify the remote recovery ref and matching initial tree before
+  retiring a development branch replaced by a squash. Account for later
+  commits and preserve branches still used as build or upgrade inputs.
   Do not switch a shared canonical checkout to finish a worker's lifecycle.
   For a conventional topic checkout, delete the source branch remotely and
   locally, fetch with pruning, return to `main`, fast-forward it, and verify a

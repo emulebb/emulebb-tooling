@@ -46,6 +46,13 @@ Choose the latest numbered Stable release for regular use. Dated Nightly
 prereleases remain available for testing. The Client phase remains the current
 engineering focus. [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
 
+The [0.1.2 milestone](https://github.com/emulebb/emulebb-rust/milestone/8)
+tracks Client fixes, upgrades from 0.1.1 and package qualification. Check the
+[platform contract](#platform-contract) for the minimum inventory and the
+[release workflow](https://github.com/emulebb/emulebb-rust/actions/workflows/release.yml)
+for evidence from each candidate. The published release lists the packages
+that passed qualification.
+
 Stable 0.1.0 was the first numbered release and established the supported
 profile upgrade baseline. It included Windows 10 x86 and deferred OpenBSD ARM64.
 [Stable 0.1.0](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0) ·

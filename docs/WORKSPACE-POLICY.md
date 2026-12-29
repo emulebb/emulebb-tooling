@@ -109,8 +109,9 @@ defines the evidence needed to adopt it.
   `workspace.props`. Keep only managed sources, generated contracts and
   approved operator inputs below them. Git ignores grant no storage privileges.
   Keep downloads, caches, logs, test output and temporary directories out of
-  the source tree. Remove your own scratch on exit, including failed runs,
-  subject to the evidence retention rules.
+  the source tree. Standing authorization covers cleanup of verified generated
+  files and completed workstreams across all releases. Remove owned scratch
+  on exit, including failed runs. Preserve retained evidence and active work.
 - Follow the [source hygiene procedure](reference/WORKSPACE-OPERATIONS-POLICY.md#source-hygiene)
   before handoff. The parent runs `python -B -m emule_workspace audit-artifacts`
   in the selected Builder checkout. Resolve owned findings and report uncertain

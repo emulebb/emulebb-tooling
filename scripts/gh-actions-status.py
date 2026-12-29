@@ -46,14 +46,19 @@ SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|e
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
 GATEWAY_ERRORS = {502, 503, 504}
 GH_CONNECTION_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
-TRANSIENT_GET_TRANSPORT = re.compile(
-    r'(?:gh: )?Get "https://[^"\r\n]+": (?:'
+TRANSIENT_TRANSPORT_DETAIL = (
+    r'(?:'
     r'dial tcp [^\r\n]+: (?:i/o timeout|connect: (?:connection timed out|connection refused)|'
     r'connectex: A connection attempt failed because the connected party did not properly respond after a period '
     r'of time, or established connection failed because connected host has failed to respond\.?)|'
     r'read tcp [^\r\n]+: read: (?:connection reset by peer|i/o timeout)|'
-    r'net/http: TLS handshake timeout)',
-    re.IGNORECASE,
+    r'net/http: TLS handshake timeout)'
+)
+TRANSIENT_GET_TRANSPORT = re.compile(
+    r'(?:gh: )?Get "https://[^"\r\n]+": ' + TRANSIENT_TRANSPORT_DETAIL, re.IGNORECASE,
+)
+TRANSIENT_PR_TRANSPORT = re.compile(
+    r'(?:gh: )?Post "https://api\.github\.com/graphql": ' + TRANSIENT_TRANSPORT_DETAIL, re.IGNORECASE,
 )
 RUST_REPO = "emulebb/emulebb-rust"
 OPENBSD_ARM64_JOB = ("Qualify required native BSD packages / openbsd-arm64 / "
@@ -133,8 +138,11 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
                          and (truncated or disconnected or TRANSIENT_GET_TRANSPORT.fullmatch(detail) is not None)
                          and (not output or (paginated and _interrupted_pages(output, truncated=truncated))))
             raise GhApiError(message, int(status[1]) if status else None, transient_transport=transient)
-        if disconnected and not output and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
-            raise GhApiError(message, None, transient_transport=True)
+        # gh sends both read-only PR commands as GraphQL POSTs. Only the monitor
+        # may restart an empty read. Never replay a general API call or mutation.
+        if not output and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
+            if disconnected or TRANSIENT_PR_TRANSPORT.fullmatch(detail):
+                raise GhApiError(message, None, transient_transport=True)
         if not (json_output and output):
             raise RuntimeError(message)
     if json_output and output:

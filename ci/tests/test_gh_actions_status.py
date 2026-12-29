@@ -19,6 +19,9 @@ WINSOCK_DIAL_TIMEOUT = (
     "A connection attempt failed because the connected party did not properly respond after a period of time, "
     "or established connection failed because connected host has failed to respond."
 )
+PR_DIAL_TIMEOUT = WINSOCK_DIAL_TIMEOUT.replace(
+    'Get "https://api.github.com/repos/example/repo/actions/runs/9"', 'Post "https://api.github.com/graphql"',
+)
 GH_CONNECTION_ERROR = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com"
 
 
@@ -699,6 +702,41 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertIn("head_sha=" + "b" * 40, gh.call_args_list[-1].args[0][-1])
         self.assertIn("head=bbbbbbbb", output.getvalue())
         self.assertNotIn("head=aaaaaaaa", output.getvalue())
+
+    def test_pr_graphql_timeout_refreshes_the_entire_snapshot(self):
+        for command in ("view", "checks"):
+            lost = CompletedProcess([], 1, "", PR_DIAL_TIMEOUT)
+            old = CompletedProcess([], 0, json.dumps({"headRefOid": "a" * 40}), "")
+            fresh = CompletedProcess([], 0, json.dumps({"headRefOid": "b" * 40}), "")
+            checks = CompletedProcess([], 0, '[{"state": "SUCCESS", "name": "CI"}]', "")
+            runs = CompletedProcess([], 0, '{"workflow_runs": []}', "")
+            reads = ([old] if command == "checks" else []) + [lost, fresh, checks, runs]
+            args = ["status", "--repo", "example/repo", "--pr", "7", "--until-terminal", "--settle-seconds", "0"]
+            with (self.subTest(command=command), patch("sys.argv", args),
+                  patch("subprocess.run", side_effect=reads) as gh, patch("time.sleep") as sleep,
+                  redirect_stdout(StringIO()) as output, redirect_stderr(StringIO())):
+                self.assertEqual(WATCHER["main"](), 0)
+                sleep.assert_called_once_with(20)
+                self.assertIn("head_sha=" + "b" * 40, gh.call_args_list[-1].args[0][-1])
+                self.assertIn("head=bbbbbbbb", output.getvalue())
+                self.assertNotIn("head=aaaaaaaa", output.getvalue())
+
+    def test_pr_graphql_retry_excludes_writes_wrong_endpoints_and_permanent_errors(self):
+        read = ["pr", "view", "7", "--json", "headRefOid"]
+        for command, error in (
+            (["api", "--method", "POST", "graphql"], PR_DIAL_TIMEOUT),
+            (["pr", "merge", "7"], PR_DIAL_TIMEOUT),
+            (read, PR_DIAL_TIMEOUT.replace("api.github.com", "another.example")),
+            (read, PR_DIAL_TIMEOUT.replace("/graphql", "/repos/example/repo")),
+            (read, PR_DIAL_TIMEOUT + " (HTTP 403)"),
+            (read, 'Post "https://api.github.com/graphql": x509: certificate expired'),
+        ):
+            with (self.subTest(command=command, error=error),
+                  patch("subprocess.run", return_value=CompletedProcess([], 1, "", error)) as gh,
+                  self.assertRaises(RuntimeError) as exc):
+                WATCHER["run_gh"](command)
+            self.assertFalse(getattr(exc.exception, "transient_transport", False))
+            gh.assert_called_once()
 
     def test_continuous_monitor_reports_permanent_failures_immediately(self):
         for stderr in ("gh: Forbidden (HTTP 403)", "Get \"https://api.github.com/\": x509: certificate expired"):
