@@ -222,6 +222,16 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   and checksum file hashes. Leave `loongarch_source_sha` empty. If the kernel and
   modules disagree, select matching signed media and start a new rehearsal.
   Retrying failed jobs preserves the original inputs.
+- From the selected Windows Builder, run
+  `python -B -m emule_workspace.windows_x86_runner --workstream <id> --check`
+  before the main rehearsal. This checks local media, placement and idle
+  state without taking a disk lease. Verify on GitHub that runner 1020
+  belongs to `rust-release-x86`, is idle and is restricted to the Rust
+  repository's `release.yml` on `main`. Once the approved run requests
+  that worker, repeat the command with `--once` in place of `--check`.
+  The listener holds the workspace lock. The job acquires its own disk
+  lease. Confirm the job used runner 1020 and passed the guest checks.
+  Listener exit alone cannot establish that result.
 - Choose the publication path before the full rehearsal on merged `main`.
   Both paths require explicit publication approval, current main checks, the
   ready PR rehearsal above and all same-run platform qualifications. Record
