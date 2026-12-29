@@ -21,9 +21,16 @@ integrated changes and related Client workflows, preserve the
 [previous Stable inventory](../products/emulebb-rust/RELEASE-SCOPE.md#platform-contract)
 and apply the [standing public test selection](HARNESS-LIVE-POLICY.md#selected-route-safety).
 
-The Rust 0.1.2 batch has approval for gated PRs, merges and unpublished Stable
-rehearsals on the candidate and merged source. Stop before tagging or
-publishing. Future batches follow the usual delivery approvals.
+The operator authorized publication of Rust 0.1.2 on 2026-12-29. Carry the
+batch through gated PRs, merges, unpublished Stable rehearsals on the candidate
+and merged source, the numbered tag and publication on verified main. Verify
+the public bytes and installation guidance. Future batches follow the usual
+delivery approvals.
+
+Own code quality, CI, documentation, performance and platform support together.
+When an integration failure recurs, reproduce it at the earliest reliable
+boundary and add a regression check there. Measure the cost on constrained
+systems and preserve the evidence required for each platform.
 
 Bring material scope changes, new infrastructure and new automation to the
 operator. Use existing harnesses and the

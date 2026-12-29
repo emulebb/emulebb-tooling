@@ -55,7 +55,9 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   reviewable, validated intermediate checkpoints; do not accumulate the whole
   task into one final commit.
 - Feature, bug, refactor, and CI backlog commits include their stable item id.
-  Do not create release tags without separate operator approval after proof.
+  Create release tags only after proof and explicit operator authorization
+  for the selected release. The [current mandate](PM-COORDINATION-POLICY.md#current-operator-mandate)
+  records any release-specific authorization given in advance.
 
 ## Pull Requests And Completion
 
