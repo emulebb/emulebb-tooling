@@ -4,6 +4,10 @@ Read the [Workspace Policy](../WORKSPACE-POLICY.md) first. This annex is
 mandatory only for work that creates commits, pushes changes, manages branches
 or pull requests, merges work, cleans delivery state, or creates release tags.
 
+Use `glab` for GitLab. Use the GitHub connector first and `gh` when the
+connector lacks the required operation or evidence. Keep the persisted
+dispatch and monitoring scripts for workflow gates.
+
 ## Commits And Branches
 
 The active batch repositories are `emulebb-rust`, `emulebb-build`,
