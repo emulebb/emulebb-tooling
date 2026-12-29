@@ -82,6 +82,22 @@ class ReferenceSourceTests(unittest.TestCase):
                     check(issues, CI.parent)
                 self.assertTrue(any(name in issue for issue in issues))
 
+    def test_role_swap_and_missing_review_command_fail_even_with_both_links_present(self):
+        check = policy["check_protocol_guidance"]
+
+        def drifted(repo, relative):
+            text = (repo / relative).read_text(encoding="utf-8")
+            if relative == "docs/WORKSPACE-POLICY.md":
+                return text.replace("| Client evolution |", "| placeholder |").replace(
+                    "| Server behavior |", "| Client evolution |").replace("| placeholder |", "| Server behavior |")
+            return text.replace("scripts/upstream-review.py", "missing")
+
+        issues = []
+        with patch.dict(check.__globals__, get_optional_text=drifted):
+            check(issues, CI.parent)
+        for expected in ("Client evolution", "Server behavior", "scripts/upstream-review.py"):
+            self.assertTrue(any(expected in issue for issue in issues))
+
     def test_server_needs_no_workspace_gitignore_or_local_target(self):
         audit = policy["audit_output_root"]
         with TemporaryDirectory() as directory:

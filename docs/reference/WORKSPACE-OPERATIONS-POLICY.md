@@ -233,6 +233,14 @@ and `archives` families. Validation rejects redirects and unexpected families.
   successful check discards its own scratch after writing the evidence.
   Older successful checks require one day and failed checks seven days.
   Preserve uncertain receipts, holds, and unrecognized links.
+  Pair each new local check with matching `.artifact.json` records under
+  `tmp/local-check/<run>` and `reports/local-check/<repo>/<run>`. Bind the
+  producer, workstream, stage, process, unique owner and directory identities
+  before writing payloads. Finalize the report first. An interrupted, mismatched
+  or still running pair requires inspection. Only recognize bounded pytest
+  fixture links within that run. Never follow a junction during cleanup.
+  Every new output family needs an owner, registered location, completion
+  evidence, retention rule and tested recovery or rebuild path before use.
 - `storage build-cache` retires verified Android and Linux cross-target
   caches after 14 idle days or their incremental output after seven.
   Explicit `--cold` also permits an idle hour for an operator-approved
@@ -278,6 +286,27 @@ and `archives` families. Validation rejects redirects and unexpected families.
   last result against a completed journal. After a move, pin change or
   integration, rerun the preview from the new directory before enabling
   writes. Check the next scheduled journal for failures and skipped work.
+  Daily retirement is limited to an idle superseded uv installation and its
+  verified download with a matching historical pin. Recheck all registered
+  consumers, ownership, holds and bytes immediately before removal. Keep
+  managed interpreters, SDKs, opaque families and unknown versions for their
+  producer. Inventory failures block automatic tool retirement.
+
+### Health and recovery
+
+Run `python -B -m emule_workspace health --online --save` before storage
+handoff. Inspect dirty checkouts, reference stages, pins, disk reserves,
+task drift and incomplete check receipts. The offline default uses local
+remote-tracking heads. Only an online check can establish current upstream
+revisions. Use `refresh-references` from Builder to rebuild stale managed
+binaries before interoperability qualification. Review source drift before
+syncing. Never reset or edit a reference checkout to satisfy the gate.
+
+Keep task bindings in the private storage inventory under `dailyTask`,
+`healthTask` and `upstreamTask`. Rebind every affected action before
+retiring its checkout. A successful preview cannot satisfy the daily check.
+Follow the [workspace recovery guide](GUIDE-WORKSPACE-RECOVERY.md) for
+scheduled actions, sign-in verification and clean-disk restoration.
 
 ## Local VM Lab Placement
 

@@ -894,8 +894,33 @@ def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
                  "PROTOCOL-POLICY.md#reference-clients"):
         assert_text_contains(issues, tooling, core, term, f"Missing product or protocol reference: {term}")
     protocol = "docs/products/emulebb-rust/reference/PROTOCOL-POLICY.md"
-    for heading in ("## Reference clients", "### Server interoperability"):
+    for heading in ("## Reference clients", "### Recurring upstream review", "### Server interoperability"):
         assert_text_contains(issues, tooling, protocol, heading, f"Missing protocol guidance: {heading}")
+    # WHY: a global link check still passes when the client and server rows swap sources.
+    rows = (get_optional_text(tooling, core) or "").splitlines()
+    for role, path, reference in (
+        ("Stock wire behavior", "emule-stock", "Stock eMule v0.72a"),
+        ("Client evolution", "amule", "https://github.com/amule-org/amule)"),
+        ("Server behavior", "ed2k-server", "https://github.com/andrey23127/ed2k-server)"),
+    ):
+        matches = [row for row in rows if row.startswith(f"| {role} |")]
+        if len(matches) != 1 or reference not in matches[0] or f"`repos\\{path}`" not in matches[0]:
+            issues.append(f"{core}: {role} must identify {reference} in repos/{path}")
+    for document, markers in (
+        (protocol, ("amule-org/amule/releases", "andrey23127/ed2k-server)", "scripts/upstream-review.py",
+                    "stock wire behavior", "Kad-only", "stock fallback", "constrained hardware", "large library")),
+        ("docs/reference/GUIDE-WORKSPACE-RECOVERY.md", ("bootstrap-python", "health --after-login",
+                                                      "refresh-references", "storage daily", "upstreamTask")),
+        ("docs/products/ed2k-server/README.md", ("andrey23127/ed2k-server)", "deterministic local eD2K tests",
+                                                "PROTOCOL-POLICY.md#server-interoperability")),
+        ("docs/reference/WORKSPACE-OPERATIONS-POLICY.md", ("amule-org/amule)", "andrey23127/ed2k-server)",
+                                                         "PROTOCOL-POLICY.md#reference-clients", "GUIDE-WORKSPACE-RECOVERY.md",
+                                                         "health --online", ".artifact.json")),
+    ):
+        guidance = " ".join((get_optional_text(tooling, document) or "").split())
+        for marker in markers:
+            if marker not in guidance:
+                issues.append(f"{document}: missing reference guidance {marker}")
 
 
 def audit_doc_paths(root: Path) -> None:

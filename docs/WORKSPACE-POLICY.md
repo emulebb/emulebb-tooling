@@ -115,6 +115,9 @@ defines the evidence needed to adopt it.
   before handoff. The parent runs `python -B -m emule_workspace audit-artifacts`
   in the selected Builder checkout. Resolve owned findings and report uncertain
   ownership. Never discard someone else's work to make the check pass.
+- Before storage handoff run `python -B -m emule_workspace health --online`
+  in the selected Builder. Follow the [recovery guide](reference/GUIDE-WORKSPACE-RECOVERY.md)
+  after sign-in, disk replacement or a clean setup.
 - Active build, test, package, profile, release, and runtime output belongs
   below `EMULEBB_WORKSPACE_OUTPUT_ROOT`, which must be outside the source
   workspace. Do not create build output or scratch/lab trees below a repo or
