@@ -15678,6 +15678,46 @@ components:
         sizeBytes:
           type: integer
           minimum: 0
+        peerMetadata:
+          $ref: '#/components/schemas/PeerBrowseMetadata'
+    PeerBrowseMetadata:
+      type: object
+      description: >-
+        Optional claims from this peer on a live or saved browse page. These
+        values never replace a local rating or verified media data. Missing or
+        unusable fields are omitted. Text fields are limited to 1024 UTF-8 bytes each.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Rating assigned by the peer, from one to five.
+        artist:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        album:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        title:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        lengthSeconds:
+          type: integer
+          minimum: 1
+          maximum: 4294967295
+        bitrateKbps:
+          type: integer
+          minimum: 1
+          maximum: 4294967295
+        codec:
+          type: string
+          minLength: 1
+          maxLength: 1024
     DownloadComment:
       type: object
       additionalProperties: false
