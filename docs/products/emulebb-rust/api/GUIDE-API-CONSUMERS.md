@@ -154,6 +154,22 @@ Progress is ephemeral. Session detail keeps it for the latest 64 settlements
 in this process. Treat null progress or missing counters as unknown, including
 when reading a list, after restart or eviction, or with an older daemon.
 
+Result summaries can include a `nameWarning` with reason `conflicting-titles`.
+At least three titles with no shared distinctive words were each reported by
+at least two different IPv4 /24 networks for this session and claim. Ports
+and repeated reports add no votes. Networks with contradictory names do
+not corroborate either title. A single observed high-ID source suppresses
+the warning. Reporting networks can include servers and Kad nodes, so
+`reportingNetworks` cannot be used to estimate file availability.
+
+Use `distinctTitles`, `reportingNetworks` and `observationsReviewed` to
+explain the warning. The sample covers at most 32 distinct observations,
+highest observation ID first. `truncated` means more exist. Long or generic
+names and missing endpoints may contribute no evidence. Translations can
+also produce conflicting titles. Review the observations before deciding
+whether to download. A missing or null warning provides no guarantee about
+content. This signal never changes result order, peer policy or publication.
+
 Select a summary with `GET /searches/{searchId}/results/{resultId}`. Raw provenance
 has its own `/observations` cursor page, preserving unknown values as null and
 session-local occurrence counts. Set `scope=notes` to read retained Kad notes
@@ -273,6 +289,54 @@ bounded `GET /downloads` pages and any `GET /downloads/{id}` details the
 client tracks. A category deletion that clears assignments on visible
 downloads emits one `bulk-change` reset in the current event epoch.
 
+## Start with local discovery files
+
+Set `network.autoSeedDiscovery` to `false` before first startup for a
+profile that should never download built-in seed lists. Changes take
+effect on restart. The default is `true`. Only enabled protocols can
+use their built-in sources. `network.autoConnect` controls connection
+attempts separately. Explicit URL imports still need an admitted route.
+
+Send the original file bytes with the usual credentials and
+`Content-Type: application/octet-stream`. The limit is 8192 bytes.
+Use `POST /api/v1/servers/operations/import-met-file` for server.met and
+`POST /api/v1/kad/operations/import-nodes-file` for nodes.dat. An upload
+needs no route. It cannot enable a network or initiate a download.
+
+Compare `recordsRead` with `recordsAccepted`. A valid empty routing
+list initializes that source and leaves existing records in place.
+If all decoded records were ineligible, a new profile still needs a
+usable list. A `bootstrapOnly` result supplies edition 1 Kad hints for
+the current process. SQLite retains admitted durable records. The daemon
+does not keep the uploaded document.
+
+## Check subsystem health
+
+Use `GET /healthz` for process readiness. A ready process can still have a
+blocked route or a storage problem. Use authenticated `GET /api/v1/diagnostics`
+or `runtimeDiagnostics` in the status response to distinguish these cases.
+
+- `p2pEgressBlocked` follows the route guard. Review the network status
+  for the cause before reconnecting.
+- `downloadsWaitingForStorage` counts up to 256 jobs in the scheduler's
+  30-second observation window. It does not probe disks.
+- `diagnosticOutputBlocked` reports a packet writer fault or storage
+  restriction. Review `diagnosticWriter` for the current reason.
+- `persistence.available` becomes true on creation of the persistence
+  owner. A false value before its first use is normal. Check `faulted`
+  for a failed owner and `busy` for refused admissions.
+
+Compare changes in `persistence.bulk`, `operator` and `background`
+between samples. Each class counts admitted work and stages that take
+at least `slowThresholdMs` (100 ms). `slowAdmission` measures entry
+into the owner, `slowQueue` measures time before service and
+`slowService` includes preparation and database work. `slowPublication`
+measures publishing the result where the owner can separate that step.
+An operation can contribute to several counters. For example, rising
+`bulk.slowService` together with `operator.slowQueue` indicates that
+commands are waiting while bulk work is slow. Counters reset when the
+owner restarts. Keep collection and alerts in the monitoring client.
+
 ## Check Kad publication and Buddy service
 
 Use the live settings `sharing.kadPublishMaxPacketsPerSecond` and
@@ -285,6 +349,12 @@ capacity. Setting two keeps the baseline publication rate. The Buddy limit
 accepts zero to eight and defaults to eight. Zero also closes current served
 relationships. Keep `sharing.kadPublishingEnabled` separate when deciding
 whether to publish files at all.
+
+The Buddy slot limit controls service to other clients. A firewalled
+daemon can still seek its own Buddy. After a clean restart, previously
+verified peers may get an earlier turn when current routing and policy
+allow it. The daemon advertises a relay only after a fresh response
+and a verified connection.
 
 Read `kadPublish.coverage` from `GET /api/v1/diagnostics`. Wait for
 `indexComplete` before treating the due-file counts as complete. The four
@@ -336,6 +406,24 @@ and a 10-second budget. Responses remain raw; no decompression is introduced.
 Rejected fetches and malformed documents must leave prior imported state
 intact. This is a resource/scheme contract, not an SSRF or DNS-rebinding shield.
 The owning item records implementation and exact-source qualification status.
+
+## Detect gaps in recent logs
+
+Authenticated `GET /api/v1/logs` returns the newest records first in
+`data.items`. The default limit is 200 and the maximum is 1,000. The
+in-memory buffer holds up to 2,000 records. Keep messages and cursor
+values out of monitoring labels.
+
+Compare consecutive successful polls in order. A changed `X-Log-Instance`
+means the daemon restarted. A changed `X-Log-Clears` on the same instance
+means someone cleared the buffer. In either case, start a new baseline.
+
+Otherwise subtract the previous `X-Log-Sequence` from the current one.
+The difference counts new records even when their timestamps match.
+If 12 arrived and the response contains 5, the page omitted 7. If the
+difference exceeds `X-Log-Retained`, the buffer has already evicted that
+excess. A larger limit can only recover records still in the buffer and
+within the newest 1,000.
 
 ## Report Problems Safely
 

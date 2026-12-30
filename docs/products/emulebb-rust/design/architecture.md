@@ -331,11 +331,38 @@ daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service) ·
 [njMule implementation reference](https://github.com/njMule/njMule/blob/499c3531c6fb8d10cd42d5fdd72cffc796b3ae61/njmule-engine/src/peer/buddy_link.rs#L69-L100)
 
+Profile schema 158 permits the optional `network.autoSeedDiscovery`
+override. Upgrading leaves existing settings and their edit revision
+intact. New and upgraded profiles allow automatic initial seeding for
+enabled networks by default. Local discovery imports keep the original
+8192-byte download limits and store accepted records in SQLite. A valid
+empty list records an operator choice. A list with no eligible records
+does not suppress an initial fetch on the next enabled startup.
+
 Profile schema 156 adds two optional keys to the existing settings document.
 The upgrade preserves sparse overrides and the settings revision. Adaptive
 budgets and observations belong to the running network. A separate
 finalization lock protects the last Kad save during shutdown, so the
 persistence owner can still publish committed live settings.
+
+Profile schema 157 adds an empty `kad_buddy_candidates` table. No old
+routing contact or publication receipt becomes an authorized Buddy. A
+clean Kad shutdown checkpoints up to 16 previously verified outgoing
+peers in the profile. Each hint expires 14 days after verification.
+Duplicates by peer hash or IP replace older entries. Three unanswered
+attempts, a conflicting response or a failed handshake retire a hint.
+The [njMule history bounds](https://github.com/njMule/njMule/blob/499c3531c6fb8d10cd42d5fdd72cffc796b3ae61/njmule-engine/src/kad/buddy_store.rs#L4-L26)
+inform the size and lifetime.
+
+An admitted search for our own Buddy can spend up to five of its ten
+requests early. An eligible peer must match an existing routing seed's
+UDP and TCP endpoints within the usual search tolerance. The local Kad
+and client identities, public and bound IPv4 and selected route must
+still match. Dispatch checks current reachability, filters, bans, retry
+deadlines and packet budgets. An unanswered peer goes to the back of
+the queue. Ordinary discovery retains at least half the requests.
+Only a fresh response followed by a verified TCP handshake can activate
+a relay or authorize source publication.
 
 ---
 

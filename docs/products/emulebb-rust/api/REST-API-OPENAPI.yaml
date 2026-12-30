@@ -2847,6 +2847,46 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /servers/operations/import-met-file:
+    post:
+      tags: [Servers]
+      summary: Import a local server.met file.
+      operationId: createServerMetFileImport
+      description: >-
+        Upload the original binary document, up to 8192 bytes. This operation
+        does not fetch URLs, require a network route or change network settings.
+        A valid empty routing list initializes the source without clearing saved
+        records. A list containing only ineligible records does not initialize
+        a fresh profile.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              maxLength: 8192
+      responses:
+        "200":
+          $ref: "#/components/responses/DiscoveryFileResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /servers/operations/import-met-url:
     post:
       tags: [Servers]
@@ -3058,6 +3098,46 @@ paths:
             PERSISTENCE_UNAVAILABLE: the owner cannot establish a coherent
             routing view after an uncertain commit. Do not assume the durable
             state is unchanged or return a stale node list.
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+  /kad/operations/import-nodes-file:
+    post:
+      tags: [Kad]
+      summary: Import a local nodes.dat file.
+      operationId: createKadNodesFileImport
+      description: >-
+        Upload the original binary document, up to 8192 bytes. This operation
+        does not fetch URLs, require a network route or change network settings.
+        A valid empty routing list initializes the source without clearing saved
+        records. A list containing only ineligible records does not initialize
+        a fresh profile. Edition 1 supplies process-local bootstrap hints.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              maxLength: 8192
+      responses:
+        "200":
+          $ref: "#/components/responses/DiscoveryFileResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
   /kad/operations/import-nodes-url:
@@ -4800,6 +4880,33 @@ components:
       headers:
         X-Contract-Version:
           $ref: "#/components/headers/ContractVersionHeader"
+        X-Log-Instance:
+          description: Random identifier for this process's in-memory log buffer.
+          required: true
+          schema:
+            type: string
+            format: uuid
+        X-Log-Clears:
+          description: Number of explicit clears since this buffer started.
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+        X-Log-Sequence:
+          description: >-
+            Number of records added since startup or the latest clear, including
+            evicted records. Items run from this sequence down by one, newest first.
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+        X-Log-Retained:
+          description: Records in the buffer before applying the requested limit.
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2000
       content:
         application/json:
           schema:
@@ -5068,6 +5175,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/UploadEnvelope"
+    DiscoveryFileResponse:
+      description: Counts of decoded and admitted local discovery records.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/DiscoveryFileEnvelope"
     UrlImportResponse:
       description: URL import operation envelope.
       headers:
@@ -6836,6 +6952,20 @@ components:
               - mode
               - value
               type: object
+            autoSeedDiscovery:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  type: boolean
+              required:
+              - mode
+              - value
+              type: object
             connections:
               additionalProperties: false
               properties:
@@ -7464,6 +7594,7 @@ components:
           - ed2kEnabled
           - kadEnabled
           - autoConnect
+          - autoSeedDiscovery
           - nickname
           - wireIdentity
           - p2p
@@ -8088,6 +8219,7 @@ components:
           - network.ed2kEnabled
           - network.kadEnabled
           - network.autoConnect
+          - network.autoSeedDiscovery
           - network.nickname
           - network.wireIdentity
           - network.p2p.bindIp
@@ -8169,6 +8301,7 @@ components:
       - network.ed2kEnabled
       - network.kadEnabled
       - network.autoConnect
+      - network.autoSeedDiscovery
       - network.nickname
       - network.wireIdentity
       - network.p2p.bindIp
@@ -8249,6 +8382,7 @@ components:
                 - network.ed2kEnabled
                 - network.kadEnabled
                 - network.autoConnect
+                - network.autoSeedDiscovery
                 - network.nickname
                 - network.wireIdentity
                 - network.p2p.bindIp
@@ -8325,7 +8459,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 66
+          maxItems: 67
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -8334,6 +8468,7 @@ components:
             - network.ed2kEnabled
             - network.kadEnabled
             - network.autoConnect
+            - network.autoSeedDiscovery
             - network.nickname
             - network.wireIdentity
             - network.p2p.bindIp
@@ -8398,7 +8533,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 66
+          maxItems: 67
           type: array
           uniqueItems: true
       required:
@@ -8412,6 +8547,8 @@ components:
           additionalProperties: false
           properties:
             autoConnect:
+              type: boolean
+            autoSeedDiscovery:
               type: boolean
             connections:
               additionalProperties: false
@@ -8793,6 +8930,7 @@ components:
             - network.ed2kEnabled
             - network.kadEnabled
             - network.autoConnect
+            - network.autoSeedDiscovery
             - network.nickname
             - network.wireIdentity
             - network.p2p.bindIp
@@ -8857,7 +8995,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 66
+          maxItems: 67
           type: array
           uniqueItems: true
         set:
@@ -8867,6 +9005,8 @@ components:
               additionalProperties: false
               properties:
                 autoConnect:
+                  type: boolean
+                autoSeedDiscovery:
                   type: boolean
                 connections:
                   additionalProperties: false
@@ -9255,6 +9395,7 @@ components:
                     - network.ed2kEnabled
                     - network.kadEnabled
                     - network.autoConnect
+                    - network.autoSeedDiscovery
                     - network.nickname
                     - network.wireIdentity
                     - network.p2p.bindIp
@@ -9331,7 +9472,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 66
+              maxItems: 67
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -9340,6 +9481,7 @@ components:
                 - network.ed2kEnabled
                 - network.kadEnabled
                 - network.autoConnect
+                - network.autoSeedDiscovery
                 - network.nickname
                 - network.wireIdentity
                 - network.p2p.bindIp
@@ -9404,7 +9546,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 66
+              maxItems: 67
               type: array
               uniqueItems: true
           required:
@@ -9418,6 +9560,8 @@ components:
               additionalProperties: false
               properties:
                 autoConnect:
+                  type: boolean
+                autoSeedDiscovery:
                   type: boolean
                 connections:
                   additionalProperties: false
@@ -9639,6 +9783,7 @@ components:
               - ed2kEnabled
               - kadEnabled
               - autoConnect
+              - autoSeedDiscovery
               - nickname
               - wireIdentity
               - p2p
@@ -9885,6 +10030,20 @@ components:
               additionalProperties: false
               properties:
                 autoConnect:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                autoSeedDiscovery:
                   additionalProperties: false
                   properties:
                     mode:
@@ -10526,6 +10685,7 @@ components:
               - ed2kEnabled
               - kadEnabled
               - autoConnect
+              - autoSeedDiscovery
               - nickname
               - wireIdentity
               - p2p
@@ -11159,6 +11319,7 @@ components:
           - network.ed2kEnabled
           - network.kadEnabled
           - network.autoConnect
+          - network.autoSeedDiscovery
           - network.nickname
           - network.wireIdentity
           - network.p2p.bindIp
@@ -11244,6 +11405,8 @@ components:
           additionalProperties: false
           properties:
             autoConnect:
+              type: boolean
+            autoSeedDiscovery:
               type: boolean
             connections:
               additionalProperties: false
@@ -11465,6 +11628,7 @@ components:
           - ed2kEnabled
           - kadEnabled
           - autoConnect
+          - autoSeedDiscovery
           - nickname
           - wireIdentity
           - p2p
@@ -12105,10 +12269,40 @@ components:
     FirewallState:
       type: string
       enum: [unknown, open, firewalled]
+    PersistenceLatency:
+      type: object
+      additionalProperties: false
+      required: [admitted, slowAdmission, slowQueue, slowService, slowPublication]
+      properties:
+        admitted: {type: integer, minimum: 0}
+        slowAdmission: {type: integer, minimum: 0}
+        slowQueue: {type: integer, minimum: 0}
+        slowService: {type: integer, minimum: 0}
+        slowPublication: {type: integer, minimum: 0}
+    PersistenceDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [available, faulted, busy, slowThresholdMs, bulk, operator, background]
+      properties:
+        available:
+          type: boolean
+          description: True once the daemon has created a persistence owner.
+        faulted: {type: boolean}
+        busy:
+          type: integer
+          minimum: 0
+          description: Queue or quota refusals since the persistence owner started.
+        slowThresholdMs: {type: integer, minimum: 1}
+        bulk:
+          $ref: "#/components/schemas/PersistenceLatency"
+        operator:
+          $ref: "#/components/schemas/PersistenceLatency"
+        background:
+          $ref: "#/components/schemas/PersistenceLatency"
     RuntimeDiagnostics:
       type: object
       additionalProperties: false
-      required: [processId, processResources, knownFileCount, sharedFileCount, sharedHashingCount, sharedDirectoryReloadProgress, ed2kPublish, kadPublish, downloadEvents, downloadFileCount, activeUploads, waitingUploads, geolocation]
+      required: [processId, processResources, knownFileCount, sharedFileCount, sharedHashingCount, sharedDirectoryReloadProgress, p2pEgressBlocked, downloadsWaitingForStorage, diagnosticOutputBlocked, persistence, ed2kPublish, kadPublish, downloadEvents, downloadFileCount, activeUploads, waitingUploads, geolocation]
       properties:
         processId:
           type: integer
@@ -12126,6 +12320,19 @@ components:
           minimum: 0
         sharedDirectoryReloadProgress:
           $ref: "#/components/schemas/SharedDirectoryReloadProgress"
+        p2pEgressBlocked:
+          type: boolean
+          description: The route guard prevents P2P startup or readmission.
+        downloadsWaitingForStorage:
+          type: integer
+          minimum: 0
+          maximum: 256
+          description: Download storage waits observed by the scheduler in the last 30 seconds.
+        diagnosticOutputBlocked:
+          type: boolean
+          description: A storage policy or writer fault currently blocks packet diagnostics.
+        persistence:
+          $ref: "#/components/schemas/PersistenceDiagnostics"
         diagnosticWriter:
           $ref: "#/components/schemas/DiagnosticWriterHealth"
         ed2kPublish:
@@ -14082,6 +14289,33 @@ components:
           minLength: 1
           maxLength: 2048
           pattern: '^[hH][tT][tT][pP][sS]?://[^\s/?#\x00-\x1F\x7F-\x9F][^\s\x00-\x1F\x7F-\x9F]*$'
+    DiscoveryFileEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/DiscoveryFileResult"
+    DiscoveryFileResult:
+      type: object
+      additionalProperties: false
+      required: [ok, recordsRead, recordsAccepted, bootstrapOnly]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        recordsRead:
+          type: integer
+          minimum: 0
+          description: Complete input records before admission.
+        recordsAccepted:
+          type: integer
+          minimum: 0
+          description: Admitted records, including updates to existing entries.
+        bootstrapOnly:
+          type: boolean
+          description: True for edition 1 Kad hints that expire with the process.
     UrlImportEnvelope:
       unevaluatedProperties: false
       allOf:
@@ -14790,6 +15024,7 @@ components:
       - sources
       - completeSources
       - reportedSourceCounts
+      - nameWarning
       - fileType
       - media
       - extension
@@ -14818,6 +15053,23 @@ components:
         completeSources:
           type: integer
           minimum: 0
+        nameWarning:
+          description: >-
+            Optional review signal for conflicting titles within this session and
+            claim. The daemon samples up to 32 distinct observations in descending
+            observation ID order. A null value supplies no assessment of safety.
+            Reporting IPv4 networks identify reporters and do not measure seeding.
+          oneOf:
+          - type: 'null'
+          - type: object
+            additionalProperties: false
+            required: [reason, distinctTitles, reportingNetworks, observationsReviewed, truncated]
+            properties:
+              reason: { type: string, enum: [conflicting-titles] }
+              distinctTitles: { type: integer, minimum: 3, maximum: 16 }
+              reportingNetworks: { type: integer, minimum: 6, maximum: 32 }
+              observationsReviewed: { type: integer, minimum: 6, maximum: 32 }
+              truncated: { type: boolean }
         reportedSourceCounts:
           description: Complete and partial estimates from a single source report in the bounded search evidence. Null means the evidence considered contains no valid pair.
           oneOf:

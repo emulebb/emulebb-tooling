@@ -2,8 +2,8 @@
   "schema": "emulebb.settings-target-inventory/1",
   "status": "CURRENT_CATALOG_SOURCE_REVIEWED",
   "ownerIssue": "https://github.com/emulebb/emulebb-rust/issues/297",
-  "reviewSourceRevision": "70e595a2",
-  "defaultStatus": "The initial settings contract landed with 59 public leaves. The current typed declaration exposes 64, including external forwarding ownership, peer shared-file visibility, wire identity and both peer auto-browse controls.",
+  "reviewSourceRevision": "a84d2519",
+  "defaultStatus": "The compiled settings catalog has 67 leaves, including controls for automatic discovery, Kad publication rate and Buddy capacity.",
   "naming": "TOML/Rust/SQL snake_case, JSON camelCase, URL kebab-case. Current-contract validation only; no aliases, compatibility shims, fallback keys, remapping, retired-input handling or removed-name tests.",
   "commonContract": {
     "definitionOwner": "emulebb-settings",
@@ -206,6 +206,29 @@
       "boundsEvidence": "source boolean type",
       "rustType": "bool",
       "consumerSource": "current network/coordinator owner"
+    },
+    {
+      "storage": "SQLite typed settings with explicit default/custom state",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "restart",
+      "domain": "network",
+      "path": "network.autoSeedDiscovery",
+      "type": "boolean",
+      "unit": "none",
+      "default": true,
+      "validation": {
+        "kind": "boolean"
+      },
+      "runtimeOwner": "emulebb-daemon::discovery_bootstrap",
+      "acceptance": "Compiled declaration with profile and API contract tests",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "Declared boolean type",
+      "rustType": "bool",
+      "consumerSource": "First-run provider selection and retry"
     },
     {
       "storage": "SQLite typed settings with explicit default/custom state",
@@ -1529,6 +1552,56 @@
       "publicVisibility": "normal",
       "secret": false,
       "sensitivity": "operator",
+      "application": "live",
+      "domain": "sharing",
+      "path": "sharing.kadPublishMaxPacketsPerSecond",
+      "type": "integer",
+      "unit": "packets per second",
+      "default": 128,
+      "validation": {
+        "kind": "integer",
+        "minimum": 2,
+        "maximum": 128
+      },
+      "runtimeOwner": "emulebb-core::kad_publish_capacity",
+      "acceptance": "Compiled declaration with profile and API contract tests",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "Declared integer range and validation tests",
+      "rustType": "u32",
+      "consumerSource": "Adaptive publication rate ceiling"
+    },
+    {
+      "storage": "SQLite typed settings with explicit default/custom state",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "live",
+      "domain": "sharing",
+      "path": "sharing.kadBuddyMaxSlots",
+      "type": "integer",
+      "unit": "slots",
+      "default": 8,
+      "validation": {
+        "kind": "integer",
+        "minimum": 0,
+        "maximum": 8
+      },
+      "runtimeOwner": "emulebb-core::kad_buddy",
+      "acceptance": "Compiled declaration with profile and API contract tests",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "Declared integer range and validation tests",
+      "rustType": "u8",
+      "consumerSource": "Adaptive Buddy admission"
+    },
+    {
+      "storage": "SQLite typed settings with explicit default/custom state",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
       "application": "restart",
       "domain": "security",
       "path": "security.obfuscationEnabled",
@@ -2279,5 +2352,5 @@
     "getOutput": "resolved value only; diagnostics stderr",
     "storage": "SQLite application settings only"
   },
-  "acceptedLeafCount": 64
+  "acceptedLeafCount": 67
 }
