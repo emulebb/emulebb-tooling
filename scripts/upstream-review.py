@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Review public client and server changes without modifying either reference checkout."""
+"""Review public client and server changes without modifying reference checkouts."""
 
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -16,7 +17,10 @@ from urllib.parse import quote
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = {"amule": "amule-org/amule", "ed2k-server": "andrey23127/ed2k-server"}
+OFFICIAL = {"amule": "amule-org/amule", "ed2k-server": "andrey23127/ed2k-server"}
+CODE_ONLY = {"njmule": "njMule/njMule", "ember": "untaimed18/Ember-P2P", "emule-qt": "ModderMule/emule-qt"}
+SOURCES = OFFICIAL | CODE_ONLY
+READ_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.TimeoutExpired)
 SCHEMA = "emulebb.upstream-review/1"
 DECISIONS = ("adopt", "investigate", "defer", "reject")
 PROTOCOL = re.compile(
@@ -78,6 +82,8 @@ def pages(read, endpoint: str, since: str = ""):
 
 def staged(output: Path, name: str, tip: str, *, linux: bool = False, only: str | None = None) -> dict:
     """Check Builder's paired aMule or managed server receipt and exact staged bytes."""
+    if name not in OFFICIAL:
+        raise ValueError("Only official references have staged binaries")
     server = name == "ed2k-server"
     root = output / "tools" / ("amule-linux" if linux else name)
     if only:
@@ -128,9 +134,23 @@ def snapshot(name: str, output: Path, read, previous: dict, since: str) -> tuple
     if metadata["full_name"] != repo or metadata["private"] is not False:
         raise ValueError(f"Expected public upstream {repo}")
     branch = metadata["default_branch"]
-    heads = {row["name"]: revision(row["commit"]["sha"]) for row in pages(read, "/branches")}
-    tip = heads[branch]
-    stages = [staged(output, name, tip)]
+    code_only = name in CODE_ONLY
+    heads = {} if code_only else {row["name"]: revision(row["commit"]["sha"]) for row in pages(read, "/branches")}
+    ref = quote(branch if code_only else heads[branch], safe="")
+    history = read(f"/commits?sha={ref}&per_page=20")
+    if not isinstance(history, list) or not 1 <= len(history) <= 20:
+        raise ValueError("Expected recent default branch commits")
+    recent = []
+    for row in history:
+        sha = revision(row["sha"])
+        message = row["commit"]["message"]
+        if not isinstance(message, str):
+            raise ValueError("Expected commit text")
+        recent.append({"revision": sha, "title": message.partition("\n")[0][:180], "url": f"{base}/commit/{sha}"})
+    tip = recent[0]["revision"]
+    if not code_only and tip != heads[branch]:
+        raise ValueError("Default branch and requested commit differ")
+    stages = [] if code_only else [staged(output, name, tip)]
     if name == "amule" and os.path.lexists(output / "tools/amule-linux"):
         stages.append(staged(output, name, tip, linux=True))
         for only in ("quic", "utp"):
@@ -148,7 +168,7 @@ def snapshot(name: str, output: Path, read, previous: dict, since: str) -> tuple
             add(f"branch:{ref}", status="branch", revision=head, url=f"{base}/compare/{tip}...{head}")
     # WHY: GitHub can publish only prereleases or no releases. Never promote a tag to stable.
     release = None
-    for row in pages(read, "/releases"):
+    for row in (() if code_only else pages(read, "/releases")):
         if row["draft"]:
             continue
         tag = quote(row["tag_name"], safe="")
@@ -170,13 +190,17 @@ def snapshot(name: str, output: Path, read, previous: dict, since: str) -> tuple
     for start, entry in comparisons.items():
         if start == tip:
             entry.update(status="identical", ahead=0, behind=0)
+        elif code_only:
+            entry.update(status="link-only")
         else:
             result = read(f"/compare/{start}...{tip}?per_page=1")
             entry.update(status=result["status"], ahead=result["ahead_by"], behind=result["behind_by"])
     for kind in ("pulls", "issues"):
         for state in ("open", "closed"):
             endpoint = f"/{kind}?state={state}&sort=updated&direction=desc"
-            for row in pages(read, endpoint, since if state == "closed" else ""):
+            # Code references sample one recent page per state. Keep full official coverage.
+            feed = pages(read, endpoint, since if state == "closed" else "")
+            for row in islice(feed, 100 if code_only else None):
                 if kind == "issues" and "pull_request" in row:
                     continue
                 number = int(row["number"])
@@ -190,26 +214,36 @@ def snapshot(name: str, output: Path, read, previous: dict, since: str) -> tuple
                     details.update(url=f"{base}/issues/{number}")
                 add(f"{kind}:{number}", **details)
     return ({"repository": repo, "branch": branch, "tip": tip, "release": release, "stages": stages,
+             "role": "code-only" if code_only else "official", "recentCommits": recent,
              "reviewed": previous.get("reviewed"), "comparisons": comparisons}, candidates)
 
 
 def refresh(state: dict, output: Path, scratch: Path, now: datetime) -> None:
-    """Publish both official snapshots together and retain outstanding review decisions."""
-    since = (now - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if state.get("observedAt"):
-        since = min(since, state["observedAt"])
+    """Publish official sources together. Keep the last good code references on a partial refresh."""
+    observed = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    cutoff = (now - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
     sources, candidates = {}, {}
     for name, repo in SOURCES.items():
-        source, rows = snapshot(name, output, lambda path: api(repo, path, scratch),
-                                state.get("sources", {}).get(name, {}), since)
-        sources[name] = source
-        candidates.update(rows)
+        previous = state.get("sources", {}).get(name, {})
+        since = min(cutoff, previous.get("observedAt", state.get("observedAt")) or cutoff)
+        try:
+            source, rows = snapshot(name, output, lambda path: api(repo, path, scratch), previous, since)
+            sources[name] = {**source, "observedAt": observed}
+            candidates.update(rows)
+        except READ_ERRORS as exc:
+            if name in OFFICIAL:
+                raise
+            # WHY: A partial refresh must never present retained evidence as a new observation.
+            sources[name] = {"repository": repo, "role": "code-only", "stages": [], "observedAt": None,
+                             "tip": None, **previous, "refreshError": type(exc).__name__}
+            candidates.update((key, row) for key, row in state.get("candidates", {}).items()
+                              if key.startswith(f"{name}:"))
     # Preserve unreviewed closed proposals when they age out of the rolling feed.
     for key in state.get("pending", []):
         prior = state["candidates"][key]
         if prior["status"] in {"closed", "merged"}:
             candidates.setdefault(key, prior)
-    state.update(sources=sources, candidates=candidates, observedAt=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    state.update(sources=sources, candidates=candidates, observedAt=observed)
 
 
 def triage(state: dict, limit: int, offset: int = 0, source: str | None = None) -> dict:
@@ -219,7 +253,7 @@ def triage(state: dict, limit: int, offset: int = 0, source: str | None = None) 
         if source and key.split(":")[0] != source:
             continue
         row = state["candidates"][key]
-        text = " ".join((key.partition(":")[2], row.get("title", ""), row.get("head", ""))).replace("_", " ")
+        text = " ".join((key.partition(":")[2], row.get("title") or "", row.get("head") or "")).replace("_", " ")
         if row["status"] in {"default", "release", "prerelease"}:
             priority = "baseline"
         elif PROTOCOL.search(text):
@@ -234,12 +268,20 @@ def triage(state: dict, limit: int, offset: int = 0, source: str | None = None) 
     rows.sort(key=lambda row: row.get("updated", ""), reverse=True)
     rows.sort(key=lambda row: (("baseline", "protocol", "related", "other").index(row["priority"]),
                                row["status"] == "closed"))
-    return {"observedAt": state["observedAt"], "pending": len(rows), "offset": offset,
-            "items": rows[offset:offset + limit]}
+    selected = state["sources"].get(source, {})
+    stale = {key: state["sources"].get(key, {}).get("observedAt") for key in CODE_ONLY
+             if key not in state["sources"] or "refreshError" in state["sources"][key]}
+    report = {"observedAt": stale.get(source, state["observedAt"]), "staleSources": stale,
+              "pending": len(rows), "offset": offset, "items": rows[offset:offset + limit]}
+    if source:
+        report.update(role=selected.get("role"), recentCommits=selected.get("recentCommits", []))
+    return report
 
 
 def decide(state: dict, args, now: datetime) -> None:
     """Bind one human decision to the exact reviewed observation, including a PR's head."""
+    if state.get("sources", {}).get(args.decide.partition(":")[0], {}).get("refreshError"):
+        raise ValueError("Stale reference. Refresh the source before recording a decision.")
     candidate = state.get("candidates", {}).get(args.decide)
     if not candidate or candidate["observation"] != args.observation:
         raise ValueError("Unknown or changed candidate. Review the latest observation first.")
@@ -318,7 +360,11 @@ def update(output: Path, args, now: datetime) -> Path:
             publish(staged_report, direct(target))
             for name, source in state["sources"].items():
                 statuses = ", ".join(f"{row['receipt']} {row['status']}" for row in source["stages"])
-                print(f"{name} {source['tip']}  {statuses}")
+                if source.get("refreshError"):
+                    print(f"WARNING {name} stale code-only reference ({source['refreshError']}), "
+                          f"last observation {source['observedAt'] or 'unavailable'}", file=sys.stderr)
+                else:
+                    print(f"{name} {source['tip']}  {statuses or 'code-only'}")
             print(f"{len(state['pending'])} observations pending review in {target}")
             return target
 
@@ -348,7 +394,7 @@ def main(argv=None) -> int:
             print(json.dumps(triage(state, args.triage, args.offset, args.source), indent=2))
         else:
             update(output, args, datetime.now(timezone.utc))
-    except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
+    except READ_ERRORS as exc:
         print(f"Upstream review failed: {exc}", file=sys.stderr)
         return 1
     return 0

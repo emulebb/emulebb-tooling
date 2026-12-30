@@ -1,6 +1,6 @@
-"""Exercise official reference review with synthetic metadata and receipt-backed binaries."""
+"""Exercise upstream review with synthetic metadata and receipt-backed binaries."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
 import json
@@ -27,6 +27,7 @@ class UpstreamReviewTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.output = Path(temp.name).resolve()
         self.head = OTHER
+        self.offline = set()
         self.reads = []
         api = patch.object(review, "api", side_effect=self.api)
         api.start()
@@ -35,6 +36,11 @@ class UpstreamReviewTests(unittest.TestCase):
     def api(self, repo, path, scratch):
         self.assertTrue(scratch.is_relative_to(self.output / "tmp"))
         self.reads.append((repo, path))
+        if repo in self.offline:
+            raise RuntimeError("private response")
+        if path.startswith("/commits?sha="):
+            self.assertEqual(path, f"/commits?sha={TIP if repo in review.OFFICIAL.values() else 'trunk'}&per_page=20")
+            return [{"sha": sha, "commit": {"message": "Short title\nprivate body"}} for sha in (TIP, OTHER)]
         if path == "":
             return {"full_name": repo, "private": False, "default_branch": "trunk"}
         if path.startswith("/branches?"):
@@ -71,6 +77,86 @@ class UpstreamReviewTests(unittest.TestCase):
         self.assertEqual(data["candidates"]["ed2k-server:pulls:2"]["status"], "merged")
         self.assertIn("amule:issues:1", data["pending"])
         self.assertIn("amule:branch:proposal", data["pending"])
+
+    def test_code_references_sample_current_commits_and_proposals_without_native_receipts(self):
+        state = json.loads(self.refresh().read_text(encoding="utf-8"))
+        self.assertEqual(set(state["sources"]), {"amule", "ed2k-server", "njmule", "ember", "emule-qt"})
+        self.assertNotIn("private body", json.dumps(state))
+        for name, source in state["sources"].items():
+            page = review.triage(state, 10, source=name)
+            self.assertEqual([row["revision"] for row in page["recentCommits"]], [TIP, OTHER])
+            self.assertEqual(page["staleSources"], {})
+            self.assertEqual(source["tip"], TIP)
+            if name in review.CODE_ONLY:
+                self.assertEqual(page["role"], "code-only")
+                self.assertEqual(source["stages"], [])
+                self.assertEqual(source["repository"], review.CODE_ONLY[name])
+                self.assertTrue(state["candidates"][f"{name}:pulls:1"]["draft"])
+                self.assertIn(f"{name}:issues:2", state["pending"])
+                self.assertEqual(sum(repo == source["repository"] for repo, _ in self.reads), 6)
+                with self.assertRaisesRegex(ValueError, "official references"):
+                    review.staged(self.output, name, TIP)
+
+    def test_code_reference_reads_only_the_first_page_and_treats_missing_history_as_stale(self):
+        def api(repo, path, scratch):
+            if repo == review.CODE_ONLY["ember"] and path.startswith("/commits?"):
+                return []
+            row = self.api(repo, path, scratch)
+            if repo == review.CODE_ONLY["njmule"] and path.startswith("/issues?state=open"):
+                self.assertTrue(path.endswith("page=1"))
+                return [dict(row[0], number=i) for i in range(1, 101)]
+            return row
+
+        with patch.object(review, "api", side_effect=api):
+            state = json.loads(self.refresh().read_bytes())
+        self.assertIn("njmule:issues:100", state["pending"])
+        self.assertEqual(review.triage(state, 10)["staleSources"], {"ember": None})
+        del state["sources"]["ember"]
+        self.assertIsNone(review.triage(state, 10, source="ember")["observedAt"])
+
+    def test_unavailable_code_source_keeps_previous_evidence_until_recovery(self):
+        target = self.refresh()
+        old = json.loads(target.read_bytes())
+        key = "njmule:pulls:1"
+        prior = old["candidates"][key]
+        decision = SimpleNamespace(decide=key, observation=prior["observation"], decision="investigate",
+                                   reason="Review recovery", proof="Compare timing", issue="")
+        review.update(self.output, decision, NOW)
+        self.offline = {review.SOURCES["njmule"]}
+        self.head = "4" * 40
+        with patch.object(review.sys, "stderr") as stderr:
+            review.update(self.output, SimpleNamespace(decide=None), NOW + timedelta(days=1))
+        self.assertIn("njmule stale", str(stderr.write.call_args_list))
+        partial = json.loads(target.read_bytes())
+        self.assertNotIn("private response", json.dumps(partial))
+        self.assertNotEqual(partial["observedAt"], old["observedAt"])
+        self.assertEqual(partial["candidates"]["amule:pulls:1"]["revision"], self.head)
+        self.assertEqual(partial["candidates"][key], prior)
+        self.assertNotIn(key, partial["pending"])
+        page = review.triage(partial, 10, source="njmule")
+        self.assertEqual(page["staleSources"], {"njmule": old["observedAt"]})
+        self.assertEqual(page["observedAt"], old["observedAt"])
+        with self.assertRaisesRegex(ValueError, "Stale reference"):
+            review.update(self.output, decision, NOW)
+        self.offline.clear()
+        review.update(self.output, SimpleNamespace(decide=None), NOW + timedelta(days=2))
+        recovered = json.loads(target.read_bytes())
+        self.assertIn(key, recovered["pending"])
+        self.assertEqual(recovered["decisions"][0]["evidence"], prior)
+        self.assertEqual(review.triage(recovered, 10)["staleSources"], {})
+
+    def test_missing_first_sample_is_explicit_and_official_failure_preserves_all_sources(self):
+        self.offline = {review.SOURCES["emule-qt"]}
+        target = self.refresh()
+        old = target.read_bytes()
+        page = review.triage(json.loads(old), 10, source="emule-qt")
+        self.assertIsNone(page["observedAt"])
+        self.assertEqual(page["staleSources"], {"emule-qt": None})
+        self.assertEqual(page["items"], [])
+        self.offline = {review.SOURCES["ed2k-server"]}
+        with self.assertRaises(RuntimeError):
+            self.refresh()
+        self.assertEqual(target.read_bytes(), old)
 
     def test_review_decision_reopens_when_fork_head_changes(self):
         target = self.refresh()

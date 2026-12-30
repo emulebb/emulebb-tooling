@@ -30,6 +30,11 @@ the approved tag to promote the exact rehearsed bytes. Inspect the sealed
 candidate before tagging. Future batches follow the usual delivery approvals.
 
 Own code quality, CI, documentation, performance and platform support together.
+Use the [daemon priorities](../active/PRODUCT-DIRECTION.md#current-focus)
+when selecting features, adopting upstream ideas and settling tradeoffs.
+Refresh the [maintained references](../products/emulebb-rust/reference/PROTOCOL-POLICY.md#recurring-upstream-review)
+when choosing protocol work. Review the latest commits and related issues
+before committing to a design. Record material gaps in the owning issue.
 When an integration failure recurs, reproduce it at the earliest reliable
 boundary and add a regression check there. Measure the cost on constrained
 systems and preserve the evidence required for each platform.
@@ -56,8 +61,11 @@ An independently delivered workstream requires its own batch approval.
 
 ## Coordination Mode
 
-- The parent is the default delivery owner. Choose bounded implementation and
-  specialist assignments based on independence, risk, and token cost.
+- The parent owns delivery. Delegate disjoint work to subagents in parallel
+  when it shortens delivery or resolves a specific risk. Pass a focused
+  question, pinned source and only the context needed. Ask for a concise
+  result, patch or evidence reference. Account for token and integration
+  cost when choosing how many workers to use.
   Keep no standing workers, observers, consultation roles
   or additional PM layer. Managed checkouts follow the existing
   [workstream lifecycle](GUIDE-PARALLEL-WORKSTREAMS.md).

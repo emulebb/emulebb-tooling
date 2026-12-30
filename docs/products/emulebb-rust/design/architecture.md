@@ -329,7 +329,7 @@ the same budget as attached peers. A positive reduction lets existing
 relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service) ·
-[njMule implementation reference](https://github.com/njMule/njMule/blob/499c3531c6fb8d10cd42d5fdd72cffc796b3ae61/njmule-engine/src/peer/buddy_link.rs#L69-L100)
+[njMule implementation reference](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/peer/buddy_link.rs#L69-L100)
 
 Profile schema 159 accepts the optional live `network.rememberKadBuddies`
 override. Existing profiles retain the default of remembering candidates.
@@ -358,7 +358,7 @@ clean Kad shutdown checkpoints up to 16 previously verified outgoing
 peers in the profile. Each hint expires 14 days after verification.
 Duplicates by peer hash or IP replace older entries. Three unanswered
 attempts, a conflicting response or a failed handshake retire a hint.
-The [njMule history bounds](https://github.com/njMule/njMule/blob/499c3531c6fb8d10cd42d5fdd72cffc796b3ae61/njmule-engine/src/kad/buddy_store.rs#L4-L26)
+The [njMule history bounds](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/kad/buddy_store.rs#L4-L26)
 inform the size and lifetime.
 
 An admitted search for our own Buddy can spend up to five of its ten

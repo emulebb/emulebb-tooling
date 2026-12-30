@@ -16,6 +16,19 @@ headless daemon. Stable releases provide packages for Windows, Linux, macOS and
 Android, as well as Linux container images. Qualification remains specific to
 the source, platform, architecture and deployment that passed.
 
+Use Transmission's role in BitTorrent as the decision rule for this eD2K/Kad
+daemon. Prefer improvements that keep transfers progressing unattended,
+recover after network or process failures, protect operator data, or reduce
+the cost of running on constrained hardware. Keep one headless client with
+a small operations console. Desktop presentation features alone do not
+justify added services, resource costs or parallel state.
+
+Aim to run on every practical Rust target, from low-memory, single-core
+devices to large servers. Preserve the previous Stable package inventory.
+Expand where Rust, native dependencies and meaningful build and runtime
+checks support it. Distinguish cross-compilation, native execution and
+verified installation when reporting platform support.
+
 Choose the latest numbered Stable release on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
 for regular use. Dated Nightly builds from `main` are optional prereleases.
 

@@ -3,8 +3,8 @@
 This task-routed annex applies only to persisted settings, metadata, database
 schemas, or profile compatibility.
 
-- Keep the bootstrap TOML format stable across releases. Existing keys and
-  their meanings remain supported. See [Settings, paths and CLI](../design/PUBLIC-FOUNDATION.md#settings-paths-and-cli)
+- Keep bootstrap TOML unchanged across releases. Preserve the existing keys
+  and meanings. Put new operator controls in typed application settings. See [Settings, paths and CLI](../design/PUBLIC-FOUNDATION.md#settings-paths-and-cli)
   for the bootstrap and runtime configuration boundary.
 - SQLite owns typed mutable settings and durable product state. Runtime-only sockets,
   timers, queues, and pending work remain in memory. Downloaded payloads, logs,
@@ -33,8 +33,9 @@ schemas, or profile compatibility.
   revision requires updating `MIN_SUPPORTED_SCHEMA`, its migrations, and its
   fixtures together. The registry test checks the whole retained range.
   Profiles older than the floor require a fresh profile.
-- Startup upgrades supported database and settings versions under the
-  exclusive profile lease, before starting normal services. Verify a
+- Evolve SQLite and typed settings as needed. Every release must automatically
+  upgrade supported profiles, including the previous Stable release, under
+  the exclusive profile lease before starting normal services. Verify a
   recoverable backup of the SQLite database and any existing bootstrap TOML
   before changing either. A database created through offline settings can
   predate bootstrap creation. Preserve that absence in the backup and use

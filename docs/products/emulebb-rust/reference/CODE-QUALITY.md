@@ -3,6 +3,15 @@
 This task-routed annex applies only to Rust source structure, test placement,
 refactoring, maintainability, or lint suppressions.
 
+## Improving Touched Code
+
+When changing Rust, look for a local improvement that makes ownership,
+cancellation, error propagation or resource use easier to reason about.
+Use idiomatic features supported by the pinned toolchain. Replace duplicate
+logic and obsolete internal paths where the change is proportionate. Prove
+behavior with focused tests and measure performance claims on representative
+hardware. Keep unrelated cleanup out of the change.
+
 ## Responsibility-Based Structure
 
 - Source length is advisory, never a validation limit.

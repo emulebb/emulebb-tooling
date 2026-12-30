@@ -889,7 +889,7 @@ def assert_rest_contract_defers_to_openapi(issues: list[str], tooling: Path) -> 
 def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
     """Keep the daemon, compatibility sources and implementation references discoverable."""
     core = "docs/WORKSPACE-POLICY.md"
-    for term in ("universal eMule daemon", "Stock eMule v0.72a",
+    for term in ("universal eMule daemon", "Transmission's daemon model", "Stock eMule v0.72a",
                  "https://github.com/amule-org/amule)", "https://github.com/andrey23127/ed2k-server)",
                  "PROTOCOL-POLICY.md#reference-clients"):
         assert_text_contains(issues, tooling, core, term, f"Missing product or protocol reference: {term}")
@@ -907,7 +907,8 @@ def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
         if len(matches) != 1 or reference not in matches[0] or f"`repos\\{path}`" not in matches[0]:
             issues.append(f"{core}: {role} must identify {reference} in repos/{path}")
     design = [row for row in rows if row.startswith("| Implementation ideas |")]
-    for source in ("https://github.com/njMule/njMule)", "https://github.com/untaimed18/Ember-P2P)"):
+    for source in ("https://github.com/njMule/njMule)", "https://github.com/untaimed18/Ember-P2P)",
+                   "https://github.com/ModderMule/emule-qt)"):
         if len(design) != 1 or source not in design[0]:
             issues.append(f"{core}: missing implementation reference {source}")
         assert_text_contains(issues, tooling, protocol, source, f"Missing implementation reference: {source}")

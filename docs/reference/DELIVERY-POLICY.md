@@ -433,6 +433,13 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   broad Cargo builds, local platform matrices, WSL, or runtime staging. Commit
   and push checks use independent scratch without taking the heavy lock.
   Push non-HEAD refs separately from the checked-out branch.
+- Before pushing an integrated Rust source change for release review, run
+  `python -B -m emule_workspace test rust-clippy --workstream <id>` from the
+  selected Builder. This runs the same all-targets lint check as hosted Rust
+  CI, including tests, under the workspace lock. A passing full gate for the
+  same selection also covers it. Keep compiler work out of the fast Git hook.
+  For Harness contract changes, check the safe request payloads against the
+  pinned OpenAPI document as well as the route registry.
 - Full local validation is explicit:
   `python -B -m emule_workspace local-check --repo <path> --stage full`.
   It selects all tracked HEAD inputs, including clean main or already-pushed

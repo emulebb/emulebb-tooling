@@ -68,12 +68,14 @@ class WorkstreamPolicyTests(unittest.TestCase):
 
 
 class ReferenceSourceTests(unittest.TestCase):
-    def test_protocol_guidance_covers_both_upstreams_and_stock(self):
+    def test_protocol_guidance_covers_the_daemon_and_all_reference_roles(self):
         check = policy["check_protocol_guidance"]
         issues = []
         check(issues, CI.parent)
         self.assertEqual(issues, [])
-        for name in ("Stock eMule v0.72a", "amule-org/amule", "andrey23127/ed2k-server"):
+        for name in ("Transmission's daemon model", "Stock eMule v0.72a", "amule-org/amule",
+                     "andrey23127/ed2k-server", "njMule/njMule", "untaimed18/Ember-P2P",
+                     "ModderMule/emule-qt"):
             with self.subTest(name=name):
                 issues = []
                 def without_reference(repo, relative):

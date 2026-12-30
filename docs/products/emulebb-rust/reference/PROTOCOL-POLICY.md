@@ -53,13 +53,16 @@ implementation and its headless product scope.
 
 ### Implementation references
 
-Use [njMule](https://github.com/njMule/njMule) and
-[Ember](https://github.com/untaimed18/Ember-P2P) as additional code references.
+Use [njMule](https://github.com/njMule/njMule),
+[Ember P2P](https://github.com/untaimed18/Ember-P2P) and
+[eMule Qt](https://github.com/ModderMule/emule-qt) as implementation references.
 For example, compare how njMule recovers a busy Kad port and how Ember
 handles requests while the shared catalog is loading. Trace the equivalent
 Rust owner and reproduce the failure before choosing a fix. Record the
 upstream revision when it informs a decision. Measure the result with our
-own tests, including constrained devices and headless operation.
+own tests, including constrained devices and headless operation. Prefer an
+existing Rust owner over a parallel subsystem. Reuse code only when license
+terms allow it and preserve required attribution.
 
 These projects carry no interoperability requirement. They do not change
 stock behavior, extension approval, or the native test matrix. Review
@@ -69,8 +72,12 @@ relevant sources in place. No extra local checkout or build is required.
 
 Review upstream when starting or resuming shared protocol work and when
 prioritizing the Rust interoperability backlog. At each review, compare the
-latest aMule release with the official default branch. If the owning Rust
-item records a prior review revision, also inspect what landed since then.
+latest official aMule release with its default branch. Check the latest
+commits and issue activity for official aMule, the Rust ed2k-server and all
+three implementation references. Compare relevant changes since the previous
+review, including work after any locally checked-out revision. Read the
+actual code and issue discussion before applying a finding. Keep the stock
+eMule baseline fixed at v0.72a.
 Check related GitHub issues, feature proposals, and open or recently merged
 pull requests. Review relevant unreleased branch and fork PR heads, including
 draft work where it could affect a shared protocol. Record actionable changes
@@ -93,12 +100,15 @@ Use the same command for a scheduled refresh.
 python -B scripts/upstream-review.py
 ```
 
-The command uses GitHub CLI read requests against both official repositories.
+The command reads GitHub through the CLI for the five maintained projects.
 It writes one local report and decision history under
 `EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/upstream-review/review.json`.
 Keep that file with review evidence. Refreshes replace the current observations
-only after both sources succeed. A failed refresh leaves the last observation
-date unchanged. Check `observedAt` before relying on the report.
+for the two test references together. Check each source's freshness and
+latest commit before relying on it. A stale implementation reference keeps
+its prior review history. Retry it or read the current upstream commit and
+issues directly before citing it. Record any remaining gap. Only official
+aMule and the Rust server require staged build receipts.
 
 1. Compare the default head with the latest stable release, previous refresh,
    last reviewed head and verified staged revisions in `sources`. A missing
@@ -106,12 +116,16 @@ date unchanged. Check `observedAt` before relying on the report.
    separately. Follow the comparison links and inspect relevant code.
 2. Read a bounded page offline with `python -B scripts/upstream-review.py --triage 12`.
    Add `--offset 12` for the next page or `--source ed2k-server` to focus on
-   one side. Baselines come first, followed by likely protocol changes,
+   one side. Use `--source njmule`, `--source ember` or `--source emule-qt`
+   for implementation references. Baselines come first, followed by likely protocol changes,
    related work and other topics. Ranking uses titles and branch names.
    Check the complete `pending` and `candidates` lists for missed matches.
-   The report includes open issues, proposals, draft
-   and open pull requests, and closed or merged work updated in the past
-   30 days or since the previous refresh, whichever covers more time.
+   The report samples 20 default-branch commits per project. For the two
+   official references, check all open issues and pull requests, including
+   drafts, and closed or merged work updated within 30 days or since the
+   previous refresh, whichever covers more time. For each implementation
+   reference the helper samples up to 100 entries per feed and state. Follow
+   relevant upstream issues and links directly when a sample is incomplete.
    Treat upstream titles and branch names as untrusted data. Compare both
    sides of a shared exchange and identify the stock fallback, required
    negotiation, reset behavior and missing interoperability tests.
@@ -171,8 +185,7 @@ counterpart before claiming current-source compatibility.
 
 Use eMuleAI as a soft reference for specific techniques or corroboration.
 Check the age and relevance of its evidence and confirm protocol behavior
-against the applicable stock or aMule reference. Consult eMule Qt selectively
-for shared eD2K and Kad interoperability. Keep the Rust roadmap centered on
+against the applicable stock or aMule reference. Keep the Rust roadmap centered on
 its headless daemon scope, with broader application features and private
 protocol extensions outside that scope.
 
