@@ -170,6 +170,13 @@ its change is saved. When the item's `error.details.committed` is true, read
 `GET /downloads/{id}` before issuing another control. A completed removal
 returns HTTP 404 when the client reads that ID.
 
+For `POST /downloads/verify`, inspect each item in the HTTP 207 reply.
+Only `verification: "full"` confirms that the entire file passed. A value of
+`partial` covers the previously verified parts of an incomplete file.
+`partial-damaged` means at least one of those parts failed or was missing.
+Handle skipped checks and typed per-item errors separately. Earlier daemons
+can omit `verification`, leaving the extent of the check unknown.
+
 Read source rows from `GET /downloads/{id}/sources` and use the row's decimal-string
 `id` as `{sourceId}` for that download. Browse a connected peer with
 `POST /downloads/{id}/sources/{sourceId}/operations/browse`. Poll with `GET`
@@ -177,6 +184,27 @@ and `/{browseId}` appended until collection finishes. Use `offset` and `limit`
 to page the retained files. See the
 [peer browse contract](README.md#browse-peer-shared-files) for status and friend
 enrollment.
+
+To queue a live result, submit the completed page's string ID and exact file
+fields to `POST /downloads`. A request to queue a stopped job looks like this.
+
+```json
+{
+  "source": {
+    "type": "peer-browse",
+    "browseId": "9007199254740993",
+    "hash": "00112233445566778899aabbccddeeff",
+    "name": "Sample.bin",
+    "sizeBytes": 2048
+  },
+  "intent": "stopped"
+}
+```
+
+The daemon resolves the source from its own observations. Use the latest
+completed browse within ten minutes, while the daemon still retains it.
+On HTTP 400, refresh the listing and verify the selection. For saved lists,
+use a `content` source without a browse ID.
 
 When using `GET /library/files/{hash}/locations` to find a local copy, a
 present row with a string `path` has a last-verified native filename. A null
@@ -210,6 +238,55 @@ for SSE. Send `Last-Event-ID` when reconnecting. On `sync.reset`, refresh
 bounded `GET /downloads` pages and any `GET /downloads/{id}` details the
 client tracks. A category deletion that clears assignments on visible
 downloads emits one `bulk-change` reset in the current event epoch.
+
+## Check Kad publication and Buddy service
+
+Use the live settings `sharing.kadPublishMaxPacketsPerSecond` and
+`sharing.kadBuddyMaxSlots` to constrain traffic on a shared or slow uplink.
+Both settings take effect without restarting the daemon. The packet setting
+accepts 2 to 128 and defaults to 128. The publisher starts at two packets
+per second, then adapts within the configured ceiling. It budgets for
+CPU, memory, upload headroom and available contacts, while reserving search
+capacity. Setting two keeps the baseline publication rate. The Buddy limit
+accepts zero to eight and defaults to eight. Zero also closes current served
+relationships. Keep `sharing.kadPublishingEnabled` separate when deciding
+whether to publish files at all.
+
+Read `kadPublish.coverage` from `GET /api/v1/diagnostics`. Wait for
+`indexComplete` before treating the due-file counts as complete. The four
+distinct-file counters reset every five hours and on network restart. A file
+can appear in both the source and keyword counts. If `countsTruncated` is
+true, at least 131,072 distinct identities were tracked and the counters
+are lower bounds. Compare the traffic counters only within one network
+runtime. A STORE response records a remote acknowledgement. To verify
+discovery, search for the hash and a significant word from another client.
+
+When `capacityLimited` persists, check `limitingFactor` before changing a
+setting. For `operator`, compare the configured ceiling with available
+bandwidth. For `upload` or `pressure`, check active transfers and search wait
+times. A `host` or `slots` limit reflects available resources. With `contacts`,
+wait for more routes. With `destinationWindow`, the one-minute traffic
+budget is binding. A higher upload limit cannot create more room in it.
+
+The daemon logs sustained changes in publication capacity at info level
+after two 30-second samples agree. Debug samples include overdue time,
+destination deferrals and counts for the Buddy slots you provide. These
+summaries omit file names, hashes, peer addresses and Buddy identifiers.
+
+A withdrawal stops pending advertisements for the last eligible copy.
+A remote index can retain an earlier advertisement until it expires.
+Other files in the same keyword batch can still be advertised.
+
+In network diagnostics, `buddyServing` describes service for other clients.
+The daemon can acquire its own Buddy independently. Check `eligible` and
+`available` before assuming an offer can be accepted. `capacity` covers
+both pending and attached peers. The daemon budgets one slot per 32 KiB/s
+of configured upload, with a fallback of four when the rate is unspecified.
+The operator limit, connection budget and hard ceiling of eight can lower this target.
+`limitingFactor` reports which rule sets it. After a reduction, the active
+and pending counts can temporarily exceed the new target. New offers wait
+for headroom. Loss of serving eligibility revokes the relationships.
+Per-peer and aggregate relay limits continue to apply during the transition.
 
 ## Discovery URL Import Contract
 

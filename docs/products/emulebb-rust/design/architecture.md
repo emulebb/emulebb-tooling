@@ -311,6 +311,32 @@ graph TB
   the snoop queue (observed publishes), and the search/publish expression +
   snapshot helpers that the `emulebb-core` `kad_*` modules drive.
 
+### Kad publication and relay budgets
+
+The daemon indexes source and keyword deadlines incrementally. It gives
+overdue work priority and reserves turns for new files. It checks current
+share membership again before publishing. The scheduler uses recent service
+times, eligible entries, host resources, upload capacity and current routes
+to choose how many searches to start. Every lookup and STORE still passes
+through the work-class pacer, global pacer and destination tracker. The
+IPv4 tracker keeps at most 8,192 sends per minute and reserves 512 for
+foreground work. This bounds sustained publication at 128 packets per second
+before per-address limits or competing traffic.
+
+For inbound Buddy service, the transfer owner publishes the connection
+budget, upload limit and operator setting together. Pending offers consume
+the same budget as attached peers. A positive reduction lets existing
+relationships drain. Disabling service revokes their generation. The
+daemon can still acquire an outbound Buddy of its own.
+[Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service) ·
+[njMule implementation reference](https://github.com/njMule/njMule/blob/499c3531c6fb8d10cd42d5fdd72cffc796b3ae61/njmule-engine/src/peer/buddy_link.rs#L69-L100)
+
+Profile schema 156 adds two optional keys to the existing settings document.
+The upgrade preserves sparse overrides and the settings revision. Adaptive
+budgets and observations belong to the running network. A separate
+finalization lock protects the last Kad save during shutdown, so the
+persistence owner can still publish committed live settings.
+
 ---
 
 ## 5. Persistence / metadata (`emulebb-metadata` + `emulebb-index`)

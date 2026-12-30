@@ -53,6 +53,16 @@ tracks Client fixes, upgrades from 0.1.1 and package qualification. Check the
 for evidence from each candidate. The published release lists the packages
 that passed qualification.
 
+For a large library, measure the number of distinct files that receive a
+Kad source acknowledgement in five hours. Record how late refreshes run
+and how many known hashes and keywords a separate client can find. Keep
+controlled-clock estimates separate from those lookups. Compare constrained
+and fast hosts, including foreground searches and transfers while the
+daemon serves firewalled peers.
+[Publication](https://github.com/emulebb/emulebb-rust/issues/720) ·
+[Buddy capacity](https://github.com/emulebb/emulebb-rust/issues/703) ·
+[Operator diagnostics](api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
+
 Stable 0.1.0 was the first numbered release and established the supported
 profile upgrade baseline. It included Windows 10 x86 and deferred OpenBSD ARM64.
 [Stable 0.1.0](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0) ·

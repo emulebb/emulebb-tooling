@@ -24,6 +24,21 @@ Breaking route or schema changes are allowed while the Rust daemon and embedded
 SPA WebUI move in lockstep. A later third-party API promise needs a separate
 freeze and compatibility decision.
 
+## Check generated settings
+
+After changing a typed setting, run the selected Builder's `test rust-unit`
+for the `emulebb-settings` library. In the matching Harness checkout, compare
+the resulting catalog with the OpenAPI components before running live tests.
+
+```powershell
+python -B scripts/check-rust-openapi-routes.py --compiled-settings "$env:EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/settings-schema/settings-surface.json"
+```
+
+Use the report from the same Rust revision. The check reuses the live settings
+response validator. It fails on a missing component, changed bounds, or an
+unreadable report. The release run also compares the running daemon with the
+published contract.
+
 ## Sharing Contract
 
 Sharing management is folder-tree only:
@@ -71,8 +86,23 @@ the peer supplied no usable value. Older saved pages can lack this object.
 
 All statuses other than `pending` end collection. A browse request belongs
 to the peer and can be read through a download that currently lists that peer.
-Results expire with the daemon's browse retention. Unknown or expired IDs
-and mismatched sources return HTTP 404.
+The daemon retains completed results for up to ten minutes. Restarting the
+daemon or evicting the results ends retention. Reading an unknown or expired
+ID, or reading it through the wrong source, returns HTTP 404.
+
+To queue a file from a `complete` live listing, send `POST /api/v1/downloads`
+with `source.type` set to `peer-browse`. Copy the page's `browseId` and the
+row's exact `fileHash`, `displayName` and `sizeBytes` into `browseId`, `hash`,
+`name` and `sizeBytes`. Both known-peer and download-source browses support
+this operation. Starting another browse for the same peer supersedes the
+earlier listing for selection. An expired, incomplete, superseded or mismatched
+selection returns HTTP 400. Refresh the listing before selecting again.
+
+The daemon can remember an eligible direct peer when it creates a new job.
+If that route is no longer eligible, the new job uses ordinary discovery.
+A stopped job stays stopped and an active duplicate keeps its current sources.
+Use `source.type` set to `content` for a saved list. Saved rows carry no current
+reachability evidence.
 
 `transfers.upload.sharedFilesVisibility` applies live. It defaults to
 `everyone`, and also accepts `friends` and `off`. With `friends`, the remote

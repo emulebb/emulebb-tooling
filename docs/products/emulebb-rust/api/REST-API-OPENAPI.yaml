@@ -1158,9 +1158,13 @@ paths:
       - Downloads
       summary: Create one download job or return its active duplicate.
       operationId: createDownload
-      description: A new job returns 201. An unremoved unfinished duplicate returns 200 unchanged, including its name, size
-        claim, category and intent. Conflicting known sizes return 409. redownload never creates parallel active work; present
-        or unavailable local content requires explicit choice. Confirmed absence permits a new attempt while preserving history.
+      description: >-
+        A new job returns 201. An unremoved unfinished duplicate returns 200 unchanged, including its name,
+        size claim, category, intent and sources. Conflicting known sizes return 409. The redownload option
+        never creates parallel active work. Present or unavailable local content requires explicit choice.
+        Confirmed absence permits a new attempt while preserving history.
+        Use peer-browse for a file on a completed live listing. An expired, pending, superseded or mismatched
+        selection returns 400. Use content for a saved listing or a download without a browse association.
       requestBody:
         required: true
         content:
@@ -1333,6 +1337,11 @@ paths:
       operationId: verifyDownloads
       description: >-
         Admitted batches return 207 with one outcome per job in request order, even when all jobs fail.
+        For each successful control, `verification` describes the check actually performed. Only `full`
+        confirms the whole payload or delivered output. Never infer integrity from `status`, `httpStatus`,
+        a previously completed job or a missing verification field. Older daemons omit this field.
+        Missing and damaged delivered outputs return OUTPUT_MISSING and OUTPUT_DAMAGED respectively.
+        Operational failures also return typed per-job errors without verification evidence.
         Processing continues after caller disconnect or ordinary per-job failures. An uncertain commit preserves
         earlier outcomes and returns PERSISTENCE_UNAVAILABLE (503) for the affected job and PERSISTENCE_CLOSING
         (503) for each later job skipped by the owner. Malformed requests return 400. Capacity refusal before
@@ -6760,44 +6769,6 @@ components:
               - mode
               - value
               type: object
-            peerBrowsing:
-              additionalProperties: false
-              properties:
-                autoBrowseEnabled:
-                  additionalProperties: false
-                  properties:
-                    mode:
-                      enum:
-                      - default
-                      - custom
-                      type: string
-                    value:
-                      type: boolean
-                  required:
-                  - mode
-                  - value
-                  type: object
-                autoBrowseIntervalDays:
-                  additionalProperties: false
-                  properties:
-                    mode:
-                      enum:
-                      - default
-                      - custom
-                      type: string
-                    value:
-                      maximum: 30
-                      minimum: 1
-                      multipleOf: 1
-                      type: integer
-                  required:
-                  - mode
-                  - value
-                  type: object
-              required:
-              - autoBrowseEnabled
-              - autoBrowseIntervalDays
-              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -7087,6 +7058,44 @@ components:
               - forwardedPortSource
               - tcpPort
               - udpPort
+              type: object
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                autoBrowseIntervalDays:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - mode
+                  - value
+                  type: object
+              required:
+              - autoBrowseEnabled
+              - autoBrowseIntervalDays
               type: object
             servers:
               additionalProperties: false
@@ -7473,6 +7482,40 @@ components:
         sharing:
           additionalProperties: false
           properties:
+            kadBuddyMaxSlots:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  maximum: 8
+                  minimum: 0
+                  multipleOf: 1
+                  type: integer
+              required:
+              - mode
+              - value
+              type: object
+            kadPublishMaxPacketsPerSecond:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  maximum: 128
+                  minimum: 2
+                  multipleOf: 1
+                  type: integer
+              required:
+              - mode
+              - value
+              type: object
             kadPublishingEnabled:
               additionalProperties: false
               properties:
@@ -7504,6 +7547,8 @@ components:
           required:
           - scanOnStartup
           - kadPublishingEnabled
+          - kadPublishMaxPacketsPerSecond
+          - kadBuddyMaxSlots
           type: object
         storage:
           additionalProperties: false
@@ -7919,6 +7964,8 @@ components:
           - storage.minFreeIncomingBytes
           - sharing.scanOnStartup
           - sharing.kadPublishingEnabled
+          - sharing.kadPublishMaxPacketsPerSecond
+          - sharing.kadBuddyMaxSlots
           - security.obfuscationEnabled
           - security.vpnGuard.mode
           - security.vpnGuard.allowedPublicIpCidrs
@@ -7998,6 +8045,8 @@ components:
       - storage.minFreeIncomingBytes
       - sharing.scanOnStartup
       - sharing.kadPublishingEnabled
+      - sharing.kadPublishMaxPacketsPerSecond
+      - sharing.kadBuddyMaxSlots
       - security.obfuscationEnabled
       - security.vpnGuard.mode
       - security.vpnGuard.allowedPublicIpCidrs
@@ -8076,6 +8125,8 @@ components:
                 - storage.minFreeIncomingBytes
                 - sharing.scanOnStartup
                 - sharing.kadPublishingEnabled
+                - sharing.kadPublishMaxPacketsPerSecond
+                - sharing.kadBuddyMaxSlots
                 - security.obfuscationEnabled
                 - security.vpnGuard.mode
                 - security.vpnGuard.allowedPublicIpCidrs
@@ -8098,7 +8149,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 64
+          maxItems: 66
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -8159,6 +8210,8 @@ components:
             - storage.minFreeIncomingBytes
             - sharing.scanOnStartup
             - sharing.kadPublishingEnabled
+            - sharing.kadPublishMaxPacketsPerSecond
+            - sharing.kadBuddyMaxSlots
             - security.obfuscationEnabled
             - security.vpnGuard.mode
             - security.vpnGuard.allowedPublicIpCidrs
@@ -8169,7 +8222,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 64
+          maxItems: 66
           type: array
           uniqueItems: true
       required:
@@ -8215,17 +8268,6 @@ components:
               type: object
             ed2kEnabled:
               type: boolean
-            peerBrowsing:
-              additionalProperties: false
-              properties:
-                autoBrowseEnabled:
-                  type: boolean
-                autoBrowseIntervalDays:
-                  maximum: 30
-                  minimum: 1
-                  multipleOf: 1
-                  type: integer
-              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -8316,6 +8358,17 @@ components:
                   type: integer
                 udpPort:
                   maximum: 65535
+                  minimum: 1
+                  multipleOf: 1
+                  type: integer
+              type: object
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  type: boolean
+                autoBrowseIntervalDays:
+                  maximum: 30
                   minimum: 1
                   multipleOf: 1
                   type: integer
@@ -8426,6 +8479,16 @@ components:
         sharing:
           additionalProperties: false
           properties:
+            kadBuddyMaxSlots:
+              maximum: 8
+              minimum: 0
+              multipleOf: 1
+              type: integer
+            kadPublishMaxPacketsPerSecond:
+              maximum: 128
+              minimum: 2
+              multipleOf: 1
+              type: integer
             kadPublishingEnabled:
               type: boolean
             scanOnStartup:
@@ -8606,6 +8669,8 @@ components:
             - storage.minFreeIncomingBytes
             - sharing.scanOnStartup
             - sharing.kadPublishingEnabled
+            - sharing.kadPublishMaxPacketsPerSecond
+            - sharing.kadBuddyMaxSlots
             - security.obfuscationEnabled
             - security.vpnGuard.mode
             - security.vpnGuard.allowedPublicIpCidrs
@@ -8616,7 +8681,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 64
+          maxItems: 66
           type: array
           uniqueItems: true
         set:
@@ -8658,17 +8723,6 @@ components:
                   type: object
                 ed2kEnabled:
                   type: boolean
-                peerBrowsing:
-                  additionalProperties: false
-                  properties:
-                    autoBrowseEnabled:
-                      type: boolean
-                    autoBrowseIntervalDays:
-                      maximum: 30
-                      minimum: 1
-                      multipleOf: 1
-                      type: integer
-                  type: object
                 hostnameLookup:
                   additionalProperties: false
                   properties:
@@ -8759,6 +8813,17 @@ components:
                       type: integer
                     udpPort:
                       maximum: 65535
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  type: object
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      type: boolean
+                    autoBrowseIntervalDays:
+                      maximum: 30
                       minimum: 1
                       multipleOf: 1
                       type: integer
@@ -8869,6 +8934,16 @@ components:
             sharing:
               additionalProperties: false
               properties:
+                kadBuddyMaxSlots:
+                  maximum: 8
+                  minimum: 0
+                  multipleOf: 1
+                  type: integer
+                kadPublishMaxPacketsPerSecond:
+                  maximum: 128
+                  minimum: 2
+                  multipleOf: 1
+                  type: integer
                 kadPublishingEnabled:
                   type: boolean
                 scanOnStartup:
@@ -9056,6 +9131,8 @@ components:
                     - storage.minFreeIncomingBytes
                     - sharing.scanOnStartup
                     - sharing.kadPublishingEnabled
+                    - sharing.kadPublishMaxPacketsPerSecond
+                    - sharing.kadBuddyMaxSlots
                     - security.obfuscationEnabled
                     - security.vpnGuard.mode
                     - security.vpnGuard.allowedPublicIpCidrs
@@ -9078,7 +9155,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 64
+              maxItems: 66
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -9139,6 +9216,8 @@ components:
                 - storage.minFreeIncomingBytes
                 - sharing.scanOnStartup
                 - sharing.kadPublishingEnabled
+                - sharing.kadPublishMaxPacketsPerSecond
+                - sharing.kadBuddyMaxSlots
                 - security.obfuscationEnabled
                 - security.vpnGuard.mode
                 - security.vpnGuard.allowedPublicIpCidrs
@@ -9149,7 +9228,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 64
+              maxItems: 66
               type: array
               uniqueItems: true
           required:
@@ -9201,20 +9280,6 @@ components:
                   type: object
                 ed2kEnabled:
                   type: boolean
-                peerBrowsing:
-                  additionalProperties: false
-                  properties:
-                    autoBrowseEnabled:
-                      type: boolean
-                    autoBrowseIntervalDays:
-                      maximum: 30
-                      minimum: 1
-                      multipleOf: 1
-                      type: integer
-                  required:
-                  - autoBrowseEnabled
-                  - autoBrowseIntervalDays
-                  type: object
                 hostnameLookup:
                   additionalProperties: false
                   properties:
@@ -9324,6 +9389,20 @@ components:
                   - forwardedPortSource
                   - tcpPort
                   - udpPort
+                  type: object
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      type: boolean
+                    autoBrowseIntervalDays:
+                      maximum: 30
+                      minimum: 1
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - autoBrowseEnabled
+                  - autoBrowseIntervalDays
                   type: object
                 servers:
                   additionalProperties: false
@@ -9470,6 +9549,16 @@ components:
             sharing:
               additionalProperties: false
               properties:
+                kadBuddyMaxSlots:
+                  maximum: 8
+                  minimum: 0
+                  multipleOf: 1
+                  type: integer
+                kadPublishMaxPacketsPerSecond:
+                  maximum: 128
+                  minimum: 2
+                  multipleOf: 1
+                  type: integer
                 kadPublishingEnabled:
                   type: boolean
                 scanOnStartup:
@@ -9477,6 +9566,8 @@ components:
               required:
               - scanOnStartup
               - kadPublishingEnabled
+              - kadPublishMaxPacketsPerSecond
+              - kadBuddyMaxSlots
               type: object
             storage:
               additionalProperties: false
@@ -9739,44 +9830,6 @@ components:
                   required:
                   - mode
                   - value
-                  type: object
-                peerBrowsing:
-                  additionalProperties: false
-                  properties:
-                    autoBrowseEnabled:
-                      additionalProperties: false
-                      properties:
-                        mode:
-                          enum:
-                          - default
-                          - custom
-                          type: string
-                        value:
-                          type: boolean
-                      required:
-                      - mode
-                      - value
-                      type: object
-                    autoBrowseIntervalDays:
-                      additionalProperties: false
-                      properties:
-                        mode:
-                          enum:
-                          - default
-                          - custom
-                          type: string
-                        value:
-                          maximum: 30
-                          minimum: 1
-                          multipleOf: 1
-                          type: integer
-                      required:
-                      - mode
-                      - value
-                      type: object
-                  required:
-                  - autoBrowseEnabled
-                  - autoBrowseIntervalDays
                   type: object
                 hostnameLookup:
                   additionalProperties: false
@@ -10067,6 +10120,44 @@ components:
                   - forwardedPortSource
                   - tcpPort
                   - udpPort
+                  type: object
+                peerBrowsing:
+                  additionalProperties: false
+                  properties:
+                    autoBrowseEnabled:
+                      additionalProperties: false
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - custom
+                          type: string
+                        value:
+                          type: boolean
+                      required:
+                      - mode
+                      - value
+                      type: object
+                    autoBrowseIntervalDays:
+                      additionalProperties: false
+                      properties:
+                        mode:
+                          enum:
+                          - default
+                          - custom
+                          type: string
+                        value:
+                          maximum: 30
+                          minimum: 1
+                          multipleOf: 1
+                          type: integer
+                      required:
+                      - mode
+                      - value
+                      type: object
+                  required:
+                  - autoBrowseEnabled
+                  - autoBrowseIntervalDays
                   type: object
                 servers:
                   additionalProperties: false
@@ -10453,6 +10544,40 @@ components:
             sharing:
               additionalProperties: false
               properties:
+                kadBuddyMaxSlots:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      maximum: 8
+                      minimum: 0
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - mode
+                  - value
+                  type: object
+                kadPublishMaxPacketsPerSecond:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      maximum: 128
+                      minimum: 2
+                      multipleOf: 1
+                      type: integer
+                  required:
+                  - mode
+                  - value
+                  type: object
                 kadPublishingEnabled:
                   additionalProperties: false
                   properties:
@@ -10484,6 +10609,8 @@ components:
               required:
               - scanOnStartup
               - kadPublishingEnabled
+              - kadPublishMaxPacketsPerSecond
+              - kadBuddyMaxSlots
               type: object
             storage:
               additionalProperties: false
@@ -10908,6 +11035,8 @@ components:
           - storage.minFreeIncomingBytes
           - sharing.scanOnStartup
           - sharing.kadPublishingEnabled
+          - sharing.kadPublishMaxPacketsPerSecond
+          - sharing.kadBuddyMaxSlots
           - security.obfuscationEnabled
           - security.vpnGuard.mode
           - security.vpnGuard.allowedPublicIpCidrs
@@ -10977,20 +11106,6 @@ components:
               type: object
             ed2kEnabled:
               type: boolean
-            peerBrowsing:
-              additionalProperties: false
-              properties:
-                autoBrowseEnabled:
-                  type: boolean
-                autoBrowseIntervalDays:
-                  maximum: 30
-                  minimum: 1
-                  multipleOf: 1
-                  type: integer
-              required:
-              - autoBrowseEnabled
-              - autoBrowseIntervalDays
-              type: object
             hostnameLookup:
               additionalProperties: false
               properties:
@@ -11100,6 +11215,20 @@ components:
               - forwardedPortSource
               - tcpPort
               - udpPort
+              type: object
+            peerBrowsing:
+              additionalProperties: false
+              properties:
+                autoBrowseEnabled:
+                  type: boolean
+                autoBrowseIntervalDays:
+                  maximum: 30
+                  minimum: 1
+                  multipleOf: 1
+                  type: integer
+              required:
+              - autoBrowseEnabled
+              - autoBrowseIntervalDays
               type: object
             servers:
               additionalProperties: false
@@ -11246,6 +11375,16 @@ components:
         sharing:
           additionalProperties: false
           properties:
+            kadBuddyMaxSlots:
+              maximum: 8
+              minimum: 0
+              multipleOf: 1
+              type: integer
+            kadPublishMaxPacketsPerSecond:
+              maximum: 128
+              minimum: 2
+              multipleOf: 1
+              type: integer
             kadPublishingEnabled:
               type: boolean
             scanOnStartup:
@@ -11253,6 +11392,8 @@ components:
           required:
           - scanOnStartup
           - kadPublishingEnabled
+          - kadPublishMaxPacketsPerSecond
+          - kadBuddyMaxSlots
           type: object
         storage:
           additionalProperties: false
@@ -11888,11 +12029,111 @@ components:
           type: [integer, "null"]
           minimum: 0
           description: Calendar time as Unix seconds, or null before it is known.
+    KadPublishCoverage:
+      type: object
+      additionalProperties: false
+      description: Local publication demand, bounded distinct-file counts and aggregate traffic. Only an independent lookup can confirm discoverability. Counters do not identify files or remote peers.
+      required: [eligibleFiles, firstSourceDue, overdueSources, firstKeywordDue, overdueKeywords, attemptedFiles, acknowledgedFiles, attemptedKeywordFiles, acknowledgedKeywordFiles, maxSourceOverdueMillis, maxKeywordOverdueMillis, sourceSlots, keywordSlots, publishPacketsPerSecond, lookupDatagrams, storeDatagrams, destinationDeferrals, capacityLimited, operatorMaxPacketsPerSecond, effectiveMaxPacketsPerSecond, limitingFactor, indexComplete, windowSeconds, countsTruncated]
+      properties:
+        eligibleFiles:
+          type: integer
+          minimum: 0
+        firstSourceDue:
+          type: integer
+          minimum: 0
+          description: Eligible files awaiting their first source advertisement on the current route.
+        overdueSources:
+          type: integer
+          minimum: 0
+          description: Distinct files with a due source refresh.
+        firstKeywordDue:
+          type: integer
+          minimum: 0
+          description: Files whose next eligible keyword has no publication clock.
+        overdueKeywords:
+          type: integer
+          minimum: 0
+          description: Distinct files with a due keyword refresh.
+        attemptedFiles:
+          type: integer
+          minimum: 0
+          description: Distinct source files whose publication was admitted in this window. Includes busy or unsuccessful attempts.
+        acknowledgedFiles:
+          type: integer
+          minimum: 0
+          description: Distinct source files with at least one current STORE acknowledgement from attempts in this window.
+        attemptedKeywordFiles:
+          type: integer
+          minimum: 0
+          description: Distinct files included in at least one keyword attempt in this window.
+        acknowledgedKeywordFiles:
+          type: integer
+          minimum: 0
+          description: Distinct files covered by at least one fully acknowledged keyword batch in this window.
+        maxSourceOverdueMillis:
+          type: integer
+          minimum: 0
+        maxKeywordOverdueMillis:
+          type: integer
+          minimum: 0
+        sourceSlots:
+          type: integer
+          minimum: 0
+          description: Current target for concurrent source lookups. Existing tasks drain after a reduction.
+        keywordSlots:
+          type: integer
+          minimum: 0
+          description: Current target for concurrent keyword lookups.
+        publishPacketsPerSecond:
+          type: integer
+          minimum: 0
+          description: Active ceiling for publication lookup and STORE packets combined.
+        lookupDatagrams:
+          type: integer
+          minimum: 0
+          description: Publication lookup datagrams handed to the transport in this network runtime.
+        storeDatagrams:
+          type: integer
+          minimum: 0
+          description: Publication STORE datagrams handed to the transport in this network runtime.
+        destinationDeferrals:
+          type: integer
+          minimum: 0
+          description: Cumulative publication sends deferred by the IPv4 destination budget in this network runtime.
+        operatorMaxPacketsPerSecond:
+          type: integer
+          minimum: 0
+          maximum: 128
+          description: Operator ceiling installed by the daemon, including before Kad bootstrap.
+        effectiveMaxPacketsPerSecond:
+          type: integer
+          minimum: 0
+          maximum: 128
+          description: Current rate ceiling before pressure backoff. An idle publisher returns to its baseline.
+        limitingFactor:
+          type: string
+          enum: [none, host, operator, upload, contacts, destinationWindow, slots, pressure]
+          description: Principal constraint when the estimated refresh requirement exceeds the available capacity.
+        capacityLimited:
+          type: boolean
+          description: The observed pressure or a resource ceiling constrains the estimated refresh budget.
+        indexComplete:
+          type: boolean
+          description: All catalog rows and expired deadlines have been accounted for at this sample.
+        windowSeconds:
+          type: integer
+          minimum: 0
+          description: Elapsed time in the current five-hour source coverage window.
+        countsTruncated:
+          type: boolean
+          description: The bounded distinct-file table filled. The four window counts are lower bounds.
     KadPublishDiagnostics:
       type: object
       additionalProperties: false
-      required: [phase, running, bootstrapped, gateAllowed, gateBlockReason, itemCount, inspectedCount, attemptedFiles, fileBudget, inFlightCount, inFlightBudget, activeKeywordPublishes, activeSourcePublishes, activeNotesPublishes, availableSearchPermits, keywordBudget, sourceBudget, notesBudget, budgetExhausted, keywordDueCount, sourceDueCount, notesDueCount, keywordAttempted, sourceAttempted, notesAttempted, keywordSkippedByBudget, sourceSkippedByBudget, notesSkippedByBudget, keywordPublished, sourcePublished, notesPublished, completedCount, failedCount, timedOutCount, busyCount, keywordPublishedTotal, sourcePublishedTotal, notesPublishedTotal, keywordFailed, sourceFailed, notesFailed, keywordContactsConsideredTotal, sourceContactsConsideredTotal, notesContactsConsideredTotal, keywordAttemptedContactsTotal, sourceAttemptedContactsTotal, notesAttemptedContactsTotal, keywordAckedContactsTotal, sourceAckedContactsTotal, notesAckedContactsTotal, keywordContactTimeoutsTotal, sourceContactTimeoutsTotal, notesContactTimeoutsTotal, keywordAckedContacts, sourceAckedContacts, notesAckedContacts, tickSecs, updatedAt]
+      required: [coverage, phase, running, bootstrapped, gateAllowed, gateBlockReason, itemCount, inspectedCount, attemptedFiles, fileBudget, inFlightCount, inFlightBudget, activeKeywordPublishes, activeSourcePublishes, activeNotesPublishes, availableSearchPermits, keywordBudget, sourceBudget, notesBudget, budgetExhausted, keywordDueCount, sourceDueCount, notesDueCount, keywordAttempted, sourceAttempted, notesAttempted, keywordSkippedByBudget, sourceSkippedByBudget, notesSkippedByBudget, keywordPublished, sourcePublished, notesPublished, completedCount, failedCount, timedOutCount, busyCount, keywordPublishedTotal, sourcePublishedTotal, notesPublishedTotal, keywordFailed, sourceFailed, notesFailed, keywordContactsConsideredTotal, sourceContactsConsideredTotal, notesContactsConsideredTotal, keywordAttemptedContactsTotal, sourceAttemptedContactsTotal, notesAttemptedContactsTotal, keywordAckedContactsTotal, sourceAckedContactsTotal, notesAckedContactsTotal, keywordContactTimeoutsTotal, sourceContactTimeoutsTotal, notesContactTimeoutsTotal, keywordAckedContacts, sourceAckedContacts, notesAckedContacts, tickSecs, updatedAt]
       properties:
+        coverage:
+          $ref: "#/components/schemas/KadPublishCoverage"
         phase:
           type: string
         running:
@@ -12380,7 +12621,7 @@ components:
       type: object
       additionalProperties: false
       description: Aggregate service for other Kad clients on the current P2P listener. Independent of any Buddy this daemon uses itself.
-      required: [eligible, capacity, active, pending, available, oldestSecs, admitted, refused, expired, callbacks, reasks, written, forwardedBytes, dropped, limited, rendezvous]
+      required: [eligible, capacity, limitingFactor, active, pending, available, oldestSecs, admitted, refused, expired, callbacks, reasks, written, forwardedBytes, dropped, limited, rendezvous]
       properties:
         eligible:
           type: boolean
@@ -12388,7 +12629,12 @@ components:
         capacity:
           type: integer
           minimum: 0
-          description: Effective limit for this listener after applying the connection budget.
+          maximum: 8
+          description: Target maximum for pending and attached clients together. Lower budgets block new offers while existing clients drain.
+        limitingFactor:
+          type: string
+          enum: [disabled, operator, hardCeiling, connections, upload, uploadUnspecified]
+          description: Policy setting the target. Admission also requires current reachability and free listener connections.
         active:
           type: integer
           minimum: 0
@@ -15195,15 +15441,39 @@ components:
           - $ref: '#/components/schemas/DownloadSizeBytes'
           - type: 'null'
           description: Omit or use null when the size is unknown.
+    PeerBrowseDownloadSource:
+      type: object
+      additionalProperties: false
+      required: [type, browseId, hash, name, sizeBytes]
+      description: >-
+        Copy browseId from the completed live page, hash from fileHash, name from displayName and
+        sizeBytes from the same row. The daemon checks the exact file and resolves the peer internally.
+        A new job can remember an eligible direct source. If the route is no longer eligible, the job
+        can still be created without that hint. Stopped jobs remain stopped. Browse references expire
+        ten minutes after completion or earlier on eviction, restart or a newer browse of the same peer.
+        Saved listings cannot supply a live reference.
+      properties:
+        type:
+          const: peer-browse
+        browseId:
+          $ref: '#/components/schemas/PeerBrowseId'
+        hash:
+          $ref: '#/components/schemas/ContentDownloadSource/properties/hash'
+        name:
+          $ref: '#/components/schemas/ContentDownloadSource/properties/name'
+        sizeBytes:
+          $ref: '#/components/schemas/DownloadSizeBytes'
     DownloadSourceInput:
       oneOf:
       - $ref: '#/components/schemas/Ed2kLinkDownloadSource'
       - $ref: '#/components/schemas/ContentDownloadSource'
+      - $ref: '#/components/schemas/PeerBrowseDownloadSource'
       discriminator:
         propertyName: type
         mapping:
           ed2k-link: '#/components/schemas/Ed2kLinkDownloadSource'
           content: '#/components/schemas/ContentDownloadSource'
+          peer-browse: '#/components/schemas/PeerBrowseDownloadSource'
     DownloadCreateRequest:
       type: object
       additionalProperties: false
@@ -15286,6 +15556,27 @@ components:
           type: integer
           minimum: 200
           maximum: 599
+        verification:
+          type: string
+          description: >-
+            Only verifyDownloads returns this optional result. `full` means that the complete file passed
+            an authoritative check. `partial` means every previously verified part passed but the download
+            is incomplete. `partial-damaged` means at least one such part was missing or failed its check.
+            `damaged` means a whole-payload check found damage or missing bytes. `conflict` means the hash
+            authorities disagree. `no-verified-parts` means there were no verified parts to check.
+            `no-storage` means the storage or size needed for the check was unavailable. `already-running`
+            means another verification owns this job. `superseded` means the job changed during the check
+            and no conclusive result is available.
+          enum:
+          - full
+          - partial
+          - partial-damaged
+          - damaged
+          - conflict
+          - no-verified-parts
+          - no-storage
+          - already-running
+          - superseded
         error:
           $ref: '#/components/schemas/ErrorEnvelope/properties/error'
       allOf:
@@ -15316,6 +15607,25 @@ components:
           properties:
             httpStatus:
               const: 200
+      - if:
+          required:
+          - verification
+        then:
+          properties:
+            httpStatus:
+              const: 200
+          if:
+            properties:
+              verification:
+                enum: [no-storage, already-running]
+          then:
+            properties:
+              status:
+                const: unchanged
+          else:
+            properties:
+              status:
+                const: accepted
     DownloadEnvelope:
       type: object
       additionalProperties: false
