@@ -127,7 +127,32 @@ confirms that collection is frozen and execution cancellation is requested.
 The session and collected results remain browsable; repeated stops are
 idempotent, existing terminal sessions stay unchanged, and an unknown ID returns
 HTTP 404. Stopped sessions expose status
-`stopped`, null `completedAt` and null active progress.
+`stopped` and null `completedAt`.
+
+**Interpreting an empty search**
+
+Read `GET /searches/{searchId}` and keep `status` and `statusReason` visible.
+A timeout, incomplete transport, cancellation or failed dispatch can accompany
+any local outcome. Check `resultCount` first. If it is positive, an empty page
+or view has no bearing on whether the search found results.
+
+For a zero result count, compare `progress.observedCandidates` with
+`progress.locallyFilteredCandidates`.
+
+- Zero observed means the client has processed no candidates so far.
+- Equal positive counts mean local filters excluded every observed candidate.
+  Relaxing a criterion may help.
+- Other counts are inconclusive. Refresh the session while collection continues.
+
+Each eD2K hit or usable Kad entry processed by local matching counts once.
+Aliases on one Kad entry count together. Repeated hits count separately across
+pages and attempts, even when they merge into a single result. The counts say
+nothing about what a remote server filtered. They do not count malformed Kad
+entries or result limits as filter exclusions.
+
+Progress is ephemeral. Session detail keeps it for the latest 64 settlements
+in this process. Treat null progress or missing counters as unknown, including
+when reading a list, after restart or eviction, or with an older daemon.
 
 Select a summary with `GET /searches/{searchId}/results/{resultId}`. Raw provenance
 has its own `/observations` cursor page, preserving unknown values as null and
@@ -154,6 +179,15 @@ spelling in `delivery.path`, including any recorded Windows verbatim prefix.
 Use `delivery.displayPath` in the interface. It may omit that prefix or
 escape native code units that cannot be represented as Unicode. In the latter
 case `delivery.path` is null. Both fields are null before path selection.
+
+For an interactive rename, read the detail and offer the edit when
+`nameEditable` is true. Send only `{"name":"New.bin","expectedName":"Old.bin"}`
+to `PATCH /downloads/{id}`. Copy `expectedName` exactly from the detail's
+`name`. A stale name or a delivery decision returns HTTP 409. Reload the same
+ID after HTTP 204 or 409. Keep the proposed value for review when another
+edit is possible. Do not automatically retry with the new name.
+`sanitizedName` previews the filesystem spelling before destination limits
+and collision suffixes. Use `delivery.displayPath` once available.
 
 A Search result can contain both `local.downloadId` and
 `local.lastCompletedAt` while a verified file has reached its destination

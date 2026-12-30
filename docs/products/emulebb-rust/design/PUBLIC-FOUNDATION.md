@@ -1128,7 +1128,13 @@ canonical user-visible filename `name`, nullable `sizeBytes`/`progress`, desired
 `completed`, `removing`, `failed`. A draining owned operation need not falsely
 report stopped. Use `createdAt`, `updatedAt` and nullable `completedAt` in Unix
 seconds. `PATCH /downloads/{id}` edits name/category or unknown-to-known size.
-Require at least one field per update.
+Require at least one field per update. Interactive renames submit only `name`
+and `expectedName`, copied exactly from the original detail's `name`. Compare
+it atomically during the update. A mismatch returns 409 `DOWNLOAD_CONFLICT`.
+Existing unconditional edits may omit this guard. Detail includes
+`nameEditable` and a `sanitizedName` preview before destination length and
+collision handling. Recheck eligibility at commit and reload the exact job
+after success or conflict.
 Name changes require an unfinished job before an active fixed delivery attempt;
 otherwise return 409. Category changes are metadata and never move files.
 Equal known size is a no-op; a contradictory known size returns 409. Intent is

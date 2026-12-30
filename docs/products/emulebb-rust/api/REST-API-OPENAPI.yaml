@@ -1262,7 +1262,9 @@ paths:
       summary: Update a download name, category or unknown size.
       operationId: patchDownload
       description: Omission retains a field. Null category clears assignment without moving files. Name changes require an unfinished
-        job before a fixed active delivery attempt; otherwise 409. Size may change only from unknown to known; equal known size
+        job before a fixed active delivery attempt. For a conditional rename send only name and expectedName.
+        A stale name, completion or delivery selection returns 409 DOWNLOAD_CONFLICT. Read the detail again after success or
+        conflict. Omitting expectedName retains unconditional update behavior. Size may change only from unknown to known. Equal known size
         is unchanged and a contradiction is 409. Historical completion never regresses when output disappears.
       requestBody:
         required: true
@@ -14358,10 +14360,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/SearchProgress'
           - type: 'null'
-          description: Ephemeral active-search telemetry; null when no live telemetry is available.
+          description: >-
+            Session detail includes progress during collection and for the latest
+            64 settlements in this process. Null means evidence is unavailable,
+            including on the list, after eviction or restart. Keep status and
+            statusReason visible independently of local filter counts.
         resultCount:
           type: integer
           minimum: 0
+          description: >-
+            Published results across the whole session. A nonzero count takes
+            precedence over an empty page or a narrower client-side view.
         createdAt:
           type: integer
           minimum: 0
@@ -14633,7 +14642,7 @@ components:
     SearchProgress:
       type: object
       additionalProperties: false
-      required: [phase, completedUnits, unit]
+      required: [phase, completedUnits, unit, observedCandidates, locallyFilteredCandidates]
       properties:
         phase:
           type: string
@@ -14645,6 +14654,23 @@ components:
           minimum: 0
         unit:
           type: string
+        observedCandidates:
+          type: integer
+          minimum: 0
+          description: >-
+            Candidate observations processed by local matching across attempts.
+            Repeated eD2K hits and usable Kad entries count separately, even
+            when merged. Multiple names on one Kad entry count once. Zero
+            describes only the observations processed so far.
+        locallyFilteredCandidates:
+          type: integer
+          minimum: 0
+          description: >-
+            Observed candidates excluded entirely by local matching, including
+            Kad keyword and restrictive filters. Equal positive counts and
+            zero resultCount mean all observed candidates were filtered locally.
+            Protocol errors, result limits and remote filtering are not counted
+            as local exclusions.
     SearchCreateRequest:
       type: object
       additionalProperties: false
@@ -15456,6 +15482,8 @@ components:
       - waitingReason
       - waitingDetail
       - deliveryRetry
+      - nameEditable
+      - sanitizedName
       - createdAt
       - updatedAt
       - completedAt
@@ -15503,6 +15531,14 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DownloadWaitingReason'
           - type: 'null'
+        nameEditable:
+          type: boolean
+          description: The recorded job can still be renamed. The daemon checks again when applying an edit.
+        sanitizedName:
+          type: string
+          minLength: 1
+          description: Filename after component sanitization. Destination length limits and collisions can still change it.
+            Use delivery.displayPath to show the selected path when available.
         deliveryRetry:
           oneOf:
           - $ref: '#/components/schemas/DownloadDeliveryRetry'
@@ -15669,11 +15705,27 @@ components:
       type: object
       additionalProperties: false
       required: []
+      if:
+        required: [expectedName]
+      then:
+        required: [name]
+        maxProperties: 2
       properties:
         name:
           type: string
           minLength: 1
+          maxLength: 65536
           pattern: \S
+          not: {pattern: '\u0000'}
+          description: Canonical download name of at most 65536 UTF-8 bytes.
+        expectedName:
+          type: string
+          minLength: 1
+          maxLength: 65536
+          pattern: \S
+          not: {pattern: '\u0000'}
+          description: Exact prior name from this download detail, at most 65536 UTF-8 bytes. The comparison includes
+            whitespace and case. Supply only with name, without category or sizeBytes.
         category:
           $ref: '#/components/schemas/NullableCategory'
         sizeBytes:
