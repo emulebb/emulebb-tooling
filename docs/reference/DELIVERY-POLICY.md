@@ -173,6 +173,18 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   a fresh receipt. Use `--windows-smoke` or `--linux-proof` to reverify retained
   package and runtime bytes against the current pins. Rebuild affected proof
   when the selected source, inputs, or artifact bytes change.
+- Apply the same preflight to every companion, even if a draft consumer
+  already exists. Commit and push the referenced inputs in dependency order.
+  If Harness checks a Rust API before Rust can pin that Harness, first commit
+  the Rust API. Pin that revision and matching OpenAPI in Harness, then pin
+  that Harness in the Rust proposal. Push the referenced Rust API before
+  starting the Harness workflow that checks it. Verify the Git
+  objects selected by CI, including upgrade fixtures, in the local push
+  check. A sibling checkout can contain newer code than the CI pins.
+  Run the combined plan and receipt check before opening the companion.
+  Refresh both after any provider merge. If a check was missed, hold all
+  remaining merges, record the gap and verify the actual integrated inputs.
+  Later checks establish current readiness only.
 - For release-impacting work, the parent must verify one successful full
   unpublished candidate on the ready Rust PR before merging it. Merge
   providers first, bind the actual Builder main SHA and prepared image

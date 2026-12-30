@@ -68,6 +68,22 @@ tested the same APK on Android emulators for APIs 28–37 and verified an
 in-place upgrade from 0.1.0 on API 34. Physical devices, Android TV and
 Fire OS have separate test results.
 
+## Reopen An Existing Profile
+
+Before changing the launcher, user account or installation directory, check
+that the intended profile is mounted and writable. Look for your existing
+`emulebb-rust-settings.toml` and database. A new writable directory can start
+a fresh identity. If your usual settings or downloads are missing, stop
+the daemon and check the path before continuing.
+
+A direct launch defaults to the directory containing the executable. An
+explicit `--profile` overrides that default and the Linux and macOS launcher
+defaults. Relative paths start in the caller's working directory, so use an
+absolute path when a shortcut or scheduled task might change directories.
+If the selected profile cannot be opened, check its permissions and whether
+another daemon already owns it. For a container, verify the persistent
+profile volume before replacing the container.
+
 ## Verify Unattended Operation
 
 1. Start eMuleBB with its intended profile and writable storage. Allow room for
@@ -132,10 +148,20 @@ loopback if you only use it from the daemon PC.
 The default profile and `emulebb-rust-settings.toml` are beside the executable.
 For a separate writable profile, run
 `.\emulebb-rust.exe --profile <profile-directory>`. Open the browser console as
-described above. Keep the daemon process running while using the client; use
-WebUI shutdown or Ctrl+C in its console to stop gracefully. The ZIP does not
-install a Windows service. The hosted runner version is not an established
-oldest supported Windows version.
+described above. The ZIP does not install a Windows service. The hosted
+runner version does not establish an oldest supported Windows version.
+
+### Stop the Windows daemon
+
+Use WebUI shutdown or the authenticated REST shutdown request, including
+when the daemon has no attached console. In its own console, press Ctrl+C
+or, starting in 0.1.2, Ctrl+Break. Wait for the process to exit before
+restarting it, moving the profile or updating the program. In 0.1.2 a
+second console signal leaves the first shutdown's cleanup running.
+
+Closing the console window, signing out and shutting down Windows can cut
+short the time available to save state. Stop eMuleBB first. Forcibly
+terminating the process can skip cleanup entirely.
 
 ### Update a portable installation
 
@@ -207,8 +233,11 @@ emulebb-rust --profile "$HOME/.config/emulebb-rust"
 The CLI command explicitly chooses a writable profile because the installed
 binary lives under `/usr/lib/emulebb-rust`. Its bootstrap is
 `$HOME/.config/emulebb-rust/emulebb-rust-settings.toml`. Alternatively, use the
-desktop launcher, which chooses `$XDG_CONFIG_HOME/emulebb-rust` when set, or
-`~/.config/emulebb-rust`, and opens the browser console. The daemon has no
+desktop launcher, which opens the browser console. Starting in 0.1.2 it uses
+`$XDG_CONFIG_HOME/emulebb-rust` when `XDG_CONFIG_HOME` is absolute. An empty
+value falls back to `$HOME/.config/emulebb-rust`. A relative value triggers
+a warning and the same fallback. This fallback needs an absolute `HOME`.
+If neither root is available, pass `--profile` explicitly. The daemon has no
 implicit home-directory fallback when called directly.
 
 The dated nightly below declares `libc6 (>= 2.38)`, `libgcc-s1 (>= 4.2)` and
@@ -225,8 +254,8 @@ chmod +x ./<downloaded-file>.AppImage
 ./<downloaded-file>.AppImage
 ```
 
-Its launcher opens the browser and selects `$XDG_CONFIG_HOME/emulebb-rust` or
-`~/.config/emulebb-rust` for the profile and bootstrap. Pass
+Its launcher uses the same absolute XDG or home directory rules as the
+Linux desktop launcher for the profile and bootstrap. Pass
 `--profile <profile-directory>` to select another writable location. This
 packages the GNU daemon; host kernel, libraries and AppImage runtime/FUSE
 compatibility still matter. An exact oldest distribution or FUSE requirement
@@ -402,7 +431,9 @@ and has no Apple notarization. Follow the standard macOS
 **Privacy & Security** approval flow.
 
 The launcher starts the daemon and browser console and selects
-`~/Library/Application Support/emulebb-rust` for its writable profile. Its
+`~/Library/Application Support/emulebb-rust` for its writable profile. Starting
+in 0.1.2 it requires an absolute `HOME` for this default. If `HOME` is missing
+or relative, supply `--profile` with a writable directory. The profile's
 `emulebb-rust-settings.toml` contains the API key. The app can therefore run from
 an installation location that is not writable. Quit the app or use WebUI
 shutdown to stop the daemon. The launcher opens port 20017; open the matching
@@ -488,6 +519,14 @@ profiles and staged custom settings are preserved. The TOML bootstrap selects
 the REST listener; SQLite settings select storage and P2P binding.
 Stop with `docker stop emulebb-rust` and restart with
 `docker start emulebb-rust`. Preserve both volumes when replacing the image.
+
+Inside the image, s6 can restart the service after setup fails or the daemon
+exits, even after a WebUI shutdown. Attempts can repeat while the same
+container stays up. Docker's restart counter tracks the container itself.
+If startup errors repeat, check `docker logs --tail 100 emulebb-rust` for
+the first failure, then stop the container before correcting its settings or
+mount permissions. Check for one working WebUI after restarting it. Use
+`docker stop` to keep the service down while doing maintenance.
 
 The daemon serves plain HTTP; remote TLS belongs at a reverse proxy. P2P TCP/UDP
 routing and reachability need deliberate host/router configuration in addition

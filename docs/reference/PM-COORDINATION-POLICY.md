@@ -168,6 +168,9 @@ An independently delivered workstream requires its own batch approval.
 5. The parent owns integrated proof. Follow the
    [delivery gates](DELIVERY-POLICY.md#pull-requests-and-completion) for
    pre-PR evidence, approval, provider order, exact-head proof, and merging.
+   Record each proposed repository, its approved head and Builder receipt
+   together. Use Builder's `create-release-pr` for companions as well as
+   the Rust PR. A direct PR API call skips the live branch and receipt check.
 6. While GitHub runs platform matrices and analysis, advance reserved independent
    work only when useful to the authorized outcome; otherwise wait through the
    supported monitor. Local heavy validation stays serialized;

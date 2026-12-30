@@ -270,6 +270,14 @@ diagnostics go to stderr. No JSON input file or staged CLI transaction. REST
 handles atomic multi-field edits. Use canonical typed settings services, never
 direct package-specific SQL or a second parser/validation implementation.
 
+Before a manual rollback, `emulebb-rust --profile PATH check-backup UUID`
+inspects one native backup under the original stopped profile. The existing
+exclusive lock and immutable SQLite reads protect both databases from writes
+and automatic journal recovery. The command refuses unresolved sidecars,
+compares profile identities and checks the backup database and any bootstrap.
+See [manual recovery](../reference/GUIDE-GETTING-STARTED.md#check-one-backup-before-rollback)
+for the limits of the check and the matching binary requirement.
+
 ## Library, sharing and upload accounting
 
 ### Knowledge and locations

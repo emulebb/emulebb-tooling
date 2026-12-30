@@ -305,6 +305,22 @@ The owning item records implementation and exact-source qualification status.
 
 ## Report Problems Safely
 
+Use authenticated `GET /api/v1/diagnostics/support-report` without a request
+body or query. The `data` object is a limited `emulebb.support-diagnostics/2`
+report. Calendar fields use Unix seconds. Review the build details and
+categorised recent events before choosing what to share. The daemon reads
+only the active profile's regular logs. It omits free-form text, credentials,
+settings, paths and peer or content identifiers.
+
+Read `snapshot.segmentsRead`, `readIssues`, `malformedRecordsOmitted` and
+`truncated` before interpreting a gap. The reader scans at most 256 directory
+entries and selects up to two log tails totalling 256 KiB. It keeps at most
+200 events. An empty report can mean there are no retained logs.
+
+Both exports use the same capture slot. On `503 SERVICE_BUSY` with
+`Retry-After`, wait for the suggested number of seconds before requesting a
+new report. Never use the private capture as a fallback.
+
 Include the exact application version/source, contract version, operation and
 sanitized request/response when filing an ordinary issue. Diagnostic bundles
 contain private credentials and operator state; do not upload them unreviewed.

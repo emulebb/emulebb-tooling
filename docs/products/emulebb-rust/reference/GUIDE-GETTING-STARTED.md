@@ -198,7 +198,7 @@ uses the directory containing the executable. `--help` lists the public
 commands and `--version` reports the build identity.
 
 Stop the daemon before using `settings get KEY`, `settings set KEY VALUE`,
-`settings reset KEY`, or `import profile EXPORT [--hashes-only]`. Pass an
+`settings reset KEY`, `check-backup UUID` or `import profile EXPORT [--hashes-only]`. Pass an
 explicit `--profile PATH` before the subcommand. Relative profile and archive
 paths resolve from the calling shell's working directory. `settings get`
 prints the saved value with defaults resolved. Successful `set` and `reset`
@@ -243,6 +243,40 @@ backups outside a standard file manager's reach. Android can block installation
 of an older Stable APK over a newer Nightly. Preserve the backup outside the
 app before uninstalling, because Android removes private app data on uninstall.
 
+### Check one backup before rollback
+
+Leave the current profile where it is. Stop the daemon and close other
+commands and database tools. Find the backup path printed after upgrade or
+look for `.emulebb-upgrade-<UUID>/backup` in the original profile. Choose
+the backup you intend to restore. Pass only its UUID, as in this example.
+
+```text
+emulebb-rust --profile "my profile" check-backup 72492b2a-6516-43da-bdf0-56a963ea8200
+```
+
+The command uses the existing `.emulebb-profile.lock` and reads one native
+backup under that profile. Use local, regular files and directories. The
+checker refuses symbolic links or Windows reparse points inside the selected
+layout. It cannot establish a snapshot if either database has SQLite sidecars.
+Keep those files with their database. If a lock is missing, verify that you
+selected the original stopped profile. The check never creates a lock,
+starts services, migrates data or restores files.
+
+A successful check exits with code 0. It verifies the supported schema marker,
+SQLite `quick_check`, foreign keys, the profile identity and any backup
+bootstrap up to 1 MiB. Absence of the bootstrap can be legitimate. A nonzero
+exit means the check did not pass. Read the diagnostic before moving files.
+An unsupported schema or an unknown current identity leaves recovery
+unconfirmed.
+
+The backup records neither the exact build nor the snapshot time. Copying
+a database can change its modification time. Use your upgrade records to
+select the matching earlier binary and assess how old the saved progress is.
+This check cannot verify external payloads or guarantee that a build can
+resume transfers.
+
+### Restore the selected backup
+
 To restore an upgrade backup when you have profile access, stop every process
 using the profile. Move the current database, any SQLite `-wal`, `-shm`, or
 `-journal` files, the bootstrap TOML, and any pending
@@ -268,6 +302,27 @@ correct it while the daemon is stopped, then retry. For a blank
 Use `settings reset network.p2p.bindInterface` only if you want to use the
 default network interface. Pass `--profile PATH` before the settings command.
 
+## When Startup Fails
+
+A direct Windows or Unix launch exits with status `0` after a successful
+requested stop. Invalid command-line syntax normally returns `2`. A failed
+startup or runtime error can return `1`. A forced Windows termination can
+also return `1`. Check the first error, whether the daemon ever served
+authenticated requests and whether it logged a completed shutdown before
+deciding to retry.
+
+- For invalid bootstrap settings or an unavailable profile, check standard
+  error even if there is no log file. Correct the settings or restore the
+  intended writable mount. A busy profile requires its current owner to
+  finish. Leave the lock file in place.
+- For a busy REST listener, free the selected port or change the private
+  bootstrap setting below. Start one instance after correcting the problem.
+- If the WebUI opens but peer networking stays offline, check the log for
+  the configured TCP or UDP port. For a conflict on a fixed port, free the
+  port and choose **Servers > Connect** when you want to reconnect. Automatic
+  startup can retry a lost route or unavailable gateway. A port assigned by
+  a VPN provider follows the provider's renewal and replacement rules.
+
 ## Logging And Listener Troubleshooting
 
 Regular builds log INFO and above to the console, bounded REST buffer and daily
@@ -276,6 +331,16 @@ file-output failure warns and leaves console/API logging available. `RUST_LOG`
 controls the tracing filter, for example `warn` or `info,emulebb_core=debug`.
 The API buffer retains 2,000 entries and truncates rendered messages at 4 KiB;
 clearing that buffer does not delete retained files.
+
+In **Diagnostics**, select **Download support report** to save a limited
+JSON file for local review. It contains build details, recent event times,
+severity, categories, error summaries and counts of skipped records. A
+missing or truncated log can leave gaps. Review the file before sharing it.
+The WebUI sends nothing to support automatically.
+
+**Capture private bundle** is a separate, confirmed download for your own
+troubleshooting. It contains the API key, local paths, content and peer
+identifiers and raw logs. Keep this file private.
 
 On Windows, REST socket error 10013 means access denied. It can involve reserved
 ports, exclusive socket ownership or security software. Inspect the REST address

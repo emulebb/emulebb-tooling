@@ -394,6 +394,41 @@ paths:
             the storage read after the suggested delay if it is still needed.
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /diagnostics/support-report:
+    get:
+      tags: [Diagnostics]
+      summary: Prepare a limited report for the operator to review before sharing.
+      operationId: getSupportReport
+      description: |
+        Reads only the active profile's regular daemon logs. No query parameters
+        or request body are accepted. The response contains build details,
+        selected event categories and omission counts. It excludes credentials,
+        configuration, paths, peer and content identifiers and free-form text
+        from logs. No report is saved or sent to a third party. The encoded
+        envelope is limited to 128 KiB. The listener admits one diagnostic
+        capture or retained response across both exports.
+      responses:
+        "200":
+          $ref: "#/components/responses/SupportReportResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The limited reader or encoder failed. Diagnostic details stay private.
+        "503":
+          $ref: "#/components/responses/CapacityResponse"
+          description: |
+            `SERVICE_BUSY` when the listener has no support reader or the
+            capture slot is unavailable. Only an occupied slot carries a
+            `Retry-After` hint. A refused capture performed no log reads.
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /diagnostics/bundles:
     post:
       tags: [Diagnostics]
@@ -403,8 +438,8 @@ paths:
         Unsafe diagnostic endpoint. It requires API-key authorization and an
         explicit confirmation field in the request body. The complete bounded
         bundle is returned inline and is never persisted by the daemon. One
-        capture or retained capture response is admitted per listener. Concurrent
-        captures return HTTP 503 with SERVICE_BUSY. When the capture permit is
+        capture or retained capture response is admitted per listener across
+        both exports. Concurrent captures return HTTP 503 with SERVICE_BUSY. When the capture permit is
         occupied, Retry-After suggests a delay before a fresh confirmed request.
         The refused capture did not start. Ordinary status reads remain
         independent. Exact encoded size is measured before allocating the final
@@ -4695,6 +4730,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    SupportReportResponse:
+      description: Limited support report for local review.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SupportReportEnvelope"
     DiagnosticBundleResponse:
       description: Inline bounded diagnostic bundle.
       headers:
@@ -5809,6 +5853,136 @@ components:
           type: integer
           minimum: 0
           description: Count of upload slots and waiting entries retired immediately.
+    SupportReportEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/SupportReport"
+    SupportReport:
+      type: object
+      additionalProperties: false
+      required: [schema, capturedAt, build, included, excluded, limits, snapshot, recentLogs]
+      properties:
+        schema:
+          type: string
+          const: emulebb.support-diagnostics/2
+        capturedAt:
+          type: integer
+          minimum: 0
+          description: Report capture time in Unix seconds.
+        build:
+          type: object
+          additionalProperties: false
+          required: [version, channel, sourceRevision]
+          properties:
+            version: { type: string }
+            channel: { type: string }
+            sourceRevision: { type: string }
+        included:
+          type: string
+          const: Bounded timestamp, severity, component, safe event category and OS error summaries only
+        excluded:
+          type: array
+          items: { type: string }
+          const: [credentials, configuration, paths, peer identifiers, content identifiers, free-form messages]
+        limits:
+          type: object
+          additionalProperties: false
+          required: [maxReadBytes, maxSegments, maxRecords]
+          properties:
+            maxReadBytes: { type: integer, const: 262144 }
+            maxSegments: { type: integer, const: 2 }
+            maxRecords: { type: integer, const: 200 }
+        snapshot:
+          type: object
+          additionalProperties: false
+          required: [bytesRead, segmentsRead, truncated, malformedRecordsOmitted, readIssues]
+          properties:
+            bytesRead:
+              type: integer
+              minimum: 0
+              maximum: 262144
+              description: Tail bytes read, excluding a one-byte boundary probe per clipped segment.
+            segmentsRead:
+              type: integer
+              minimum: 0
+              maximum: 2
+              description: Zero when no retained segments are available.
+            truncated:
+              type: boolean
+              description: A directory, segment, byte or record bound applied, or an incomplete last record was skipped.
+            malformedRecordsOmitted:
+              type: integer
+              minimum: 0
+              description: Complete lines that could not be parsed or safely projected.
+            readIssues:
+              type: integer
+              minimum: 0
+              description: Directory entries or log segments skipped because they could not be admitted or read.
+        recentLogs:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SupportReportEvent"
+    SupportReportEvent:
+      type: object
+      additionalProperties: false
+      required: [timestamp, level, component, eventCode, errorPresent, osError]
+      properties:
+        timestamp:
+          type: integer
+          minimum: 0
+          description: Original event time in Unix seconds.
+        level:
+          type: string
+          enum: [ERROR, WARN, INFO, DEBUG, TRACE]
+        component:
+          type: string
+          enum: [daemon, core, ed2k, rest, metadata, kad, dependency]
+        eventCode:
+          type: string
+          enum:
+            - daemon_starting
+            - persistent_logging_unavailable
+            - delivery_copy
+            - delivery_publish
+            - delivery_verify
+            - delivery_io_slow
+            - delivery_deferred
+            - download_cleanup_capacity_deferred
+            - download_cleanup_failed
+            - kad_start_failed
+            - peer_connect_failed
+            - sharing_scan_failed
+            - discovery_servers_unavailable
+            - free_form_details_omitted
+        errorPresent:
+          type: boolean
+        osError:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [code, kind]
+          properties:
+            code: { type: integer, minimum: 1, maximum: 65535 }
+            kind:
+              type: string
+              pattern: "^[A-Za-z][A-Za-z0-9_]*$"
+              description: Operating system error category from the local Rust runtime.
+        timing:
+          type: object
+          additionalProperties: false
+          required: [dispatchMs, elapsedMs]
+          description: Available on slow delivery events with both measurements.
+          properties:
+            dispatchMs: { type: integer, minimum: 0 }
+            elapsedMs: { type: integer, minimum: 0 }
+        deferredJobs:
+          type: integer
+          minimum: 0
+          description: Available when cleanup was deferred for local capacity.
     DiagnosticBundle:
       type: object
       additionalProperties: false
