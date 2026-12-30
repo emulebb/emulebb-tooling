@@ -62,7 +62,7 @@ jobs:
         run: |
           python helpers/public-presence.py validate
           python scripts/docs-item-taxonomy-check.py
-          python scripts/docs-structure-check.py
+          python scripts/docs-structure-check.py --fail-on-wide-tables
           python scripts/ed2k-inventory-check.py
 
       - name: Build MkDocs site

@@ -45,6 +45,20 @@ owns their gates. Optional distribution channels and additional environments
 retain explicit owners and stay outside the phase-advancement gate. This scope
 classification does not remove any required CI or selected release check.
 
+## Daemon design principles
+
+Protect these properties when changing the Client. Each row gives an
+example of evidence to use when the change affects that property.
+
+| Property | Design rule | Evidence to look for |
+|---|---|---|
+| Independent scheduling | Give each subsystem a way to progress and cancel. Yield after bounded work. | Stall a scan. Check controls and unrelated transfers. |
+| Explicit ownership and bounded queues | Assign one owner. Cap items and bytes. Release space on cancellation. | Fill, drain and retry. Reject a late result from an old owner. |
+| Transactional persistence | Commit related writes together. Bound each transaction. Upgrade profiles automatically. | Interrupt a batch. Reopen and check all affected rows. |
+| Paginated, resource-bounded APIs | Bound request and response bytes, page size and work per call. | Measure first and last pages with a slow reader and concurrent writes. |
+| Event-driven execution | Wake on changes, cancellation or deadlines. Coalesce duplicate work. | Measure idle wakeups and race a new event against a worker going to sleep. |
+| Single deployable daemon | Minimize dependencies. Package the client, authenticated API and WebUI together. | Check size, startup and RAM on a small host with no side service. |
+
 ## Product Lifecycle
 
 | Repository or product | Lifecycle | Current role |

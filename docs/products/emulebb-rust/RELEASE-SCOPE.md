@@ -53,6 +53,15 @@ tracks Client fixes, upgrades from 0.1.1 and package qualification. Check the
 for evidence from each candidate. The published release lists the packages
 that passed qualification.
 
+The [0.1.2 documentation checklist](https://github.com/emulebb/emulebb-rust/issues/721)
+also covers changes integrated before milestone assignment. Reconcile the
+previous Stable tag, earlier development history, merged changes, active
+providers and release candidate. The [operator guides](README.md) explain
+the user-visible behavior. Check [storage and recovery](reference/GUIDE-RECOVERY.md)
+for upgrades, [networking](reference/GUIDE-NETWORKING.md) for route and
+callback limits, and [scalability](reference/GUIDE-SCALABILITY.md) for the
+workloads behind the published numbers.
+
 For a large library, measure the number of distinct files that receive a
 Kad source acknowledgement in five hours. Record how late refreshes run
 and how many known hashes and keywords a separate client can find. Keep

@@ -886,6 +886,24 @@ def assert_rest_contract_defers_to_openapi(issues: list[str], tooling: Path) -> 
             issues.append(f"{guide} duplicates a route owned by {schema.name} in {match.group(0).strip()}")
 
 
+def check_daemon_guidance(issues: list[str], tooling: Path) -> None:
+    """Check the active design review table and its two Rust entry points."""
+    direction = "docs/active/PRODUCT-DIRECTION.md"
+    section = (get_optional_text(tooling, direction) or "").partition("## Daemon design principles\n")[2]
+    rows = [line.strip("|").split("|") for line in section.split("\n## ", 1)[0].splitlines()
+            if line.startswith("| ") and line.endswith(" |")]
+    for name in ("Independent scheduling", "Explicit ownership and bounded queues",
+                 "Transactional persistence", "Paginated, resource-bounded APIs",
+                 "Event-driven execution", "Single deployable daemon"):
+        matches = [row for row in rows if row[0].strip() == name]
+        if len(matches) != 1 or len(matches[0]) != 3 or not all(cell.strip() for cell in matches[0]):
+            issues.append(f"{direction}: give {name} one design rule and one evidence example")
+    link = "../../../active/PRODUCT-DIRECTION.md#daemon-design-principles"
+    for document in ("reference/AGENT-POLICY.md", "design/architecture.md"):
+        assert_text_contains(issues, tooling, f"docs/products/emulebb-rust/{document}", link,
+                             f"Missing daemon design review link in {document}")
+
+
 def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
     """Keep the daemon, compatibility sources and implementation references discoverable."""
     core = "docs/WORKSPACE-POLICY.md"
@@ -936,6 +954,7 @@ def audit_doc_paths(root: Path) -> None:
     issues = collect_doc_path_issues(root)
     issues.extend(collect_current_doc_stale_reference_issues(root))
     tooling = resolve_workspace_path(root, r"repos\emulebb-tooling")
+    check_daemon_guidance(issues, tooling)
     check_protocol_guidance(issues, tooling)
     policy_text = r"repos\emulebb-tooling\docs\WORKSPACE-POLICY.md"
     agent_files = (

@@ -13,11 +13,27 @@ testing. [Download eMuleBB Rust](https://emulebb.org/downloads/)
 See [first launch](GUIDE-GETTING-STARTED.md) before starting the daemon, and the
 [release scope](../RELEASE-SCOPE.md) for the current compatibility rules.
 
+### Pick a deployment
+
+| I have… | Start with… | Check before launching |
+| --- | --- | --- |
+| A PC or Mac | [Windows](#windows), [macOS](#macos-intel-and-apple-silicon) or [Linux](#linux) | Writable profile, private console and folder permissions |
+| A NAS | [Containers](#containers) or a [native NAS package](#native-nas-packages) | CPU, volume paths and package-specific test coverage |
+| An always-on server | [Linux](#linux), [BSD](#bsd-native-packages) or [containers](#containers) | Storage mounts, restart policy and service account |
+| A phone or TV | [Android](#android-apk-or-native-shell) | System ABI, foreground service and storage access |
+| A small board or router | [Linux](#linux) or [OpenWrt](#openwrt) | Memory, free space and the exact platform build |
+
+For a small host, review the [measured workloads](GUIDE-SCALABILITY.md).
+Before exposing a listener, check [networking and security](GUIDE-NETWORKING.md).
+Keep peer ports separate from browser access. Package availability and
+test coverage vary by release. Use the selected release's checksums and
+installation reports for that build.
+
 ## Choose A Native Package
 
 The filenames below are suffixes following `emulebb-rust-v<VERSION>`. `x64`,
-`x86_64` and `amd64` refer to the same CPU family; `ARM64` and `aarch64` refer to
-the other native family. Match the package to the system running the daemon,
+`x86_64` and `amd64` refer to the same CPU family. `ARM64` and `aarch64` both refer to
+64-bit Arm. Match the package to the system running the daemon,
 which can differ from the computer displaying its browser console. The
 selected release lists the packages available for each CPU.
 
@@ -83,6 +99,10 @@ absolute path when a shortcut or scheduled task might change directories.
 If the selected profile cannot be opened, check its permissions and whether
 another daemon already owns it. For a container, verify the persistent
 profile volume before replacing the container.
+
+When replacing 0.1.1 with 0.1.2, stop the earlier daemon before the new
+one opens its profile. See [storage and recovery](GUIDE-RECOVERY.md) for
+automatic upgrades, backup checks and matching-binary rollback.
 
 ## Verify Unattended Operation
 

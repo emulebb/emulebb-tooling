@@ -58,6 +58,10 @@ Do not load unrelated Rust annexes merely because the repository is active.
 
 ## Design And Qualification
 
+- Apply the [daemon design principles](../../../active/PRODUCT-DIRECTION.md#daemon-design-principles)
+  when implementing and reviewing Client changes. Identify the affected
+  owners, bounds, wakeups and failure paths. Verify those properties at
+  their shared boundary and record the result in the owning issue.
 - Use large libraries, all affected supported platforms, and constrained
   systems as design inputs. For material changes, identify how work grows
   with library size and what bounds memory, CPU, disk I/O and concurrency.

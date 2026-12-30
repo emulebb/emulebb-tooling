@@ -13,6 +13,10 @@ search eD2K and Kad, manage downloads, and share your libraries.
 
 ## First Launch
 
+If you want to supply your own discovery lists from the start, set the
+[discovery preference](#use-local-discovery-files) before the first daemon
+launch. Otherwise the daemon can fetch missing lists at startup.
+
 Use the [platform download and run guide](GUIDE-DOWNLOADS-PLATFORMS.md) to select
 and launch the matching Windows ZIP, Linux DEB/AppImage/musl archive, macOS app,
 Debian/Alpine container, signed Android 9+ APK, or native Android shell
@@ -28,42 +32,42 @@ README shipped with your selected package for its exact qualified behavior.
 Without `--profile`, the daemon uses the **directory containing its executable**
 on every platform, independently of the shell working directory. A missing
 bootstrap is created from the canonical packaged template. There is no home,
-XDG or Local AppData fallback; an unwritable executable directory fails visibly.
+XDG or Local AppData fallback. An unwritable executable directory fails visibly.
 Open `http://127.0.0.1:20017/` and enter
 `change_me_123change_me_123change_me_123`. Choose your own key in the private
 `emulebb-rust-settings.toml` bootstrap for your deployment. Existing profiles are never
 overwritten by startup. Use `--profile <writable-directory>` to override the
-profile; missing directories/configuration are created. Relative arguments
+profile. The daemon creates missing directories and configuration. Relative arguments
 resolve from the shell working directory. `--profile .` equals the default only
 when the shell working directory is the executable directory.
 
 | Launch mode | Profile selection |
 | --- | --- |
 | Direct daemon, every platform | Directory containing the executable |
-| Explicit `--profile <directory>` | Selected directory; relative to shell working directory |
+| Explicit `--profile <directory>` | Selected directory, relative to the shell working directory |
 | Linux desktop launcher / AppImage | Explicit `$XDG_CONFIG_HOME/emulebb-rust` or `~/.config/emulebb-rust` |
 | macOS app launcher | Explicit `~/Library/Application Support/emulebb-rust` |
 | Official container | Explicit `/config/emulebb-rust` |
-| Android APK | App-owned private profile; controlled by the foreground service |
+| Android APK | App-owned private profile controlled by the foreground service |
 | Android native archive / Termux | Directory containing the executable, or explicit `--profile` |
 
-Installed CLI binaries may live in read-only directories; pass a writable
+Installed CLI binaries may live in read-only directories. Pass a writable
 `--profile` instead of running them with elevated permissions. A profile
 override does not repair an incompatible database.
-The one-shot [stock/MFC importer](GUIDE-PROFILE-IMPORT.md) retains its explicit
+The one-shot [profile importer](GUIDE-PROFILE-IMPORT.md) retains its explicit
 manifest-validation workflow.
 
 Follow the [portable update procedure](GUIDE-DOWNLOADS-PLATFORMS.md#update-a-portable-installation)
 to replace the application files and preserve the selected profile and payloads.
 
-**REST binding does not select offline P2P.** Startup may fetch trusted discovery
-inputs and start configured networking. Use a deliberately isolated configuration
-and the supported harness when testing offline; a first launch is not that harness.
+**The REST listener controls access to the console and API.** Binding it
+to loopback still allows peer traffic and discovery requests. Use an
+isolated network and the supported harness for offline tests.
 
 ## Profile And Control-Plane Settings
 
 The minimal bootstrap TOML owns REST binding/authentication and optional asset
-location. The canonical ready configuration is:
+location. Native packages use these defaults.
 
 ```toml
 [rest]
@@ -74,30 +78,32 @@ api_key = "change_me_123change_me_123change_me_123"
 Startup rejects
 blank, documented placeholder, whitespace-padded, non-printable and shorter-than-32
 character keys. The ready starter key has 39 ASCII characters. Unix profile and
-bootstrap permissions are private (`0700`/`0600`); permissive existing bootstrap
+bootstrap permissions are private (`0700`/`0600`). Permissive existing bootstrap
 files are rejected with a remediation message. Never commit this file.
 
 Mutable client/network settings live in SQLite and are exposed by Settings and
 the [API](../api/GUIDE-API-CONSUMERS.md). Do not add a second set of runtime keys
 to bootstrap TOML. The default listener accepts connections on every IPv4
 interface. Open `http://127.0.0.1:20017` locally or use the host's address from
-another device. The daemon serves authenticated plain HTTP. `webui` normally sits beside the executable;
-optional `[rest].web_root_dir` resolves relative to the profile when not absolute.
+another device on a trusted network. The daemon serves plain HTTP.
+Replace the starter key before allowing remote access. Keep port 20017
+private and use an HTTPS proxy or SSH tunnel across untrusted networks.
+The daemon looks for `webui` beside the executable by default. A relative
+`[rest].web_root_dir` resolves from the profile.
 
 In **Settings → Network**, **Client identity** defaults to **eMuleBB Rust**.
-Select **Stock eMule 0.72a** to omit the mod tag from peer handshakes.
-Both modes default to `https://emulebb.org` as the nickname. Changes
-to either setting take effect after restart.
+The alternate identity omits the mod tag from peer handshakes. The default
+nickname is `https://emulebb.org`. Restart after changing either setting.
 
 ## Connect And Check Reachability
 
 Review **Network**, **Servers** and **Kad** in the console. Check your intended
 P2P interface and incoming/category directories before starting transfers.
 First-run listener defaults are eD2K TCP 20019, Kad UDP 20020 and REST TCP 20017.
-Router/firewall/container mappings must match your chosen settings; High ID is
+Router/firewall/container mappings must match your chosen settings. High ID is
 not guaranteed behind every NAT, router or VPN.
 
-If route detection is ambiguous, stop the daemon and save the intended interface:
+If route detection is ambiguous, stop the daemon and save the intended interface.
 
 ```text
 emulebb-rust --profile "PATH_TO_PROFILE" settings set network.p2p.bindInterface "INTERFACE_NAME"
@@ -106,30 +112,60 @@ emulebb-rust --profile "PATH_TO_PROFILE" settings set network.p2p.bindInterface 
 Restart the daemon after saving. Resolve an ambiguous P2P bind before starting
 transfers. VPN use is optional and does not itself establish native leak-safety proof.
 
-Fresh discovery initialization is tracked in SQLite independently of list
-contents. Failed initialization leaves the console available and retries at the
-next launch. An explicitly initialized empty list stays empty; Kad does not
-silently use hidden fallback seeds, while explicit operator bootstrap endpoints
-remain available. Validated `server.met`/`nodes.dat` input records are imported
-into SQLite; those source files are not written as profile state. Runtime
-persistence qualification remains tracked by
-[RUST-FEAT-062](https://github.com/emulebb/emulebb-rust/issues/233).
+See [Networking](GUIDE-NETWORKING.md) to check TCP and UDP separately,
+use a forwarded VPN port or manage Kad Buddy connections.
+
+### Use local discovery files
+
+To skip automatic list downloads on a new CLI profile, run this command
+before starting the daemon. Use the same profile when you launch it.
+
+```text
+emulebb-rust --profile "my profile" settings set network.autoSeedDiscovery false
+```
+
+On an existing profile, open **Settings** and find **Fetch initial discovery
+lists automatically**. Clear **Use default** if selected, clear **Enabled**,
+choose **Save** and restart. Automatic connection attempts have a separate
+setting. You can still request a URL import yourself.
+
+In **Servers**, choose a local `server.met` file. In **Kad**, choose
+`nodes.dat`. Select **Import local file** for each file you want to use
+(1–8192 bytes each). Check how many records the daemon accepted. Local
+imports work without a network route and leave network settings unchanged.
+
+The daemon stores accepted records in SQLite and discards the uploaded
+document. Temporary Kad bootstrap hints expire at restart. A valid empty
+list marks discovery as initialized and preserves existing records.
+If all records were ineligible, choose a different list. With automatic
+fetches enabled, failed initialization retries at the next launch.
+[Discovery and persistence details](../api/GUIDE-API-CONSUMERS.md#start-with-local-discovery-files)
+· [Persistence qualification](https://github.com/emulebb/emulebb-rust/issues/233)
 
 ## Search, Download And Share
 
-In 0.1.1 and later, open the same daemon address on your computer or phone.
-On a phone, the bottom navigation gives you **Downloads**, **Search**, and
-**Library**. Open **More** for settings, sharing, and network tools.
-Dark is the default appearance in 0.1.1. Choose Light or System from the
-appearance menu to change it. The screenshots show example data.
+Open the same daemon address on your computer or phone. The screenshots
+show the 0.1.2 WebUI with example data. On a phone, the bottom bar gives
+you **Downloads**, **Search** and **Library**. Open **More** for settings,
+sharing and network tools. The appearance menu offers Dark (the default),
+Light and System.
 
 ### Search and queue
 
-Open **Search**, choose eD2K or Kad, and enter a file name such as **Sample
-File**. Check the size and source counts, then queue a result you are entitled
-to download. Availability depends on other peers and on your network
-connection. If you already have a file link, open **Downloads** and choose
-**Add eD2K links**.
+Open **Search**, enter `Sample File` or another file name, leave **Automatic**
+selected and choose **Start**. For at least one reported complete copy,
+set **Minimum complete sources** to `1` under **Advanced search filters**
+before starting. This limits Automatic to eD2K servers. Clear the minimum
+to search Kad.
+
+- If local filters excluded every candidate, relax a filter and try again.
+  If no candidates arrived, check the connection and search status first.
+  An interrupted search can still have useful results.
+- If you see **Check the name**, different networks reported conflicting
+  titles for the same file. Review them before deciding what to download.
+- Check size and source counts, then queue a file you have permission to
+  download. For links, open **Downloads → Add eD2K links**, paste one per
+  line and choose **Add links**. Review the outcome for each link.
 
 ![Desktop Search shows eD2K and Kad results in a table](../../../assets/emulebb-rust/webui-desktop-search.png)
 
@@ -163,6 +199,23 @@ to open details or start, stop, and verify the transfer. Swipe a wide table
 sideways to see its remaining columns. The source table includes discovery
 network, connection route, peer software, and address.
 
+- For a queued file, check **Wait reason**. You may need to reconnect,
+  restore access to storage or wait for a source or a free download slot.
+  **Earliest retry** shows when another attempt becomes possible.
+- To change the proposed file name before delivery, choose **Edit download
+  name** when available, enter the new name and choose **Save name**.
+  If another edit arrived, review the current name before saving again.
+- If a verified file is waiting for delivery, check the destination folder
+  and free space. Wait if the daemon says it will retry automatically.
+  When **Retry delivery** appears, fix the problem and choose it to reuse
+  the verified data. Check **Delivery** for the final path.
+
+In **Sources**, use **Browse shared files** when available. **Reported by
+peer** identifies ratings and media details from that peer in live and saved
+lists. Select files, choose **Queue selected** and review each outcome in
+**Peer downloads**. If the result is uncertain, use **Check downloads**
+before retrying.
+
 ![Phone Downloads table with transfer status and progress](../../../assets/emulebb-rust/webui-phone-downloads.png)
 ![Phone download actions with details, stop, and verification in a bottom sheet](../../../assets/emulebb-rust/webui-phone-download-actions.png)
 ![Phone download details with transfer information and the Sources tab](../../../assets/emulebb-rust/webui-phone-download-detail.png)
@@ -179,6 +232,12 @@ and use **Library** to check the file list and inspect a file. The Library row
 menu lets you open file details or copy its eD2K link. Each shared folder is
 scanned recursively. For a first test, use a dedicated sample folder and
 check its contents before sharing it.
+
+In **Library**, select up to 100 files on the page and choose **Enable
+sharing for selected** or **Disable sharing for selected**. This changes
+sharing for every complete copy of each selected hash. Partial transfers
+remain independent. Open **Sharing results** to check each file and use
+**Retry failed** if needed.
 
 ![Phone Library table with file names and technical columns](../../../assets/emulebb-rust/webui-phone-library.png)
 
@@ -204,7 +263,7 @@ paths resolve from the calling shell's working directory. `settings get`
 prints the saved value with defaults resolved. Successful `set` and `reset`
 commands produce no standard output. `import profile` prints a JSON summary. The
 [profile import guide](GUIDE-PROFILE-IMPORT.md) explains how to prepare the
-archive from stock eMule or eMuleBB MFC.
+archive from a supported earlier client.
 
 Quote paths and values that contain spaces.
 
@@ -222,7 +281,9 @@ destination as part of the offline operation.
 Stop gracefully using the console/API shutdown operation or the process/service's
 normal stop. Preserve the stopped profile, payloads and old binary before an
 update. Check the selected build's release notes for the supported upgrade
-baseline.
+baseline. Version 0.1.2 opens schema 159 directly and upgrades schemas
+147–158 automatically. Stable 0.1.1 uses schema 150. The database upgrade
+leaves the bootstrap TOML unchanged.
 
 When a build supports the existing profile schema, its first startup backs up
 the database and any existing bootstrap TOML before applying a required
@@ -291,8 +352,8 @@ their existing locations. Restoring the backup also restores recorded settings
 and transfer progress to that point in time.
 
 An unsupported older schema requires a fresh profile. Keep the previous
-profile and binary available to access its state. The stock/MFC importer
-reads the old eMule configuration and applies completed-library data to a
+profile and binary available to access its state. The profile importer
+reads the earlier configuration and applies completed-library data to a
 current Rust profile after any supported destination upgrade. See
 [the import guide](GUIDE-PROFILE-IMPORT.md).
 
@@ -326,11 +387,11 @@ deciding to retry.
 ## Logging And Listener Troubleshooting
 
 Regular builds log INFO and above to the console, bounded REST buffer and daily
-JSON Lines under `<profile>/logs`. The logger retains the newest eight files;
-file-output failure warns and leaves console/API logging available. `RUST_LOG`
+JSON Lines under `<profile>/logs`. The logger retains the newest eight files.
+A file output failure triggers a warning and leaves console/API logging available. `RUST_LOG`
 controls the tracing filter, for example `warn` or `info,emulebb_core=debug`.
-The API buffer retains 2,000 entries and truncates rendered messages at 4 KiB;
-clearing that buffer does not delete retained files.
+The API buffer retains 2,000 entries and truncates rendered messages at 4 KiB.
+Clearing that buffer does not delete retained files.
 
 In **Diagnostics**, select **Download support report** to save a limited
 JSON file for local review. It contains build details, recent event times,
@@ -344,7 +405,7 @@ identifiers and raw logs. Keep this file private.
 
 On Windows, REST socket error 10013 means access denied. It can involve reserved
 ports, exclusive socket ownership or security software. Inspect the REST address
-in the error separately from your P2P interface. For the default port:
+in the error separately from your P2P interface. Use these checks for the default port.
 
 ```powershell
 netsh interface ipv4 show excludedportrange protocol=tcp
@@ -355,8 +416,8 @@ Choose an available loopback port if needed. Stop the daemon and set
 `bind_addr = "127.0.0.1:14711"` under `[rest]` in the private bootstrap TOML.
 Restart the daemon and browse to that address. This does not change eD2K/Kad
 ports. For ambiguous P2P routing,
-`Get-NetAdapter | Select-Object Name, Status` identifies Windows interface names;
-save the intended name with the offline settings command above, then restart.
+`Get-NetAdapter | Select-Object Name, Status` identifies Windows interface names.
+Save the intended name with the offline settings command above, then restart.
 
 The browser console is served at the REST origin root, with history routes such
 as `/downloads` and static `/assets`. Reverse-proxy subpath mounting is not part
@@ -368,10 +429,10 @@ of the current deployment contract. Keep the complete packaged asset directory.
 | --- | --- |
 | Executable will not start | CPU/package match and the selected build's host dependencies |
 | Console assets missing | Complete package layout, adjacent `webui`, configured asset root |
-| API returns 401 | Exact private `X-API-Key`; do not substitute Basic/Bearer authentication |
+| API returns 401 | Exact private `X-API-Key`. Do not substitute Basic/Bearer authentication |
 | REST bind fails | Occupied/reserved port and configured loopback listener, separately from P2P |
 | Default route ambiguous | Explicit intended P2P interface, then persist through Settings |
-| Schema rejected | Preserve the old profile; select an entirely fresh profile for the new binary |
+| Schema rejected | Preserve the old profile. Select an entirely fresh profile for the new binary |
 
 Regular logs are available in the console, bounded API log buffer and retained
 profile log files. Diagnostic bundles are **private operator evidence** and can
@@ -379,5 +440,5 @@ contain the exact API key, paths, identifiers and logs. Do not attach them
 unreviewed to a public issue. Report suspected vulnerabilities through the
 [private security route](https://github.com/emulebb/emulebb-rust/security/advisories/new).
 
-Next: [API consumers](../api/GUIDE-API-CONSUMERS.md),
+See also [API consumers](../api/GUIDE-API-CONSUMERS.md),
 [contributors](GUIDE-CONTRIBUTING.md), or [release scope](../RELEASE-SCOPE.md).

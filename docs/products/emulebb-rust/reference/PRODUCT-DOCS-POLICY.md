@@ -32,6 +32,18 @@ and its release evidence.
 - Verify the documented profile upgrade and rollback paths and update examples
   alongside any CLI or API contract changes. Preserve inbound URLs and dated
   evidence when retiring obsolete instructions.
+- Keep a release-to-documentation checklist on the owning GitHub issue.
+  At candidate freeze compare the previous tag, preserved development
+  history, merged PRs, current workstream, issue updates and selected
+  providers. Check every delivered area against the actual documentation,
+  settings and release notes. Recheck any subsequent delta.
+- Lead with the task a user can complete. Avoid competitor comparisons.
+  Tie performance and recovery claims to the measured revision, duration,
+  resource limits and workload. Distinguish retained history from active
+  transfers and successful publication from independent discovery.
+- Check badge responses, image provenance and rendered links. Inspect the
+  deployed layouts at desktop and phone widths. Keep historical results
+  separate from candidate qualification.
 - Run the documentation validators and strict MkDocs build. Publish guidance
   for new behavior with the release that ships it.
 - Follow the [public release checklist](../../../reference/PUBLIC-PRESENCE-CONTRACT.md#publish-a-stable-release-on-emulebborg)

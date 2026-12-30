@@ -1,16 +1,29 @@
-# emulebb-rust Architecture
+# eMuleBB Rust architecture
 
-`emulebb-rust` is the forward Rust eD2K/Kad client: an eD2K + Kademlia peer that
-runs as a headless daemon and exposes its entire control surface over a REST API
-(`/api/v1/*`). The daemon assembles the core, protocol and transfer subsystems,
-and SQLite persistence. Shared settings and diagnostics are separate crates.
+The daemon keeps working after you close the browser. One asynchronous
+Rust process owns eD2K and Kad sessions, file transfers and the profile.
+The included WebUI and external controllers use the same authenticated
+[REST API](../api/GUIDE-API-CONSUMERS.md) under `/api/v1`.
 
-A guiding principle is **REST as the control plane**: the daemon owns the live
-network state, and operator or external-controller actions are expressed as
-REST calls rather than internal automation rules. The core owns client behavior
-that cannot be delegated to a controller. The forward bounded-monolith suite
-design is documented separately in
-[`integrated-suite`](integrated-suite.md); this document describes current code.
+## How the daemon shares a small host
+
+| What the operator sees | What the daemon does |
+|---|---|
+| A busy share scan can coexist with transfers. | Schedules storage and peer work independently. Hands off work through bounded queues and reports pressure when capacity runs out. CPU and disk are still shared. |
+| Large libraries can be browsed a page at a time. | Uses shared indexes for lookups and cursor pages on large collections. Native folder watching can update individual files. A missed event or a scan error can require reconciliation. |
+| A restart can reuse completed work. | Commits related metadata changes together in SQLite, then reconciles saved state with the files that are actually present. [Recovery](../reference/GUIDE-RECOVERY.md) explains the limits. |
+| A quiet installation can wait for work. | Wakes on channel messages, network events and timers. Protocol refreshes, connectivity checks and scheduled scans can still run while the browser is closed. |
+| Controls and diagnostics agree on who owns an operation. | Keeps mutable protocol state with its owner. Other tasks send requests and read snapshots. A request can finish after its caller disconnects. |
+
+See [measured workloads](../reference/GUIDE-SCALABILITY.md) for the host
+limits, job states and results of controlled runs. The
+[planned suite](integrated-suite.md) describes longer-term work.
+
+The [daemon design principles](../../../active/PRODUCT-DIRECTION.md#daemon-design-principles)
+define how to review scheduling, ownership, persistence, bounded API reads,
+idle execution and the cost of deployment. A subsystem can have an independent
+schedule within the same process. Use the existing runtime and wake it on
+events or deadlines. Keep one authoritative owner for each mutable state.
 
 The diagrams below are layered from the outside in: workspace crate graph →
 runtime composition → eD2k internals → Kad DHT stack → persistence.
@@ -323,13 +336,20 @@ IPv4 tracker keeps at most 8,192 sends per minute and reserves 512 for
 foreground work. This bounds sustained publication at 128 packets per second
 before per-address limits or competing traffic.
 
+The scheduler checks current file eligibility and groups up to 150 matching
+files per keyword search. A short per-target pause gives destination budgets
+time to recover between groups. Per-file refresh times and remote load
+deferrals are tracked separately. A local refusal can return work to the
+queue. A timeout can also mean that a peer accepted a packet and the
+response was lost. Check a hash and a distinct search term independently
+before concluding that other peers can find the file.
+
 For inbound Buddy service, the transfer owner publishes the connection
 budget, upload limit and operator setting together. Pending offers consume
 the same budget as attached peers. A positive reduction lets existing
 relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
-[Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service) ·
-[njMule implementation reference](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/peer/buddy_link.rs#L69-L100)
+[Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
 
 Profile schema 159 accepts the optional live `network.rememberKadBuddies`
 override. Existing profiles retain the default of remembering candidates.
@@ -358,8 +378,7 @@ clean Kad shutdown checkpoints up to 16 previously verified outgoing
 peers in the profile. Each hint expires 14 days after verification.
 Duplicates by peer hash or IP replace older entries. Three unanswered
 attempts, a conflicting response or a failed handshake retire a hint.
-The [njMule history bounds](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/kad/buddy_store.rs#L4-L26)
-inform the size and lifetime.
+Candidate history is a starting point for discovery. It never authorizes a callback.
 
 An admitted search for our own Buddy can spend up to five of its ten
 requests early. An eligible peer must match an existing routing seed's

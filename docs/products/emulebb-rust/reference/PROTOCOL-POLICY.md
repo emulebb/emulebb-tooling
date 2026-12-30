@@ -64,6 +64,11 @@ own tests, including constrained devices and headless operation. Prefer an
 existing Rust owner over a parallel subsystem. Reuse code only when license
 terms allow it and preserve required attribution.
 
+For 0.1.2, the [njMule implementation reference](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/peer/buddy_link.rs#L69-L100)
+informed the adaptive Buddy service budget. The [njMule history bounds](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/kad/buddy_store.rs#L4-L26)
+informed the number and expiry of saved candidates. Treat these links as
+design history. Check the latest revisions before revisiting either choice.
+
 These projects carry no interoperability requirement. They do not change
 stock behavior, extension approval, or the native test matrix. Review
 relevant sources in place. No extra local checkout or build is required.
