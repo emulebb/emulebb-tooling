@@ -344,7 +344,7 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `network.ed2kEnabled` | `bool` | `true` | boolean | restart |
 | `network.kadEnabled` | `bool` | `true` | boolean | restart |
 | `network.autoConnect` | `bool` | `true` | boolean | restart |
-| `network.autoSeedDiscovery` | `bool` | `true` | Download initial lists for enabled networks | restart |
+| `network.autoSeedDiscovery` | `bool` | `false` on Android, `true` elsewhere | Fetch missing initial lists for enabled networks. Independent of auto-connect | restart |
 | `network.rememberKadBuddies` | `bool` | `true` | Retain recently verified Buddy candidates across restarts | live |
 | `network.p2p.bindIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.p2p.bindInterface` | `Option<String>` | `null` | nonempty UTF-8;256 bytes max; nullable | restart |

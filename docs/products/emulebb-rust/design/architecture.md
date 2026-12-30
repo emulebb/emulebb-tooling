@@ -359,9 +359,10 @@ delayed shutdown cannot restore those rows. Recovery counters belong to
 the running network and never go into the profile.
 
 Profile schema 158 permits the optional `network.autoSeedDiscovery`
-override. Upgrading leaves existing settings and their edit revision
-intact. New and upgraded profiles allow automatic initial seeding for
-enabled networks by default. Local discovery imports keep the original
+override. Upgrades preserve the original settings document and its edit
+revision. Without an explicit choice, Android keeps automatic list downloads
+off and other targets enable them for enabled networks. Local discovery
+imports keep the original
 8192-byte download limits and store accepted records in SQLite. A valid
 empty list records an operator choice. A list with no eligible records
 does not suppress an initial fetch on the next enabled startup.

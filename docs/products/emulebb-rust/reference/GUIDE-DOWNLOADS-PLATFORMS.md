@@ -706,6 +706,13 @@ installation from that download source when Android asks. Open eMuleBB and:
    `0.0.0.0:20017`, and a browser on the same device can open
    `http://127.0.0.1:20017/`. The APK generates its own first-run key.
    Use the WebUI for client settings, search, sharing and transfers.
+5. On Android, automatic list downloads are off by default. Import
+   `server.met` in **Servers** or `nodes.dat` in **Kad**, enter a URL or
+   add a server. To download missing lists automatically, follow
+   [the discovery instructions](GUIDE-GETTING-STARTED.md#use-local-discovery-files)
+   and restart the service. List providers see your IP address. An upgrade
+   keeps saved choices and existing lists. The same default applies to
+   the native Android shell archive.
 
 #### Why the shared folders are under Download
 

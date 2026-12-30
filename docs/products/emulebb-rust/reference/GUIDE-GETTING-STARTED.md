@@ -117,17 +117,22 @@ use a forwarded VPN port or manage Kad Buddy connections.
 
 ### Use local discovery files
 
-To skip automatic list downloads on a new CLI profile, run this command
-before starting the daemon. Use the same profile when you launch it.
+Android starts with automatic list downloads turned off. On other
+platforms the daemon downloads missing lists by default. To skip this
+on a new CLI profile, run the following command before starting the
+daemon. Use the same profile when you launch it.
 
 ```text
 emulebb-rust --profile "my profile" settings set network.autoSeedDiscovery false
 ```
 
-On an existing profile, open **Settings** and find **Fetch initial discovery
-lists automatically**. Clear **Use default** if selected, clear **Enabled**,
-choose **Save** and restart. Automatic connection attempts have a separate
-setting. You can still request a URL import yourself.
+In the WebUI, open **Settings** and find **Fetch initial discovery lists
+automatically**. Clear **Use default** and choose whether to enable it.
+Save and restart. The daemon checks only enabled networks. It requests
+lists from `upd.emule-security.org` and may also try `emuling.gitlab.io`
+and `www.gruk.org` for servers. Each provider you contact sees your IP
+address. You can instead enter a URL or import local files. Automatic
+connection attempts have a separate setting.
 
 In **Servers**, choose a local `server.met` file. In **Kad**, choose
 `nodes.dat`. Select **Import local file** for each file you want to use
@@ -138,7 +143,8 @@ The daemon stores accepted records in SQLite and discards the uploaded
 document. Temporary Kad bootstrap hints expire at restart. A valid empty
 list marks discovery as initialized and preserves existing records.
 If all records were ineligible, choose a different list. With automatic
-fetches enabled, failed initialization retries at the next launch.
+downloads enabled, the daemon retries failed downloads after 30 seconds,
+doubling the delay up to one hour.
 [Discovery and persistence details](../api/GUIDE-API-CONSUMERS.md#start-with-local-discovery-files)
 · [Persistence qualification](https://github.com/emulebb/emulebb-rust/issues/233)
 

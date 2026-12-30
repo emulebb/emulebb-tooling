@@ -3,7 +3,7 @@
   "status": "CURRENT_CATALOG_SOURCE_REVIEWED",
   "ownerIssue": "https://github.com/emulebb/emulebb-rust/issues/297",
   "reviewSourceRevision": "74919b77",
-  "defaultStatus": "The compiled settings catalog has 68 leaves, including controls for automatic discovery, Kad publication rate and Buddy capacity.",
+  "defaultStatus": "The compiled settings catalog has 68 leaves, including controls for automatic discovery, Kad publication rate and Buddy capacity. The default field describes non-Android builds. Apply platformDefaults for the selected target.",
   "naming": "TOML/Rust/SQL snake_case, JSON camelCase, URL kebab-case. Current-contract validation only; no aliases, compatibility shims, fallback keys, remapping, retired-input handling or removed-name tests.",
   "commonContract": {
     "definitionOwner": "emulebb-settings",
@@ -220,6 +220,7 @@
       "type": "boolean",
       "unit": "none",
       "default": true,
+      "platformDefaults": {"android": false},
       "validation": {
         "kind": "boolean"
       },

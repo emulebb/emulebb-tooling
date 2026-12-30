@@ -363,11 +363,14 @@ downloads emits one `bulk-change` reset in the current event epoch.
 For VPN forwarding, reachability checks and Kad Buddy setup, see
 [Networking](../reference/GUIDE-NETWORKING.md).
 
-Set `network.autoSeedDiscovery` to `false` before first startup for a
-profile that should never download built-in seed lists. Changes take
-effect on restart. The default is `true`. Only enabled protocols can
-use their built-in sources. `network.autoConnect` controls connection
-attempts separately. Explicit URL imports still need an admitted route.
+Read the target daemon's default for `network.autoSeedDiscovery` before
+changing it. Android defaults to `false` and other targets to `true`.
+Explicit choices survive upgrade. A change takes effect on restart.
+Only enabled networks can fetch missing lists. The daemon retries failed
+downloads after 30 seconds and doubles the interval up to one hour.
+`network.autoConnect` controls connection attempts separately. Explicit
+URL imports still need an admitted route. List providers see the caller's
+outbound IP address.
 
 Send the original file bytes with the usual credentials and
 `Content-Type: application/octet-stream`. The limit is 8192 bytes.

@@ -1342,10 +1342,11 @@ Shared peer TCP/UDP transports are enabled when either discovery network is
 enabled. Create a new identity once, including its protocol markers; reuse the
 stored identity on subsequent starts without rewriting it.
 
-Automatically fetch and validate `server.met` and `nodes.dat` on fresh-profile
-initialization and import directly into SQLite. Do not retain or write back
-downloaded source files. Kad runtime routing state also uses the coordinated
-database owner.
+On Android, start without automatic discovery downloads. On other
+platforms enable them by default. Apply explicit `network.autoSeedDiscovery`
+choices on restart. Only enabled networks that still need initialization
+may fetch `server.met` or `nodes.dat`. Store accepted durable records in SQLite
+and discard the downloaded files. Kad bootstrap-only hints stay in memory.
 
 Use the same **8 KiB (8,192 bytes) per-document ceiling** for automatic bootstrap
 and manual server.met/nodes.dat imports. These input bounds do not limit the
@@ -1361,15 +1362,16 @@ before returning 200. Save the accepted set in one transaction: a database write
 failure rolls that transaction back. Retain accepted work after caller disconnect
 and publish bounded record projections without collecting the existing catalog.
 
-Server source order is eMule Security, Emuling, then Gruk; use the first
-parser-valid nonempty list. Kad uses eMule Security; no independent working
-fallback has been confirmed. Reachability/header checks do not replace parsing.
-If all sources fail, keep the daemon/REST operational and retry unfinished
-initialization at the next launch, not in a background retry loop. Persist
-initialization separately from list contents; deliberate empty/disabled lists
-are not silently repopulated. For initialized-empty Kad contacts, suppress hidden
-built-in/public fallback seeds; explicit operator-configured bootstrap endpoints
-remain usable as distinct operator input.
+For servers, try upd.emule-security.org, emuling.gitlab.io and www.gruk.org
+in order. Stop after a valid list initializes the domain. For Kad use only
+upd.emule-security.org. The settings screen names the providers and explains
+that they see the requesting IP address.
+
+If a download fails, keep the daemon and REST API available. Retry pending
+domains after 30 seconds, doubling the delay up to one hour. Check route
+permission and current discovery needs again. A disconnect cancels pending
+work. Keep initialization separate from record counts. An intentionally
+empty list must stay empty. Honor explicit operator bootstrap endpoints.
 
 Begin shutdown, seal reload/regular admission and stop/join the monitor, then
 call the final Kad checkpoint directly before bounded network cleanup can
