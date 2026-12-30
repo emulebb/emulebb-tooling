@@ -79,9 +79,10 @@ before installing or launching any package.
 ## Android qualification
 
 [Stable 0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1) ships a signed universal APK for Android 9
-(API 28) or later. The [release build](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944)
-tested the same APK on Android emulators for APIs 28–37 and verified an
-in-place upgrade from 0.1.0 on API 34. Physical devices, Android TV and
+(API 28) or later. The [signed package](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944/job/158323052552)
+passed emulator tests from [API 28](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944/job/158323057632)
+through [API 37](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944/job/158323060892), including an
+[in-place upgrade](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944/job/158323059680) from 0.1.0 on API 34. Physical devices, Android TV and
 Fire OS have separate test results.
 
 ## Reopen An Existing Profile
@@ -651,15 +652,16 @@ app storage first.
 Android selects the right code for your device from the universal APK.
 Stable 0.1.1 includes `arm64-v8a`, `armeabi-v7a` and `x86_64`. To keep
 your 0.1.0 profile, install the signed update over the existing app.
-The [release build](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944)
-tested that upgrade on an Android 14 emulator. See the table below for
+The [Android 14 emulator test](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944/job/158323059680) verified that upgrade. See the table below for
 individual TV models and the SHIELD standby test with an existing profile.
 
 Earlier tests covered debug builds on Android 9–11 and a signed candidate on
 x86_64 emulators. On Android 17 with 16 KiB pages, the candidate also passed
 an upgrade from a compatible Nightly and a separate fresh-profile test of
 the previous public APK.
-[Android 9 and 10 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47324249778) · [Android 11 smoke](https://github.com/emulebb/emulebb-build/actions/runs/47318529664)
+[Android 9](https://github.com/emulebb/emulebb-build/actions/runs/47324249778/job/145011337442) ·
+[Android 10](https://github.com/emulebb/emulebb-build/actions/runs/47324249778/job/145011337360) ·
+[Android 11](https://github.com/emulebb/emulebb-build/actions/runs/47318529664/job/145004986714)
 
 The earlier debug APK passed TV launcher resolution, D-pad Start and Stop,
 authenticated REST and WebUI, and app-managed storage on the x86_64 Android TV

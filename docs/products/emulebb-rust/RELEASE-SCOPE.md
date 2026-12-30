@@ -81,7 +81,7 @@ profile upgrade baseline. It included Windows 10 x86 and deferred OpenBSD ARM64.
 connections, upload queues and recovery of interrupted downloads. The dark
 WebUI uses the same resource URLs on phones and desktops. OpenBSD 8.0 now
 has native packages for both x64 and ARM64. The P2P data plane uses IPv4.
-[Release build](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944) ·
+[Package publication](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944/job/158360894732) ·
 [0.1.1 milestone](https://github.com/emulebb/emulebb-rust/milestone/7)
 
 ## Historical Beta 3 hold and work priority (2026-11-13) { #current-operator-hold-and-work-priority-2026-11-13 }
@@ -93,8 +93,9 @@ through existing nightlies. Published APK qualification covers emulators.
 Broader physical-device qualification is tracked under the Android feature.
 Play Store publication is outside scope.
 The client-fix and delivery
-batch in [PR #329](https://github.com/emulebb/emulebb-rust/pull/329) is published
-as the accepted [nightly from source `6429b952`](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0-beta.2.nightly.20261113.g6429b952).
+batch in [PR #329](https://github.com/emulebb/emulebb-rust/pull/329) was published
+as a [Nightly from source `6429b952`](https://github.com/emulebb/emulebb-rust/commit/6429b952eac6f19ee9bf084d3a84d5649dfba0c2).
+The original Nightly download has expired.
 Its complete public-byte, provenance and OCI inventory passed verification.
 The later README-only [PR #330](https://github.com/emulebb/emulebb-rust/pull/330)
 also proved trusted documentation-only CI on both its real PR and actual main
