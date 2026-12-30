@@ -1,7 +1,7 @@
 # Configuration and settings target
 
 The initial 59-leaf settings contract landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349).
-The current compiled catalog exposes 64 leaves. The
+The current compiled catalog exposes 66 leaves. The
 [Public Foundation](PUBLIC-FOUNDATION.md) defines the shared behavior, and
 [SETTINGS-INVENTORY.json](SETTINGS-INVENTORY.json) records the accepted leaf catalog.
 The typed Rust definitions own the current field metadata.
@@ -396,6 +396,8 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `storage.minFreeIncomingBytes` | `u64` | `0` | 0..5497558138880, `0` = automatic | live |
 | `sharing.scanOnStartup` | `bool` | `true` | boolean | restart |
 | `sharing.kadPublishingEnabled` | `bool` | `true` | boolean | restart |
+| `sharing.kadPublishMaxPacketsPerSecond` | `u32` | `128` | 2..128, shared by publication lookups and stores | live |
+| `sharing.kadBuddyMaxSlots` | `u8` | `8` | 0..8, zero revokes served peers | live |
 | `security.obfuscationEnabled` | `bool` | `true` | boolean | restart |
 | `security.vpnGuard.mode` | `closed enum` | `"off"` | off / block | restart |
 | `security.vpnGuard.allowedPublicIpCidrs` | `Vec<Ipv4Net>` | `[]` | bounded typed array;256 max | restart |
