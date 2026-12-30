@@ -394,6 +394,41 @@ paths:
             the storage read after the suggested delay if it is still needed.
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /diagnostics/support-report:
+    get:
+      tags: [Diagnostics]
+      summary: Prepare a limited report for the operator to review before sharing.
+      operationId: getSupportReport
+      description: |
+        Reads only the active profile's regular daemon logs. No query parameters
+        or request body are accepted. The response contains build details,
+        selected event categories and omission counts. It excludes credentials,
+        configuration, paths, peer and content identifiers and free-form text
+        from logs. No report is saved or sent to a third party. The encoded
+        envelope is limited to 128 KiB. The listener admits one diagnostic
+        capture or retained response across both exports.
+      responses:
+        "200":
+          $ref: "#/components/responses/SupportReportResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The limited reader or encoder failed. Diagnostic details stay private.
+        "503":
+          $ref: "#/components/responses/CapacityResponse"
+          description: |
+            `SERVICE_BUSY` when the listener has no support reader or the
+            capture slot is unavailable. Only an occupied slot carries a
+            `Retry-After` hint. A refused capture performed no log reads.
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /diagnostics/bundles:
     post:
       tags: [Diagnostics]
@@ -403,8 +438,8 @@ paths:
         Unsafe diagnostic endpoint. It requires API-key authorization and an
         explicit confirmation field in the request body. The complete bounded
         bundle is returned inline and is never persisted by the daemon. One
-        capture or retained capture response is admitted per listener. Concurrent
-        captures return HTTP 503 with SERVICE_BUSY. When the capture permit is
+        capture or retained capture response is admitted per listener across
+        both exports. Concurrent captures return HTTP 503 with SERVICE_BUSY. When the capture permit is
         occupied, Retry-After suggests a delay before a fresh confirmed request.
         The refused capture did not start. Ordinary status reads remain
         independent. Exact encoded size is measured before allocating the final
@@ -1227,7 +1262,9 @@ paths:
       summary: Update a download name, category or unknown size.
       operationId: patchDownload
       description: Omission retains a field. Null category clears assignment without moving files. Name changes require an unfinished
-        job before a fixed active delivery attempt; otherwise 409. Size may change only from unknown to known; equal known size
+        job before a fixed active delivery attempt. For a conditional rename send only name and expectedName.
+        A stale name, completion or delivery selection returns 409 DOWNLOAD_CONFLICT. Read the detail again after success or
+        conflict. Omitting expectedName retains unconditional update behavior. Size may change only from unknown to known. Equal known size
         is unchanged and a contradiction is 409. Historical completion never regresses when output disappears.
       requestBody:
         required: true
@@ -2810,6 +2847,46 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /servers/operations/import-met-file:
+    post:
+      tags: [Servers]
+      summary: Import a local server.met file.
+      operationId: createServerMetFileImport
+      description: >-
+        Upload the original binary document, up to 8192 bytes. This operation
+        does not fetch URLs, require a network route or change network settings.
+        A valid empty routing list initializes the source without clearing saved
+        records. A list containing only ineligible records does not initialize
+        a fresh profile.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              maxLength: 8192
+      responses:
+        "200":
+          $ref: "#/components/responses/DiscoveryFileResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /servers/operations/import-met-url:
     post:
       tags: [Servers]
@@ -3021,6 +3098,46 @@ paths:
             PERSISTENCE_UNAVAILABLE: the owner cannot establish a coherent
             routing view after an uncertain commit. Do not assume the durable
             state is unchanged or return a stale node list.
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+  /kad/operations/import-nodes-file:
+    post:
+      tags: [Kad]
+      summary: Import a local nodes.dat file.
+      operationId: createKadNodesFileImport
+      description: >-
+        Upload the original binary document, up to 8192 bytes. This operation
+        does not fetch URLs, require a network route or change network settings.
+        A valid empty routing list initializes the source without clearing saved
+        records. A list containing only ineligible records does not initialize
+        a fresh profile. Edition 1 supplies process-local bootstrap hints.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              maxLength: 8192
+      responses:
+        "200":
+          $ref: "#/components/responses/DiscoveryFileResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
   /kad/operations/import-nodes-url:
@@ -4695,6 +4812,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    SupportReportResponse:
+      description: Limited support report for local review.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SupportReportEnvelope"
     DiagnosticBundleResponse:
       description: Inline bounded diagnostic bundle.
       headers:
@@ -4754,6 +4880,33 @@ components:
       headers:
         X-Contract-Version:
           $ref: "#/components/headers/ContractVersionHeader"
+        X-Log-Instance:
+          description: Random identifier for this process's in-memory log buffer.
+          required: true
+          schema:
+            type: string
+            format: uuid
+        X-Log-Clears:
+          description: Number of explicit clears since this buffer started.
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+        X-Log-Sequence:
+          description: >-
+            Number of records added since startup or the latest clear, including
+            evicted records. Items run from this sequence down by one, newest first.
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+        X-Log-Retained:
+          description: Records in the buffer before applying the requested limit.
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2000
       content:
         application/json:
           schema:
@@ -5022,6 +5175,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/UploadEnvelope"
+    DiscoveryFileResponse:
+      description: Counts of decoded and admitted local discovery records.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/DiscoveryFileEnvelope"
     UrlImportResponse:
       description: URL import operation envelope.
       headers:
@@ -5809,6 +5971,136 @@ components:
           type: integer
           minimum: 0
           description: Count of upload slots and waiting entries retired immediately.
+    SupportReportEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/SupportReport"
+    SupportReport:
+      type: object
+      additionalProperties: false
+      required: [schema, capturedAt, build, included, excluded, limits, snapshot, recentLogs]
+      properties:
+        schema:
+          type: string
+          const: emulebb.support-diagnostics/2
+        capturedAt:
+          type: integer
+          minimum: 0
+          description: Report capture time in Unix seconds.
+        build:
+          type: object
+          additionalProperties: false
+          required: [version, channel, sourceRevision]
+          properties:
+            version: { type: string }
+            channel: { type: string }
+            sourceRevision: { type: string }
+        included:
+          type: string
+          const: Bounded timestamp, severity, component, safe event category and OS error summaries only
+        excluded:
+          type: array
+          items: { type: string }
+          const: [credentials, configuration, paths, peer identifiers, content identifiers, free-form messages]
+        limits:
+          type: object
+          additionalProperties: false
+          required: [maxReadBytes, maxSegments, maxRecords]
+          properties:
+            maxReadBytes: { type: integer, const: 262144 }
+            maxSegments: { type: integer, const: 2 }
+            maxRecords: { type: integer, const: 200 }
+        snapshot:
+          type: object
+          additionalProperties: false
+          required: [bytesRead, segmentsRead, truncated, malformedRecordsOmitted, readIssues]
+          properties:
+            bytesRead:
+              type: integer
+              minimum: 0
+              maximum: 262144
+              description: Tail bytes read, excluding a one-byte boundary probe per clipped segment.
+            segmentsRead:
+              type: integer
+              minimum: 0
+              maximum: 2
+              description: Zero when no retained segments are available.
+            truncated:
+              type: boolean
+              description: A directory, segment, byte or record bound applied, or an incomplete last record was skipped.
+            malformedRecordsOmitted:
+              type: integer
+              minimum: 0
+              description: Complete lines that could not be parsed or safely projected.
+            readIssues:
+              type: integer
+              minimum: 0
+              description: Directory entries or log segments skipped because they could not be admitted or read.
+        recentLogs:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/SupportReportEvent"
+    SupportReportEvent:
+      type: object
+      additionalProperties: false
+      required: [timestamp, level, component, eventCode, errorPresent, osError]
+      properties:
+        timestamp:
+          type: integer
+          minimum: 0
+          description: Original event time in Unix seconds.
+        level:
+          type: string
+          enum: [ERROR, WARN, INFO, DEBUG, TRACE]
+        component:
+          type: string
+          enum: [daemon, core, ed2k, rest, metadata, kad, dependency]
+        eventCode:
+          type: string
+          enum:
+            - daemon_starting
+            - persistent_logging_unavailable
+            - delivery_copy
+            - delivery_publish
+            - delivery_verify
+            - delivery_io_slow
+            - delivery_deferred
+            - download_cleanup_capacity_deferred
+            - download_cleanup_failed
+            - kad_start_failed
+            - peer_connect_failed
+            - sharing_scan_failed
+            - discovery_servers_unavailable
+            - free_form_details_omitted
+        errorPresent:
+          type: boolean
+        osError:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [code, kind]
+          properties:
+            code: { type: integer, minimum: 1, maximum: 65535 }
+            kind:
+              type: string
+              pattern: "^[A-Za-z][A-Za-z0-9_]*$"
+              description: Operating system error category from the local Rust runtime.
+        timing:
+          type: object
+          additionalProperties: false
+          required: [dispatchMs, elapsedMs]
+          description: Available on slow delivery events with both measurements.
+          properties:
+            dispatchMs: { type: integer, minimum: 0 }
+            elapsedMs: { type: integer, minimum: 0 }
+        deferredJobs:
+          type: integer
+          minimum: 0
+          description: Available when cleanup was deferred for local capacity.
     DiagnosticBundle:
       type: object
       additionalProperties: false
@@ -6660,6 +6952,34 @@ components:
               - mode
               - value
               type: object
+            autoSeedDiscovery:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  type: boolean
+              required:
+              - mode
+              - value
+              type: object
+            rememberKadBuddies:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  type: boolean
+              required:
+              - mode
+              - value
+              type: object
             connections:
               additionalProperties: false
               properties:
@@ -7288,6 +7608,8 @@ components:
           - ed2kEnabled
           - kadEnabled
           - autoConnect
+          - autoSeedDiscovery
+          - rememberKadBuddies
           - nickname
           - wireIdentity
           - p2p
@@ -7912,6 +8234,8 @@ components:
           - network.ed2kEnabled
           - network.kadEnabled
           - network.autoConnect
+          - network.autoSeedDiscovery
+          - network.rememberKadBuddies
           - network.nickname
           - network.wireIdentity
           - network.p2p.bindIp
@@ -7993,6 +8317,8 @@ components:
       - network.ed2kEnabled
       - network.kadEnabled
       - network.autoConnect
+      - network.autoSeedDiscovery
+      - network.rememberKadBuddies
       - network.nickname
       - network.wireIdentity
       - network.p2p.bindIp
@@ -8073,6 +8399,8 @@ components:
                 - network.ed2kEnabled
                 - network.kadEnabled
                 - network.autoConnect
+                - network.autoSeedDiscovery
+                - network.rememberKadBuddies
                 - network.nickname
                 - network.wireIdentity
                 - network.p2p.bindIp
@@ -8149,7 +8477,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 66
+          maxItems: 68
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -8158,6 +8486,8 @@ components:
             - network.ed2kEnabled
             - network.kadEnabled
             - network.autoConnect
+            - network.autoSeedDiscovery
+            - network.rememberKadBuddies
             - network.nickname
             - network.wireIdentity
             - network.p2p.bindIp
@@ -8222,7 +8552,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 66
+          maxItems: 68
           type: array
           uniqueItems: true
       required:
@@ -8236,6 +8566,10 @@ components:
           additionalProperties: false
           properties:
             autoConnect:
+              type: boolean
+            autoSeedDiscovery:
+              type: boolean
+            rememberKadBuddies:
               type: boolean
             connections:
               additionalProperties: false
@@ -8617,6 +8951,8 @@ components:
             - network.ed2kEnabled
             - network.kadEnabled
             - network.autoConnect
+            - network.autoSeedDiscovery
+            - network.rememberKadBuddies
             - network.nickname
             - network.wireIdentity
             - network.p2p.bindIp
@@ -8681,7 +9017,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 66
+          maxItems: 68
           type: array
           uniqueItems: true
         set:
@@ -8691,6 +9027,10 @@ components:
               additionalProperties: false
               properties:
                 autoConnect:
+                  type: boolean
+                autoSeedDiscovery:
+                  type: boolean
+                rememberKadBuddies:
                   type: boolean
                 connections:
                   additionalProperties: false
@@ -9079,6 +9419,8 @@ components:
                     - network.ed2kEnabled
                     - network.kadEnabled
                     - network.autoConnect
+                    - network.autoSeedDiscovery
+                    - network.rememberKadBuddies
                     - network.nickname
                     - network.wireIdentity
                     - network.p2p.bindIp
@@ -9155,7 +9497,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 66
+              maxItems: 68
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -9164,6 +9506,8 @@ components:
                 - network.ed2kEnabled
                 - network.kadEnabled
                 - network.autoConnect
+                - network.autoSeedDiscovery
+                - network.rememberKadBuddies
                 - network.nickname
                 - network.wireIdentity
                 - network.p2p.bindIp
@@ -9228,7 +9572,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 66
+              maxItems: 68
               type: array
               uniqueItems: true
           required:
@@ -9242,6 +9586,10 @@ components:
               additionalProperties: false
               properties:
                 autoConnect:
+                  type: boolean
+                autoSeedDiscovery:
+                  type: boolean
+                rememberKadBuddies:
                   type: boolean
                 connections:
                   additionalProperties: false
@@ -9463,6 +9811,8 @@ components:
               - ed2kEnabled
               - kadEnabled
               - autoConnect
+              - autoSeedDiscovery
+              - rememberKadBuddies
               - nickname
               - wireIdentity
               - p2p
@@ -9709,6 +10059,34 @@ components:
               additionalProperties: false
               properties:
                 autoConnect:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                autoSeedDiscovery:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                rememberKadBuddies:
                   additionalProperties: false
                   properties:
                     mode:
@@ -10350,6 +10728,8 @@ components:
               - ed2kEnabled
               - kadEnabled
               - autoConnect
+              - autoSeedDiscovery
+              - rememberKadBuddies
               - nickname
               - wireIdentity
               - p2p
@@ -10983,6 +11363,8 @@ components:
           - network.ed2kEnabled
           - network.kadEnabled
           - network.autoConnect
+          - network.autoSeedDiscovery
+          - network.rememberKadBuddies
           - network.nickname
           - network.wireIdentity
           - network.p2p.bindIp
@@ -11068,6 +11450,10 @@ components:
           additionalProperties: false
           properties:
             autoConnect:
+              type: boolean
+            autoSeedDiscovery:
+              type: boolean
+            rememberKadBuddies:
               type: boolean
             connections:
               additionalProperties: false
@@ -11289,6 +11675,8 @@ components:
           - ed2kEnabled
           - kadEnabled
           - autoConnect
+          - autoSeedDiscovery
+          - rememberKadBuddies
           - nickname
           - wireIdentity
           - p2p
@@ -11929,10 +12317,40 @@ components:
     FirewallState:
       type: string
       enum: [unknown, open, firewalled]
+    PersistenceLatency:
+      type: object
+      additionalProperties: false
+      required: [admitted, slowAdmission, slowQueue, slowService, slowPublication]
+      properties:
+        admitted: {type: integer, minimum: 0}
+        slowAdmission: {type: integer, minimum: 0}
+        slowQueue: {type: integer, minimum: 0}
+        slowService: {type: integer, minimum: 0}
+        slowPublication: {type: integer, minimum: 0}
+    PersistenceDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [available, faulted, busy, slowThresholdMs, bulk, operator, background]
+      properties:
+        available:
+          type: boolean
+          description: True once the daemon has created a persistence owner.
+        faulted: {type: boolean}
+        busy:
+          type: integer
+          minimum: 0
+          description: Queue or quota refusals since the persistence owner started.
+        slowThresholdMs: {type: integer, minimum: 1}
+        bulk:
+          $ref: "#/components/schemas/PersistenceLatency"
+        operator:
+          $ref: "#/components/schemas/PersistenceLatency"
+        background:
+          $ref: "#/components/schemas/PersistenceLatency"
     RuntimeDiagnostics:
       type: object
       additionalProperties: false
-      required: [processId, processResources, knownFileCount, sharedFileCount, sharedHashingCount, sharedDirectoryReloadProgress, ed2kPublish, kadPublish, downloadEvents, downloadFileCount, activeUploads, waitingUploads, geolocation]
+      required: [processId, processResources, knownFileCount, sharedFileCount, sharedHashingCount, sharedDirectoryReloadProgress, p2pEgressBlocked, downloadsWaitingForStorage, diagnosticOutputBlocked, persistence, ed2kPublish, kadPublish, downloadEvents, downloadFileCount, activeUploads, waitingUploads, geolocation]
       properties:
         processId:
           type: integer
@@ -11950,6 +12368,19 @@ components:
           minimum: 0
         sharedDirectoryReloadProgress:
           $ref: "#/components/schemas/SharedDirectoryReloadProgress"
+        p2pEgressBlocked:
+          type: boolean
+          description: The route guard prevents P2P startup or readmission.
+        downloadsWaitingForStorage:
+          type: integer
+          minimum: 0
+          maximum: 256
+          description: Download storage waits observed by the scheduler in the last 30 seconds.
+        diagnosticOutputBlocked:
+          type: boolean
+          description: A storage policy or writer fault currently blocks packet diagnostics.
+        persistence:
+          $ref: "#/components/schemas/PersistenceDiagnostics"
         diagnosticWriter:
           $ref: "#/components/schemas/DiagnosticWriterHealth"
         ed2kPublish:
@@ -12574,10 +13005,45 @@ components:
           $ref: "#/components/schemas/VpnGuardStatus"
         diagnostics:
           $ref: "#/components/schemas/NetworkDiagnostics"
+    KadRecoveryDiagnostics:
+      type: object
+      additionalProperties: false
+      description: Listener-lifetime counters and current profile hint counts. No peer identities.
+      required: [probeGradingPaused, heldContacts, agingPauses, probesWhilePaused, buddyCandidates, unansweredBuddyCandidates, buddyReasksAccepted, buddyReasksFull, buddyReasksClosed]
+      properties:
+        probeGradingPaused:
+          type: boolean
+        heldContacts:
+          type: integer
+          minimum: 0
+          maximum: 64
+        agingPauses:
+          type: integer
+          minimum: 0
+        probesWhilePaused:
+          type: integer
+          minimum: 0
+        buddyCandidates:
+          type: integer
+          minimum: 0
+          maximum: 16
+        unansweredBuddyCandidates:
+          type: integer
+          minimum: 0
+          maximum: 16
+        buddyReasksAccepted:
+          type: integer
+          minimum: 0
+        buddyReasksFull:
+          type: integer
+          minimum: 0
+        buddyReasksClosed:
+          type: integer
+          minimum: 0
     NetworkDiagnostics:
       type: object
       additionalProperties: false
-      required: [readiness, forwardedPort, buddyServing, egress, ed2kServerVerdict, ed2kCallbackRefreshPending, kadTcpVerdict, kadUdpVerdict, endpoints]
+      required: [readiness, forwardedPort, buddyServing, kadRecovery, egress, ed2kServerVerdict, ed2kCallbackRefreshPending, kadTcpVerdict, kadUdpVerdict, endpoints]
       properties:
         readiness:
           type: string
@@ -12587,6 +13053,8 @@ components:
           $ref: "#/components/schemas/ForwardedPortDiagnostics"
         buddyServing:
           $ref: "#/components/schemas/BuddyServingStatus"
+        kadRecovery:
+          $ref: "#/components/schemas/KadRecoveryDiagnostics"
         egress:
           type: object
           additionalProperties: false
@@ -13906,6 +14374,33 @@ components:
           minLength: 1
           maxLength: 2048
           pattern: '^[hH][tT][tT][pP][sS]?://[^\s/?#\x00-\x1F\x7F-\x9F][^\s\x00-\x1F\x7F-\x9F]*$'
+    DiscoveryFileEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/DiscoveryFileResult"
+    DiscoveryFileResult:
+      type: object
+      additionalProperties: false
+      required: [ok, recordsRead, recordsAccepted, bootstrapOnly]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        recordsRead:
+          type: integer
+          minimum: 0
+          description: Complete input records before admission.
+        recordsAccepted:
+          type: integer
+          minimum: 0
+          description: Admitted records, including updates to existing entries.
+        bootstrapOnly:
+          type: boolean
+          description: True for edition 1 Kad hints that expire with the process.
     UrlImportEnvelope:
       unevaluatedProperties: false
       allOf:
@@ -14184,10 +14679,17 @@ components:
           anyOf:
           - $ref: '#/components/schemas/SearchProgress'
           - type: 'null'
-          description: Ephemeral active-search telemetry; null when no live telemetry is available.
+          description: >-
+            Session detail includes progress during collection and for the latest
+            64 settlements in this process. Null means evidence is unavailable,
+            including on the list, after eviction or restart. Keep status and
+            statusReason visible independently of local filter counts.
         resultCount:
           type: integer
           minimum: 0
+          description: >-
+            Published results across the whole session. A nonzero count takes
+            precedence over an empty page or a narrower client-side view.
         createdAt:
           type: integer
           minimum: 0
@@ -14459,7 +14961,7 @@ components:
     SearchProgress:
       type: object
       additionalProperties: false
-      required: [phase, completedUnits, unit]
+      required: [phase, completedUnits, unit, observedCandidates, locallyFilteredCandidates]
       properties:
         phase:
           type: string
@@ -14471,6 +14973,23 @@ components:
           minimum: 0
         unit:
           type: string
+        observedCandidates:
+          type: integer
+          minimum: 0
+          description: >-
+            Candidate observations processed by local matching across attempts.
+            Repeated eD2K hits and usable Kad entries count separately, even
+            when merged. Multiple names on one Kad entry count once. Zero
+            describes only the observations processed so far.
+        locallyFilteredCandidates:
+          type: integer
+          minimum: 0
+          description: >-
+            Observed candidates excluded entirely by local matching, including
+            Kad keyword and restrictive filters. Equal positive counts and
+            zero resultCount mean all observed candidates were filtered locally.
+            Protocol errors, result limits and remote filtering are not counted
+            as local exclusions.
     SearchCreateRequest:
       type: object
       additionalProperties: false
@@ -14590,6 +15109,7 @@ components:
       - sources
       - completeSources
       - reportedSourceCounts
+      - nameWarning
       - fileType
       - media
       - extension
@@ -14618,6 +15138,23 @@ components:
         completeSources:
           type: integer
           minimum: 0
+        nameWarning:
+          description: >-
+            Optional review signal for conflicting titles within this session and
+            claim. The daemon samples up to 32 distinct observations in descending
+            observation ID order. A null value supplies no assessment of safety.
+            Reporting IPv4 networks identify reporters and do not measure seeding.
+          oneOf:
+          - type: 'null'
+          - type: object
+            additionalProperties: false
+            required: [reason, distinctTitles, reportingNetworks, observationsReviewed, truncated]
+            properties:
+              reason: { type: string, enum: [conflicting-titles] }
+              distinctTitles: { type: integer, minimum: 3, maximum: 16 }
+              reportingNetworks: { type: integer, minimum: 6, maximum: 32 }
+              observationsReviewed: { type: integer, minimum: 6, maximum: 32 }
+              truncated: { type: boolean }
         reportedSourceCounts:
           description: Complete and partial estimates from a single source report in the bounded search evidence. Null means the evidence considered contains no valid pair.
           oneOf:
@@ -15282,6 +15819,8 @@ components:
       - waitingReason
       - waitingDetail
       - deliveryRetry
+      - nameEditable
+      - sanitizedName
       - createdAt
       - updatedAt
       - completedAt
@@ -15329,6 +15868,14 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DownloadWaitingReason'
           - type: 'null'
+        nameEditable:
+          type: boolean
+          description: The recorded job can still be renamed. The daemon checks again when applying an edit.
+        sanitizedName:
+          type: string
+          minLength: 1
+          description: Filename after component sanitization. Destination length limits and collisions can still change it.
+            Use delivery.displayPath to show the selected path when available.
         deliveryRetry:
           oneOf:
           - $ref: '#/components/schemas/DownloadDeliveryRetry'
@@ -15495,11 +16042,27 @@ components:
       type: object
       additionalProperties: false
       required: []
+      if:
+        required: [expectedName]
+      then:
+        required: [name]
+        maxProperties: 2
       properties:
         name:
           type: string
           minLength: 1
+          maxLength: 65536
           pattern: \S
+          not: {pattern: '\u0000'}
+          description: Canonical download name of at most 65536 UTF-8 bytes.
+        expectedName:
+          type: string
+          minLength: 1
+          maxLength: 65536
+          pattern: \S
+          not: {pattern: '\u0000'}
+          description: Exact prior name from this download detail, at most 65536 UTF-8 bytes. The comparison includes
+            whitespace and case. Supply only with name, without category or sizeBytes.
         category:
           $ref: '#/components/schemas/NullableCategory'
         sizeBytes:

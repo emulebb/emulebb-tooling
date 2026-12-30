@@ -67,13 +67,38 @@ class WorkstreamPolicyTests(unittest.TestCase):
         self.assertFalse(calls)
 
 
+class DaemonDesignTests(unittest.TestCase):
+    def test_policy_links_and_actionable_review_rows(self):
+        check = policy["check_daemon_guidance"]
+        issues = []
+        check(issues, CI.parent)
+        self.assertEqual(issues, [])
+
+        def drifted(repo, relative):
+            text = (repo / relative).read_text(encoding="utf-8")
+            if relative.endswith("/PRODUCT-DIRECTION.md"):
+                row = next(line for line in text.splitlines() if line.startswith("| Transactional persistence |"))
+                return text.replace(row, row.rsplit("|", 2)[0] + "|  |").replace(
+                    "| Event-driven execution |", "| Independent scheduling |")
+            return text.replace("#daemon-design-principles", "#current-focus")
+
+        with patch.dict(check.__globals__, get_optional_text=drifted):
+            check(issues, CI.parent)
+        for missing in ("Transactional persistence", "Event-driven execution", "Independent scheduling",
+                        "reference/AGENT-POLICY.md", "design/architecture.md"):
+            with self.subTest(missing=missing):
+                self.assertTrue(any(missing in issue for issue in issues))
+
+
 class ReferenceSourceTests(unittest.TestCase):
-    def test_protocol_guidance_covers_both_upstreams_and_stock(self):
+    def test_protocol_guidance_covers_the_daemon_and_all_reference_roles(self):
         check = policy["check_protocol_guidance"]
         issues = []
         check(issues, CI.parent)
         self.assertEqual(issues, [])
-        for name in ("Stock eMule v0.72a", "amule-org/amule", "andrey23127/ed2k-server"):
+        for name in ("Transmission's daemon model", "Stock eMule v0.72a", "amule-org/amule",
+                     "andrey23127/ed2k-server", "njMule/njMule", "untaimed18/Ember-P2P",
+                     "ModderMule/emule-qt"):
             with self.subTest(name=name):
                 issues = []
                 def without_reference(repo, relative):

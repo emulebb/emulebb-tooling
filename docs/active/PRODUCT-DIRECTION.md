@@ -16,6 +16,19 @@ headless daemon. Stable releases provide packages for Windows, Linux, macOS and
 Android, as well as Linux container images. Qualification remains specific to
 the source, platform, architecture and deployment that passed.
 
+Use Transmission's role in BitTorrent as the decision rule for this eD2K/Kad
+daemon. Prefer improvements that keep transfers progressing unattended,
+recover after network or process failures, protect operator data, or reduce
+the cost of running on constrained hardware. Keep one headless client with
+a small operations console. Desktop presentation features alone do not
+justify added services, resource costs or parallel state.
+
+Aim to run on every practical Rust target, from low-memory, single-core
+devices to large servers. Preserve the previous Stable package inventory.
+Expand where Rust, native dependencies and meaningful build and runtime
+checks support it. Distinguish cross-compilation, native execution and
+verified installation when reporting platform support.
+
 Choose the latest numbered Stable release on [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
 for regular use. Dated Nightly builds from `main` are optional prereleases.
 
@@ -31,6 +44,20 @@ future Indexer and Arr phases. [Rust Release Scope](../products/emulebb-rust/REL
 owns their gates. Optional distribution channels and additional environments
 retain explicit owners and stay outside the phase-advancement gate. This scope
 classification does not remove any required CI or selected release check.
+
+## Daemon design principles
+
+Protect these properties when changing the Client. Each row gives an
+example of evidence to use when the change affects that property.
+
+| Property | Design rule | Evidence to look for |
+|---|---|---|
+| Independent scheduling | Give each subsystem a way to progress and cancel. Yield after bounded work. | Stall a scan. Check controls and unrelated transfers. |
+| Explicit ownership and bounded queues | Assign one owner. Cap items and bytes. Release space on cancellation. | Fill, drain and retry. Reject a late result from an old owner. |
+| Transactional persistence | Commit related writes together. Bound each transaction. Upgrade profiles automatically. | Interrupt a batch. Reopen and check all affected rows. |
+| Paginated, resource-bounded APIs | Bound request and response bytes, page size and work per call. | Measure first and last pages with a slow reader and concurrent writes. |
+| Event-driven execution | Wake on changes, cancellation or deadlines. Coalesce duplicate work. | Measure idle wakeups and race a new event against a worker going to sleep. |
+| Single deployable daemon | Minimize dependencies. Package the client, authenticated API and WebUI together. | Check size, startup and RAM on a small host with no side service. |
 
 ## Product Lifecycle
 

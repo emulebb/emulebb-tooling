@@ -1,68 +1,88 @@
 ---
-description: Run the eMuleBB Rust daemon for unattended downloads and long-running sharing of large eD2K and Kad libraries. See platforms and workload evidence.
+description: Search eD2K and Kad, manage downloads and share a large library from a small, always-on host. Explore the WebUI, API, network controls and measured workloads.
 ---
 
 # eMuleBB Rust
 
-**The universal eMule daemon.** eMuleBB Rust runs as a headless daemon and
-acts as a client on the eD2K and Kad networks. Use the embedded WebUI or
-authenticated REST API to find files and manage transfers. Keep downloads and
-large shared libraries available while you are away. The daemon can run on a
-supported PC, Android device, NAS, or server, and you can manage it from a
-browser on another device.
+**The universal eMule daemon.** Run eD2K and Kad on a machine you can
+leave on. Search from your phone, manage a queue from your desktop and
+keep sharing while both browsers are closed. A single Rust process runs
+the client and serves the WebUI and authenticated REST API.
 
-Choose the latest numbered Stable release for regular use. Dated Nightly
-prereleases are available for testing.
+<div class="docs-intro docs-actions" markdown="1">
+
+[Download Stable](https://emulebb.org/downloads/){ .md-button .md-button--primary }
+[Quick start](reference/GUIDE-GETTING-STARTED.md){ .md-button }
+[Docker](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md){ .md-button }
+
+</div>
 
 ## Use eMuleBB Rust
 
-- Choose a native package for Windows, Linux, or macOS, a Linux container,
-  the signed Android APK, or a native Android shell archive.
-  [Downloads and platforms](reference/GUIDE-DOWNLOADS-PLATFORMS.md)
-- Launch the daemon, set up networking and sharing, and manage transfers from
-  a desktop or phone.
-  [Getting started](reference/GUIDE-GETTING-STARTED.md)
+| I want to… | Start here |
+|---|---|
+| Choose a build for a desktop, server, NAS, router or phone | [Platforms and installation](reference/GUIDE-DOWNLOADS-PLATFORMS.md) |
+| Search, add links or recover a download | [Get started with the WebUI](reference/GUIDE-GETTING-STARTED.md) |
+| Understand LowID, check port mapping or run behind a VPN | [Networking and security](reference/GUIDE-NETWORKING.md) |
+| Move an installation or reopen a profile | [Storage and recovery](reference/GUIDE-RECOVERY.md) |
+| Estimate the resources for a large library | [Scalability and measured workloads](reference/GUIDE-SCALABILITY.md) |
+
+[![A desktop search with source counts and an existing download](../../assets/emulebb-rust/webui-desktop-search.png)](../../assets/emulebb-rust/webui-desktop-search.png)
+
+*Example search in the 0.1.2 WebUI. Source counts are peer reports.*
 
 ## Built to run unattended
 
-Linux development builds ran for 30 minutes with one CPU, 256 MiB of RAM,
-no swap, 1,000 shared files and 1,000 retained jobs. Both
-[x64](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7824488628)
-and [ARM64](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7829908337)
-resumed a verified partial download after restart. When the destination ran
-out of inodes, the same job completed after space was freed.
+**Keep useful work moving.** Network and storage tasks run on independent
+schedules. Events and deadlines trigger work. Queues and concurrency limits
+control pressure on busy systems. For example, a file waiting for a source
+can yield to another download. The daemon can negotiate another file with
+an eligible peer on an existing connection.
 
-[Larger Linux tests](https://github.com/emulebb/emulebb-rust/issues/351)
-verified 50,000 shared files at 512 MiB and 100,000 at 1 GiB. Both used one
-CPU, no swap and 100,000 retained jobs. These results describe the tested
-workloads. Memory use depends on the size and activity of your library.
+**Resume progress.** SQLite transactions preserve related changes together.
+The daemon checks saved state against available files after restart. If the
+destination fills up after verification, fix the storage problem and check
+the job for an automatic or manual retry.
 
-[GitHub Actions](https://github.com/emulebb/emulebb-rust/actions) builds and
-qualifies release packages. Release assets include checksums, software bills of
-materials (SBOMs), and package reports where available. Dependabot proposes
-dependency updates and CodeQL scans the source.
+**Keep a library available.** Incremental scans reuse verified metadata
+where possible. Indexed IPv4 filtering, shared in-memory data and paginated
+API responses reduce repeated work as the library grows. Kad publication
+shares packet capacity with interactive traffic and slows down under pressure.
+
+A [Linux x64 development run](https://github.com/emulebb/emulebb-rust/issues/351#issuecomment-7828461865)
+combined **100,000 shared files and 100,000 retained download jobs** on
+one CPU with 1 GiB RAM and no swap. One transfer progressed during hashing.
+The job count includes completed and stopped entries. See the
+[workload breakdown](reference/GUIDE-SCALABILITY.md) for lower tiers,
+restarts and limitations.
 
 ## Develop With eMuleBB Rust
 
-- [API consumers](api/GUIDE-API-CONSUMERS.md): make an authenticated request and
-  follow the canonical OpenAPI contract.
-- [Contributors](reference/GUIDE-CONTRIBUTING.md): find the owning repository,
-  set up managed workspace branches and run supported checks.
+Use the [REST guide](api/GUIDE-API-CONSUMERS.md) and
+[OpenAPI contract](api/REST-API-OPENAPI.yaml) for your build.
+[Architecture](design/architecture.md) describes the runtime and SQLite
+ownership. [Contributing](reference/GUIDE-CONTRIBUTING.md) covers
+workspace setup and validation.
 
-[GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
+[GitHub Actions](https://github.com/emulebb/emulebb-rust/actions)
+runs tests, checks protocol behavior and qualifies individual packages.
+Use [GitHub Releases](https://github.com/emulebb/emulebb-rust/releases)
+to check hashes, software bills of materials and available test reports.
+Choose numbered Stable releases for regular use. Nightly builds are for
+testing.
 
 ## Roadmap
 
 1. **Client · current.** The headless IPv4 eD2K/Kad client, embedded WebUI, and
-   authenticated `/api/v1` ship in Stable. The current focus is
+   authenticated `/api/v1` endpoints ship in Stable. The current focus is
    reliable unattended transfers and sharing, correct restart recovery, and
    responsive operation with large libraries on constrained hardware. The
    database, settings, and REST/OpenAPI contracts are part of this foundation.
 2. **Indexer · after the Client gate.** Add an autonomous, persistent eD2K/Kad
    observation index. The client already maintains the local index required by
    the Kad protocol.
-3. **Arr · after the Indexer gate.** Add Torznab and the qBittorrent API subset
-   required by Arr integrations.
+3. **Arr · after the Indexer gate.** Add search and download integration endpoints for
+   external media managers.
 
 The [Client qualification targets](design/PUBLIC-FOUNDATION.md#required-proof)
 pair 50,000 library contents with 512 MiB and 100,000 with 1 GiB. Both tiers
@@ -85,18 +105,15 @@ product docs, and release notes are English-only. The organization website
 also provides localized homepages and FAQs.
 
 - [Rust issues](https://github.com/emulebb/emulebb-rust/issues)
-- Forward OpenAPI contract:
-  [`api/REST-API-OPENAPI.yaml`](api/REST-API-OPENAPI.yaml)
-- Architecture: [`design/architecture.md`](design/architecture.md)
-- Stock/MFC hash import: [operator guide](reference/GUIDE-PROFILE-IMPORT.md)
-- Forward integrated-suite design:
-  [`design/integrated-suite.md`](design/integrated-suite.md)
-- Agent policy: [`reference/AGENT-POLICY.md`](reference/AGENT-POLICY.md)
-- Task-routed policies:
-  [`API and UI`](reference/API-UI-POLICY.md),
-  [`persistence`](reference/PERSISTENCE-POLICY.md),
-  [`protocol`](reference/PROTOCOL-POLICY.md),
-  [`product documentation`](reference/PRODUCT-DOCS-POLICY.md), and
-  [`code quality and test placement`](reference/CODE-QUALITY.md)
+- [OpenAPI contract](api/REST-API-OPENAPI.yaml)
+- [Architecture](design/architecture.md)
+- [Import existing hashes](reference/GUIDE-PROFILE-IMPORT.md)
+- [Future service roles](design/integrated-suite.md)
+- [Agent policy](reference/AGENT-POLICY.md)
+- [API and UI](reference/API-UI-POLICY.md),
+  [persistence](reference/PERSISTENCE-POLICY.md),
+  [protocol](reference/PROTOCOL-POLICY.md),
+  [product documentation](reference/PRODUCT-DOCS-POLICY.md), and
+  [code quality and test placement](reference/CODE-QUALITY.md)
 
 Repo-local docs under `repos/emulebb-rust/docs` are pointers only.

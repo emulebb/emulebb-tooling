@@ -8,34 +8,36 @@ The Rust daemon and its embedded browser console share the native `/api/v1`
 contract. Start the daemon through [first launch](../reference/GUIDE-GETTING-STARTED.md)
 and obtain its private API key. The canonical
 [OpenAPI document](REST-API-OPENAPI.yaml) and [contract notes](README.md) define
-exact routes, fields and errors; the MFC contract is separate.
+the routes, fields and errors for the daemon.
 
 ## Make A First Request
 
-In Bash, prompt privately for the key instead of placing it in shell history:
+Use the daemon's configured address. These examples use the default port
+20017 on the same machine. In Bash, read the key privately to keep its
+value out of shell history.
 
 ```bash
 read -r -s -p "API key: " API_KEY
 printf '\n'
 curl --fail-with-body --include \
   -H "X-API-Key: $API_KEY" \
-  http://127.0.0.1:4711/api/v1/capabilities
+  http://127.0.0.1:20017/api/v1/capabilities
 ```
 
-In PowerShell:
+Use this equivalent request in PowerShell.
 
 ```powershell
 $secret = Read-Host 'API key' -AsSecureString
 $headers = @{ 'X-API-Key' = [System.Net.NetworkCredential]::new('', $secret).Password }
-$response = Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri 'http://127.0.0.1:4711/api/v1/capabilities'
+$response = Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri 'http://127.0.0.1:20017/api/v1/capabilities'
 $response.Headers['X-Contract-Version']
 ($response.Content | ConvertFrom-Json).data
 ```
 
-These are client-side variables, not daemon configuration. They do not alter
-workspace environment variables. Clear them when finished (`unset API_KEY` in
-Bash; `Remove-Variable secret,headers,response` in PowerShell). The header value
-necessarily exists in client memory; do not log it or include it in screenshots.
+Keep the variables for subsequent requests in the same shell. Clear them
+when finished with `unset API_KEY` in Bash or
+`Remove-Variable secret,headers,response` in PowerShell. Keep the header
+value out of logs and screenshots.
 
 Authentication is **`X-API-Key` only** for all `/api/v1` routes. There is no
 Basic/Bearer login exchange or query-token substitute. Keep the key out of URLs,
@@ -71,7 +73,7 @@ contract version reported by the running build.
 
 Ordinary successful JSON responses contain `data` and `meta`. Errors contain an
 `error` object with `code`, `message` and `details`. Streaming and empty responses
-have their documented shapes; do not assume every successful request is a JSON
+have their documented shapes. Do not assume every successful request is a JSON
 envelope. Unknown/retired request fields are errors, not compatibility aliases.
 
 | Status | Typical meaning |
@@ -84,29 +86,34 @@ envelope. Unknown/retired request fields are errors, not compatibility aliases.
 
 Use documented machine-readable error codes and details, rather than parsing
 English messages. Respect the exact operation schema and re-read state after a
-conflict; do not blindly replay mutating requests.
+conflict. Do not blindly replay mutating requests.
 
-`GET /healthz` is a separate, unauthenticated readiness probe outside `/api/v1`:
-empty 204 while running, 503 while shutting down. It is not API discovery and
-does not expose private application state.
+The unauthenticated `GET /healthz` probe sits outside `/api/v1`. It
+returns an empty HTTP 204 while running and HTTP 503 during shutdown.
+It exposes no private application state.
 
 ## Explore Without Guessing DTOs
 
-Start with authenticated GETs to `/api/v1/app`, `/status`, `/network` and
-`/downloads` under the same API prefix. After network connection, a search can use:
+Use authenticated GET requests under `/api/v1` to read `/app`, `/status`,
+`/network` and `/downloads`. To start a search, send a JSON body to
+`POST /searches`.
 
 ```bash
 curl --fail-with-body \
   -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' \
   --data '{"query":"Sample File","method":"automatic"}' \
-  http://127.0.0.1:4711/api/v1/searches
+  http://127.0.0.1:20017/api/v1/searches
 ```
 
-Creation returns HTTP 201, session metadata and its `Location`. Live sessions
-start empty; configured searches can queue while their backend connects.
-`automatic` selects the backend from current network state. Read session metadata
-with `GET /searches/{searchId}` and cursor-paged summaries with
-`GET /searches/{searchId}/results`. Results default to sources descending; all
+Creation returns HTTP 201, session metadata and its `Location`. A session
+can queue while a compatible network connects. The `automatic` method
+prefers a ready eD2K server and can use Kad for compatible searches.
+Add `"minCompleteSources":1` to require at least one reported complete
+copy and limit Automatic to eD2K. Omit that field or use zero for Kad.
+
+Read session metadata with `GET /searches/{searchId}` and cursor-paged
+summaries with `GET /searches/{searchId}/results`. The default sort puts
+the results with the most sources first. All
 twelve documented sorts support both directions with claim ID as tie-breaker.
 Unknown sizes and ratings sort first ascending and last descending. The
 summary rating is the highest reported value, or null when unreported.
@@ -116,18 +123,59 @@ If the API returns HTTP 409 with `CURSOR_EXPIRED`, request the first page of
 that session with the same sort and direction and omit `cursor`.
 
 To link a new session, send optional `parentSearchId` with the ordinary
-`POST /searches` body and your chosen criteria. It is an exact decimal ID string;
-null or omission creates an unlinked session. The parent supplies provenance.
+`POST /searches` body and your chosen criteria. It is an exact decimal ID string.
+Null or omission creates an unlinked session. The parent supplies provenance.
 The new session starts empty and collects its own network results. An absent
 parent returns HTTP 404 without creating a session. Deleting a parent clears
 its children's link while preserving the children, criteria and results.
 
 Stop collection with `POST /searches/{searchId}/stop` and no body. HTTP 204
 confirms that collection is frozen and execution cancellation is requested.
-The session and collected results remain browsable; repeated stops are
+The session and collected results remain browsable. Repeated stops are
 idempotent, existing terminal sessions stay unchanged, and an unknown ID returns
 HTTP 404. Stopped sessions expose status
-`stopped`, null `completedAt` and null active progress.
+`stopped` and null `completedAt`.
+
+**Interpreting an empty search**
+
+Read `GET /searches/{searchId}` and keep `status` and `statusReason` visible.
+A timeout, incomplete transport, cancellation or failed dispatch can accompany
+any local outcome. Check `resultCount` first. If it is positive, an empty page
+or view has no bearing on whether the search found results.
+
+For a zero result count, compare `progress.observedCandidates` with
+`progress.locallyFilteredCandidates`.
+
+- Zero observed means the client has processed no candidates so far.
+- Equal positive counts mean local filters excluded every observed candidate.
+  Relaxing a criterion may help.
+- Other counts are inconclusive. Refresh the session while collection continues.
+
+Each eD2K hit or usable Kad entry processed by local matching counts once.
+Aliases on one Kad entry count together. Repeated hits count separately across
+pages and attempts, even when they merge into a single result. The counts say
+nothing about what a remote server filtered. They do not count malformed Kad
+entries or result limits as filter exclusions.
+
+Progress is ephemeral. Session detail keeps it for the latest 64 settlements
+in this process. Treat null progress or missing counters as unknown, including
+when reading a list, after restart or eviction, or with an older daemon.
+
+Result summaries can include a `nameWarning` with reason `conflicting-titles`.
+At least three titles with no shared distinctive words were each reported by
+at least two different IPv4 /24 networks for this session and claim. Ports
+and repeated reports add no votes. Networks with contradictory names do
+not corroborate either title. A single observed high-ID source suppresses
+the warning. Reporting networks can include servers and Kad nodes, so
+`reportingNetworks` cannot be used to estimate file availability.
+
+Use `distinctTitles`, `reportingNetworks` and `observationsReviewed` to
+explain the warning. The sample covers at most 32 distinct observations,
+highest observation ID first. `truncated` means more exist. Long or generic
+names and missing endpoints may contribute no evidence. Translations can
+also produce conflicting titles. Review the observations before deciding
+whether to download. A missing or null warning provides no guarantee about
+content. This signal never changes result order, peer policy or publication.
 
 Select a summary with `GET /searches/{searchId}/results/{resultId}`. Raw provenance
 has its own `/observations` cursor page, preserving unknown values as null and
@@ -135,7 +183,7 @@ session-local occurrence counts. Set `scope=notes` to read retained Kad notes
 and ratings for that exact claim. Note counts describe corpus receipts, and a
 reported zero rating is distinct from an unreported rating. Start from the first
 page when changing scope. Metadata timestamps are Unix seconds. Traversal
-is weakly consistent while a live session changes; retained terminal membership
+is weakly consistent while a live session changes. Retained terminal membership
 and summaries are frozen. No client-side full-history sort or per-client snapshot
 is needed. Select the result’s permanent `id`, then download that exact hash/size claim
 through `POST /searches/{searchId}/results/{resultId}/download`. A null
@@ -155,10 +203,47 @@ Use `delivery.displayPath` in the interface. It may omit that prefix or
 escape native code units that cannot be represented as Unicode. In the latter
 case `delivery.path` is null. Both fields are null before path selection.
 
+### Diagnose a queued download
+
+For a queued job, `waitingReason` in the summary distinguishes `network`,
+`sources` and `resources`. Read `waitingDetail.code` in `GET /downloads/{id}`
+to distinguish `storage-unavailable` from `scheduler-capacity`. The first
+can require a disk or mount fix. The second means the job is waiting for
+a free slot. A non-null `waitingDetail.nextEligibleAt` gives the earliest
+retry in Unix seconds. Let the daemon schedule it.
+
+### Edit a name and recover a delivery
+
+For an interactive rename, read the detail and offer the edit when
+`nameEditable` is true. Send only `{"name":"New.bin","expectedName":"Old.bin"}`
+to `PATCH /downloads/{id}`. Copy `expectedName` exactly from the detail's
+`name`. A stale name or a delivery decision returns HTTP 409. Reload the same
+ID after HTTP 204 or 409. Keep the proposed value for review when another
+edit is possible. Do not automatically retry with the new name.
+`sanitizedName` previews the filesystem spelling before destination limits
+and collision suffixes. Use `delivery.displayPath` once available.
+
+Check `deliveryRetry` on the same detail response. A null value offers
+no retry. For `mode: "automatic"`, let the daemon retry. For
+`mode: "manual"`, correct the destination or free disk space, then send
+only `retryDelivery` to `POST /downloads/start`. Replace both example
+strings with the exact `id` and `deliveryRetry.generation` from the detail.
+
+```json
+{"retryDelivery":{"id":"42","generation":"3"}}
+```
+
+Inspect the single item in the HTTP 207 response. An `accepted` result
+schedules another attempt using the verified data. A stale generation,
+stopped job or completed delivery returns `unchanged`. Inspect `error`
+on failure. Read the job again to confirm delivery before reporting success.
+
 A Search result can contain both `local.downloadId` and
 `local.lastCompletedAt` while a verified file has reached its destination
 and the job is still finalizing. Follow the download ID for the current
 job state. The delivery timestamp remains after the job finalizes.
+
+### Control and verify downloads
 
 An eD2K file link can carry IPv4 and hostname sources. The daemon saves the
 hostname hints when it creates the job. It resolves them when the job is
@@ -177,6 +262,8 @@ Only `verification: "full"` confirms that the entire file passed. A value of
 Handle skipped checks and typed per-item errors separately. Earlier daemons
 can omit `verification`, leaving the extent of the check unknown.
 
+### Browse a peer and queue files
+
 Read source rows from `GET /downloads/{id}/sources` and use the row's decimal-string
 `id` as `{sourceId}` for that download. Browse a connected peer with
 `POST /downloads/{id}/sources/{sourceId}/operations/browse`. Poll with `GET`
@@ -184,6 +271,10 @@ and `/{browseId}` appended until collection finishes. Use `offset` and `limit`
 to page the retained files. See the
 [peer browse contract](README.md#browse-peer-shared-files) for status and friend
 enrollment.
+
+A live or saved file can include `peerMetadata`. Label these ratings and
+media fields as peer reports. Missing fields are unknown. Keep the reports
+separate from your local ratings and verified library metadata.
 
 To queue a live result, submit the completed page's string ID and exact file
 fields to `POST /downloads`. A request to queue a stopped job looks like this.
@@ -206,6 +297,32 @@ completed browse within ten minutes, while the daemon still retains it.
 On HTTP 400, refresh the listing and verify the selection. For saved lists,
 use a `content` source without a browse ID.
 
+### Inspect and revoke a ban
+
+`GET /bans` lists active peer and IPv4 bans even when the original
+transfer is gone. These in-memory entries expire after four hours.
+Follow `nextCursor` whenever `hasMore` is set, including on an empty
+page after expiry. Start again at the first page to look for new bans.
+
+Use the current opaque ID with `POST /bans/{id}/operations/revoke`.
+A renewed ban has a different ID. Revoking a peer ban leaves a separate
+IPv4 ban in effect, and vice versa.
+
+### Manage library sharing
+
+Send `POST /library/files/sharing` with `enabled` and 1–100 distinct
+known hashes. This example disables sharing for all complete copies of a
+file. Partial exchange remains independent. Already accepted requests
+can finish.
+
+```json
+{"enabled":false,"hashes":["00112233445566778899aabbccddeeff"]}
+```
+
+Check each item in the HTTP 207 reply in request order. Changes can finish
+after a disconnect. Read current `sharingEnabled` values before retrying
+an uncertain request.
+
 When using `GET /library/files/{hash}/locations` to find a local copy, a
 present row with a string `path` has a last-verified native filename. A null
 `path` can still be present. Use its `displayPath` for display and skip it in
@@ -213,13 +330,15 @@ operations that need to open an exact filename.
 
 Root management uses the bounded `/library/roots` collection and immutable
 `/library/roots/{id}` resources. Creation rejects duplicate and overlapping
-paths; deletion preserves payload files. Patch `watchEnabled` to opt in to
-native monitoring; it defaults off, including managed roots. Managed roots
+paths. Deletion preserves payload files. Patch `watchEnabled` to opt in to
+native monitoring. It defaults off, including managed roots. Managed roots
 cannot be deleted. Use `/library/scan` for explicit scans and cached progress,
 and `/library/ignores` for ignore rules. A changed rule schedules a scan after
 it is saved. If an error returns `PERSISTENCE_COMMITTED` with
 `error.details.committed` set to `true`, the edit was saved. Read the current
 rules or scan status before retrying.
+
+### Update settings and follow events
 
 Read and edit saved product settings at `/settings`. Use the last returned
 `meta.settingsRevision` as the PATCH `expectedRevision`. `PERSISTENCE_BUSY`
@@ -239,6 +358,85 @@ bounded `GET /downloads` pages and any `GET /downloads/{id}` details the
 client tracks. A category deletion that clears assignments on visible
 downloads emits one `bulk-change` reset in the current event epoch.
 
+## Start with local discovery files
+
+For VPN forwarding, reachability checks and Kad Buddy setup, see
+[Networking](../reference/GUIDE-NETWORKING.md).
+
+Read the target daemon's default for `network.autoSeedDiscovery` before
+changing it. Android defaults to `false` and other targets to `true`.
+Explicit choices survive upgrade. A change takes effect on restart.
+Only enabled networks can fetch missing lists. The daemon retries failed
+downloads after 30 seconds and doubles the interval up to one hour.
+`network.autoConnect` controls connection attempts separately. Explicit
+URL imports still need an admitted route. List providers see the caller's
+outbound IP address.
+
+Send the original file bytes with the usual credentials and
+`Content-Type: application/octet-stream`. The limit is 8192 bytes.
+Use `POST /api/v1/servers/operations/import-met-file` for server.met and
+`POST /api/v1/kad/operations/import-nodes-file` for nodes.dat. An upload
+needs no route. It cannot enable a network or initiate a download.
+
+Compare `recordsRead` with `recordsAccepted`. A valid empty routing
+list initializes that source and leaves existing records in place.
+If all decoded records were ineligible, a new profile still needs a
+usable list. A `bootstrapOnly` result supplies edition 1 Kad hints for
+the current process. SQLite retains admitted durable records. The daemon
+does not keep the uploaded document.
+
+## Check subsystem health
+
+Use `GET /healthz` for process readiness. A ready process can still have a
+blocked route or a storage problem. Use authenticated `GET /api/v1/diagnostics`
+or `runtimeDiagnostics` in the status response to distinguish these cases.
+
+- `p2pEgressBlocked` follows the route guard. Review the network status
+  for the cause before reconnecting.
+- `downloadsWaitingForStorage` counts up to 256 jobs in the scheduler's
+  30-second observation window. It does not probe disks.
+- `diagnosticOutputBlocked` reports a packet writer fault or storage
+  restriction. Review `diagnosticWriter` for the current reason.
+- `persistence.available` becomes true on creation of the persistence
+  owner. A false value before its first use is normal. Check `faulted`
+  for a failed owner and `busy` for refused admissions.
+
+Compare changes in `persistence.bulk`, `operator` and `background`
+between samples. Each class counts admitted work and stages that take
+at least `slowThresholdMs` (100 ms). `slowAdmission` measures entry
+into the owner, `slowQueue` measures time before service and
+`slowService` includes preparation and database work. `slowPublication`
+measures publishing the result where the owner can separate that step.
+An operation can contribute to several counters. For example, rising
+`bulk.slowService` together with `operator.slowQueue` indicates that
+commands are waiting while bulk work is slow. Counters reset when the
+owner restarts. Keep collection and alerts in the monitoring client.
+
+## Check LowID recovery
+
+Use `GET /api/v1/network` and inspect `diagnostics.kadRecovery` when a
+firewalled client stops making progress. Read it together with readiness
+and the Kad firewall verdicts. An inactive network returns zeros.
+
+- `probeGradingPaused` indicates broad UDP silence. `heldContacts` counts
+  expired contacts awaiting another check. Held contacts gain no trust.
+  `agingPauses` counts transitions and `probesWhilePaused` counts recovery
+  datagrams sent during a pause.
+- `buddyCandidates` counts unexpired hints in memory, including the subset
+  with missed replies in `unansweredBuddyCandidates`. A hint confers no
+  right to forward callbacks. Each search can try five of the 16 hints,
+  with a 14-day expiry and fresh route, UDP and TCP checks.
+- `buddyReasksAccepted`, `buddyReasksFull` and `buddyReasksClosed` describe
+  local UDP command admission. A full queue can recover on rediscovery.
+  A closed queue can indicate listener shutdown. Compare changes within
+  one running network session. Queue acceptance precedes any network reply.
+
+By default the daemon remembers verified candidates on clean shutdown.
+Set `network.rememberKadBuddies` to `false` to clear the saved rows and
+prevent new checkpoints. This live preference leaves current connections
+and in-memory hints alone. It governs only the Buddy candidate table.
+Disable serving with `sharing.kadBuddyMaxSlots` set to zero.
+
 ## Check Kad publication and Buddy service
 
 Use the live settings `sharing.kadPublishMaxPacketsPerSecond` and
@@ -251,6 +449,12 @@ capacity. Setting two keeps the baseline publication rate. The Buddy limit
 accepts zero to eight and defaults to eight. Zero also closes current served
 relationships. Keep `sharing.kadPublishingEnabled` separate when deciding
 whether to publish files at all.
+
+The Buddy slot limit controls service to other clients. A firewalled
+daemon can still seek its own Buddy. After a clean restart, previously
+verified peers may get an earlier turn when current routing and policy
+allow it. The daemon advertises a relay only after a fresh response
+and a verified connection.
 
 Read `kadPublish.coverage` from `GET /api/v1/diagnostics`. Wait for
 `indexComplete` before treating the due-file counts as complete. The four
@@ -297,20 +501,52 @@ redirects. The bounded-fetch contract under
 bodies to 4 MiB and 2 MiB respectively, with one 30-second elapsed budget and
 at most three redirects. Every next URL must pass its scheme policy before
 contact. Automatic trusted bootstrap uses the same owner with HTTPS-only hops
-and a 10-second budget. Responses remain raw; no decompression is introduced.
+and a 10-second budget. The daemon reads raw responses without decompression.
 
 Rejected fetches and malformed documents must leave prior imported state
 intact. This is a resource/scheme contract, not an SSRF or DNS-rebinding shield.
 The owning item records implementation and exact-source qualification status.
 
+## Detect gaps in recent logs
+
+Authenticated `GET /api/v1/logs` returns the newest records first in
+`data.items`. The default limit is 200 and the maximum is 1,000. The
+in-memory buffer holds up to 2,000 records. Keep messages and cursor
+values out of monitoring labels.
+
+Compare consecutive successful polls in order. A changed `X-Log-Instance`
+means the daemon restarted. A changed `X-Log-Clears` on the same instance
+means someone cleared the buffer. In either case, start a new baseline.
+
+Otherwise subtract the previous `X-Log-Sequence` from the current one.
+The difference counts new records even when their timestamps match.
+If 12 arrived and the response contains 5, the page omitted 7. If the
+difference exceeds `X-Log-Retained`, the buffer has already evicted that
+excess. A larger limit can only recover records still in the buffer and
+within the newest 1,000.
+
 ## Report Problems Safely
+
+Use authenticated `GET /api/v1/diagnostics/support-report` without a request
+body or query. The `data` object is a limited `emulebb.support-diagnostics/2`
+report. Calendar fields use Unix seconds. Review the build details and
+categorised recent events before choosing what to share. The daemon reads
+only the active profile's regular logs. It omits free-form text, credentials,
+settings, paths and peer or content identifiers.
+
+Read `snapshot.segmentsRead`, `readIssues`, `malformedRecordsOmitted` and
+`truncated` before interpreting a gap. The reader scans at most 256 directory
+entries and selects up to two log tails totalling 256 KiB. It keeps at most
+200 events. An empty report can mean there are no retained logs.
+
+Both exports use the same capture slot. On `503 SERVICE_BUSY` with
+`Retry-After`, wait for the suggested number of seconds before requesting a
+new report. Never use the private capture as a fallback.
 
 Include the exact application version/source, contract version, operation and
 sanitized request/response when filing an ordinary issue. Diagnostic bundles
-contain private credentials and operator state; do not upload them unreviewed.
+contain private credentials and operator state. Keep them private.
 Use [private vulnerability reporting](https://github.com/emulebb/emulebb-rust/security/advisories/new)
 for suspected security defects.
 
-Future Indexer, Torznab and qBittorrent-compatible adapter plans are separate
-gated work. They do not add undocumented routes to this current native client
-API. For source changes, follow the [contributor guide](../reference/GUIDE-CONTRIBUTING.md).
+The current client API excludes the planned indexer and automation adapters. For source changes, follow the [contributor guide](../reference/GUIDE-CONTRIBUTING.md).

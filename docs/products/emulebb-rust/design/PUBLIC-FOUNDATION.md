@@ -270,6 +270,14 @@ diagnostics go to stderr. No JSON input file or staged CLI transaction. REST
 handles atomic multi-field edits. Use canonical typed settings services, never
 direct package-specific SQL or a second parser/validation implementation.
 
+Before a manual rollback, `emulebb-rust --profile PATH check-backup UUID`
+inspects one native backup under the original stopped profile. The existing
+exclusive lock and immutable SQLite reads protect both databases from writes
+and automatic journal recovery. The command refuses unresolved sidecars,
+compares profile identities and checks the backup database and any bootstrap.
+See [manual recovery](../reference/GUIDE-GETTING-STARTED.md#check-one-backup-before-rollback)
+for the limits of the check and the matching binary requirement.
+
 ## Library, sharing and upload accounting
 
 ### Knowledge and locations
@@ -1120,7 +1128,13 @@ canonical user-visible filename `name`, nullable `sizeBytes`/`progress`, desired
 `completed`, `removing`, `failed`. A draining owned operation need not falsely
 report stopped. Use `createdAt`, `updatedAt` and nullable `completedAt` in Unix
 seconds. `PATCH /downloads/{id}` edits name/category or unknown-to-known size.
-Require at least one field per update.
+Require at least one field per update. Interactive renames submit only `name`
+and `expectedName`, copied exactly from the original detail's `name`. Compare
+it atomically during the update. A mismatch returns 409 `DOWNLOAD_CONFLICT`.
+Existing unconditional edits may omit this guard. Detail includes
+`nameEditable` and a `sanitizedName` preview before destination length and
+collision handling. Recheck eligibility at commit and reload the exact job
+after success or conflict.
 Name changes require an unfinished job before an active fixed delivery attempt;
 otherwise return 409. Category changes are metadata and never move files.
 Equal known size is a no-op; a contradictory known size returns 409. Intent is
@@ -1328,10 +1342,11 @@ Shared peer TCP/UDP transports are enabled when either discovery network is
 enabled. Create a new identity once, including its protocol markers; reuse the
 stored identity on subsequent starts without rewriting it.
 
-Automatically fetch and validate `server.met` and `nodes.dat` on fresh-profile
-initialization and import directly into SQLite. Do not retain or write back
-downloaded source files. Kad runtime routing state also uses the coordinated
-database owner.
+On Android, start without automatic discovery downloads. On other
+platforms enable them by default. Apply explicit `network.autoSeedDiscovery`
+choices on restart. Only enabled networks that still need initialization
+may fetch `server.met` or `nodes.dat`. Store accepted durable records in SQLite
+and discard the downloaded files. Kad bootstrap-only hints stay in memory.
 
 Use the same **8 KiB (8,192 bytes) per-document ceiling** for automatic bootstrap
 and manual server.met/nodes.dat imports. These input bounds do not limit the
@@ -1347,15 +1362,16 @@ before returning 200. Save the accepted set in one transaction: a database write
 failure rolls that transaction back. Retain accepted work after caller disconnect
 and publish bounded record projections without collecting the existing catalog.
 
-Server source order is eMule Security, Emuling, then Gruk; use the first
-parser-valid nonempty list. Kad uses eMule Security; no independent working
-fallback has been confirmed. Reachability/header checks do not replace parsing.
-If all sources fail, keep the daemon/REST operational and retry unfinished
-initialization at the next launch, not in a background retry loop. Persist
-initialization separately from list contents; deliberate empty/disabled lists
-are not silently repopulated. For initialized-empty Kad contacts, suppress hidden
-built-in/public fallback seeds; explicit operator-configured bootstrap endpoints
-remain usable as distinct operator input.
+For servers, try upd.emule-security.org, emuling.gitlab.io and www.gruk.org
+in order. Stop after a valid list initializes the domain. For Kad use only
+upd.emule-security.org. The settings screen names the providers and explains
+that they see the requesting IP address.
+
+If a download fails, keep the daemon and REST API available. Retry pending
+domains after 30 seconds, doubling the delay up to one hour. Check route
+permission and current discovery needs again. A disconnect cancels pending
+work. Keep initialization separate from record counts. An intentionally
+empty list must stay empty. Honor explicit operator bootstrap endpoints.
 
 Begin shutdown, seal reload/regular admission and stop/join the monitor, then
 call the final Kad checkpoint directly before bounded network cleanup can

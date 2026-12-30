@@ -1,0 +1,151 @@
+---
+description: Set up secure WebUI access, peer listeners and VPN routing for eMuleBB Rust. Diagnose LowID, Kad reachability and stalled discovery.
+---
+
+# Networking and security
+
+If downloads work but few peers can reach you, check the **peer ports**.
+If the browser cannot connect, check the **management listener**. They
+use different sockets. Never forward the management port to improve LowID.
+
+| Purpose | Default for a direct native launch | Where to check |
+|---|---|---|
+| Browser and authenticated REST API | TCP 20017 | Private profile, `[rest]` in `emulebb-rust-settings.toml` |
+| eD2K peer connections | TCP 20019 | Settings → Network and the actual listener in Network status |
+| Kad traffic and peer datagrams | UDP 20020 | Settings → Network and the Kad UDP firewall verdict |
+
+## Protect the management listener
+
+A direct native launch can listen on **all IPv4 interfaces** and use a
+published example key. Restrict access with the host firewall **before**
+first launch. For local use, stop the daemon, change `[rest]` `bind_addr`
+to `127.0.0.1:20017`, and replace `api_key` with a private random value.
+Keep the surrounding settings and restart. Generate a key locally, for
+example with `openssl rand -hex 32`.
+
+The WebUI and API use HTTP. Keep them on a trusted network. For remote
+access, use an authenticated HTTPS proxy or an SSH tunnel to loopback.
+With a local-only server listener, this command makes the console available
+on the computer running SSH at `http://127.0.0.1:20018/`.
+
+```sh
+ssh -N -L 127.0.0.1:20018:127.0.0.1:20017 user@your-server
+```
+
+Containers and the Android app have their own first-run key handling.
+Follow the [platform guide](GUIDE-DOWNLOADS-PLATFORMS.md) for the installed
+package. Never share the key, the private database or a diagnostic bundle
+publicly. Review even a limited support report before sharing it.
+
+## Check peer reachability
+
+1. Open **Network** and inspect the interface, local IPv4 address and
+   actual TCP and UDP sockets. Select the intended interface and leave
+   the IP unset to follow address changes on that interface.
+2. Choose one owner for each port mapping. If you forward manually,
+   map the peer ports to this machine and allow the matching protocols
+   in its firewall. TCP and UDP can use the same number with separate
+   rules. A router may translate them to different public numbers.
+3. Check the server's HighID or LowID and the Kad TCP and UDP verdicts
+   independently. A bound socket or a router lease alone cannot prove
+   that an outside peer can connect. Allow time for fresh checks after
+   changing routes.
+4. If a router has no public IPv4 address, an upstream NAT may still
+   prevent incoming connections. Ask the network operator whether
+   inbound forwarding is available. Do not expose the WebUI as a test.
+
+An IPv4 filter can exclude selected addresses. It is disabled by default.
+The daemon searches indexed ranges for each address. A filter cannot
+authenticate a peer. Protocol obfuscation does not hide your public IP
+from peers or encrypt the WebUI.
+
+### Limit contact with one peer
+
+Choose **Ban peer** for a specific user hash or **Ban IPv4** for the
+address. An address ban can affect multiple users sharing an Internet
+connection. Each ban lasts up to four hours in memory. Open **Uploads**
+and check **Active bans** even if the original transfer has disappeared.
+Revoking one entry leaves other matching bans active.
+
+## Run through a VPN
+
+Bind peer networking to the tunnel interface. Use the VPN firewall to
+restrict traffic if the tunnel disappears. **VPN Guard** is off by
+default. Select **Block** for enforcement and use **Probe VPN Guard**
+to inspect the verdict. When using an exit-address allowlist, review it
+after the provider changes its address pool. A blocked verdict calls for
+a route check before you retry.
+
+| Your provider supplies | What to configure |
+|---|---|
+| A fixed forwarded port | Set matching local TCP and UDP listeners and permit them through the tunnel firewall. |
+| A translated mapping | Let the daemon request a lease from the confirmed tunnel gateway. A public port can differ from the local listener. |
+| A changing number to use locally | Select **Gluetun** or **External lease file** as **Peer port source**. Both listeners follow a fresh assignment. |
+
+For an externally assigned local port, select the tunnel interface, leave
+the IP unset, use VPN Guard **Block**, disable automatic mapping and its
+initial requirement, and clear the external IP override. Save together
+and restart. The daemon keeps the configured port values. Peers wait
+for a usable assignment and interface. Check the current assignment and
+bound sockets after rotation. Restrict management to loopback or a separate
+private interface.
+
+Follow the [Docker and VPN setup](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md)
+for lease files, firewall rules and permissions. Avoid UPnP on a pinned
+interface because gateway HTTP requests cannot be confined to it.
+Management binding alone does not prevent outbound P2P or discovery traffic.
+
+If you provide `forwarding/lease.json`, write a complete file in the
+same directory and replace the previous one atomically. A Windows reader
+can briefly prevent replacement. Retry the same file for a short time,
+keeping its original expiry. Do not truncate the live file or extend a
+lease without confirmation from the provider. Inspect the assignment
+status after replacement.
+
+On Android, a change of default network signals the running daemon to
+check the new route. Check the tunnel, listener and reachability status
+again after switching between Wi-Fi and mobile data.
+
+## Understand LowID and Buddy recovery
+
+A peer behind a firewall can use an eligible **Buddy** to request a
+callback. A saved candidate is a hint. After restart the daemon checks
+the current route, endpoint and peer identity before relying on a new
+connection. The default retains up to 16 candidates for 14 days and tries
+up to five per search. Disabling **Remember Kad Buddies across restarts**
+clears saved hints without disconnecting the current Buddy.
+
+A reachable daemon can help other peers. **Maximum Kad Buddy slots**
+sets a ceiling from 0 to 8. Upload capacity and connection headroom can
+reduce actual service. Set it to zero to stop serving while retaining the
+option to use a Buddy. A closed or full callback queue is distinct from a
+remote refusal. The [recovery counters](../api/GUIDE-API-CONSUMERS.md#check-lowid-recovery)
+show which stage needs attention.
+
+**IPv4 rendezvous assistance** passes signalling between compatible peers
+so they can try a direct connection. The intermediary does not forward
+file contents. Both endpoints need compatible behavior. A stale hint, a
+port change or restrictive NAT can still prevent the direct connection.
+This feature adds no local IPv6, QUIC or uTP transport.
+
+## When Kad goes quiet
+
+Widespread silence across several networks can indicate a local outage.
+The daemon temporarily pauses destructive grading of affected contacts
+and continues limited probes. An idle socket, a single dead peer or a
+locally rejected send is insufficient evidence. A fresh matched response
+can resume grading. A pause lasts at most 20 minutes. Held contacts gain
+no extra trust.
+
+For a large library, check **Diagnostics** before raising a limit.
+**Kad publishing packets per second** sets a maximum of 2–128. The
+daemon can use less under CPU, connection or network pressure. It
+prioritizes overdue work, reserves turns for new files and leaves room
+for interactive traffic. Many files with distinct keywords can take
+longer than a library with repeated terms.
+
+A local index entry, an attempted publication, a peer acknowledgement
+and a successful lookup from another client are four different results.
+Check a known hash and a distinctive name independently. See
+[measured workloads](GUIDE-SCALABILITY.md) for the limits of the
+large-library evidence.

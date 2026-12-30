@@ -156,6 +156,9 @@ nav:
       - Quick Help: HELP.md
       - Downloads and Platforms: products/emulebb-rust/reference/GUIDE-DOWNLOADS-PLATFORMS.md
       - First Launch: products/emulebb-rust/reference/GUIDE-GETTING-STARTED.md
+      - Networking and Security: products/emulebb-rust/reference/GUIDE-NETWORKING.md
+      - Storage and Recovery: products/emulebb-rust/reference/GUIDE-RECOVERY.md
+      - Scalability and Recovery Tests: products/emulebb-rust/reference/GUIDE-SCALABILITY.md
       - Import Existing Hashes: products/emulebb-rust/reference/GUIDE-PROFILE-IMPORT.md
   - API:
       - REST API Guide: products/emulebb-rust/api/GUIDE-API-CONSUMERS.md

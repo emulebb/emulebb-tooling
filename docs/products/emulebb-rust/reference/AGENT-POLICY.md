@@ -42,8 +42,9 @@ Do not load unrelated Rust annexes merely because the repository is active.
   interoperability and direction for shared protocol extensions within the
   scope set in Release Scope. Track the upstream Rust `ed2k-server` for
   server-side behavior and deterministic eD2K tests. The
-  [Protocol Policy](PROTOCOL-POLICY.md#reference-clients) defines how to
-  review changes on both sides of an exchange. Rust owns the internal
+  [Protocol Policy](PROTOCOL-POLICY.md#reference-clients) covers current
+  commits and issues across those projects and the implementation references
+  njMule, Ember P2P and eMule Qt. Rust owns the internal
   async design while preserving the required observable outcomes.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future
@@ -57,6 +58,10 @@ Do not load unrelated Rust annexes merely because the repository is active.
 
 ## Design And Qualification
 
+- Apply the [daemon design principles](../../../active/PRODUCT-DIRECTION.md#daemon-design-principles)
+  when implementing and reviewing Client changes. Identify the affected
+  owners, bounds, wakeups and failure paths. Verify those properties at
+  their shared boundary and record the result in the owning issue.
 - Use large libraries, all affected supported platforms, and constrained
   systems as design inputs. For material changes, identify how work grows
   with library size and what bounds memory, CPU, disk I/O and concurrency.
