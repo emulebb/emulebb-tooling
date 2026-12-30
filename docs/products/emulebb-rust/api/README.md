@@ -50,7 +50,7 @@ Use `viewSharedFiles` to check whether the connected peer can be browsed, and
 `sharedFilesRequestPending` to check whether a browse is already in progress.
 Server LowID source rows do not support browsing.
 Send `POST /api/v1/downloads/{id}/sources/{sourceId}/operations/browse` to start or
-reuse the pending request. The response contains a unsigned decimal-string `browseId`
+reuse the pending request. The response contains an unsigned decimal-string `browseId`
 and `alreadyPending`.
 
 Both the known-peer and download-source browse operations use the same
@@ -59,7 +59,17 @@ Read `GET /api/v1/downloads/{id}/sources/{sourceId}/operations/browse/{browseId}
 with `offset` and `limit`. Poll while `status` is `pending`. Each page reports
 the current `total`, applied `offset`, and `files`. Every file has a peer-supplied
 `displayName`, `fileHash`, `sizeBytes`, and a virtual `directory` label or null
-for a flat result. The other statuses end collection. A browse request belongs
+for a flat result.
+
+A file may also have `peerMetadata` on a live page or in the peer's last saved
+list. Each field is optional. Ratings use a scale of 1 to 5. Duration is in
+seconds and bitrate is in kilobits per second. For example, a peer might send
+`{"rating":4,"artist":"A. Example","lengthSeconds":120}`. Treat these values
+as claims by that peer. The daemon keeps them separate from your own ratings
+and from metadata extracted from verified local files. An absent field means
+the peer supplied no usable value. Older saved pages can lack this object.
+
+All statuses other than `pending` end collection. A browse request belongs
 to the peer and can be read through a download that currently lists that peer.
 Results expire with the daemon's browse retention. Unknown or expired IDs
 and mismatched sources return HTTP 404.
