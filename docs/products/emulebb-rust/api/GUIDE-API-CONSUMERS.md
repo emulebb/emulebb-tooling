@@ -363,10 +363,15 @@ downloads emits one `bulk-change` reset in the current event epoch.
 For VPN forwarding, reachability checks and Kad Buddy setup, see
 [Networking](../reference/GUIDE-NETWORKING.md).
 
-Read the target daemon's default for `network.autoSeedDiscovery` before
-changing it. Android defaults to `false` and other targets to `true`.
-Explicit choices survive upgrade. A change takes effect on restart.
-Only enabled networks can fetch missing lists. The daemon retries failed
+Read the target daemon's defaults for `network.autoSeedDiscovery` and
+`network.publicStun`. Both booleans default to `false` on Android and
+`true` elsewhere. Set them independently. Explicit choices survive upgrades
+and changes take effect on restart. `network.publicStun` controls optional
+[public IPv4 discovery](../reference/GUIDE-NETWORKING.md#public-ipv4-discovery).
+VPN Guard still performs its required checks.
+
+`network.autoSeedDiscovery` allows enabled networks to fetch missing
+lists. The daemon retries failed
 downloads after 30 seconds and doubles the interval up to one hour.
 `network.autoConnect` controls connection attempts separately. Explicit
 URL imports still need an admitted route. List providers see the caller's

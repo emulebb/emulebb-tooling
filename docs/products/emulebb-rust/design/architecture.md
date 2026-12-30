@@ -351,6 +351,11 @@ relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
 
+Profile schema 160 adds an optional `network.publicStun` override. The
+automatic upgrade leaves it unset so the daemon uses the platform default.
+Android disables optional public STUN probes by default. Other targets
+enable them. The daemon applies explicit changes on restart.
+
 Profile schema 159 accepts the optional live `network.rememberKadBuddies`
 override. Existing profiles retain the default of remembering candidates.
 Disabling it clears saved Buddy hints in the settings transaction. A

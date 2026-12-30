@@ -2,8 +2,8 @@
   "schema": "emulebb.settings-target-inventory/1",
   "status": "CURRENT_CATALOG_SOURCE_REVIEWED",
   "ownerIssue": "https://github.com/emulebb/emulebb-rust/issues/297",
-  "reviewSourceRevision": "74919b77",
-  "defaultStatus": "The compiled settings catalog has 68 leaves, including controls for automatic discovery, Kad publication rate and Buddy capacity. The default field describes non-Android builds. Apply platformDefaults for the selected target.",
+  "reviewSourceRevision": "cd2d606f",
+  "defaultStatus": "The compiled settings catalog has 69 leaves, including controls for list downloads, optional public STUN, Kad publication rate and Buddy capacity. The default field describes non-Android builds. Apply platformDefaults for the selected target.",
   "naming": "TOML/Rust/SQL snake_case, JSON camelCase, URL kebab-case. Current-contract validation only; no aliases, compatibility shims, fallback keys, remapping, retired-input handling or removed-name tests.",
   "commonContract": {
     "definitionOwner": "emulebb-settings",
@@ -230,6 +230,30 @@
       "boundsEvidence": "Declared boolean type",
       "rustType": "bool",
       "consumerSource": "First-run provider selection and retry"
+    },
+    {
+      "storage": "SQLite typed settings with explicit default/custom state",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "restart",
+      "domain": "network",
+      "path": "network.publicStun",
+      "type": "boolean",
+      "unit": "none",
+      "default": true,
+      "platformDefaults": {"android": false},
+      "validation": {
+        "kind": "boolean"
+      },
+      "runtimeOwner": "emulebb-core::network_api",
+      "acceptance": "Compiled declaration with profile and API contract tests",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "Declared boolean type",
+      "rustType": "bool",
+      "consumerSource": "Optional public IPv4 discovery after connect and route recovery"
     },
     {
       "storage": "SQLite typed settings with explicit default/custom state",
@@ -2376,5 +2400,5 @@
     "getOutput": "resolved value only; diagnostics stderr",
     "storage": "SQLite application settings only"
   },
-  "acceptedLeafCount": 68
+  "acceptedLeafCount": 69
 }

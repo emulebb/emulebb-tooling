@@ -1,7 +1,7 @@
 # Configuration and settings target
 
 The initial 59-leaf settings contract landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349).
-The current compiled catalog exposes 68 leaves. The
+The current compiled catalog exposes 69 leaves. The
 [Public Foundation](PUBLIC-FOUNDATION.md) defines the shared behavior, and
 [SETTINGS-INVENTORY.json](SETTINGS-INVENTORY.json) records the accepted leaf catalog.
 The typed Rust definitions own the current field metadata.
@@ -345,6 +345,7 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `network.kadEnabled` | `bool` | `true` | boolean | restart |
 | `network.autoConnect` | `bool` | `true` | boolean | restart |
 | `network.autoSeedDiscovery` | `bool` | `false` on Android, `true` elsewhere | Fetch missing initial lists for enabled networks. Independent of auto-connect | restart |
+| `network.publicStun` | `bool` | `false` on Android, `true` elsewhere | Discover the public IPv4 address over UDP after connecting | restart |
 | `network.rememberKadBuddies` | `bool` | `true` | Retain recently verified Buddy candidates across restarts | live |
 | `network.p2p.bindIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.p2p.bindInterface` | `Option<String>` | `null` | nonempty UTF-8;256 bytes max; nullable | restart |
@@ -415,6 +416,7 @@ JSON numbers. The settings revision uses an exact decimal string.
 With `security.vpnGuard.mode` set to `block`, the selected VPN interface must
 remain available. If `allowedPublicIpCidrs` is nonempty, bound STUN and HTTPS
 probes must each return an allowed IPv4 address. The two addresses may differ.
+Both checks remain mandatory when `network.publicStun` is `false`.
 Disabled and interface-only configurations send no Guard probes.
 
 A healthy daemon refreshes both observations every five minutes. Approval

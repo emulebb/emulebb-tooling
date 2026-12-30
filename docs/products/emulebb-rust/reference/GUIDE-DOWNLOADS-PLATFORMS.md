@@ -713,6 +713,10 @@ installation from that download source when Android asks. Open eMuleBB and:
    and restart the service. List providers see your IP address. An upgrade
    keeps saved choices and existing lists. The same default applies to
    the native Android shell archive.
+6. **Use public STUN servers** is also off by default on Android. You can
+   enable it separately in WebUI **Settings** and restart the service.
+   Review [what STUN providers see](GUIDE-NETWORKING.md#public-ipv4-discovery)
+   and the checks VPN Guard requires.
 
 #### Why the shared folders are under Download
 

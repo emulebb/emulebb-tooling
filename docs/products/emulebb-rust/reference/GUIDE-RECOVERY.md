@@ -49,8 +49,8 @@ and overwritten content require separate recovery from your own backups.
 
 ## Upgrade to 0.1.2
 
-Stable 0.1.1 uses schema 150. The 0.1.2 daemon opens schema 159 directly
-and upgrades schemas 147–158 automatically. Stop the old version first.
+Stable 0.1.1 uses schema 150. The 0.1.2 daemon opens schema 160 directly
+and upgrades schemas 147–159 automatically. Stop the old version first.
 Keep a copy of its binary and use the same profile with the new version.
 Older unsupported schemas need a fresh profile.
 
