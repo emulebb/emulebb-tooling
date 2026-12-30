@@ -887,7 +887,7 @@ def assert_rest_contract_defers_to_openapi(issues: list[str], tooling: Path) -> 
 
 
 def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
-    """Keep the active daemon and both official upstream references discoverable."""
+    """Keep the daemon, compatibility sources and implementation references discoverable."""
     core = "docs/WORKSPACE-POLICY.md"
     for term in ("universal eMule daemon", "Stock eMule v0.72a",
                  "https://github.com/amule-org/amule)", "https://github.com/andrey23127/ed2k-server)",
@@ -906,8 +906,14 @@ def check_protocol_guidance(issues: list[str], tooling: Path) -> None:
         matches = [row for row in rows if row.startswith(f"| {role} |")]
         if len(matches) != 1 or reference not in matches[0] or f"`repos\\{path}`" not in matches[0]:
             issues.append(f"{core}: {role} must identify {reference} in repos/{path}")
+    design = [row for row in rows if row.startswith("| Implementation ideas |")]
+    for source in ("https://github.com/njMule/njMule)", "https://github.com/untaimed18/Ember-P2P)"):
+        if len(design) != 1 or source not in design[0]:
+            issues.append(f"{core}: missing implementation reference {source}")
+        assert_text_contains(issues, tooling, protocol, source, f"Missing implementation reference: {source}")
     for document, markers in (
-        (protocol, ("amule-org/amule/releases", "andrey23127/ed2k-server)", "scripts/upstream-review.py",
+        (protocol, ("### Implementation references", "no interoperability requirement",
+                    "amule-org/amule/releases", "andrey23127/ed2k-server)", "scripts/upstream-review.py",
                     "stock wire behavior", "Kad-only", "stock fallback", "constrained hardware", "large library")),
         ("docs/reference/GUIDE-WORKSPACE-RECOVERY.md", ("bootstrap-python", "health --after-login",
                                                       "refresh-references", "storage daily", "upstreamTask")),

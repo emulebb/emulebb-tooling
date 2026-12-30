@@ -73,8 +73,9 @@ See [Product Direction](active/PRODUCT-DIRECTION.md) for lifecycle and scope.
 | Stock wire behavior | Stock eMule v0.72a in `repos\emule-stock` | Preserve observable exchanges. Use the frozen community baseline for instrumented comparisons. |
 | Client evolution | [Official aMule](https://github.com/amule-org/amule) in `repos\amule` | Track shared extensions. Test negotiation and stock fallback. |
 | Server behavior | [Rust ed2k-server](https://github.com/andrey23127/ed2k-server) in `repos\ed2k-server` | Track server changes. Use verified builds for eD2K tests. |
+| Implementation ideas | [njMule](https://github.com/njMule/njMule) and [Ember](https://github.com/untaimed18/Ember-P2P) | Compare design choices and failure handling. Neither project adds a compatibility target. |
 
-Keep the three reference sources unmodified. Omit the server from Kad-only
+Keep reference sources unmodified. Omit the server from Kad-only
 tests. If implementations disagree on a stock exchange, follow stock eMule.
 Review new upstream features before adopting them.
 The [Rust protocol policy](products/emulebb-rust/reference/PROTOCOL-POLICY.md#reference-clients)
