@@ -51,6 +51,22 @@ operational lessons where they fit the Rust Client scope. Stock/community
 eMule remains authoritative for stock wire behavior. Rust owns its internal
 implementation and its headless product scope.
 
+### Implementation references
+
+Use [njMule](https://github.com/njMule/njMule) and
+[Ember](https://github.com/untaimed18/Ember-P2P) as additional code references.
+For example, compare how njMule recovers a busy Kad port and how Ember
+handles requests while the shared catalog is loading. Trace the equivalent
+Rust owner and reproduce the failure before choosing a fix. Record the
+upstream revision when it informs a decision. Measure the result with our
+own tests, including constrained devices and headless operation.
+
+These projects carry no interoperability requirement. They do not change
+stock behavior, extension approval, or the native test matrix. Review
+relevant sources in place. No extra local checkout or build is required.
+
+### Reviewing client and server changes
+
 Review upstream when starting or resuming shared protocol work and when
 prioritizing the Rust interoperability backlog. At each review, compare the
 latest aMule release with the official default branch. If the owning Rust

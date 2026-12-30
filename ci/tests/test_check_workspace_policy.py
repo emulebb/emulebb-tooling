@@ -98,6 +98,21 @@ class ReferenceSourceTests(unittest.TestCase):
         for expected in ("Client evolution", "Server behavior", "scripts/upstream-review.py"):
             self.assertTrue(any(expected in issue for issue in issues))
 
+    def test_design_references_cannot_replace_the_native_matrix(self):
+        check = policy["check_protocol_guidance"]
+
+        def drifted(repo, relative):
+            text = (repo / relative).read_text(encoding="utf-8")
+            return text.replace("njMule/njMule", "amule-org/amule").replace(
+                "no interoperability requirement", "mandatory interoperability"
+            )
+
+        issues = []
+        with patch.dict(check.__globals__, get_optional_text=drifted):
+            check(issues, CI.parent)
+        for expected in ("njMule/njMule", "no interoperability requirement"):
+            self.assertTrue(any(expected in issue for issue in issues))
+
     def test_server_needs_no_workspace_gitignore_or_local_target(self):
         audit = policy["audit_output_root"]
         with TemporaryDirectory() as directory:
