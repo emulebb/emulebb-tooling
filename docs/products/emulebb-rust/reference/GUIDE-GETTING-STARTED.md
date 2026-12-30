@@ -134,6 +134,11 @@ and `www.gruk.org` for servers. Each provider you contact sees your IP
 address. You can instead enter a URL or import local files. Automatic
 connection attempts have a separate setting.
 
+To control [public IPv4 discovery](GUIDE-NETWORKING.md#public-ipv4-discovery)
+after connecting, set **Use public STUN servers** separately. On the CLI,
+use `settings set network.publicStun false` with the same profile to skip
+optional probes. Restart the daemon after changes.
+
 In **Servers**, choose a local `server.met` file. In **Kad**, choose
 `nodes.dat`. Select **Import local file** for each file you want to use
 (1–8192 bytes each). Check how many records the daemon accepted. Local
@@ -287,8 +292,8 @@ destination as part of the offline operation.
 Stop gracefully using the console/API shutdown operation or the process/service's
 normal stop. Preserve the stopped profile, payloads and old binary before an
 update. Check the selected build's release notes for the supported upgrade
-baseline. Version 0.1.2 opens schema 159 directly and upgrades schemas
-147–158 automatically. Stable 0.1.1 uses schema 150. The database upgrade
+baseline. Version 0.1.2 opens schema 160 directly and upgrades schemas
+147–159 automatically. Stable 0.1.1 uses schema 150. The database upgrade
 leaves the bootstrap TOML unchanged.
 
 When a build supports the existing profile schema, its first startup backs up

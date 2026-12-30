@@ -1348,6 +1348,11 @@ choices on restart. Only enabled networks that still need initialization
 may fetch `server.met` or `nodes.dat`. Store accepted durable records in SQLite
 and discard the downloaded files. Kad bootstrap-only hints stay in memory.
 
+Apply `network.publicStun` independently on restart. Optional UDP probes
+for the public IPv4 address are disabled by default on Android and enabled
+by default elsewhere.
+Preserve required VPN Guard checks and observations from servers and peers.
+
 Use the same **8 KiB (8,192 bytes) per-document ceiling** for automatic bootstrap
 and manual server.met/nodes.dat imports. These input bounds do not limit the
 daemon's learned server/contact catalogs. Retain the existing Core 64-slot/8 MiB

@@ -59,6 +59,22 @@ The daemon searches indexed ranges for each address. A filter cannot
 authenticate a peer. Protocol obfuscation does not hide your public IP
 from peers or encrypt the WebUI.
 
+### Public IPv4 discovery
+
+After you connect, the daemon can ask public STUN servers for your public
+IPv4 address over UDP. Each provider you contact sees your source IP address and UDP
+port. The pool includes Google, Cloudflare, Nextcloud and Twilio. Requests
+contain no file names.
+
+In **Settings**, find **Use public STUN servers**, clear **Use default**,
+choose the value, save and restart. Android disables this option by
+default. Other platforms enable it. Automatic list downloads are independent.
+With optional STUN off, the daemon still learns addresses from servers and peers.
+Obfuscated UDP reasks may have to wait until the public IPv4 address is known.
+
+VPN Guard in **Block** mode with an exit-address allowlist still requires
+both STUN and HTTPS checks.
+
 ### Limit contact with one peer
 
 Choose **Ban peer** for a specific user hash or **Ban IPv4** for the

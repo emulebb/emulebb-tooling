@@ -6966,6 +6966,20 @@ components:
               - mode
               - value
               type: object
+            publicStun:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  type: boolean
+              required:
+              - mode
+              - value
+              type: object
             rememberKadBuddies:
               additionalProperties: false
               properties:
@@ -7609,6 +7623,7 @@ components:
           - kadEnabled
           - autoConnect
           - autoSeedDiscovery
+          - publicStun
           - rememberKadBuddies
           - nickname
           - wireIdentity
@@ -8235,6 +8250,7 @@ components:
           - network.kadEnabled
           - network.autoConnect
           - network.autoSeedDiscovery
+          - network.publicStun
           - network.rememberKadBuddies
           - network.nickname
           - network.wireIdentity
@@ -8318,6 +8334,7 @@ components:
       - network.kadEnabled
       - network.autoConnect
       - network.autoSeedDiscovery
+      - network.publicStun
       - network.rememberKadBuddies
       - network.nickname
       - network.wireIdentity
@@ -8400,6 +8417,7 @@ components:
                 - network.kadEnabled
                 - network.autoConnect
                 - network.autoSeedDiscovery
+                - network.publicStun
                 - network.rememberKadBuddies
                 - network.nickname
                 - network.wireIdentity
@@ -8477,7 +8495,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 68
+          maxItems: 69
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -8487,6 +8505,7 @@ components:
             - network.kadEnabled
             - network.autoConnect
             - network.autoSeedDiscovery
+            - network.publicStun
             - network.rememberKadBuddies
             - network.nickname
             - network.wireIdentity
@@ -8552,7 +8571,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 68
+          maxItems: 69
           type: array
           uniqueItems: true
       required:
@@ -8568,6 +8587,8 @@ components:
             autoConnect:
               type: boolean
             autoSeedDiscovery:
+              type: boolean
+            publicStun:
               type: boolean
             rememberKadBuddies:
               type: boolean
@@ -8952,6 +8973,7 @@ components:
             - network.kadEnabled
             - network.autoConnect
             - network.autoSeedDiscovery
+            - network.publicStun
             - network.rememberKadBuddies
             - network.nickname
             - network.wireIdentity
@@ -9017,7 +9039,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 68
+          maxItems: 69
           type: array
           uniqueItems: true
         set:
@@ -9029,6 +9051,8 @@ components:
                 autoConnect:
                   type: boolean
                 autoSeedDiscovery:
+                  type: boolean
+                publicStun:
                   type: boolean
                 rememberKadBuddies:
                   type: boolean
@@ -9420,6 +9444,7 @@ components:
                     - network.kadEnabled
                     - network.autoConnect
                     - network.autoSeedDiscovery
+                    - network.publicStun
                     - network.rememberKadBuddies
                     - network.nickname
                     - network.wireIdentity
@@ -9497,7 +9522,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 68
+              maxItems: 69
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -9507,6 +9532,7 @@ components:
                 - network.kadEnabled
                 - network.autoConnect
                 - network.autoSeedDiscovery
+                - network.publicStun
                 - network.rememberKadBuddies
                 - network.nickname
                 - network.wireIdentity
@@ -9572,7 +9598,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 68
+              maxItems: 69
               type: array
               uniqueItems: true
           required:
@@ -9588,6 +9614,8 @@ components:
                 autoConnect:
                   type: boolean
                 autoSeedDiscovery:
+                  type: boolean
+                publicStun:
                   type: boolean
                 rememberKadBuddies:
                   type: boolean
@@ -9812,6 +9840,7 @@ components:
               - kadEnabled
               - autoConnect
               - autoSeedDiscovery
+              - publicStun
               - rememberKadBuddies
               - nickname
               - wireIdentity
@@ -10073,6 +10102,20 @@ components:
                   - value
                   type: object
                 autoSeedDiscovery:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                publicStun:
                   additionalProperties: false
                   properties:
                     mode:
@@ -10729,6 +10772,7 @@ components:
               - kadEnabled
               - autoConnect
               - autoSeedDiscovery
+              - publicStun
               - rememberKadBuddies
               - nickname
               - wireIdentity
@@ -11364,6 +11408,7 @@ components:
           - network.kadEnabled
           - network.autoConnect
           - network.autoSeedDiscovery
+          - network.publicStun
           - network.rememberKadBuddies
           - network.nickname
           - network.wireIdentity
@@ -11452,6 +11497,8 @@ components:
             autoConnect:
               type: boolean
             autoSeedDiscovery:
+              type: boolean
+            publicStun:
               type: boolean
             rememberKadBuddies:
               type: boolean
@@ -11676,6 +11723,7 @@ components:
           - kadEnabled
           - autoConnect
           - autoSeedDiscovery
+          - publicStun
           - rememberKadBuddies
           - nickname
           - wireIdentity
