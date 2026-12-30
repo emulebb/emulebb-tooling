@@ -6302,7 +6302,7 @@ components:
         channel:
           type: string
           description: Compiled distribution channel; local builds default to development.
-          enum: [development, candidate, beta, nightly]
+          enum: [development, candidate, beta, nightly, stable]
         sourceRevision:
           type: string
           description: Full lowercase source commit, or unknown for an unlabelled local build.
