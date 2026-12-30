@@ -331,6 +331,13 @@ daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service) ·
 [njMule implementation reference](https://github.com/njMule/njMule/blob/499c3531c6fb8d10cd42d5fdd72cffc796b3ae61/njmule-engine/src/peer/buddy_link.rs#L69-L100)
 
+Profile schema 159 accepts the optional live `network.rememberKadBuddies`
+override. Existing profiles retain the default of remembering candidates.
+Disabling it clears saved Buddy hints in the settings transaction. A
+checkpoint rechecks the persisted preference inside its transaction so a
+delayed shutdown cannot restore those rows. Recovery counters belong to
+the running network and never go into the profile.
+
 Profile schema 158 permits the optional `network.autoSeedDiscovery`
 override. Upgrading leaves existing settings and their edit revision
 intact. New and upgraded profiles allow automatic initial seeding for

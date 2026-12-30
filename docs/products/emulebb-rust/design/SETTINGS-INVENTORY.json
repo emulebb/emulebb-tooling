@@ -2,8 +2,8 @@
   "schema": "emulebb.settings-target-inventory/1",
   "status": "CURRENT_CATALOG_SOURCE_REVIEWED",
   "ownerIssue": "https://github.com/emulebb/emulebb-rust/issues/297",
-  "reviewSourceRevision": "a84d2519",
-  "defaultStatus": "The compiled settings catalog has 67 leaves, including controls for automatic discovery, Kad publication rate and Buddy capacity.",
+  "reviewSourceRevision": "74919b77",
+  "defaultStatus": "The compiled settings catalog has 68 leaves, including controls for automatic discovery, Kad publication rate and Buddy capacity.",
   "naming": "TOML/Rust/SQL snake_case, JSON camelCase, URL kebab-case. Current-contract validation only; no aliases, compatibility shims, fallback keys, remapping, retired-input handling or removed-name tests.",
   "commonContract": {
     "definitionOwner": "emulebb-settings",
@@ -229,6 +229,29 @@
       "boundsEvidence": "Declared boolean type",
       "rustType": "bool",
       "consumerSource": "First-run provider selection and retry"
+    },
+    {
+      "storage": "SQLite typed settings with explicit default/custom state",
+      "definitionOwner": "emulebb-settings",
+      "persistenceOwner": "emulebb-metadata",
+      "publicVisibility": "normal",
+      "secret": false,
+      "sensitivity": "operator",
+      "application": "live",
+      "domain": "network",
+      "path": "network.rememberKadBuddies",
+      "type": "boolean",
+      "unit": "none",
+      "default": true,
+      "validation": {
+        "kind": "boolean"
+      },
+      "runtimeOwner": "emulebb-metadata::kad_buddy_store",
+      "acceptance": "Compiled declaration with profile and API contract tests",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "Declared boolean type",
+      "rustType": "bool",
+      "consumerSource": "Settings transaction and final Kad checkpoint"
     },
     {
       "storage": "SQLite typed settings with explicit default/custom state",
@@ -2352,5 +2375,5 @@
     "getOutput": "resolved value only; diagnostics stderr",
     "storage": "SQLite application settings only"
   },
-  "acceptedLeafCount": 67
+  "acceptedLeafCount": 68
 }

@@ -6966,6 +6966,20 @@ components:
               - mode
               - value
               type: object
+            rememberKadBuddies:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  type: boolean
+              required:
+              - mode
+              - value
+              type: object
             connections:
               additionalProperties: false
               properties:
@@ -7595,6 +7609,7 @@ components:
           - kadEnabled
           - autoConnect
           - autoSeedDiscovery
+          - rememberKadBuddies
           - nickname
           - wireIdentity
           - p2p
@@ -8220,6 +8235,7 @@ components:
           - network.kadEnabled
           - network.autoConnect
           - network.autoSeedDiscovery
+          - network.rememberKadBuddies
           - network.nickname
           - network.wireIdentity
           - network.p2p.bindIp
@@ -8302,6 +8318,7 @@ components:
       - network.kadEnabled
       - network.autoConnect
       - network.autoSeedDiscovery
+      - network.rememberKadBuddies
       - network.nickname
       - network.wireIdentity
       - network.p2p.bindIp
@@ -8383,6 +8400,7 @@ components:
                 - network.kadEnabled
                 - network.autoConnect
                 - network.autoSeedDiscovery
+                - network.rememberKadBuddies
                 - network.nickname
                 - network.wireIdentity
                 - network.p2p.bindIp
@@ -8459,7 +8477,7 @@ components:
             - message
             - truncated
             type: object
-          maxItems: 67
+          maxItems: 68
           type: array
           x-uniqueBy: key
         pendingRestart:
@@ -8469,6 +8487,7 @@ components:
             - network.kadEnabled
             - network.autoConnect
             - network.autoSeedDiscovery
+            - network.rememberKadBuddies
             - network.nickname
             - network.wireIdentity
             - network.p2p.bindIp
@@ -8533,7 +8552,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 67
+          maxItems: 68
           type: array
           uniqueItems: true
       required:
@@ -8549,6 +8568,8 @@ components:
             autoConnect:
               type: boolean
             autoSeedDiscovery:
+              type: boolean
+            rememberKadBuddies:
               type: boolean
             connections:
               additionalProperties: false
@@ -8931,6 +8952,7 @@ components:
             - network.kadEnabled
             - network.autoConnect
             - network.autoSeedDiscovery
+            - network.rememberKadBuddies
             - network.nickname
             - network.wireIdentity
             - network.p2p.bindIp
@@ -8995,7 +9017,7 @@ components:
             - security.tcpErrorFloodDetection.intervalSeconds
             - security.tcpErrorFloodDetection.threshold
             type: string
-          maxItems: 67
+          maxItems: 68
           type: array
           uniqueItems: true
         set:
@@ -9007,6 +9029,8 @@ components:
                 autoConnect:
                   type: boolean
                 autoSeedDiscovery:
+                  type: boolean
+                rememberKadBuddies:
                   type: boolean
                 connections:
                   additionalProperties: false
@@ -9396,6 +9420,7 @@ components:
                     - network.kadEnabled
                     - network.autoConnect
                     - network.autoSeedDiscovery
+                    - network.rememberKadBuddies
                     - network.nickname
                     - network.wireIdentity
                     - network.p2p.bindIp
@@ -9472,7 +9497,7 @@ components:
                 - message
                 - truncated
                 type: object
-              maxItems: 67
+              maxItems: 68
               type: array
               x-uniqueBy: key
             pendingRestart:
@@ -9482,6 +9507,7 @@ components:
                 - network.kadEnabled
                 - network.autoConnect
                 - network.autoSeedDiscovery
+                - network.rememberKadBuddies
                 - network.nickname
                 - network.wireIdentity
                 - network.p2p.bindIp
@@ -9546,7 +9572,7 @@ components:
                 - security.tcpErrorFloodDetection.intervalSeconds
                 - security.tcpErrorFloodDetection.threshold
                 type: string
-              maxItems: 67
+              maxItems: 68
               type: array
               uniqueItems: true
           required:
@@ -9562,6 +9588,8 @@ components:
                 autoConnect:
                   type: boolean
                 autoSeedDiscovery:
+                  type: boolean
+                rememberKadBuddies:
                   type: boolean
                 connections:
                   additionalProperties: false
@@ -9784,6 +9812,7 @@ components:
               - kadEnabled
               - autoConnect
               - autoSeedDiscovery
+              - rememberKadBuddies
               - nickname
               - wireIdentity
               - p2p
@@ -10044,6 +10073,20 @@ components:
                   - value
                   type: object
                 autoSeedDiscovery:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
+                rememberKadBuddies:
                   additionalProperties: false
                   properties:
                     mode:
@@ -10686,6 +10729,7 @@ components:
               - kadEnabled
               - autoConnect
               - autoSeedDiscovery
+              - rememberKadBuddies
               - nickname
               - wireIdentity
               - p2p
@@ -11320,6 +11364,7 @@ components:
           - network.kadEnabled
           - network.autoConnect
           - network.autoSeedDiscovery
+          - network.rememberKadBuddies
           - network.nickname
           - network.wireIdentity
           - network.p2p.bindIp
@@ -11407,6 +11452,8 @@ components:
             autoConnect:
               type: boolean
             autoSeedDiscovery:
+              type: boolean
+            rememberKadBuddies:
               type: boolean
             connections:
               additionalProperties: false
@@ -11629,6 +11676,7 @@ components:
           - kadEnabled
           - autoConnect
           - autoSeedDiscovery
+          - rememberKadBuddies
           - nickname
           - wireIdentity
           - p2p
@@ -12957,10 +13005,45 @@ components:
           $ref: "#/components/schemas/VpnGuardStatus"
         diagnostics:
           $ref: "#/components/schemas/NetworkDiagnostics"
+    KadRecoveryDiagnostics:
+      type: object
+      additionalProperties: false
+      description: Listener-lifetime counters and current profile hint counts. No peer identities.
+      required: [probeGradingPaused, heldContacts, agingPauses, probesWhilePaused, buddyCandidates, unansweredBuddyCandidates, buddyReasksAccepted, buddyReasksFull, buddyReasksClosed]
+      properties:
+        probeGradingPaused:
+          type: boolean
+        heldContacts:
+          type: integer
+          minimum: 0
+          maximum: 64
+        agingPauses:
+          type: integer
+          minimum: 0
+        probesWhilePaused:
+          type: integer
+          minimum: 0
+        buddyCandidates:
+          type: integer
+          minimum: 0
+          maximum: 16
+        unansweredBuddyCandidates:
+          type: integer
+          minimum: 0
+          maximum: 16
+        buddyReasksAccepted:
+          type: integer
+          minimum: 0
+        buddyReasksFull:
+          type: integer
+          minimum: 0
+        buddyReasksClosed:
+          type: integer
+          minimum: 0
     NetworkDiagnostics:
       type: object
       additionalProperties: false
-      required: [readiness, forwardedPort, buddyServing, egress, ed2kServerVerdict, ed2kCallbackRefreshPending, kadTcpVerdict, kadUdpVerdict, endpoints]
+      required: [readiness, forwardedPort, buddyServing, kadRecovery, egress, ed2kServerVerdict, ed2kCallbackRefreshPending, kadTcpVerdict, kadUdpVerdict, endpoints]
       properties:
         readiness:
           type: string
@@ -12970,6 +13053,8 @@ components:
           $ref: "#/components/schemas/ForwardedPortDiagnostics"
         buddyServing:
           $ref: "#/components/schemas/BuddyServingStatus"
+        kadRecovery:
+          $ref: "#/components/schemas/KadRecoveryDiagnostics"
         egress:
           type: object
           additionalProperties: false

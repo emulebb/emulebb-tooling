@@ -337,6 +337,31 @@ An operation can contribute to several counters. For example, rising
 commands are waiting while bulk work is slow. Counters reset when the
 owner restarts. Keep collection and alerts in the monitoring client.
 
+## Check LowID recovery
+
+Use `GET /api/v1/network` and inspect `diagnostics.kadRecovery` when a
+firewalled client stops making progress. Read it together with readiness
+and the Kad firewall verdicts. An inactive network returns zeros.
+
+- `probeGradingPaused` indicates broad UDP silence. `heldContacts` counts
+  expired contacts awaiting another check. Held contacts gain no trust.
+  `agingPauses` counts transitions and `probesWhilePaused` counts recovery
+  datagrams sent during a pause.
+- `buddyCandidates` counts unexpired hints in memory, including the subset
+  with missed replies in `unansweredBuddyCandidates`. A hint confers no
+  right to forward callbacks. Each search can try five of the 16 hints,
+  with a 14-day expiry and fresh route, UDP and TCP checks.
+- `buddyReasksAccepted`, `buddyReasksFull` and `buddyReasksClosed` describe
+  local UDP command admission. A full queue can recover on rediscovery.
+  A closed queue can indicate listener shutdown. Compare changes within
+  one running network session. Queue acceptance precedes any network reply.
+
+By default the daemon remembers verified candidates on clean shutdown.
+Set `network.rememberKadBuddies` to `false` to clear the saved rows and
+prevent new checkpoints. This live preference leaves current connections
+and in-memory hints alone. It governs only the Buddy candidate table.
+Disable serving with `sharing.kadBuddyMaxSlots` set to zero.
+
 ## Check Kad publication and Buddy service
 
 Use the live settings `sharing.kadPublishMaxPacketsPerSecond` and
