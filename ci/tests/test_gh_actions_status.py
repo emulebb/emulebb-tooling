@@ -703,6 +703,37 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertIn("head=bbbbbbbb", output.getvalue())
         self.assertNotIn("head=aaaaaaaa", output.getvalue())
 
+    def test_new_pr_head_without_checks_waits_even_if_a_push_run_is_green(self):
+        args = ["status", "--repo", "example/repo", "--pr", "7", "--settle-seconds", "0"]
+        pending = CompletedProcess([], 1, "", "no checks reported on the 'feature/client' branch\n")
+        empty = CompletedProcess([], 0, "[]", "")
+        head = {"headRefOid": "a" * 40, "headRefName": "feature/client", "state": "OPEN"}
+        meta = CompletedProcess([], 0, json.dumps(head), "")
+        fresh = CompletedProcess([], 0, json.dumps({**head, "headRefOid": "b" * 40}), "")
+        checks = CompletedProcess([], 0, '[{"state":"SUCCESS","name":"CI"}]', "")
+        runs = CompletedProcess([], 0, '{"workflow_runs":[{"id":9,"status":"completed","conclusion":"success"}]}', "")
+        for first in (pending, empty):
+            for once in (True, False):
+                reads = [meta, first, runs, fresh, checks, runs]
+                with (self.subTest(first=first, once=once),
+                      patch("sys.argv", [*args, "--once" if once else "--until-terminal"]),
+                      patch("subprocess.run", side_effect=reads) as gh, patch("time.sleep") as wait,
+                      redirect_stdout(StringIO()) as output, redirect_stderr(StringIO())):
+                    self.assertEqual(WATCHER["main"](), 8 if once else 0)
+                    self.assertEqual(wait.call_count, 0 if once else 1)
+                    self.assertNotIn("complete: PR #7 head=aaaaaaaa", output.getvalue())
+                    if not once:
+                        self.assertIn("head_sha=" + "b" * 40, gh.call_args_list[-1].args[0][-1])
+                        self.assertIn("complete: PR #7 head=bbbbbbbb", output.getvalue())
+
+    def test_empty_pr_check_message_does_not_hide_other_errors(self):
+        message = "no checks reported on the 'feature/client' branch"
+        for command, detail in ((["pr", "view"], message), (["api", "--method", "POST"], message),
+                                (["pr", "checks"], message + " (HTTP 403)")):
+            with (self.subTest(command=command), self.assertRaises(RuntimeError),
+                  patch("subprocess.run", return_value=CompletedProcess([], 1, "", detail))):
+                WATCHER["run_gh"](command)
+
     def test_pr_graphql_timeout_refreshes_the_entire_snapshot(self):
         for command in ("view", "checks"):
             lost = CompletedProcess([], 1, "", PR_DIAL_TIMEOUT)
@@ -1552,7 +1583,14 @@ class TestRecovery(unittest.TestCase):
         gnu_package = "package / Build the exact portable GNU archive"
         windows_guest = "Verify the exact release ZIP in native Windows 10 x86"
         windows_package = "windows-x86 packaged release candidate"
+        ports = ("ARMv7", "RISC-V64", "PPC64LE", "i686")
+        lanes = tuple(f"Build and independently qualify the GNU/Linux {cpu} archive" for cpu in ports)
         cases = (
+            *((".github/workflows/release.yml", lane, name, gnu_package, 9, 31, 50 + index)
+              for index, lane in enumerate(lanes) for name in (
+                  "Replay the same-attempt GNU archive in an isolated guest",
+                  "Read back the GNU package and guest evidence independently",
+              )),
             (".github/workflows/release.yml", "Build and independently qualify the LoongArch64 archive",
              "Install and replay the LoongArch guest", gnu_package, 49406277071, 152076172578, 152069942271),
             (".github/workflows/nightly.yml",
@@ -1564,7 +1602,7 @@ class TestRecovery(unittest.TestCase):
              51025257247, 157544208256, 157536190524),
         )
         for path, parent, leaf, package, run_id, failed_id, producer_id in cases:
-            with self.subTest(path=path, guest=leaf):
+            with self.subTest(path=path, parent=parent, guest=leaf):
                 prefix = f"{parent} / " if parent else ""
                 run = {"id": run_id, "run_attempt": 2, "status": "completed", "conclusion": "failure",
                        "path": path, "repository": {"full_name": self.repo}, "html_url": "https://example.com/run"}
@@ -1573,6 +1611,9 @@ class TestRecovery(unittest.TestCase):
                 producer = {**job, "id": producer_id, "name": prefix + package,
                             "run_attempt": 1, "conclusion": "success"}
                 jobs = [job, producer]
+                if parent in lanes:
+                    jobs.extend({**producer, "id": 50 + index, "name": f"{lane} / {package}"}
+                                for index, lane in enumerate(lanes) if lane != parent)
                 with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
                     target = Path(directory) / "attempt.json"
                     self.assertTrue(WATCHER["report_attempt"](run, jobs, {}, [], target))
