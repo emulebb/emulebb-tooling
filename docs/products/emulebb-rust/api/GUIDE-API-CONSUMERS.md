@@ -143,6 +143,12 @@ A timeout, incomplete transport, cancellation or failed dispatch can accompany
 any local outcome. Check `resultCount` first. If it is positive, an empty page
 or view has no bearing on whether the search found results.
 
+If the daemon cannot save the final status, it retries the write up to
+twice without repeating the network search. A persistent failure can
+produce `search-finalization-storage-failed` in the running daemon.
+Check the profile volume and logs. Keep any results already stored and
+refresh the session before starting a new search.
+
 For a zero result count, compare `progress.observedCandidates` with
 `progress.locallyFilteredCandidates`.
 
@@ -193,6 +199,11 @@ with accepted content or an active job. The advertised root is a consistency
 check and does not establish a new job's AICH root. Search results retain
 known zero-byte observations. A known size must be positive and within the
 supported eD2K bounds to create a download.
+
+Kad can also supply matching AICH reports from independent responders.
+The daemon keeps a limited set of those reports in memory to help
+start downloads. A restart or a large search can leave a result
+without that extra evidence. The saved result is still available.
 For direct admission, use `POST /downloads` with the documented
 `DownloadCreateRequest` source. Both creation routes return a `DownloadSummary`.
 A new job returns HTTP 201 with its resource URI in `Location`. An existing
@@ -470,6 +481,16 @@ are lower bounds. Compare the traffic counters only within one network
 runtime. A STORE response records a remote acknowledgement. To verify
 discovery, search for the hash and a significant word from another client.
 
+Use `completedCount` for attempts that returned a result, even if no
+contact acknowledged it. Track errors separately in `failedCount`. The three `PublishedTotal` fields count files in batches
+acknowledged by at least one contact. They include repeat publications.
+Each `AckedContactsTotal` counts contacts per batch. For a keyword, one
+contact must acknowledge every part of that batch. Partial replies from
+different contacts cannot combine to complete it. For example, if two
+contacts each acknowledge all three packets of the same 150-file keyword
+batch, `keywordPublishedTotal` increases by 150 and
+`keywordAckedContactsTotal` by two.
+
 When `capacityLimited` persists, check `limitingFactor` before changing a
 setting. For `operator`, compare the configured ceiling with available
 bandwidth. For `upload` or `pressure`, check active transfers and search wait
@@ -492,9 +513,11 @@ The daemon can acquire its own Buddy independently. Check `eligible` and
 both pending and attached peers. The daemon budgets one slot per 32 KiB/s
 of configured upload, with a fallback of four when the rate is unspecified.
 The operator limit, connection budget and hard ceiling of eight can lower this target.
-`limitingFactor` reports which rule sets it. After a reduction, the active
-and pending counts can temporarily exceed the new target. New offers wait
-for headroom. Loss of serving eligibility revokes the relationships.
+`limitingFactor` reports which rule sets it. After a reduction to a positive
+limit, the active and pending counts can temporarily exceed the new target.
+New offers wait for headroom. A limit of zero or loss of eligibility revokes
+Buddy service immediately. A connection can stay open to finish an unrelated
+upload or browse request.
 Per-peer and aggregate relay limits continue to apply during the transition.
 
 ## Discovery URL Import Contract

@@ -24,9 +24,11 @@ release scope, design docs, or retained evidence.
 For each Stable release, review the public docs against the exact package
 and its release evidence.
 
-- Check the Rust README and Getting Started guide against the shipped WebUI.
-  Verify labels and resource links on desktop and phone. Refresh screenshots
-  when workflows change, using synthetic data, and remove superseded copies.
+- Keep the Rust repository homepage concise. Link to the desktop and phone
+  gallery in `docs/README.md`. Keep screenshots and the social preview out of
+  the root README. Check both READMEs and Getting Started against the shipped
+  WebUI. Verify labels and resource links on desktop and phone. Refresh the
+  screenshots with synthetic data when workflows change and remove old copies.
 - Compare the platform guide with the published package inventory. Check
   artifact names, CPUs, runtime evidence, and any minimum OS requirements.
 - Verify the documented profile upgrade and rollback paths and update examples

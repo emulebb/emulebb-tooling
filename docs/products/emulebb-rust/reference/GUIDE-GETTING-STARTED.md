@@ -173,7 +173,9 @@ to search Kad.
   If no candidates arrived, check the connection and search status first.
   An interrupted search can still have useful results.
 - If you see **Check the name**, different networks reported conflicting
-  titles for the same file. Review them before deciding what to download.
+  titles for the same file. Hover over a result name or press Tab to focus
+  it. **Reported file names** shows up to six names. Press Escape to dismiss
+  the preview or open **Details** for more.
 - Check size and source counts, then queue a file you have permission to
   download. For links, open **Downloads → Add eD2K links**, paste one per
   line and choose **Add links**. Review the outcome for each link.
@@ -213,6 +215,11 @@ network, connection route, peer software, and address.
 - For a queued file, check **Wait reason**. You may need to reconnect,
   restore access to storage or wait for a source or a free download slot.
   **Earliest retry** shows when another attempt becomes possible.
+  A peer can keep you in its upload queue after the TCP connection closes.
+  A fresh queue rank over UDP can extend the wait. Finding the same peer
+  again does not bring the retry forward.
+- When a peer finishes one file, the daemon can request another file on
+  the same connection. The next file still needs space and a download slot.
 - To change the proposed file name before delivery, choose **Edit download
   name** when available, enter the new name and choose **Save name**.
   If another edit arrived, review the current name before saving again.
