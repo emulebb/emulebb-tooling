@@ -412,10 +412,13 @@ The API buffer retains 2,000 entries and truncates rendered messages at 4 KiB.
 Clearing that buffer does not delete retained files.
 
 In **Diagnostics**, select **Download support report** to save a limited
-JSON file for local review. It contains build details, recent event times,
-severity, categories, error summaries and counts of skipped records. A
-missing or truncated log can leave gaps. Review the file before sharing it.
-The WebUI sends nothing to support automatically.
+JSON file for local review. It contains build details, log limits and counts,
+event times, severity, components, categories and operating system error
+summaries. Slow file delivery events can include dispatch and elapsed times
+in milliseconds. When cleanup has to wait for capacity, the report can show
+how many jobs were deferred. A missing or truncated log can leave gaps.
+Review the file before sharing it. The WebUI sends nothing to support
+automatically.
 
 **Capture private bundle** is a separate, confirmed download for your own
 troubleshooting. It contains the API key, local paths, content and peer

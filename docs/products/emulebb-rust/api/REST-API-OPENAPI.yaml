@@ -6001,7 +6001,7 @@ components:
             sourceRevision: { type: string }
         included:
           type: string
-          const: Bounded timestamp, severity, component, safe event category and OS error summaries only
+          const: Build and capture details, log limits and counts, event times, severity, components, categories and OS error summaries. Slow delivery timings and deferred cleanup counts may appear.
         excluded:
           type: array
           items: { type: string }
