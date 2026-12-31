@@ -265,6 +265,10 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   ready PR rehearsal above and all same-run platform qualifications. Record
   the exact source and provider revisions, artifact digests and workflow link.
   The publishing workflow and numbered tag must select the same main commit.
+  For either path, [reconcile the issue evidence](BACKLOG-PROCESS.md#validation)
+  and run `python -B scripts/github-roadmap-check.py --require-no-open-bugs`
+  immediately before creating the Stable tag. Resolve and verify any new
+  defect on main. Repeat affected qualifications when the source changes.
   - To rehearse and then publish the identical sealed bytes in one run, first
     verify that only approved maintainers can create the numbered tag. Dispatch
     Release on `main` with `publish_stable=rust-vX.Y.Z`, `await_stable_tag=true`,

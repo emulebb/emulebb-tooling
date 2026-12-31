@@ -67,10 +67,17 @@ acceptance, and verification details throughout their lifecycle.
 ```powershell
 python scripts\docs-item-taxonomy-check.py
 python scripts\docs-structure-check.py
-python scripts\github-roadmap-check.py
+python -B scripts\github-roadmap-check.py
 python -m mkdocs build --strict
 ```
 
 The roadmap checker reads live GitHub issues and Project #3. Run it with a
 token that has project read access for issue reconciliation. The docs build
 does not require that token.
+
+Before tagging a Rust Stable release, triage new community reports, check
+the fixes on merged main and record the results on each issue. Run
+`python -B scripts/github-roadmap-check.py --require-no-open-bugs`.
+This checks the native Bug type across the repository, including issues
+outside the release milestone. A clean count still requires per-issue
+evidence and a review of any untyped reports.
