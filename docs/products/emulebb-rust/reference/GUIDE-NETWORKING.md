@@ -109,6 +109,25 @@ grant from the peer. If the route changes, preparation takes too long
 or the peer declines the switch, leave the job in the queue. The
 daemon can try again through normal scheduling.
 
+### Check a waiting upload
+
+In **Uploads**, select a waiting peer and open **Peer Slot Inspector**.
+The queue rank is its current position. **Score Breakdown** shows how
+factors such as wait time, credit and file priority affect scheduling.
+A score of zero alone cannot tell you why a peer is waiting.
+
+A peer can ask you for a file while you download from it. In either
+connection direction, a SecureIdent key that conflicts with the saved
+key for that user hash reduces the waiting score to zero. A failed
+signature alone does not establish a key conflict. Check
+[queue details](../api/GUIDE-API-CONSUMERS.md#read-a-waiting-uploads-score)
+and **Active bans** separately.
+
+The daemon sends compressed blocks only when the peer has negotiated
+version 1 compression and the block gets smaller. It skips formats
+such as ZIP. Transfer credit counts the eD2K frames sent, so credited
+bytes can differ from the size of the uncompressed file data.
+
 ### Limit contact with one peer
 
 Choose **Ban peer** for a specific user hash or **Ban IPv4** for the
