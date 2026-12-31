@@ -395,9 +395,15 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   `git fetch --no-tags origin refs/archive/stale/<batch>-full-history` and
   compare `git rev-parse FETCH_HEAD` with the recorded SHA.
 - Create a fresh PR branch from current `origin/main` in a separate managed
-  delivery workstream. Use the same PR branch name across the batch. Squash
-  the archived changes into one commit per repository, regardless of topic
-  commit count. Verify the committed tree against the expected merge result
+  delivery workstream. Use the same PR branch name across the batch.
+  For batches that include Build Tests, use `feature/<topic>-delivery` for
+  the PR workstream. Keep the development branch unsuffixed. First verify
+  that the Harness workflows still skip duplicate pushes to `**-delivery`
+  and run on pull requests and `main`. Keep every local hook, release
+  receipt, PR check and merged-source check. Use a regular topic name if
+  any required check would be lost.
+- Squash the archived changes into one commit per repository, regardless of
+  topic commit count. Verify the committed tree against the expected merge result
   and explicitly review any conflict resolutions and base-driven changes.
   Skip PR creation for a repository whose changes are already on `main`.
 - Validate and push the exact proposed heads. Use the existing Rust delivery
