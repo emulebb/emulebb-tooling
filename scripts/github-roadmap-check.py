@@ -13,6 +13,11 @@ from github_roadmap_common import OWNER, PROJECT_TITLE, load_json, run_gh
 RUST_REPO = "emulebb/emulebb-rust"
 PROJECT_NUMBER = "3"
 RUST_ID = re.compile(r"^RUST-[A-Z]+-\d+\b")
+TRUNCATED_BODY = re.compile(
+    r"^Warning: truncated output \(original token count: [0-9]+\)\r?$"
+    r"|\u2026[0-9]+ tokens? truncated\u2026",
+    re.MULTILINE,
+)
 MOVING_SPEC = re.compile(
     r"https://github\.com/emulebb/emulebb-tooling/blob/main/"
     r"docs/products/emulebb-rust/(?:active|history)/items/"
@@ -116,11 +121,14 @@ def check_rust_issues(issues, items, errors: list[str], *, require_no_open_bugs:
         if not url:
             errors.append("GitHub returned an open Rust issue without a URL")
             continue
-        if not str(issue.get("body") or "").strip():
+        body = str(issue.get("body") or "")
+        if not body.strip():
             errors.append(f"{url}: missing issue body")
-        if MOVING_SPEC.search(str(issue.get("body") or "")):
+        if MOVING_SPEC.search(body):
             errors.append(f"{url}: references a mutable Markdown issue record")
         managed = RUST_ID.match(str(issue.get("title") or ""))
+        if managed and TRUNCATED_BODY.search(body):
+            errors.append(f"{url}: incomplete issue body, compare the edit history before restoring the missing text")
         issue_type = issue.get("type")
         kind = issue_type.get("name") if isinstance(issue_type, dict) else None
         if managed and kind not in ("Bug", "Task", "Feature"):

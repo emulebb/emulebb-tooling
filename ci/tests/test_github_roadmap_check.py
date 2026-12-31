@@ -64,6 +64,27 @@ class RoadmapTests(unittest.TestCase):
             code = main()
         return code, stdout.getvalue(), stderr.getvalue()
 
+    def test_managed_body_rejects_terminal_truncation_on_any_page(self):
+        for fragment in (
+            "Warning: truncated output (original token count: 8803)\nTotal output lines: 343\n",
+            "before\u20264303 tokens truncated\u2026after",
+            "before\u20261 token truncated\u2026after",
+        ):
+            with self.subTest(fragment=fragment):
+                issue = ISSUE | {"number": 123, "type": {"name": "Task"}, "body": "Header\n" + fragment}
+                for flags in ((), ("--require-no-open-bugs",)):
+                    code, _, error = self.run_inventory([[{"number": 1, "pull_request": {}}], [issue]], *flags)
+                    self.assertEqual(code, 1)
+                    self.assertIn(f"{URL}: incomplete issue body", error)
+                    self.assertNotIn(fragment, error)
+
+    def test_body_check_accepts_prose_and_community_reports(self):
+        issue = ISSUE | {"number": 123, "type": {"name": "Task"}}
+        for body in ("Conserve tokens. Truncated packets get dropped.", "Restored page\nTotal output lines: 343"):
+            self.assertEqual(self.run_inventory([[issue | {"body": body}]])[0], 0)
+        report = issue | {"title": "External report", "body": "Terminal example\u20265 tokens truncated\u2026"}
+        self.assertEqual(self.run_inventory([[report]])[0], 0)
+
     def test_stable_includes_bugs_on_later_pages_without_milestones(self):
         pull = {"number": 1, "pull_request": {}}
         bug = ISSUE | {"number": 123, "type": {"name": "Bug"}, "milestone": None}

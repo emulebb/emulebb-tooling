@@ -42,6 +42,11 @@ acceptance, and verification details throughout their lifecycle.
   discussion, and pull request linkage.
 - Set the native GitHub Issue Type to Bug for defects, Feature for new product
   functionality, or Task for CI, investigation, and other engineering work.
+- Edit the complete source body from GitHub. Check the current revision
+  before saving and compare the saved body with the intended text. A
+  terminal preview can omit part of a long issue. The roadmap check flags
+  command output truncation markers in managed Rust issues. Use GitHub edit
+  history to recover missing passages while preserving later changes.
 - Keep progress, blockers, and PR links in the owning GitHub issue. Delete
   temporary branch plans after reconciliation.
 - For Rust intake, record mandatory core Client versus explicitly optional
