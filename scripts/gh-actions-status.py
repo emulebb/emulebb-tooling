@@ -954,7 +954,12 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
 RUST_CACHE_RUN = re.compile(r"Run Swatinem/rust-cache@[0-9a-f]{40}")
 CARGO_ACTIVITY = re.compile(r"(Compiling|Checking) [A-Za-z0-9_-]+ v[0-9]")
 CACHE_STEPS = {"Cache cargo dependencies", "Cache cargo build"}
-NATIVE_BUILD_JOB = re.compile(r"build\+test \((?:ubuntu|windows|macos)-[\w.-]+\)|Standalone shutdown \(macOS ARM64\)")
+# GitHub prefixes the reusable workflow's macOS jobs on pull requests.
+# Keep the full name for log attribution and scope comparisons.
+NATIVE_BUILD_JOB = re.compile(
+    r"build\+test \((?:ubuntu|windows)-[\w.-]+\)"
+    r"|(?:extra-platforms / )?(?:build\+test \(macos-[\w.-]+\)|Standalone shutdown \(macOS ARM64\))"
+)
 NATIVE_STEPS = {
     "Rust build/test gate", "Check Rust with Clippy", "Check the packet diagnostics binary",
     "Compile and run the workspace tests", "Build the debug and release workspace",

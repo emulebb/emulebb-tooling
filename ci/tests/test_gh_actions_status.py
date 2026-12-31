@@ -68,6 +68,16 @@ class TestNativeCacheReport(unittest.TestCase):
             "test Compiling fake v1 ... ok", "Post job cleanup.", "Compiling after-build v1"))
         self.assertEqual(evidence, {"cargoMessages": {"Compiling": 2, "Checking": 1}})
 
+    def test_mac_cache_rows_include_only_the_known_workflow_prefix(self):
+        native = WATCHER["NATIVE_BUILD_JOB"].fullmatch
+        for name in ("build+test (macos-26)", "build+test (macos-15-intel)", "Standalone shutdown (macOS ARM64)"):
+            self.assertTrue(native(name))
+            self.assertTrue(native("extra-platforms / " + name))
+            self.assertFalse(native("other / " + name))
+            self.assertFalse(native("extra-platforms / nested / " + name))
+        for name in ("Android compile+ELF (arm64-v8a)", "build+test (windows-latest)", "Optional Platform CI"):
+            self.assertFalse(native("extra-platforms / " + name))
+
     def test_only_current_executions_download_logs_and_unavailable_is_unknown(self):
         main = WATCHER["main"]
         run = {"id": 9, "run_attempt": 2, "head_sha": "a" * 40, "path": ".github/workflows/ci.yml",
@@ -84,7 +94,9 @@ class TestNativeCacheReport(unittest.TestCase):
         jobs = [{"name": "Ad-hoc CI (full)", "conclusion": "success"},
                 {"name": "extra-platforms", "conclusion": "skipped"},
                 job, {**original, "id": 32, "run_attempt": 2, "created_at": "2026-01-01T00:02:00Z"},
-                {**job, "id": 33, "conclusion": "skipped"}, {**job, "id": 34, "conclusion": "cancelled", "steps": []},
+                {**job, "id": 33, "conclusion": "skipped"},
+                {**job, "id": 34, "name": "extra-platforms / build+test (macos-26)",
+                 "conclusion": "cancelled", "steps": []},
                 {**job, "id": 35, "steps": [{**step, "conclusion": "skipped"}]}]
         logs = Mock(side_effect=RuntimeError("private"))
         write = Mock()
@@ -102,6 +114,8 @@ class TestNativeCacheReport(unittest.TestCase):
         write.assert_called_once_with(Path("report.json"), payload)
         self.assertNotIn("private", out.getvalue())
         failed, copied, skipped, unassigned, disabled = payload["jobs"]
+        self.assertEqual(unassigned["name"], "extra-platforms / build+test (macos-26)")
+        self.assertEqual(unassigned["disposition"], "unassigned")
         self.assertEqual((failed["queueSeconds"], failed["executionSeconds"]), (5, 60))
         self.assertEqual((failed["startedAt"], failed["completedAt"]), tuple(times.values()))
         self.assertEqual(failed["steps"]["Rust build/test gate"], {"conclusion": "failure", "seconds": 60})
@@ -172,7 +186,8 @@ class TestNativeCacheComparison(unittest.TestCase):
     def test_rejects_mixed_scope_attempts_sources_and_incomplete_or_overlapping_jobs(self):
         for changes in ({"executedJobs": [self.name, "Ad-hoc CI (native)"]}, {"sourceSha": "b" * 40},
                         {"headBranch": "main"}, {"conclusion": "cancelled"}, {"attempt": 2},
-                        {"runId": 9}, {"event": "push"}, {"workflow": ".github/workflows/optional-platforms.yml"},
+                        {"runId": 9}, {"event": "push"}, {"event": "pull_request"},
+                        {"workflow": ".github/workflows/optional-platforms.yml"},
                         {"jobs": []}, {"jobs": self.second["jobs"] * 2}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.compare(self.first, {**self.second, **changes})
