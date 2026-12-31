@@ -156,6 +156,20 @@ On Android, a change of default network signals the running daemon to
 check the new route. Check the tunnel, listener and reachability status
 again after switching between Wi-Fi and mobile data.
 
+## Check port forwarding after sleep
+
+After a laptop or NAS wakes up, confirm the active interface and VPN
+route before testing inbound traffic. If you use automatic port mapping,
+the daemon checks timed grants against both elapsed time and the system
+clock. A lease can expire while the host sleeps. The gateway may assign
+a different public port on renewal.
+
+Check the [current gateway mappings](../api/GUIDE-API-CONSUMERS.md#inspect-a-gateway-lease)
+for TCP and UDP separately. A gateway can refuse TCP while UDP continues
+to renew. In that case, check the gateway's TCP forwarding policy and
+firewall rules. Keep the working UDP mapping in place. The daemon
+spaces out retries for the refused transport.
+
 ## Understand LowID and Buddy recovery
 
 A peer behind a firewall can use an eligible **Buddy** to request a
