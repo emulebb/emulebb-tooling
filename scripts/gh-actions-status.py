@@ -691,6 +691,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         and actionable_job_failure(job)
     }
     primary_ids = {job_id for job_id in actionable_ids if kinds[job_id] != "required-verdict"}
+    verdict_ids = actionable_ids - primary_ids
     # A lone verdict can still identify a broken workflow decision. When there
     # are direct failures, prefer those jobs while retaining the verdict record.
     focus_ids = primary_ids or actionable_ids
@@ -708,16 +709,19 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          if state != "reused" and execution is not None), default=None)
     phases = nightly_phases(run, jobs)
     phase_summary = "".join(f" {name}={state}" for name, state in phases.items())
+    terminal = run["status"] == "completed"
     if announce:
+        failure_summary = ""
+        if terminal and actionable_ids:
+            failure_summary = f" directFailures={len(primary_ids)} requiredVerdictFailures={len(verdict_ids)}"
         print(f"run {run['id']} attempt {run['run_attempt']}: {run.get('conclusion') or run['status']}"
-              f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}"
+              f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}{failure_summary}"
               f" rerun={disposition_counts['rerun']} reused={disposition_counts['reused']}"
               f" maxQueue={max_queue if max_queue is not None else '?'}s"
               f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
     requirements: dict[int, dict[str, Any]] = {}
     by_id = {job["id"]: job for job in jobs}
-    terminal = run["status"] == "completed"
     retryable_job_ids = []
     retry_scope_messages = []
     retry_block = stable_retry_block(run, jobs + history)
@@ -790,6 +794,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
                    "observedAt": now.isoformat(), "jobs": snapshot, "url": run.get("html_url"),
                    "firstFailure": next((job for job in snapshot if job["id"] == first_failure_id), None),
+                   "directFailureJobIds": sorted(primary_ids),
+                   "requiredVerdictFailureJobIds": sorted(verdict_ids),
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
                    "retryableJobIds": retryable_job_ids,

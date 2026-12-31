@@ -1595,6 +1595,8 @@ class TestRecovery(unittest.TestCase):
                 self.assertEqual(WATCHER["report_attempt"](run, [job, verdict], {}, [], target), has_failure)
                 receipt = json.loads(target.read_bytes())
                 self.assertEqual(receipt["jobs"][0]["failureKind"], kind)
+                self.assertEqual(receipt["directFailureJobIds"], [31] if has_failure else [])
+                self.assertEqual(receipt["requiredVerdictFailureJobIds"], [32] if has_failure else [])
                 self.assertEqual(receipt["retryableJobIds"], [])
                 self.assertEqual(receipt["firstFailure"]["id"] if receipt["firstFailure"] else None,
                                  31 if has_failure else None)
@@ -1612,6 +1614,35 @@ class TestRecovery(unittest.TestCase):
             WATCHER["report_attempt"](run, [changed], {31: prior}, [], target)
             self.assertIn("active=Compile and run workspace tests", display.getvalue())
             self.assertEqual(json.loads(target.read_bytes())["jobs"][0]["activeStep"], "Compile and run workspace tests")
+
+    def test_hosted_assignment_failure_is_separate_from_both_ci_verdicts(self):
+        start = "2026-12-31T01:00:00Z"
+        run = {"id": 52985525806, "run_attempt": 1, "status": "completed", "conclusion": "failure",
+               "run_started_at": start, "updated_at": "2026-12-31T01:15:21Z"}
+        mac = self.cancelled_job(id=164057183457, name="extra-platforms / build+test (macos-26)",
+                                 run_attempt=1, labels=["macos-26"],
+                                 created_at=start, started_at=start, completed_at="2026-12-31T01:15:01Z",
+                                 hosted_runner_assignment_failure=True)
+        optional = {"id": 164088515736, "name": "extra-platforms / Optional Platform CI", "run_attempt": 1,
+                    "status": "completed", "conclusion": "failure", "completed_at": "2026-12-31T01:15:11Z",
+                    "steps": [{"name": "Report independent platform outcomes", "conclusion": "failure"}]}
+        required = {**optional, "id": 164088582525, "name": "Required CI", "completed_at": run["updated_at"],
+                    "steps": [{"name": "Require every CI job", "conclusion": "failure"}]}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [required, optional, mac], {}, [], target))
+            receipt = json.loads(target.read_bytes())
+
+        self.assertIn("cancelled=1 failure=2 directFailures=1 requiredVerdictFailures=2",
+                      display.getvalue().splitlines()[0])
+        self.assertEqual(receipt["directFailureJobIds"], [mac["id"]])
+        self.assertEqual(receipt["requiredVerdictFailureJobIds"], [optional["id"], required["id"]])
+        self.assertEqual(receipt["retryableJobIds"], [mac["id"]])
+        self.assertEqual(receipt["firstFailure"]["id"], mac["id"])
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "hosted-runner-assignment")
+        self.assertEqual(receipt["firstFailure"]["queueSeconds"], 901)
+        self.assertEqual(receipt["firstFailure"]["elapsedSeconds"], 0)
 
     def test_source_check_takes_priority_over_the_follow_up_required_verdict(self):
         started = "2026-12-11T17:00:00Z"
@@ -1660,6 +1691,9 @@ class TestRecovery(unittest.TestCase):
 
         self.assertEqual(receipt["firstFailure"]["id"], 32)
         self.assertEqual(receipt["firstFailure"]["failureKind"], "required-verdict")
+        self.assertEqual(receipt["directFailureJobIds"], [])
+        self.assertEqual(receipt["requiredVerdictFailureJobIds"], [32])
+        self.assertIn("directFailures=0 requiredVerdictFailures=1", display.getvalue())
         self.assertEqual(receipt["jobs"][0]["disposition"], "reused")
         self.assertEqual(receipt["retryableJobIds"], [32])
         self.assertIn("firstFailureAt=69s kind=required-verdict", display.getvalue())
@@ -1745,6 +1779,9 @@ class TestRecovery(unittest.TestCase):
                 self.assertTrue(WATCHER["report_attempt"](run, jobs, {}, history, target))
                 receipt = json.loads(target.read_bytes())
                 self.assertEqual(receipt["firstFailure"]["failureKind"], "hosted-runner-assignment")
+                self.assertEqual(receipt["directFailureJobIds"], [mac["id"], guest["id"]])
+                self.assertEqual(receipt["requiredVerdictFailureJobIds"], [])
+                self.assertIn("directFailures=2 requiredVerdictFailures=0", display.getvalue())
                 self.assertEqual(receipt["retryableJobIds"], [])
                 self.assertEqual(receipt["replayRequirements"], [])
                 self.assertIn("immutable", receipt["retryBlockedReason"])
