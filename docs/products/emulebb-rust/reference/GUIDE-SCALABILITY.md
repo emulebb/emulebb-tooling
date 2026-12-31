@@ -65,6 +65,20 @@ files sampled at random from the whole library appeared in either query.
 This run confirmed that the index could answer lookups. It did not
 measure five-hour coverage.
 
+In a [controlled retrieval test](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8264676806),
+an independent reader checked each hash by source and keyword. With retries
+and 4,096 simulated indexes, both queries succeeded for all 100,000 files
+at 5, 10 and 15 hours. With 256 indexes, the counts were 72,843, 80,583 and
+86,638. These checkpoints measure simulated capacity under destination
+pacing. They cannot establish continuous public availability.
+
+A [six-hour private run](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8266910035)
+used a single real index and a limit of two packets per second. Publication
+stalled near the end of the first UDP verification period. None of twelve
+random file checks returned an answer. The control queries still worked.
+For a similar stall, [check Kad reachability](GUIDE-NETWORKING.md#when-kad-goes-quiet)
+before changing the publication budget.
+
 ## Smaller systems and restart recovery
 
 Three Linux runs lasted **30 minutes** each with one CPU, 256 MiB, no swap,

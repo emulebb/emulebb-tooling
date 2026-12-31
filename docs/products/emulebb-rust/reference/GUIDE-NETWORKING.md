@@ -227,7 +227,13 @@ locally rejected send is insufficient evidence. A fresh matched response
 can resume grading. A pause lasts at most 20 minutes. Held contacts gain
 no extra trust.
 
-For a large library, check **Diagnostics** before raising a limit.
+If publication stops, check Kad connectivity and the firewall verdicts first.
+A TCP-firewalled client needs an outgoing Buddy or a current verification
+that its UDP endpoint is open. In the authenticated
+`GET /api/v1/diagnostics` response, check `kadPublish.gateBlockReason`.
+If it reads `firewalledWithoutBuddyOrUdp`, check the Buddy connection and
+UDP reachability. Raising the packet limit cannot reopen this route.
+
 **Kad publishing packets per second** sets a maximum of 2–128. The
 daemon can use less under CPU, connection or network pressure. It
 prioritizes overdue work, reserves turns for new files and leaves room
