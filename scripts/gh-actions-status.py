@@ -57,6 +57,7 @@ TRANSIENT_TRANSPORT_DETAIL = (
 TRANSIENT_GET_TRANSPORT = re.compile(
     r'(?:gh: )?Get "https://[^"\r\n]+": ' + TRANSIENT_TRANSPORT_DETAIL, re.IGNORECASE,
 )
+PR_GRAPHQL_SERVER_ERROR = re.compile(r"HTTP (500|502|503|504) \(https://api\.github\.com/graphql\)")
 TRANSIENT_PR_TRANSPORT = re.compile(
     r'(?:gh: )?Post "https://api\.github\.com/graphql": ' + TRANSIENT_TRANSPORT_DETAIL, re.IGNORECASE,
 )
@@ -145,8 +146,15 @@ def run_gh(arguments: list[str], *, json_output: bool = True, timeout: float = 6
         if (json_output and result.returncode == 1 and not output and arguments[:2] == ["pr", "checks"]
                 and re.fullmatch(r"no checks reported on the '[^\r\n]+' branch", detail)):
             return []
-        if not output and arguments[:2] in (["pr", "view"], ["pr", "checks"]):
-            if disconnected or TRANSIENT_PR_TRANSPORT.fullmatch(detail):
+        if arguments[:2] in (["pr", "view"], ["pr", "checks"]):
+            # WHY: gh may report only the HTTP status and GraphQL endpoint.
+            # Never accept a partial PR as a completed observation.
+            server_error = PR_GRAPHQL_SERVER_ERROR.fullmatch(detail)
+            if server_error:
+                if output:
+                    raise RuntimeError(message)
+                raise GhApiError(message, int(server_error[1]), transient_transport=True)
+            if not output and (disconnected or TRANSIENT_PR_TRANSPORT.fullmatch(detail)):
                 raise GhApiError(message, None, transient_transport=True)
         if not (json_output and output):
             raise RuntimeError(message)
@@ -798,6 +806,7 @@ def exact_failed_job(run: dict[str, Any], job: dict[str, Any]) -> bool:
 JOB_LOG_READ_LIMIT = 32 * 1024 * 1024
 JOB_LOG_LINE_BYTES = 8 * 1024
 JOB_LOG_ERROR_LINES = 18
+JOB_LOG_ASSERTION_PAIRS = 2  # Leave room for eight panic lines and six annotation lines.
 JOB_ANNOTATION_LIMIT = 10
 JOB_LOG_TAIL_LINES = 24
 TERMINAL_ESCAPE = re.compile(
@@ -860,6 +869,12 @@ def job_log_lines(repo: str, job_id: int) -> Iterator[bytes]:
         raise JobLogUnavailable(f"Log for terminal job {job_id} is unavailable from GitHub")
 
 
+def rust_panic_message(raw: bytes) -> str:
+    """@brief Ignore terminal escapes and optional Actions timestamps when matching Rust diagnostics."""
+    line = TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))
+    return re.sub(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\s+", "", line).strip()
+
+
 def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list[bytes]]:
     """Retain bounded error context and the closing log lines without spilling raw logs."""
     errors: deque[tuple[int, bytes]] = deque(maxlen=JOB_LOG_ERROR_LINES)
@@ -869,6 +884,7 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
     # Cargo --no-fail-fast can print thousands of later test lines, backtraces
     # and generic target failures before the runner's first annotation.
     panic_context: list[tuple[int, bytes]] = []
+    assertion_context: list[tuple[int, bytes]] = []
     keep_reason = False
     last_annotation: tuple[int, bytes] | None = None
     context = 0
@@ -886,6 +902,14 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
         elif b"panicked at" in raw and len(panic_context) < 8:
             panic_context.append((index, raw))
             keep_reason = True
+        # WHY: Later target failures evict the compared values from the rolling
+        # excerpt. Reserve only complete pairs immediately after a retained reason.
+        if (panic_context and panic_context[-1][0] == index - 2
+                and len(assertion_context) < 2 * JOB_LOG_ASSERTION_PAIRS):
+            reason, left, right = (rust_panic_message(tail[i][1]) for i in (-3, -2, -1))
+            if (re.match(r"assertion `left (?:==|!=) right` failed(?:$|:)", reason)
+                    and left.startswith("left: ") and right.startswith("right: ")):
+                assertion_context.extend((tail[-2], tail[-1]))
         if JOB_LOG_ERROR.search(TERMINAL_ESCAPE.sub("", raw.decode("utf-8", errors="replace"))):
             # WHY: a command's diagnostic often precedes the generic
             # process exit marker and disappears behind runner cleanup.
@@ -901,7 +925,8 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
     tail_indexes = {index for index, _ in tail}
     if last_annotation is not None:
         first_annotation.append(last_annotation)
-    earlier = {i: line for i, line in first_annotation + panic_context if i not in tail_indexes}
+    reserved = first_annotation + panic_context + assertion_context
+    earlier = {i: line for i, line in reserved if i not in tail_indexes}
     for i, line in reversed(errors):
         if len(earlier) >= JOB_LOG_ERROR_LINES:
             break
@@ -1800,6 +1825,45 @@ def print_summary(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, r
     print(f"{format_counts('checks', check_buckets)} {format_counts('head-runs', run_buckets)}", flush=True)
 
 
+CHECK_CANCELLATION_LIMIT = 3
+
+
+def report_check_cancellations(repo: str, head_sha: str, checks: list[dict[str, Any]], seen: set[int]) -> None:
+    """Report confirmed cancellation causes once per job, within a monitor-wide lookup budget."""
+    for check in checks:
+        if len(seen) >= CHECK_CANCELLATION_LIMIT:
+            break
+        if str(check.get("state")).upper() != "CANCELLED":
+            continue
+        # WHY: external checks supply arbitrary links. Extract only a local Actions job ID.
+        match = re.fullmatch(
+            r"https://github\.com/([a-z0-9-]+/[a-z0-9_.-]+)/actions/runs/([1-9][0-9]{0,19})"
+            r"/job/([1-9][0-9]{0,19})(?:\?check_suite_focus=true)?",
+            str(check.get("link")), re.ASCII | re.IGNORECASE,
+        )
+        if not match or match[1].lower() != repo.lower():
+            continue
+        run_id, job_id = int(match[2]), int(match[3])
+        if job_id in seen:
+            continue
+        seen.add(job_id)
+        try:
+            job = read_api(f"repos/{repo}/actions/jobs/{job_id}")
+        except (OSError, RuntimeError, subprocess.TimeoutExpired):
+            continue
+        # WHY: an absent runner or steps field in the rollup cannot prove the job never started.
+        if (not isinstance(job, dict) or type(job.get("id")) is not int or job["id"] != job_id
+                or type(job.get("run_id")) is not int or job["run_id"] != run_id
+                or not head_sha or job.get("head_sha") != head_sha
+                or job.get("status") != "completed" or job.get("conclusion") != "cancelled"
+                or type(job.get("runner_id")) is not int or job["runner_id"] != 0 or job.get("steps") != []):
+            continue
+        job = observe_cancellation(repo, job, {})
+        if job.get("hosted_runner_assignment_failure") is True:
+            name = check.get("name") or "unknown"
+            print(f"cancelled check: {name} job={job_id} cause={failure_kind(job)}", flush=True)
+
+
 def failure_lines(checks: list[dict[str, Any]], runs: list[dict[str, Any]], *, require_success: bool = False) -> list[str]:
     """Return failed names and links in observation order."""
 
@@ -2022,6 +2086,8 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
     scoped_push = bool(args.push_workflow)
     deadline = None if args.timeout_seconds is None else time.monotonic() + args.timeout_seconds
     last_signature: tuple[Any, ...] | None = None
+    seen_check_jobs: set[int] = set()
+    saved_pr: dict[str, Any] | None = None
     last_failures: set[str] = set()
     last_attempt = None
     pending_inventory_attempt = None
@@ -2091,11 +2157,13 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
                     print("An actionable job failed in the current attempt.", file=sys.stderr)
                     return 1
                 last_attempt, last_jobs = run["run_attempt"], job_states
-            elif changed:
-                print_summary(checks, runs, require_success=scoped_push)
-                if missing:
-                    print(f"awaiting push workflows: {', '.join(missing)}", flush=True)
-                if destination is not None:
+            elif args.run is None:
+                if changed:
+                    print_summary(checks, runs, require_success=scoped_push)
+                    if missing:
+                        print(f"awaiting push workflows: {', '.join(missing)}", flush=True)
+                # WHY: mergeability can change while checks settle. Refresh PR evidence without restarting that wait.
+                if destination is not None and (changed or pr != saved_pr):
                     snapshot = {
                         "repository": repo, "sourceSha": head_sha, "pullRequest": pr,
                         "checks": checks, "runs": runs, "observedAt": datetime.now(timezone.utc).isoformat(),
@@ -2105,6 +2173,7 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
                             "branch": args.push_branch, "workflows": args.push_workflow, "missing": missing,
                         }
                     write_snapshot(destination, snapshot)
+                    saved_pr = pr
             if interrupted:
                 # WHY: elapsed time offline cannot prove that a green result settled.
                 stable_since = now
@@ -2127,6 +2196,8 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
                     if line not in last_failures:
                         print(line, flush=True)
                 last_failures = set(failures)
+                if failed and checks:
+                    report_check_cancellations(repo, head_sha, checks, seen_check_jobs)
             # Report failures immediately. A retry must wait for active siblings,
             # but a failed workflow can prevent a missing sibling from ever starting.
             if failed and (args.once or args.fail_fast or "pending" not in buckets):

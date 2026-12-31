@@ -12,6 +12,7 @@ from github_roadmap_common import OWNER, PROJECT_TITLE, load_json, run_gh
 
 RUST_REPO = "emulebb/emulebb-rust"
 PROJECT_NUMBER = "3"
+RUST_ID = re.compile(r"^RUST-[A-Z]+-\d+\b")
 MOVING_SPEC = re.compile(
     r"https://github\.com/emulebb/emulebb-tooling/blob/main/"
     r"docs/products/emulebb-rust/(?:active|history)/items/"
@@ -108,6 +109,11 @@ def check_rust_issues(issues, items, errors: list[str]) -> None:
             errors.append(f"{url}: missing issue body")
         if MOVING_SPEC.search(str(issue.get("body") or "")):
             errors.append(f"{url}: references a mutable Markdown issue record")
+        managed = RUST_ID.match(str(issue.get("title") or ""))
+        if managed:
+            issue_type = issue.get("type")
+            if not isinstance(issue_type, dict) or issue_type.get("name") not in ("Bug", "Task", "Feature"):
+                errors.append(f"{url}: GitHub Issue Type must be Bug, Task or Feature")
         project_item = items.get(url)
         if not project_item:
             errors.append(f"{url}: missing Project #3 item")
@@ -116,6 +122,11 @@ def check_rust_issues(issues, items, errors: list[str]) -> None:
             errors.append(f"{url}: open issue requires Todo or In Progress in Project #3")
         if project_item_field_value(project_item, "Product") != "emulebb-rust":
             errors.append(f"{url}: Project #3 Product must be emulebb-rust")
+        if managed:
+            if project_item_field_value(project_item, "Phase") not in {"Phase 0", "Phase 1", "Phase 2"}:
+                errors.append(f"{url}: Project #3 Phase must be Phase 0, Phase 1 or Phase 2")
+            if project_item_field_value(project_item, "Priority") not in {"Minor", "Major", "Critical"}:
+                errors.append(f"{url}: Project #3 Priority must be Minor, Major or Critical")
 
 
 def main() -> int:
