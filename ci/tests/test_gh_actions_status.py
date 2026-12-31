@@ -464,6 +464,65 @@ class TestFailedJobLog(unittest.TestCase):
         process.kill.assert_called_once()
 
 
+class TestSnapshotReplacement(unittest.TestCase):
+    @staticmethod
+    def windows_error(code):
+        error = PermissionError("snapshot held by a reader")
+        error.winerror = code
+        return error
+
+    def test_reader_releases_last_complete_snapshot_during_retry(self):
+        write = WATCHER["write_snapshot"]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "latest.json"
+            write(path, {"round": 1})
+            original = Path.replace
+            attempts = []
+
+            def replace(staged, target):
+                self.assertEqual(path, target)
+                self.assertEqual({"round": 1}, json.loads(path.read_bytes()))
+                self.assertEqual({"round": 2}, json.loads(staged.read_bytes()))
+                attempts.append(staged)
+                if len(attempts) <= 3:
+                    raise self.windows_error((5, 32, 33)[len(attempts) - 1])
+                return original(staged, target)
+
+            with patch.object(Path, "replace", replace), patch("time.sleep") as delay:
+                write(path, {"round": 2})
+            self.assertEqual(3, delay.call_count)
+            self.assertEqual(1, len(set(attempts)))
+            self.assertEqual({"round": 2}, json.loads(path.read_bytes()))
+            self.assertEqual([path], list(path.parent.iterdir()))
+
+    def test_persistent_windows_error_keeps_last_snapshot_and_surfaces_failure(self):
+        write = WATCHER["write_snapshot"]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "latest.json"
+            write(path, {"round": 1})
+            denied = self.windows_error(5)
+            with patch.object(Path, "replace", side_effect=denied) as replace, patch("time.sleep") as delay:
+                with self.assertRaises(PermissionError) as failure:
+                    write(path, {"round": 2})
+            self.assertIs(denied, failure.exception)
+            self.assertGreater(delay.call_count, 0)
+            self.assertEqual(delay.call_count + 1, replace.call_count)
+            self.assertLess(sum(item.args[0] for item in delay.call_args_list), 1)
+            self.assertEqual({"round": 1}, json.loads(path.read_bytes()))
+            self.assertEqual([path], list(path.parent.iterdir()))
+
+    def test_unrelated_permission_and_path_errors_do_not_retry(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.json"
+            for failure in (PermissionError("permission"), self.windows_error(3), FileNotFoundError()):
+                with self.subTest(error=failure), patch.object(Path, "replace", side_effect=failure), \
+                        patch("time.sleep") as delay:
+                    with self.assertRaises(type(failure)):
+                        WATCHER["write_snapshot"](path, {})
+                    delay.assert_not_called()
+                    self.assertEqual([], list(path.parent.iterdir()))
+
+
 class TestAttemptTiming(unittest.TestCase):
     def test_unchanged_active_polls_refresh_snapshot_without_repeating_transitions(self):
         start = "2026-11-25T01:00:00Z"

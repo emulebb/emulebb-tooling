@@ -456,7 +456,17 @@ def write_snapshot(destination: Path, payload: dict[str, Any]) -> None:
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix="actions-status-") as temp:
         staged = Path(temp) / "snapshot.json"
         staged.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
-        staged.replace(destination)
+        # Windows can deny replacement while a reader holds the last good snapshot.
+        # Reuse this complete file. Never replay the observation or a workflow action.
+        delays = (0.025, 0.05, 0.1, 0.2, 0.4)
+        for attempt in range(len(delays) + 1):
+            try:
+                staged.replace(destination)
+                return
+            except OSError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == len(delays):
+                    raise
+                time.sleep(delays[attempt])
 
 
 def elapsed_seconds(start: str | None, end: str | None, now: datetime) -> int | None:
