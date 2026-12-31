@@ -182,6 +182,19 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   objects selected by CI, including upgrade fixtures, in the local push
   check. A sibling checkout can contain newer code than the CI pins.
   Run the combined plan and receipt check before opening the companion.
+  If `EMULEBB_BUILD_REF` names a proposed Builder commit, the signed
+  image from current main cannot prove that commit. From that exact
+  Builder checkout run `build-local-prepared-linux-image --workstream <id>
+  --builder-sha <full-sha>`. For the proposal pass the resulting
+  `--local-prepared-image-receipt <image.json>` to
+  `check-rust-release-inputs` with the same coordinated inputs as the plan.
+  Keep the local image loaded through verification and PR creation.
+  This receipt covers the unpublished proposal only. Hosted release checks
+  require the selected workflow revision to be reachable from Builder main.
+  A proposed pin cannot satisfy that check. Do not rerun a blocked consumer
+  against the same unmerged inputs. After the provider merge, verify
+  the attested image for the merged Builder SHA, pin it in Rust and repeat
+  the input check without the local override before the full rehearsal.
   Refresh both after any provider merge. If a check was missed, hold all
   remaining merges, record the gap and verify the actual integrated inputs.
   Later checks establish current readiness only.
