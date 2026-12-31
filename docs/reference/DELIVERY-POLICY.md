@@ -161,8 +161,8 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   locally for the selected workstream. Keep the receipt with the exact Rust,
   Builder, Harness, and OpenAPI identities. Run additional local tests when
   they answer a specific risk in the change.
-- For an approved PR in a Rust release batch, including a draft or companion
-  PR, open it through Builder's `python -B -m emule_workspace create-release-pr`
+- For a Rust release proposal and every pinned companion, including drafts,
+  open the approved PR through Builder's `python -B -m emule_workspace create-release-pr`
   in the registered workstream. Pass the approved target head with
   `--approved-head`, the proposed Rust SHA with `--rust-sha`, and the original
   `--receipt`. The command verifies the release inputs and checks the pushed
@@ -387,6 +387,31 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   needed. It verifies size and digest on download and reuse. The receipt
   records the attempt observed. Reused packages still require their original
   producer evidence and the applicable release checks.
+
+### Changes after Stable publication
+
+The [website and organization profile](PUBLIC-PRESENCE-CONTRACT.md#publish-a-stable-release-on-emulebborg)
+consume the published release. They have their own repositories and release
+checks. Builder's `create-release-pr` checks the Rust source and its pinned
+providers. It cannot verify a site deployment or a later provider revision
+that the published workflow never consumed.
+
+- Record the public tag, main commit, verified manifest digest and actual
+  provider pins before refreshing downstream content. Keep those inputs
+  unchanged. Apply the same distinction to separately delivered documentation
+  and supplemental test tools. Record which extra checks ran, on which binary,
+  and with which tool revisions. Keep supplemental evidence separate from
+  the checks run by the pinned release workflow.
+- Follow the same approval, archive, branch, review and merge rules for
+  those independent PRs. Run the repository's full checks. For Pages and
+  the profile retain Builder's [public validation reports](PUBLIC-PRESENCE-CONTRACT.md#validation).
+  Recheck each pushed head and base immediately before opening its PR through
+  the GitHub connector. Integrate the Tooling contract first and use its
+  merged revision in each consumer. Confirm the deployments on their public URLs.
+- If a change affects the selected Rust inputs or a required release check,
+  follow the release preflight for that proposal. A missing pin, a failed
+  check or an unmet acceptance criterion still blocks the release. Later
+  changes cannot repair published bytes or supply missing release evidence.
 
 ### Prepare Squashed Pull Requests
 
