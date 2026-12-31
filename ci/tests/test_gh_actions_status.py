@@ -5,6 +5,7 @@ from argparse import Namespace
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from io import BytesIO, StringIO
+from itertools import product
 from pathlib import Path
 from subprocess import CompletedProcess, TimeoutExpired
 from tempfile import TemporaryDirectory
@@ -19,6 +20,7 @@ WINSOCK_DIAL_TIMEOUT = (
     "A connection attempt failed because the connected party did not properly respond after a period of time, "
     "or established connection failed because connected host has failed to respond."
 )
+PR_SERVER_ERROR = "HTTP 500 (https://api.github.com/graphql)"
 PR_DIAL_TIMEOUT = WINSOCK_DIAL_TIMEOUT.replace(
     'Get "https://api.github.com/repos/example/repo/actions/runs/9"', 'Post "https://api.github.com/graphql"',
 )
@@ -314,6 +316,49 @@ class TestFailedJobLog(unittest.TestCase):
         self.assertIn(b"##[error]Process completed with exit code 1.\n", earlier)
         self.assertLessEqual(len(earlier), WATCHER["JOB_LOG_ERROR_LINES"])
         self.assertEqual(tail, [b"cleanup\n"] * WATCHER["JOB_LOG_TAIL_LINES"])
+
+    def test_rust_assertion_values_survive_later_targets_within_the_sanitized_excerpt(self):
+        report = WATCHER["report_failed_job_log"]
+        metadata = {"id": 31, "run_id": 9, "run_attempt": 2, "status": "completed", "conclusion": "failure"}
+        stamp = "2026-12-23T06:49:54.0123456Z "
+        panic = "thread 'inventory' panicked at src/tests.rs:27:49:"
+        reason = "assertion `left == right` failed"
+        comparison = [panic, reason, '  left: ["lower.bin", "one.bin", "two.bin", "upper.bin"]',
+                      ' right: ["lower.bin", "upper.bin"]']
+        messages = comparison + [
+            panic, "assertion `left != right` failed: duplicate", "  left: token=synthetic", " right: token=synthetic",
+            panic, reason, "  left: 3", " right: 4",
+            panic, reason, "  left: 5", " right: 6",
+        ]
+        messages += ["test another_target ... ok"] * 2000 + ["error: test failed"] * 36
+        annotations = ["##[error]Process completed with exit code 1.", "##[error]Upload failed"]
+        messages += annotations + ["cleanup"] * 45
+        logs = (f"{stamp}{message}\n".encode() for message in messages)
+        with (patch.dict(report.__globals__, {"read_api": Mock(return_value=metadata),
+                                             "job_log_lines": lambda *_: logs}),
+              redirect_stdout(StringIO()) as output):
+            report("example/repo", 9, 2, 31)
+        lines = output.getvalue().splitlines()
+        earlier = lines[lines.index("  earlier errors and context") + 1:lines.index("  log tail")]
+        self.assertEqual(earlier[:4], ["  | " + stamp + message for message in comparison])
+        self.assertEqual(earlier.count("  | [credential-bearing line redacted]"), 2)
+        self.assertNotIn("synthetic", output.getvalue())
+        self.assertNotIn("  left: 3", output.getvalue())
+        self.assertEqual(earlier[-2:], ["  | " + stamp + message for message in annotations])
+        self.assertLessEqual(len(earlier), WATCHER["JOB_LOG_ERROR_LINES"])
+
+    def test_only_adjacent_rust_comparison_pairs_get_reserved_context(self):
+        read = WATCHER["download_job_log_evidence"]
+        panic = b"thread 'sample' panicked at src/tests.rs:27:49:\n"
+        reason = b"assertion `left == right` failed\n"
+        left, right = b"  left: unrelated\n", b" right: unrelated\n"
+        lines = [reason, left, right, panic, b"other failure\n", left, right,
+                 panic, reason, left, b"interruption\n", right, panic, reason, right, left]
+        lines += [b"error: test failed\n"] * 36 + [b"cleanup\n"] * 45
+        with patch.dict(read.__globals__, {"job_log_lines": lambda *_: iter(lines)}):
+            earlier, _ = read("owner/repo", 31)
+        self.assertNotIn(left, earlier)
+        self.assertNotIn(right, earlier)
 
     def test_cleanup_noise_cannot_displace_the_first_failure_and_last_annotation(self):
         read = WATCHER["download_job_log_evidence"]
@@ -734,16 +779,17 @@ class TestAttemptTiming(unittest.TestCase):
                   patch("subprocess.run", return_value=CompletedProcess([], 1, "", detail))):
                 WATCHER["run_gh"](command)
 
-    def test_pr_graphql_timeout_refreshes_the_entire_snapshot(self):
-        for command in ("view", "checks"):
-            lost = CompletedProcess([], 1, "", PR_DIAL_TIMEOUT)
+    def test_interrupted_pr_graphql_read_refreshes_the_entire_snapshot(self):
+        failures = (PR_DIAL_TIMEOUT, *(PR_SERVER_ERROR.replace("500", str(code)) for code in (500, 502, 503, 504)))
+        for command, detail in product(("view", "checks"), failures):
+            lost = CompletedProcess([], 1, "", detail)
             old = CompletedProcess([], 0, json.dumps({"headRefOid": "a" * 40}), "")
             fresh = CompletedProcess([], 0, json.dumps({"headRefOid": "b" * 40}), "")
             checks = CompletedProcess([], 0, '[{"state": "SUCCESS", "name": "CI"}]', "")
             runs = CompletedProcess([], 0, '{"workflow_runs": []}', "")
             reads = ([old] if command == "checks" else []) + [lost, fresh, checks, runs]
             args = ["status", "--repo", "example/repo", "--pr", "7", "--until-terminal", "--settle-seconds", "0"]
-            with (self.subTest(command=command), patch("sys.argv", args),
+            with (self.subTest(command=command, detail=detail), patch("sys.argv", args),
                   patch("subprocess.run", side_effect=reads) as gh, patch("time.sleep") as sleep,
                   redirect_stdout(StringIO()) as output, redirect_stderr(StringIO())):
                 self.assertEqual(WATCHER["main"](), 0)
@@ -757,6 +803,12 @@ class TestAttemptTiming(unittest.TestCase):
         for command, error in (
             (["api", "--method", "POST", "graphql"], PR_DIAL_TIMEOUT),
             (["pr", "merge", "7"], PR_DIAL_TIMEOUT),
+            (["pr", "merge", "7"], PR_SERVER_ERROR),
+            (["api", "--method", "POST", "graphql"], PR_SERVER_ERROR),
+            (read, PR_SERVER_ERROR.replace("api.github.com", "another.example")),
+            (read, PR_SERVER_ERROR.replace("500", "403")),
+            (read, PR_SERVER_ERROR.replace("500", "429")),
+            (read, PR_SERVER_ERROR + " (HTTP 403)"),
             (read, PR_DIAL_TIMEOUT.replace("api.github.com", "another.example")),
             (read, PR_DIAL_TIMEOUT.replace("/graphql", "/repos/example/repo")),
             (read, PR_DIAL_TIMEOUT + " (HTTP 403)"),
@@ -768,6 +820,21 @@ class TestAttemptTiming(unittest.TestCase):
                 WATCHER["run_gh"](command)
             self.assertFalse(getattr(exc.exception, "transient_transport", False))
             gh.assert_called_once()
+
+    def test_graphql_server_error_rejects_partial_pr_and_never_retries_once(self):
+        command = ["pr", "view", "7", "--json", "headRefOid"]
+        partial = CompletedProcess([], 1, '{"headRefOid":"partial"}', PR_SERVER_ERROR)
+        with (patch("subprocess.run", return_value=partial), self.assertRaises(RuntimeError) as exc):
+            WATCHER["run_gh"](command)
+        self.assertFalse(getattr(exc.exception, "transient_transport", False))
+
+        args = ["status", "--repo", "example/repo", "--pr", "7", "--once"]
+        with (patch("sys.argv", args), patch("time.sleep") as wait,
+              patch("subprocess.run", return_value=CompletedProcess([], 1, "", PR_SERVER_ERROR)) as gh,
+              redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+            self.assertNotEqual(WATCHER["main"](), 0)
+        gh.assert_called_once()
+        wait.assert_not_called()
 
     def test_continuous_monitor_reports_permanent_failures_immediately(self):
         for stderr in ("gh: Forbidden (HTTP 403)", "Get \"https://api.github.com/\": x509: certificate expired"):
@@ -834,6 +901,58 @@ class TestAttemptTiming(unittest.TestCase):
                     self.assertIn("Verify archive inputs", stdout.getvalue())
                     self.assertIn("An actionable job failed", stderr.getvalue())
 
+    def test_cancelled_pr_check_reports_confirmed_cause_once_without_changing_failure(self):
+        main = WATCHER["main"]
+        link = "https://github.com/Example/Repo/actions/runs/9/job/31?check_suite_focus=true"
+        check = {"name": "Portability", "state": "CANCELLED", "link": link}
+        pr = {"headRefOid": "a" * 40}
+        snapshots = Mock(side_effect=[(pr, [check, {"state": "QUEUED"}], []), (pr, [check], [])])
+        message = WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]
+        job = {"id": 31, "run_id": 9, "head_sha": pr["headRefOid"], "status": "completed",
+               "conclusion": "cancelled", "runner_id": 0, "steps": []}
+        api = Mock(side_effect=[job, [[{"annotation_level": "failure", "message": message}]]])
+        with (patch("sys.argv", ["status", "--repo", "example/repo", "--pr", "112"]),
+              patch("time.sleep"), patch.dict(main.__globals__, {"snapshot_pr": snapshots, "read_api": api,
+                                                                  "run_gh": Mock(side_effect=AssertionError)}),
+              redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 1)
+        self.assertEqual([call.args[0] for call in api.call_args_list], [
+            "repos/example/repo/actions/jobs/31", "repos/example/repo/check-runs/31/annotations?per_page=100",
+        ])
+        self.assertEqual(output.getvalue().count(f"failed check: Portability {link}"), 1)
+        self.assertEqual(output.getvalue().count("Portability job=31 cause=hosted-runner-assignment"), 1)
+
+    def test_cancelled_check_requires_exact_unassigned_job_before_reading_annotations(self):
+        report = WATCHER["report_check_cancellations"]
+        check = {"state": "CANCELLED", "link": "https://github.com/example/repo/actions/runs/9/job/31"}
+        job = {"id": 31, "run_id": 9, "head_sha": "a" * 40, "status": "completed", "conclusion": "cancelled"}
+        for changes in ({"id": 32}, {"run_id": 10}, {"head_sha": "b" * 40}, {"status": "in_progress"},
+                        {"conclusion": "failure"}, {"runner_id": 22}, {"runner_id": False}, {"steps": [{}]},
+                        {"steps": None}, {"runner_id": None}):
+            api = Mock(return_value={**job, "runner_id": 0, "steps": [], **changes})
+            with self.subTest(changes=changes), patch.dict(report.__globals__, {"read_api": api}):
+                report("example/repo", job["head_sha"], [check], set())
+                api.assert_called_once_with("repos/example/repo/actions/jobs/31")
+
+    def test_cancelled_check_lookups_are_local_bounded_and_best_effort(self):
+        report = WATCHER["report_check_cancellations"]
+        link = "https://github.com/example/repo/actions/runs/9/job/"
+        checks = [{"state": "FAILURE", "link": link + "1"}]
+        checks.extend({"state": "CANCELLED", "link": url} for url in (
+            link.replace("example", "other") + "2", link.replace("github.com", "github.com.invalid") + "3",
+            link + "4/extra", link + "5?redirect=other", link + "9" * 5000,
+        ))
+        limit = WATCHER["CHECK_CANCELLATION_LIMIT"]
+        checks.extend({"state": "CANCELLED", "link": link + str(i)} for i in range(10, 12 + limit))
+        api = Mock(side_effect=[RuntimeError("HTTP 403"), *([None] * (limit - 1))])
+        seen = set()
+        with patch.dict(report.__globals__, {"read_api": api}), redirect_stdout(StringIO()) as output:
+            report("example/repo", "a" * 40, checks, seen)
+            report("example/repo", "a" * 40, checks, seen)
+        self.assertEqual(seen, set(range(10, 10 + limit)))
+        self.assertEqual(api.call_count, limit)
+        self.assertEqual(output.getvalue(), "")
+
     def test_mixed_results_report_early_and_keep_observing_visible_siblings(self):
         main = WATCHER["main"]
         source = "a" * 40
@@ -883,6 +1002,24 @@ class TestAttemptTiming(unittest.TestCase):
         self.assertIn("failed check: Mac jobs/1", output.getvalue())
         self.assertIn("failed check: Mac jobs/2", output.getvalue())
         self.assertIn("complete: PR #112 head=bbbbbbbb", output.getvalue())
+
+    def test_pr_snapshot_tracks_mergeability_without_restarting_settle(self):
+        main = WATCHER["main"]
+        blocked = {"headRefOid": "a" * 40, "mergeStateStatus": "BLOCKED", "mergeable": "MERGEABLE"}
+        clean = {**blocked, "mergeStateStatus": "CLEAN"}
+        checks = [{"name": "Mac", "state": "SUCCESS"}]
+        runs = [{"id": 9, "status": "completed", "conclusion": "success"}]
+        snapshots = Mock(side_effect=[(pr, checks, runs) for pr in (blocked, blocked.copy(), clean)])
+        write = Mock()
+        argv = ["status", "--repo", "example/repo", "--pr", "112", "--until-terminal",
+                "--snapshot", "status.json", "--interval-seconds", "20", "--settle-seconds", "40"]
+        with (patch("sys.argv", argv), patch("time.sleep"), patch("time.monotonic", side_effect=[0, 0, 20, 40]),
+              patch.dict(main.__globals__, {"snapshot_pr": snapshots, "resolve_snapshot": lambda path: path,
+                                           "write_snapshot": write}), redirect_stdout(StringIO()) as output):
+            self.assertEqual(main(), 0)
+        self.assertEqual([call.args[1]["pullRequest"] for call in write.call_args_list], [blocked, clean])
+        self.assertEqual(output.getvalue().count("checks[passed=1]"), 1)
+        self.assertIn("merge=CLEAN/MERGEABLE", output.getvalue())
 
     def test_watches_wait_for_terminal_status_unless_a_snapshot_or_observation_window_is_requested(self):
         main = WATCHER["main"]

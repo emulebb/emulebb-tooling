@@ -25,6 +25,21 @@ idle execution and the cost of deployment. A subsystem can have an independent
 schedule within the same process. Use the existing runtime and wake it on
 events or deadlines. Keep one authoritative owner for each mutable state.
 
+### Search under load
+
+The daemon passes global eD2K UDP hits to a bounded result channel.
+It keeps the dispatch counts and receive outcome without retaining
+a second copy of every hit. A later receive error can coexist with
+useful earlier results. [Search status](../api/GUIDE-API-CONSUMERS.md)
+helps distinguish a failed dispatch from a search that returned no matches.
+
+Kad search results and their observations are persisted separately from
+the optional AICH votes used when starting a download. The vote budget
+covers at most 512 file hashes and 1 MiB of estimated evidence per search.
+A busy search can retain fewer hashes. The daemon sheds whole groups
+so removing individual votes cannot create false agreement. This keeps
+optional evidence from displacing the final status write.
+
 The diagrams below are layered from the outside in: workspace crate graph →
 runtime composition → eD2k internals → Kad DHT stack → persistence.
 

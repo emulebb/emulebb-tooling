@@ -401,6 +401,20 @@ runtime and any administrator restrictions when reporting a result.
 
 ## BSD Native Packages
 
+**Plan for temporary storage on OpenBSD, NetBSD and DragonFly BSD.**
+The daemon can finish a download and still have its temporary copy on
+disk. Removing the job can also leave data behind, even when you request
+deletion. On these systems the daemon lacks the atomic move it uses to
+protect unrelated files during cleanup. It keeps the cleanup request and
+retries it after a restart. A restart alone cannot provide that operation.
+
+Check **Diagnostics > Storage** and the free space on the Temp volume.
+If the log says `temporary download directory retained`, leave the job
+directory and its ownership marker intact. Re-adding the same file starts
+a separate job and can use more space. Follow
+[storage cleanup on portable Unix](https://github.com/emulebb/emulebb-rust/issues/231)
+for the current limits.
+
 Download the package listed for your BSD release and CPU. Match its SHA-256
 against the release's `SHA256SUMS` before giving the package manager access to it.
 

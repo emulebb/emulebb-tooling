@@ -6001,7 +6001,7 @@ components:
             sourceRevision: { type: string }
         included:
           type: string
-          const: Bounded timestamp, severity, component, safe event category and OS error summaries only
+          const: Build and capture details, log limits and counts, event times, severity, components, categories and OS error summaries. Slow delivery timings and deferred cleanup counts may appear.
         excluded:
           type: array
           items: { type: string }
@@ -12608,6 +12608,13 @@ components:
           description: The bounded distinct-file table filled. The four window counts are lower bounds.
     KadPublishDiagnostics:
       type: object
+      description: >-
+        Published counts include files in batches acknowledged by at least one
+        contact. AckedContacts counts a contact once per complete batch. A
+        keyword batch can span multiple packets and requires all replies
+        from the same contact. Counts ending in Total include repeat
+        publications for the active network runtime. Use coverage for
+        distinct files and an independent lookup to confirm discoverability.
       additionalProperties: false
       required: [coverage, phase, running, bootstrapped, gateAllowed, gateBlockReason, itemCount, inspectedCount, attemptedFiles, fileBudget, inFlightCount, inFlightBudget, activeKeywordPublishes, activeSourcePublishes, activeNotesPublishes, availableSearchPermits, keywordBudget, sourceBudget, notesBudget, budgetExhausted, keywordDueCount, sourceDueCount, notesDueCount, keywordAttempted, sourceAttempted, notesAttempted, keywordSkippedByBudget, sourceSkippedByBudget, notesSkippedByBudget, keywordPublished, sourcePublished, notesPublished, completedCount, failedCount, timedOutCount, busyCount, keywordPublishedTotal, sourcePublishedTotal, notesPublishedTotal, keywordFailed, sourceFailed, notesFailed, keywordContactsConsideredTotal, sourceContactsConsideredTotal, notesContactsConsideredTotal, keywordAttemptedContactsTotal, sourceAttemptedContactsTotal, notesAttemptedContactsTotal, keywordAckedContactsTotal, sourceAckedContactsTotal, notesAckedContactsTotal, keywordContactTimeoutsTotal, sourceContactTimeoutsTotal, notesContactTimeoutsTotal, keywordAckedContacts, sourceAckedContacts, notesAckedContacts, tickSecs, updatedAt]
       properties:

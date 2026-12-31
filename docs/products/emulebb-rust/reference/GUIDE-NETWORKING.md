@@ -59,6 +59,20 @@ The daemon searches indexed ranges for each address. A filter cannot
 authenticate a peer. Protocol obfuscation does not hide your public IP
 from peers or encrypt the WebUI.
 
+### WebUI opens but the network stays stopped
+
+With automatic connection enabled, the WebUI can start even if another
+program already owns the configured Kad UDP port. Check **Network** and
+the first startup warning. For a fixed port, close the conflicting program
+or select a free port and update any forwarding rules. Releasing the port
+alone leaves the network stopped.
+
+With a server in your list, choose **Servers** → **Connect** or send an
+authenticated `POST /api/v1/servers/operations/connect`. Check the UDP
+endpoint in **Network** and confirm that Kad is running. This keeps the
+configured port. A changing VPN route or a port assigned by a forwarding
+provider follows a separate recovery path.
+
 ### Public IPv4 discovery
 
 After you connect, the daemon can ask public STUN servers for your public
@@ -72,8 +86,28 @@ default. Other platforms enable it. Automatic list downloads are independent.
 With optional STUN off, the daemon still learns addresses from servers and peers.
 Obfuscated UDP reasks may have to wait until the public IPv4 address is known.
 
+If your public IPv4 address changes while you are in a peer's queue,
+the peer may no longer recognize an early UDP request. When both
+addresses are known and differ, the daemon skips that direct request
+and keeps the scheduled TCP retry. The skipped request does not count
+as a peer failure.
+
 VPN Guard in **Block** mode with an exit-address allowlist still requires
 both STUN and HTTPS checks.
+
+### Download another file from the same peer
+
+If a peer has two files you want, the daemon can ask for the next file
+on the same TCP connection when the first transfer finishes cleanly.
+This can save a new connection and greeting. It also works when you
+add the second file during the first transfer. The daemon can wait
+briefly for that file to finish preparing.
+
+Only one download uses that connection at a time. The second file
+still needs a usable source, available storage and its own upload
+grant from the peer. If the route changes, preparation takes too long
+or the peer declines the switch, leave the job in the queue. The
+daemon can try again through normal scheduling.
 
 ### Limit contact with one peer
 
@@ -138,6 +172,13 @@ option to use a Buddy. A closed or full callback queue is distinct from a
 remote refusal. The [recovery counters](../api/GUIDE-API-CONSUMERS.md#check-lowid-recovery)
 show which stage needs attention.
 
+The daemon can ask a LowID source for your queue position through its
+Buddy while preparing the file. The source replies directly. A rank
+near the front can wake the download. Only the uploading peer can
+grant a slot. The next queue check stays scheduled while the same
+download becomes active. If the local UDP queue is full, the source
+remains eligible for a later attempt.
+
 **IPv4 rendezvous assistance** passes signalling between compatible peers
 so they can try a direct connection. The intermediary does not forward
 file contents. Both endpoints need compatible behavior. A stale hint, a
@@ -159,6 +200,17 @@ daemon can use less under CPU, connection or network pressure. It
 prioritizes overdue work, reserves turns for new files and leaves room
 for interactive traffic. Many files with distinct keywords can take
 longer than a library with repeated terms.
+
+A verified change to your Buddy’s UDP port can bring a source refresh
+forward. If local traffic limits block every lookup request or every
+store request, the daemon waits one minute before trying again. It
+keeps that wait in memory. Restarting does not turn a refused attempt
+into a recorded publication. If some lookups hit this
+limit and all remaining lookups time out, no source record could be
+sent. The daemon reports the failure and gives that file one extra
+source lookup after a minute. A second mixed failure waits for the
+normal interval. A timeout alone or a lost reply to a store also
+keeps the normal interval.
 
 A local index entry, an attempted publication, a peer acknowledgement
 and a successful lookup from another client are four different results.

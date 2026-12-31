@@ -41,8 +41,29 @@ used Rust `fdb66c1f` and test harness `82d10a16`. The 512 MiB run used Rust
 `182ffaf4` and [harness `e2a5fc04`](https://github.com/emulebb/emulebb-build-tests/blob/e2a5fc048ff01ae19160aed512ece7024af5a69c/emule_test_harness/rust_shared_library_io.py#L52-L58).
 These are historical measurements. They do not certify a 0.1.2 release
 package or predict how many files other peers can find.
-[Kad publication](https://github.com/emulebb/emulebb-rust/issues/720)
-has separate network and timing limits.
+
+## Can other peers find the files?
+
+The [controlled schedule](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8233119404)
+used a 100,000-file library and a budget of 128 publication packets per
+second. The daemon can send each record to ten destinations. With twelve
+lookup requests per operation and 32 files sharing each keyword, the model
+started all source publications in five hours and all keyword publications
+in 24 hours. With a different keyword for every file, 86,073 source files
+and 88,678 keyword files met those deadlines.
+
+The experiment also tried sending to eight destinations. With ten lookup
+requests, all 100,000 files met both deadlines. With twelve lookup requests,
+92,427 met the source deadline. The model assumes successful delivery. The
+number of files other peers can find depends on the network and the
+contents of the library.
+
+In a [five-minute private cold start](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8225709598),
+an independent client retrieved three distinct files by source lookup
+and five others by keyword. The two sets had no overlap. None of five
+files sampled at random from the whole library appeared in either query.
+This run confirmed that the index could answer lookups. It did not
+measure five-hour coverage.
 
 ## Smaller systems and restart recovery
 
