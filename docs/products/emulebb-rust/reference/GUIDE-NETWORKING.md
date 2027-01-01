@@ -141,6 +141,12 @@ The queue rank is its current position. **Score Breakdown** shows how
 factors such as wait time, credit and file priority affect scheduling.
 A score of zero alone cannot tell you why a peer is waiting.
 
+A peer can keep its elapsed wait across a TCP reconnect. Before the wait
+expires, it must request the same file, present the same user hash and
+prove it owns the same SecureIdent key. After a daemon restart, only the
+saved wait time can carry over. Time while the daemon was down adds
+nothing. The peer still needs an upload slot.
+
 A peer can ask you for a file while you download from it. In either
 connection direction, a SecureIdent key that conflicts with the saved
 key for that user hash reduces the waiting score to zero. A failed

@@ -80,7 +80,18 @@ sampled counts were 687 files acknowledged by source and 611 by keyword.
 These groups can overlap. The samples did not capture the exact totals
 at the reset. None of twelve random file checks returned an answer.
 The control queries still worked.
-For a similar stall, [check Kad reachability](GUIDE-NETWORKING.md#when-kad-goes-quiet)
+
+In a [second six-hour run](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8286889401),
+six test peers answered UDP verification requests. With the same library,
+one index and the same packet budget, the daemon sent 1,810 STORE
+packets in the final hour. The last sample before the five-hour reset
+showed 940 files acknowledged by source and 617 by keyword. An hour
+into the next interval, the counts reached 169 and 380 respectively.
+Publication continued through two renewals, but none of the twelve
+random checks returned an answer. An index acknowledgement alone
+cannot tell you which files a search will find.
+
+If publication stalls, [check Kad reachability](GUIDE-NETWORKING.md#when-kad-goes-quiet)
 before changing the publication budget.
 
 For a fresh measurement, keep the same Kad publisher running for at least
