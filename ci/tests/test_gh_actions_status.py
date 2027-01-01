@@ -2170,19 +2170,20 @@ class TestOpenBSDPreflight(unittest.TestCase):
     sha = "a" * 40
     workflow = "emulebb/emulebb-build/.github/workflows/rust-openbsd-install.yml@" + sha
 
-    def check(self, *, role="release", group=None, repository=None, comparison=None, runner=None,
+    def check(self, *, role="release", group=None, repositories=None, comparison=None, runner=None,
               capacity=None, extra=()):
         name = f"rust-{role}-openbsd-arm64"
         policy = {"name": name, "id": 5, "visibility": "selected", "allows_public_repositories": True,
                   "default": False, "inherited": False, "restricted_to_workflows": True,
                   "selected_workflows": [self.workflow]} | (group or {})
-        repo = {"id": 9, "full_name": "emulebb/emulebb-rust"} | (repository or {})
+        if repositories is None:
+            repositories = [{"id": 9, "full_name": "emulebb/emulebb-rust"}]
         worker = {"id": 42, "status": "online", "busy": False, "name": "private-host",
                   "labels": [{"name": label} for label in ("self-hosted", "Linux", "X64")]} | (runner or {})
         gh = Mock(side_effect=[
             [{"total_count": 2, "runner_groups": [{"id": 1, "name": "Default"}]},
              {"total_count": 2, "runner_groups": [policy]}],
-            [{"total_count": 1, "repositories": [repo]}],
+            [{"total_count": len(repositories), "repositories": repositories}],
             {"status": "ahead", "merge_base_commit": {"sha": self.sha}} | (comparison or {}),
             [{"total_count": 1, "runners": [worker]}] if capacity is None else capacity,
         ])
@@ -2214,7 +2215,8 @@ class TestOpenBSDPreflight(unittest.TestCase):
             {"group": {"restricted_to_workflows": False}}, {"group": {"allows_public_repositories": False}},
             {"group": {"selected_workflows": [self.workflow, "other"]}},
             {"group": {"selected_workflows": [self.workflow[:-1] + "b"]}},
-            {"repository": {"full_name": "emulebb/other"}}, {"comparison": {"status": "diverged"}},
+            {"repositories": [{"id": 9, "full_name": "emulebb/other"}]},
+            {"comparison": {"status": "diverged"}},
             {"comparison": {"merge_base_commit": {}}}, {"runner": {"busy": True}},
             {"runner": {"busy": None}}, {"runner": {"status": "offline"}},
             {"runner": {"labels": [{"name": "Linux"}]}}, {"runner": {"id": 0}},
@@ -2222,6 +2224,21 @@ class TestOpenBSDPreflight(unittest.TestCase):
             with self.subTest(change=change):
                 code, message, _ = self.check(**change)
                 self.assertEqual(code, 2, message)
+
+    def test_repository_selection_after_workflow_pin_change(self):
+        # WHY: Reapplying selected visibility can leave a correct workflow pin with no repository.
+        rust = {"id": 9, "full_name": "emulebb/emulebb-rust"}
+        other = {"id": 10, "full_name": "emulebb/other"}
+        for role in ("release", "rehearsal"):
+            for repos, reason in (([], "no selected repository"), ([rust, other], "must allow only")):
+                with self.subTest(role=role, repositories=repos):
+                    code, message, endpoints = self.check(role=role, repositories=repos)
+                    self.assertEqual(code, 2, message)
+                    self.assertIn(reason, message)
+                    self.assertIn(rust["full_name"], message)
+                    self.assertIn(f"rust-{role}-openbsd-arm64", message)
+                    self.assertEqual(len(endpoints), 2)
+                    self.assertTrue(endpoints[-1].endswith("/repositories?per_page=100"))
 
     def test_missing_capacity_or_runner_access(self):
         for capacity, reason in (([{"total_count": 0, "runners": []}], "0 registered"),

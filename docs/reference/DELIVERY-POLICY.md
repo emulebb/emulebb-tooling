@@ -235,6 +235,14 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   head, workflow input and sealed source must match. Keep the runner isolated
   from release credentials and shared build caches. Clear the variable after
   admission and confirm deregistration after the job.
+- When updating only the allowed Builder workflow, record the group's
+  repository ID and current restrictions first. Keep the group idle and
+  omit `visibility` from the [workflow pin update](https://docs.github.com/en/rest/actions/self-hosted-runner-groups#update-a-self-hosted-runner-group-for-an-organization).
+  Resending `selected` can clear the repository list. Read back the group
+  and its repositories separately. Verify the exact workflow pin and the
+  single unchanged Rust repository ID before registering a worker. If
+  the list is empty, restore only that verified selection and check again.
+  Stop on other drift. Keep repository and workflow restrictions in force.
 - Before dispatch with a dedicated runner, run
   `python scripts/gh-actions-status.py --preflight-openbsd-arm64 release --builder-sha <full-sha>`
   for `main` or use `--preflight-openbsd-arm64 rehearsal` for a PR. Supply the

@@ -1441,6 +1441,10 @@ def preflight_openbsd_runner(role: str, builder_sha: str) -> None:
         raise RuntimeError(f"{name} must allow only {workflow}")
     endpoint = f"{root}/{group['id']}"
     repos = runner_group_items(f"{endpoint}/repositories", "repositories")
+    if not repos:
+        raise RuntimeError(
+            f"{name} has no selected repository. Check {RUST_REPO} membership after a workflow pin update."
+        )
     if len(repos) != 1 or repos[0].get("full_name") != RUST_REPO:
         raise RuntimeError(f"{name} must allow only {RUST_REPO}")
 
