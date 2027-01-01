@@ -375,6 +375,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   job queue and execution times and distinguishes actual reruns from reused
   jobs. A failed job can appear in `replayRequirements` before the attempt
   finishes. Inspect its evidence immediately and keep healthy siblings running.
+  A job can fail with a step still marked active. The monitor and Rust
+  readiness report show `hosted-runner-communication-loss` only when GitHub
+  confirms the disconnect on that job and no step records a failure.
+  Check which proofs reached artifact storage. A successful runtime step
+  alone cannot qualify the package. This diagnosis keeps the job failed
+  and leaves retry eligibility unchanged.
   After completion, recheck the source and attempt. Add
   `--ref <branch> --source-sha <full-sha>` to
   `--run <id> --attempt <n> --retry-job <job-id>` for same-repository

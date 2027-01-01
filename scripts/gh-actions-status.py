@@ -41,6 +41,10 @@ RUN_FAILURE_CONCLUSIONS = {
     "timed_out",
 }
 HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type hosted even after multiple attempts"
+HOSTED_RUNNER_COMMUNICATION_LOSS = (
+    "The hosted runner lost communication with the server. Anything in your workflow that terminates "
+    "the runner process, starves it for CPU/Memory, or blocks its network access can cause this error."
+)
 JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution time of (?:[0-9]+h)?[0-9]+m[0-9]+s")
 SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|exercise|package|qualify|replay|run|test)\b")
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
@@ -358,6 +362,50 @@ def job_transition(job: dict[str, Any]) -> tuple[str, tuple[str, ...], str | Non
     return (*job_state(job), active_step)
 
 
+def check_failure_messages(repo: str, job_id: int) -> list[str]:
+    """Read the complete set of failure annotations without printing untrusted messages."""
+    try:
+        pages = read_api(f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100", paginate=True)
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+        return []
+    if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
+        return []
+    messages = []
+    for page in pages:
+        for row in page:
+            if (not isinstance(row, dict) or row.get("annotation_level") not in ("failure", "warning", "notice")
+                    or not isinstance(row.get("message"), str)):
+                return []
+            if row["annotation_level"] == "failure":
+                messages.append(row["message"])
+    return messages
+
+
+def observe_job_failure(repo: str, job: dict[str, Any], observed: dict[int, str | None]) -> dict[str, Any]:
+    """Enrich the report without changing retry eligibility or the conclusion."""
+    if job.get("conclusion") != "failure":
+        return observe_cancellation(repo, job, observed)
+    # WHY: After a runner disconnects, GitHub can leave a step in progress
+    # on a terminal job. A failed step always takes precedence, even on a
+    # subsequent poll of a job whose annotations have already been read.
+    job_id = job["id"]
+    runner = job.get("runner_id")
+    steps = job.get("steps") or []
+    if (job.get("status") != "completed" or type(runner) is not int or runner <= 0
+            or job.get("check_run_url") != f"https://api.github.com/repos/{repo}/check-runs/{job_id}"
+            or not any(step.get("status") == "in_progress" for step in steps)
+            or any(step.get("conclusion") in RUN_FAILURE_CONCLUSIONS for step in steps)
+            or completion_predates_job(job)):
+        return job
+    if job_id not in observed:
+        messages = check_failure_messages(repo, job_id)
+        observed[job_id] = ("hosted_runner_communication_loss"
+                            if messages == [HOSTED_RUNNER_COMMUNICATION_LOSS] else None)
+    if observed[job_id] == "hosted_runner_communication_loss":
+        return {**job, "hosted_runner_communication_loss": True}
+    return job
+
+
 def observe_cancellation(repo: str, job: dict[str, Any], observed: dict[int, str | None]) -> dict[str, Any]:
     """Distinguish GitHub's deadline and supersession from an unexplained cancellation."""
     if job.get("conclusion") != "cancelled":
@@ -366,15 +414,7 @@ def observe_cancellation(repo: str, job: dict[str, Any], observed: dict[int, str
     if job_id not in observed:
         # WHY: user and concurrency cancellations can have the same job shape.
         # Require GitHub's explicit assignment-failure annotation before labeling a capacity failure.
-        endpoint = f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100"
-        try:
-            annotations = read_api(endpoint, paginate=True)
-        except (OSError, RuntimeError, subprocess.TimeoutExpired):
-            annotations = None
-        pages = annotations if isinstance(annotations, list) else []
-        messages = [row["message"] for page in pages if isinstance(page, list) for row in page
-                    if isinstance(row, dict) and row.get("annotation_level") == "failure"
-                    and isinstance(row.get("message"), str)]
+        messages = check_failure_messages(repo, job_id)
         cause = None
         if any(message.startswith(SUPERSEDED_RUN) for message in messages):
             cause = "superseded_run"
@@ -420,6 +460,8 @@ def failure_kind(job: dict[str, Any]) -> str | None:
     first = steps[0].lower() if steps else ""
     if state == "skipped":
         return "skipped"
+    if state == "failure" and not steps and job.get("hosted_runner_communication_loss") is True:
+        return "hosted-runner-communication-loss"
     if state == "cancelled" and job.get("hosted_runner_assignment_failure") is True:
         return "hosted-runner-assignment"
     if state == "cancelled" and job.get("job_execution_deadline") is True:
@@ -2118,7 +2160,7 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
     pending_inventory_attempt = None
     last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
     history: list[dict[str, Any]] = []
-    cancellation_causes: dict[int, str | None] = {}
+    job_causes: dict[int, str | None] = {}
     stable_since = time.monotonic()
     interrupted = False
 
@@ -2171,11 +2213,11 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
             changed = signature != last_signature
             if args.run is not None and (changed or (destination is not None and run["status"] != "completed")):
                 if run["run_attempt"] != last_attempt:
-                    history = [observe_cancellation(repo, job, cancellation_causes)
+                    history = [observe_job_failure(repo, job, job_causes)
                                for job in previous_jobs(repo, run)]
                     last_jobs = {}
-                # Unchanged job states reuse the cached cancellation observations.
-                reported_jobs = [inherit_runner_assignment(observe_cancellation(repo, job, cancellation_causes), history)
+                # Unchanged job states reuse the cached job observations.
+                reported_jobs = [inherit_runner_assignment(observe_job_failure(repo, job, job_causes), history)
                                  for job in jobs]
                 attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination, announce=changed)
                 if changed and args.fail_fast and attempt_failed:

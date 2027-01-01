@@ -1445,6 +1445,72 @@ class TestRecovery(unittest.TestCase):
                                          steps=[{"name": step, "conclusion": conclusion}])
                 self.assertEqual(WATCHER["failure_kind"](job), expected)
 
+    def lost_upload(self, **overrides):
+        return self.cancelled_job(
+            conclusion="failure", runner_id=11,
+            check_run_url=f"https://api.github.com/repos/{self.repo}/check-runs/31",
+            steps=[{"name": "Qualify identical APK bytes", "status": "completed", "conclusion": "success"},
+                   {"name": "Retain proof", "status": "in_progress", "conclusion": None}],
+        ) | overrides
+
+    def test_hosted_loss_keeps_the_job_failed_and_waits_for_siblings(self):
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress", "conclusion": None, "head_sha": "a" * 40}
+        main = WATCHER["main"]
+        message = ("The hosted runner lost communication with the server. "
+                   "Anything in your workflow that terminates the runner process, starves it for "
+                   "CPU/Memory, or blocks its network access can cause this error.")
+        read = Mock(return_value=[[{"annotation_level": "failure", "message": message}]])
+        jobs = [self.lost_upload(), self.cancelled_job(id=32, name="Compile", status="in_progress", conclusion=None)]
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display, redirect_stderr(StringIO()):
+            target = Path(directory) / "status.json"
+            argv = ["watch", "--run", "9", "--repo", self.repo, "--snapshot", str(target)]
+            with (patch("sys.argv", argv), patch.dict(main.__globals__, {
+                    "resolve_snapshot": Mock(return_value=target), "read_run": Mock(return_value=run),
+                    "read_attempt_jobs": Mock(side_effect=[jobs, jobs, RuntimeError("end of recording")]),
+                    "previous_jobs": Mock(return_value=[]), "read_api": read,
+            }), patch("time.sleep")):
+                self.assertEqual(main(), 2)
+            receipt = json.loads(target.read_bytes())
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "hosted-runner-communication-loss")
+        self.assertEqual(receipt["firstFailure"]["activeStep"], "Retain proof")
+        self.assertEqual(receipt["directFailureJobIds"], [31])
+        self.assertEqual(receipt["replayRequirements"], [{"scope": "direct", "failedJobIds": [31]}])
+        self.assertEqual(receipt["retryableJobIds"], [])
+        self.assertIn("kind=hosted-runner-communication-loss", display.getvalue())
+        self.assertNotIn(message, display.getvalue())
+        read.assert_called_once_with(f"repos/{self.repo}/check-runs/31/annotations?per_page=100", paginate=True)
+
+    def test_hosted_loss_needs_unambiguous_failure_evidence(self):
+        observe = WATCHER["observe_job_failure"]
+        exact = {"annotation_level": "failure", "message": WATCHER["HOSTED_RUNNER_COMMUNICATION_LOSS"]}
+        for rows in ([], [[exact | {"annotation_level": "notice"}]],
+                     [[exact | {"message": exact["message"] + " extra"}]],
+                     [[exact], [exact | {"message": "Assertion failed"}]], [[exact], None],
+                     [[exact, {"annotation_level": "failure"}]], RuntimeError("HTTP 403")):
+            read = Mock(side_effect=[rows])
+            with self.subTest(rows=rows), patch.dict(observe.__globals__, {"read_api": read}):
+                job = observe(self.repo, self.lost_upload(), {})
+                self.assertEqual(WATCHER["failure_kind"](job), "unknown")
+                read.assert_called_once()
+
+    def test_hosted_loss_never_masks_a_failed_step_or_uses_another_run(self):
+        observe = WATCHER["observe_job_failure"]
+        test = {"name": "Run tests", "status": "completed", "conclusion": "failure"}
+        for change, expected in (
+            ({"steps": [test, *self.lost_upload()["steps"]]}, "product-or-test"),
+            ({"runner_id": 0}, "unknown"), ({"runner_id": True}, "unknown"), ({"steps": []}, "unknown"),
+            ({"check_run_url": f"https://api.github.com/repos/{self.repo}/check-runs/32"}, "unknown"),
+            ({"check_run_url": "https://api.github.com/repos/other/repo/check-runs/31"}, "unknown"),
+            ({"created_at": "2027-01-01T13:00:00Z", "completed_at": "2027-01-01T12:54:46Z"}, "unknown"),
+            ({"status": "in_progress", "conclusion": None}, None),
+        ):
+            read = Mock()
+            with self.subTest(change=change), patch.dict(observe.__globals__, {"read_api": read}):
+                row = self.lost_upload(**change)
+                for cache in ({}, {31: "hosted_runner_communication_loss"}):
+                    self.assertEqual(WATCHER["failure_kind"](observe(self.repo, row, cache)), expected)
+                read.assert_not_called()
+
     def test_hosted_assignment_classification_requires_github_failure_annotation(self):
         observe = WATCHER["observe_cancellation"]
         message = WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]
