@@ -501,8 +501,18 @@ graph TD
   of one hash, cursor ordering, and fingerprint/root invalidation.
 - On boot the core reads settings via `profile_state::load_core_state`,
   rebuilds the `Ed2kTransferRuntime` from the transfer store, and hydrates the
-  `KadLocalStore` from the Kad publish cache (see `EmulebbCore::new_with_network`
-  at `crates/emulebb-core/src/lib.rs:353`).
+  `KadLocalStore` from the Kad publish cache in
+  `EmulebbCore::new_with_network_catalog_mode`. A keyword row needs at
+  least one unexpired publisher. Its lifetime ends no later than the
+  last supporting vote. An older cache row without publisher evidence
+  is skipped and the next reconciliation removes it. Unnamed votes
+  can still carry AICH roots. These checks affect cached peer records
+  independently of the user's shares and download queue.
+- Incoming keyword publications count each distinct file hash once
+  per target. Different sizes for the same hash consume separate global
+  slots. A packet shares one scan of that target's hashes. A refused
+  insertion leaves live records in place and keeps the reply at load
+  100 even if another item in the packet can refresh an existing row.
 - Recursive-root consolidation belongs to the core and is shared by stock
   archive apply, native directory-list import, UI/API additions, and bulk root
   replacement. Descendants do not become separate explicit roots when their

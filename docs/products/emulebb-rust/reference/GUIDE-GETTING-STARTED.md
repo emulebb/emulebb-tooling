@@ -177,6 +177,12 @@ in common. For example, `(alpha OR beta) AND "red pine"` can find
 appear together in that order in one reported name. A search for
 `rain` skips `Train.bin` because Kad looks for a whole word.
 
+An eD2K server can find `Example Artist - Sample.flac` when you enter
+`Example` under **Artist**, even if the server only has the filename.
+In **Details**, open **Search observations** and expand **Reported metadata**.
+**Unreported** means that reply supplied no value. The daemon never
+fills in a missing artist from the filename.
+
 - If local filters excluded every candidate, relax a filter and try again.
   If no candidates arrived, check the connection and search status first.
   An interrupted search can still have useful results.

@@ -276,6 +276,13 @@ source lookup after a minute. A second mixed failure waits for the
 normal interval. A timeout alone or a lost reply to a store also
 keeps the normal interval.
 
+Your daemon also answers keyword searches from other clients. When its
+local keyword cache is full, it refuses new records until space opens.
+A publisher can still refresh an eligible record for the same keyword,
+file hash and size. The reply can report load 100 for a batch in which
+only some records fit. The publishing rate controls your outgoing work
+and does not increase this storage budget.
+
 A local index entry, an attempted publication, a peer acknowledgement
 and a successful lookup from another client are four different results.
 Check a known hash and a distinctive name independently. See

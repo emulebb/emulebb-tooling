@@ -169,6 +169,20 @@ pages and attempts, even when they merge into a single result. The counts say
 nothing about what a remote server filtered. They do not count malformed Kad
 entries or result limits as filter exclusions.
 
+For a server or global reply, the daemon checks `artist`, `album` and
+`title` separately. Each requested field must match its reported value
+or, if that field is absent, the reported filename. The check accepts
+an exact value or all the requested words, ignoring case. A conflicting
+tag rules out that reply even when the filename matches. Automatic uses
+the reply's origin. Kad keeps its own tag comparison. The codec filter
+still requires an exact match ignoring case.
+
+Read each observation's `rawName` and `media` together. For example,
+`Example Artist - Sample.flac` can match an `artist` value of `Example` while
+`media.artist` is `null` on that observation. A summary can combine
+reports from several sources. Check the individual reports if you
+require an explicit tag.
+
 Progress is ephemeral. Session detail keeps it for the latest 64 settlements
 in this process. Treat null progress or missing counters as unknown, including
 when reading a list, after restart or eviction, or with an older daemon.
