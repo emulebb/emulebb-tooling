@@ -155,6 +155,16 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   or partial restore in both reports. An `uploaded` result records a
   completed transfer. A later hit confirms reuse without identifying which
   run produced the cache.
+- Check [cache visibility](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)
+  before dispatching a warm-up run. A cache on a sibling development branch
+  cannot warm a PR targeting `main`. Keep native PR caches read-only and Stable
+  builds independent of development caches. Let the trusted merge build
+  populate the default branch. Compare queue, build and test times before
+  adding runners.
+  When a superseded branch consumes needed capacity, verify its remote
+  archive and completed runs first. Retire only its disposable dependency
+  caches by exact ID. Recheck the ref, key and last access against the
+  inventory before removal. Preserve source, artifacts and evidence.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
@@ -210,7 +220,11 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   `scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --candidate-pr <pr-number>`.
   Review the sealed inventory and continuity receipts. A changed head needs
   new qualification. Keep the candidate run link with the PR evidence.
-  Running or publishing Nightly is optional.
+  Running or publishing Nightly is optional. When Stable already exercises
+  the same Android guests, follow their jobs in that run. Start a separate
+  Nightly only for a distinct diagnostic or delivery need. Keep the same-run
+  package and upgrade checks. Investigate early failures while healthy
+  builds continue.
 - OpenBSD ARM64 uses GitHub hosting on a PR by default. For an approved
   full Stable rehearsal, a repository administrator may instead select a
   separate single-job runner in `rust-rehearsal-openbsd-arm64`. Restrict
@@ -438,7 +452,14 @@ that the published workflow never consumed.
 - Validate and push the exact proposed heads. Use the existing Rust delivery
   preflight and release-input checks where required. Keep provider-before-consumer
   delivery order and append review fixes or dependency pin changes as ordinary
-  commits.
+  commits. Push related review fixes together after testing them on the
+  combined tree. Count the proposed commits before pushing. If the update
+  would exceed the limit, preserve the previous PR head in a verified
+  remote archive. Fold that prefix into a commit on the same base, verify
+  the identical tree, then apply the new commits. Check the complete
+  proposed diff and tree. Update the existing PR with an
+  explicit lease on the archived head. Stop on remote drift and reconcile
+  new work. Refresh the input receipt and checks for the new revision.
 - Each submitted PR branch may be at most 100 commits ahead of its actual
   remote target, including review fixes and dependency pins. Fetch the target
   and count with `git rev-list --count origin/main..<proposed-head>` before
