@@ -59,6 +59,23 @@ The daemon searches indexed ranges for each address. A filter cannot
 authenticate a peer. Protocol obfuscation does not hide your public IP
 from peers or encrypt the WebUI.
 
+### Check which IP filter is active
+
+In **Settings**, check **Active file**, **Loaded SHA-256**, **Ranges** and
+**Level**. These describe the running daemon. After you enable the filter
+or change its path or level, save the settings and restart the daemon.
+The path must be readable from the daemon's host or container.
+
+To update a list at the same path, replace the UTF-8 file, choose
+**Reload IP filter** and compare **Loaded SHA-256** with the new file's
+SHA-256. If the read fails, the previous index stays active. If another
+reload is in progress, let it finish and check the status again.
+
+Check **Ranges** even after a successful read. Lines the parser cannot
+recognize are skipped. A readable file can contain zero usable ranges.
+The count includes valid ranges at every level. Only ranges below the
+configured level block addresses.
+
 ### WebUI opens but the network stays stopped
 
 With automatic connection enabled, the WebUI can start even if another
@@ -109,6 +126,25 @@ grant from the peer. If the route changes, preparation takes too long
 or the peer declines the switch, leave the job in the queue. The
 daemon can try again through normal scheduling.
 
+### Check a waiting upload
+
+In **Uploads**, select a waiting peer and open **Peer Slot Inspector**.
+The queue rank is its current position. **Score Breakdown** shows how
+factors such as wait time, credit and file priority affect scheduling.
+A score of zero alone cannot tell you why a peer is waiting.
+
+A peer can ask you for a file while you download from it. In either
+connection direction, a SecureIdent key that conflicts with the saved
+key for that user hash reduces the waiting score to zero. A failed
+signature alone does not establish a key conflict. Check
+[queue details](../api/GUIDE-API-CONSUMERS.md#read-a-waiting-uploads-score)
+and **Active bans** separately.
+
+The daemon sends compressed blocks only when the peer has negotiated
+version 1 compression and the block gets smaller. It skips formats
+such as ZIP. Transfer credit counts the eD2K frames sent, so credited
+bytes can differ from the size of the uncompressed file data.
+
 ### Limit contact with one peer
 
 Choose **Ban peer** for a specific user hash or **Ban IPv4** for the
@@ -156,6 +192,20 @@ On Android, a change of default network signals the running daemon to
 check the new route. Check the tunnel, listener and reachability status
 again after switching between Wi-Fi and mobile data.
 
+## Check port forwarding after sleep
+
+After a laptop or NAS wakes up, confirm the active interface and VPN
+route before testing inbound traffic. If you use automatic port mapping,
+the daemon checks timed grants against both elapsed time and the system
+clock. A lease can expire while the host sleeps. The gateway may assign
+a different public port on renewal.
+
+Check the [current gateway mappings](../api/GUIDE-API-CONSUMERS.md#inspect-a-gateway-lease)
+for TCP and UDP separately. A gateway can refuse TCP while UDP continues
+to renew. In that case, check the gateway's TCP forwarding policy and
+firewall rules. Keep the working UDP mapping in place. The daemon
+spaces out retries for the refused transport.
+
 ## Understand LowID and Buddy recovery
 
 A peer behind a firewall can use an eligible **Buddy** to request a
@@ -194,7 +244,13 @@ locally rejected send is insufficient evidence. A fresh matched response
 can resume grading. A pause lasts at most 20 minutes. Held contacts gain
 no extra trust.
 
-For a large library, check **Diagnostics** before raising a limit.
+If publication stops, check Kad connectivity and the firewall verdicts first.
+A TCP-firewalled client needs an outgoing Buddy or a current verification
+that its UDP endpoint is open. In the authenticated
+`GET /api/v1/diagnostics` response, check `kadPublish.gateBlockReason`.
+If it reads `firewalledWithoutBuddyOrUdp`, check the Buddy connection and
+UDP reachability. Raising the packet limit cannot reopen this route.
+
 **Kad publishing packets per second** sets a maximum of 2–128. The
 daemon can use less under CPU, connection or network pressure. It
 prioritizes overdue work, reserves turns for new files and leaves room

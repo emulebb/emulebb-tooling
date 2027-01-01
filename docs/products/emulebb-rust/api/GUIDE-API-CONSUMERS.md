@@ -308,6 +308,20 @@ completed browse within ten minutes, while the daemon still retains it.
 On HTTP 400, refresh the listing and verify the selection. For saved lists,
 use a `content` source without a browse ID.
 
+### Read a waiting upload's score
+
+Read `GET /upload-queue?limit=20` for current ranks. Request
+`GET /upload-queue/{id}` for one peer's `data.scoreBreakdown`.
+The list omits this field. The detail includes `score`, `creditRatio`
+and `filePriorityScore`. Keep the rank and score separate. A lower
+`queueRank` means a position nearer the front.
+
+A peer can move or leave between reads. Refresh the list if a detail
+request returns HTTP 404. If a cursor returns HTTP 409, start again
+at the first page. A zero score can have several causes. Avoid
+inferring a ban or a [key conflict](../reference/GUIDE-NETWORKING.md#check-a-waiting-upload)
+from that number alone.
+
 ### Inspect and revoke a ban
 
 `GET /bans` lists active peer and IPv4 bans even when the original
@@ -365,6 +379,15 @@ and `/library/ignores` for ignore rules. A changed rule schedules a scan after
 it is saved. If an error returns `PERSISTENCE_COMMITTED` with
 `error.details.committed` set to `true`, the edit was saved. Read the current
 rules or scan status before retrying.
+
+If a file is missing after a scan, read `GET /library/scan`. Under
+`data.reloadProgress`, `failedHashCount` counts failed attempts and
+`skippedFailedCount` counts files skipped because an earlier failure
+still applies. For an unchanged file, fix the access problem and allow
+60 seconds after an I/O failure or five minutes after a generic ingestion
+failure. Then use `POST /library/scan` if no scan is scheduled. These
+intervals make the file eligible for another attempt. They do not start
+a scan. A successful retry clears the failure record.
 
 ### Update settings and follow events
 
@@ -444,6 +467,37 @@ An operation can contribute to several counters. For example, rising
 `bulk.slowService` together with `operator.slowQueue` indicates that
 commands are waiting while bulk work is slow. Counters reset when the
 owner restarts. Keep collection and alerts in the monitoring client.
+
+## Inspect a gateway lease
+
+Call authenticated `GET /api/v1/nat` to check automatic port mapping.
+Read `data.enabled` first. When mapping is enabled, look for each
+expected transport in `data.mappings`. For example, one element might
+describe a router that translates TCP port 4662 to 50123.
+
+```json
+{
+  "name": "ed2k_tcp",
+  "protocol": "tcp",
+  "localAddr": "192.0.2.10:4662",
+  "externalAddr": "203.0.113.10:50123",
+  "leaseKind": "finite",
+  "leaseExpiresInSecs": 45,
+  "backend": "pcp-natpmp"
+}
+```
+
+Check `protocol` even when TCP and UDP share a port number. For a
+`finite` lease, `leaseExpiresInSecs` rounds the remaining time up to
+the next second. Both `permanent` and `unknown` return `null`. Use
+`leaseKind` to tell them apart. Expired mappings drop out of the list.
+
+After correcting a gateway problem, use authenticated
+`POST /api/v1/nat/operations/refresh` once with peer networking active.
+Check `data.lastError` and the returned mappings even on HTTP 200.
+Let the daemon handle subsequent renewals. Check
+[peer reachability](../reference/GUIDE-NETWORKING.md#check-peer-reachability)
+separately.
 
 ## Check LowID recovery
 

@@ -67,7 +67,9 @@ isolated network and the supported harness for offline tests.
 ## Profile And Control-Plane Settings
 
 The minimal bootstrap TOML owns REST binding/authentication and optional asset
-location. Native packages use these defaults.
+location. Direct native launches use these defaults. The [container](GUIDE-DOWNLOADS-PLATFORMS.md#containers)
+and [Android app](GUIDE-DOWNLOADS-PLATFORMS.md#android-application) generate
+a private key when they create a new profile.
 
 ```toml
 [rest]
@@ -179,6 +181,11 @@ to search Kad.
 - Check size and source counts, then queue a file you have permission to
   download. For links, open **Downloads → Add eD2K links**, paste one per
   line and choose **Add links**. Review the outcome for each link.
+  If your session expires during submission, note the interrupted link number
+  and which links the WebUI skipped. Count nonempty lines starting at one.
+  Sign in and check **Downloads** before retrying the interrupted link.
+  The WebUI clears the paste when it signs you out. Paste any remaining links
+  again when you are ready.
 
 ![Desktop Search shows eD2K and Kad results in a table](../../../assets/emulebb-rust/webui-desktop-search.png)
 
@@ -301,15 +308,16 @@ normal stop. Preserve the stopped profile, payloads and old binary before an
 update. Check the selected build's release notes for the supported upgrade
 baseline. Version 0.1.2 opens schema 160 directly and upgrades schemas
 147–159 automatically. Stable 0.1.1 uses schema 150. The database upgrade
-leaves the bootstrap TOML unchanged.
+leaves the bootstrap TOML unchanged. The Android app separately updates
+its WebUI path when the installed version changes.
 
 When a build supports the existing profile schema, its first startup backs up
 the database and any existing bootstrap TOML before applying a required
 upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile.
 Saved settings carry forward. Settings without a saved override use the new
 build's defaults, including values it computes for your profile.
-The Android app saves bootstrap settings when you tap **Save settings** or
-**Start**. If an upgrade is required, the app completes it and keeps the
+The Android app saves bootstrap settings when you tap **Save settings**
+or when **Start** needs to refresh the bundled WebUI location. If an upgrade is required, the app completes it and keeps the
 previous settings in the backup before saving your changes.
 If a Nightly upgrades a profile previously used for startup or import with
 Stable, restore the original stable backup with the matching binary when

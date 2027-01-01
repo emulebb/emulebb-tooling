@@ -29,11 +29,11 @@ organization profile belong to the optional `public-presence` profile.
 ## Set Up Once, Keep Operator State Explicit
 
 Follow the authoritative [Builder setup README](https://github.com/emulebb/emulebb-build#readme)
-for materialization and its private Python bootstrap/lock. Inherit valid
-`EMULEBB_WORKSPACE_ROOT`, external `EMULEBB_WORKSPACE_OUTPUT_ROOT` and
-`CARGO_TARGET_DIR`; do not repair them inline or create repo-local build caches.
-Source boundaries are `repos` and `workspaces`; generated output belongs outside
-them under OUTPUT.
+for materialization and its locked Python environment. Inherit valid
+`EMULEBB_WORKSPACE_ROOT`, `EMULEBB_WORKSPACE_OUTPUT_ROOT` and
+`CARGO_TARGET_DIR` from the operator. Report missing or invalid values.
+Keep sources in `repos` and `workspaces` and generated output and caches
+outside those directories.
 
 Use the exact Rust toolchain from `rust-toolchain.toml` (currently 1.101.0), the
 pinned Python/locked dependencies from Builder, locked WebUI Node/npm inputs and
@@ -60,42 +60,61 @@ A pinned base image can bootstrap either version. Verify the active compiler
 and Cargo before packaging. The separate fuzz workflow uses its own pinned
 nightly for instrumentation. Keep it out of product builds.
 
-The parent assigns one topic branch/check-out owner per repo, reserves shared
-files and coordinates integration. Workers own edits, validation, granular
-commits and review-ready PRs. Follow the
-[parallel-workstream guide](../../../reference/GUIDE-PARALLEL-WORKSTREAMS.md);
-do not create ad-hoc worktrees or switch someone else's branch. Editing and PR
-preparation can proceed in parallel; heavyweight local validation remains
-serialized through the workspace owner. Normal hooks remain mandatory.
+Each checkout has one writer. Agree on file ownership and shared interfaces
+before editing. Workers hand their changes and focused results to the parent,
+who integrates the work, runs the combined checks and owns Git operations,
+pull requests and cleanup. Follow the
+[parallel workstream guide](../../../reference/GUIDE-PARALLEL-WORKSTREAMS.md)
+and [delivery policy](../../../reference/DELIVERY-POLICY.md#commits-and-branches).
+Keep the normal hooks enabled.
 
 ## Run Supported Checks
 
-From the Builder checkout, select the assigned registered workstream. For example:
+Run Builder from the checkout registered with your workstream. Replace
+`YOUR-WORKSTREAM` with its ID and choose a command for the surface you changed.
 
 ```powershell
-python -m emule_workspace build clients --workstream YOUR-WORKSTREAM
-python -m emule_workspace test rust-unit --package emulebb-metadata --workstream YOUR-WORKSTREAM
-python -m emule_workspace test rust-webui --workstream YOUR-WORKSTREAM
+python -B -m emule_workspace build clients --workstream YOUR-WORKSTREAM
+python -B -m emule_workspace test rust-unit --package emulebb-metadata --workstream YOUR-WORKSTREAM
+python -B -m emule_workspace test rust-webui --workstream YOUR-WORKSTREAM
 ```
 
-Replace the selector with the parent-assigned ID; commands above illustrate
-different scoped checks, not a requirement to run all of them for every edit.
-Use the smallest relevant set and the normal full gates required by the changed
-contract. Source-set receipts must identify the actual selected revisions.
-For focused diagnostics, `test rust-unit` also accepts `--filter` and
-`--nocapture`, for example:
+### Get early feedback on a Rust change
+
+Use `--affected-since` with a Git revision from the Rust checkout. For example,
+after committing a single change, compare it with the preceding commit.
 
 ```powershell
-python -m emule_workspace test rust-unit --package emulebb-core --filter tests::download_endgame --nocapture --workstream YOUR-WORKSTREAM
+python -B -m emule_workspace test rust-unit --workstream YOUR-WORKSTREAM --affected-since HEAD~1 --lib
 ```
 
-The filter is a literal Rust test-name substring. Omit it for required full
-gates; a filtered pass does not establish full-suite acceptance. Locking, source
-cache checks, owned scratch and runtime-artifact cleanup remain in the same owner.
+Builder includes staged, unstaged and non-ignored untracked changes. Check the printed
+package list for the changed crates and their dependants. Shared inputs such
+as Cargo manifests and lockfiles trigger workspace selection. `--lib` still
+limits execution to library tests. An empty selection runs no tests.
 
-Live/soak/profile work uses persisted Harness entry points and needs its routed
-policy and explicit allocation. Do not start extra local heavy jobs to fill idle
-time or use a cache hit as proof for a different source.
+For one regression, use a literal test name or a substring. The command fails
+if the filter matches no tests.
+
+```powershell
+python -B -m emule_workspace test rust-unit --workstream YOUR-WORKSTREAM --package emulebb-kad-dht --lib --filter test_find_buddy_walk_replaces_refused_ips --nocapture
+```
+
+### Qualify the integrated change
+
+Keep selective results separate from full validation. Run all required local
+and hosted checks against the integrated source. Record the Rust commit,
+companion revisions, workflow run and attempt, selected jobs and results.
+
+- Use a clean pushed checkpoint for the GitHub Actions platform matrix,
+  WebUI and REST/OpenAPI checks. Verify the tested tree and selected
+  dependencies before reusing a result.
+- Use the registered Windows workspace for native reproduction, local
+  package checks and controlled catalog and resource measurements. Keep
+  the selected checkouts fixed while Builder holds the validation lock.
+- Run live, soak and profile checks through the persisted Harness entry
+  points. Follow the [local validation schedule](../../../reference/PM-COORDINATION-POLICY.md#local-validation-schedule)
+  and retain the workload definition and measurements with the source receipts.
 
 ### Rehearse a package on its target
 

@@ -440,11 +440,12 @@ graph TD
 **Legend**
 
 - `MetadataStore` (`crates/emulebb-metadata/src/store.rs`) wraps the rusqlite
-  connection; `schema.sql` is the exact current development schema. An
-  incompatible database fails startup and requires an entirely fresh profile;
-  product code never migrates, repairs, or resets it.
-  Schema 136 at Rust `89866fb6` uses the stable family identifier `emulebb.metadata`, a singleton
-  version marker, strict ordinary tables, and checked Rust numeric mappings.
+  connection. The runtime requires the schema defined in `schema.sql`.
+  Before opening it, the daemon [backs up and upgrades supported older profiles](../reference/GUIDE-RECOVERY.md#upgrade-to-012).
+  An unsupported or incompatible database stops startup. Keep the original
+  profile for recovery. The schema uses the stable family identifier
+  `emulebb.metadata`, a singleton version marker, strict ordinary tables and
+  checked Rust numeric mappings.
   Startup compares SQLite structural descriptors against the current schema
   before accepting a marked profile. Composite-key hash and association tables
   use `WITHOUT ROWID`; child foreign keys have supporting indexes.

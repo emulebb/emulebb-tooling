@@ -456,7 +456,17 @@ def write_snapshot(destination: Path, payload: dict[str, Any]) -> None:
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix="actions-status-") as temp:
         staged = Path(temp) / "snapshot.json"
         staged.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
-        staged.replace(destination)
+        # Windows can deny replacement while a reader holds the last good snapshot.
+        # Reuse this complete file. Never replay the observation or a workflow action.
+        delays = (0.025, 0.05, 0.1, 0.2, 0.4)
+        for attempt in range(len(delays) + 1):
+            try:
+                staged.replace(destination)
+                return
+            except OSError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == len(delays):
+                    raise
+                time.sleep(delays[attempt])
 
 
 def elapsed_seconds(start: str | None, end: str | None, now: datetime) -> int | None:
@@ -681,6 +691,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         and actionable_job_failure(job)
     }
     primary_ids = {job_id for job_id in actionable_ids if kinds[job_id] != "required-verdict"}
+    verdict_ids = actionable_ids - primary_ids
     # A lone verdict can still identify a broken workflow decision. When there
     # are direct failures, prefer those jobs while retaining the verdict record.
     focus_ids = primary_ids or actionable_ids
@@ -698,16 +709,19 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          if state != "reused" and execution is not None), default=None)
     phases = nightly_phases(run, jobs)
     phase_summary = "".join(f" {name}={state}" for name, state in phases.items())
+    terminal = run["status"] == "completed"
     if announce:
+        failure_summary = ""
+        if terminal and actionable_ids:
+            failure_summary = f" directFailures={len(primary_ids)} requiredVerdictFailures={len(verdict_ids)}"
         print(f"run {run['id']} attempt {run['run_attempt']}: {run.get('conclusion') or run['status']}"
-              f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}"
+              f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}{failure_summary}"
               f" rerun={disposition_counts['rerun']} reused={disposition_counts['reused']}"
               f" maxQueue={max_queue if max_queue is not None else '?'}s"
               f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
     requirements: dict[int, dict[str, Any]] = {}
     by_id = {job["id"]: job for job in jobs}
-    terminal = run["status"] == "completed"
     retryable_job_ids = []
     retry_scope_messages = []
     retry_block = stable_retry_block(run, jobs + history)
@@ -780,6 +794,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
                    "observedAt": now.isoformat(), "jobs": snapshot, "url": run.get("html_url"),
                    "firstFailure": next((job for job in snapshot if job["id"] == first_failure_id), None),
+                   "directFailureJobIds": sorted(primary_ids),
+                   "requiredVerdictFailureJobIds": sorted(verdict_ids),
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
                    "retryableJobIds": retryable_job_ids,
@@ -938,7 +954,12 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
 RUST_CACHE_RUN = re.compile(r"Run Swatinem/rust-cache@[0-9a-f]{40}")
 CARGO_ACTIVITY = re.compile(r"(Compiling|Checking) [A-Za-z0-9_-]+ v[0-9]")
 CACHE_STEPS = {"Cache cargo dependencies", "Cache cargo build"}
-NATIVE_BUILD_JOB = re.compile(r"build\+test \((?:ubuntu|windows|macos)-[\w.-]+\)|Standalone shutdown \(macOS ARM64\)")
+# GitHub prefixes the reusable workflow's macOS jobs on pull requests.
+# Keep the full name for log attribution and scope comparisons.
+NATIVE_BUILD_JOB = re.compile(
+    r"build\+test \((?:ubuntu|windows)-[\w.-]+\)"
+    r"|(?:extra-platforms / )?(?:build\+test \(macos-[\w.-]+\)|Standalone shutdown \(macOS ARM64\))"
+)
 NATIVE_STEPS = {
     "Rust build/test gate", "Check Rust with Clippy", "Check the packet diagnostics binary",
     "Compile and run the workspace tests", "Build the debug and release workspace",
@@ -1420,6 +1441,10 @@ def preflight_openbsd_runner(role: str, builder_sha: str) -> None:
         raise RuntimeError(f"{name} must allow only {workflow}")
     endpoint = f"{root}/{group['id']}"
     repos = runner_group_items(f"{endpoint}/repositories", "repositories")
+    if not repos:
+        raise RuntimeError(
+            f"{name} has no selected repository. Check {RUST_REPO} membership after a workflow pin update."
+        )
     if len(repos) != 1 or repos[0].get("full_name") != RUST_REPO:
         raise RuntimeError(f"{name} must allow only {RUST_REPO}")
 

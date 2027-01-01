@@ -108,6 +108,11 @@ def parse_args() -> argparse.Namespace:
         help="Limit scanning to Git-tracked files under the selected root.",
     )
     parser.add_argument(
+        "--paths-from-stdin0",
+        action="store_true",
+        help="Read NUL-terminated repo-relative paths from stdin. Empty input selects no files.",
+    )
+    parser.add_argument(
         "--write",
         action="store_true",
         help="Rewrite files to match .editorconfig instead of reporting only.",
@@ -127,7 +132,23 @@ def parse_args() -> argparse.Namespace:
         nargs="*",
         help="Optional repo-relative paths to check instead of scanning the whole root.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.paths_from_stdin0:
+        if args.paths:
+            parser.error("--paths-from-stdin0 cannot be combined with positional paths")
+        data = sys.stdin.buffer.read()
+        # WHY: An empty explicit selection must never trigger the manual
+        # no-arguments scan, especially when the hook supplied --write.
+        if not data:
+            parser.exit()
+        if not data.endswith(b"\0"):
+            parser.error("Expected a NUL-terminated path list on stdin")
+        args.paths = data[:-1].decode("utf-8", errors="surrogateescape").split("\0")
+        for name in args.paths:
+            path = Path(name)
+            if not path.parts or path.anchor or ".." in path.parts:
+                parser.error("Expected nonempty repo-relative paths on stdin")
+    return args
 
 
 def matches_target_file(path: Path) -> bool:
@@ -220,12 +241,6 @@ def get_editorconfig_properties(path: Path) -> dict[str, str]:
     return editorconfig.get_properties(os.path.abspath(path))
 
 
-def iter_chunks(items: list[str], chunk_size: int) -> list[list[str]]:
-    """Split a list into stable chunks for command-line safe Git calls."""
-
-    return [items[index : index + chunk_size] for index in range(0, len(items), chunk_size)]
-
-
 def clean_git_attr_value(value: str) -> str | None:
     """Return a usable Git attribute value, ignoring unset/unspecified markers."""
 
@@ -251,48 +266,45 @@ def map_git_working_tree_encoding(value: str) -> str | None:
     return aliases.get(normalized)
 
 
-def get_git_file_attributes(root_path: Path, files: list[Path]) -> dict[Path, GitFileAttributes]:
-    """Return Git attributes that should override EditorConfig normalization details."""
+def get_git_file_attributes(
+    root_path: Path, files: list[Path], *, required: bool = False
+) -> dict[Path, GitFileAttributes]:
+    """@brief Read Git overrides before writing, including for large staged sets."""
 
     if not files:
         return {}
 
-    relative_paths = [relative_display_path(root_path, file_path).replace("\\", "/") for file_path in files]
-    attributes_by_relative: dict[str, dict[str, str]] = defaultdict(dict)
+    relative_paths = [file.relative_to(root_path).as_posix() for file in files]
+    names = ("eol", "working-tree-encoding")
+    # WHY: Even a fixed file count can exceed the Windows argument limit.
+    # Git accepts the same unquoted NUL-delimited paths on stdin.
+    result = subprocess.run(
+        ["git", "-C", str(root_path), "check-attr", "-z", "--stdin", *names],
+        input=("\0".join(relative_paths) + "\0").encode("utf-8", errors="surrogateescape"),
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        if required:
+            raise RuntimeError(f"git check-attr failed for '{root_path}'.")
+        # Manual directory scans also support trees without a Git checkout.
+        return {}
 
-    for chunk in iter_chunks(relative_paths, 200):
-        result = subprocess.run(
-            [
-                "git",
-                "-C",
-                str(root_path),
-                "check-attr",
-                "-z",
-                "eol",
-                "working-tree-encoding",
-                "--",
-                *chunk,
-            ],
-            capture_output=True,
-            text=False,
-            check=False,
-        )
-        if result.returncode != 0:
-            continue
-
-        parts = result.stdout.decode("utf-8", errors="surrogateescape").split("\0")
-        for index in range(0, max(0, len(parts) - 2), 3):
-            relative_path = parts[index]
-            attribute_name = parts[index + 1]
-            attribute_value = clean_git_attr_value(parts[index + 2])
-            if attribute_value is not None:
-                attributes_by_relative[relative_path][attribute_name] = attribute_value
-
+    parts = result.stdout.decode("utf-8", errors="surrogateescape").split("\0")
+    if len(parts) != len(files) * len(names) * 3 + 1 or parts[-1]:
+        raise RuntimeError("Incomplete git check-attr response.")
     resolved: dict[Path, GitFileAttributes] = {}
-    for relative_path, attributes in attributes_by_relative.items():
-        resolved[(root_path / relative_path).resolve()] = GitFileAttributes(
-            eol=attributes.get("eol"),
-            working_tree_encoding=attributes.get("working-tree-encoding"),
+    index = 0
+    for file, relative_path in zip(files, relative_paths):
+        attributes = {}
+        for name in names:
+            if parts[index] != relative_path or parts[index + 1] != name:
+                raise RuntimeError("Unexpected path or attribute in git check-attr response.")
+            attributes[name] = clean_git_attr_value(parts[index + 2])
+            index += 3
+        resolved[file] = GitFileAttributes(
+            eol=attributes["eol"],
+            working_tree_encoding=attributes["working-tree-encoding"],
         )
     return resolved
 
@@ -451,7 +463,7 @@ def scan_and_normalize(args: argparse.Namespace) -> int:
     detailed_paths: defaultdict[str, list[str]] = defaultdict(list)
     outcomes: list[NormalizationOutcome] = []
     failure_paths: list[str] = []
-    git_attributes = get_git_file_attributes(root_path, files)
+    git_attributes = get_git_file_attributes(root_path, files, required=args.paths_from_stdin0)
 
     for file_path in files:
         relative_path = relative_display_path(root_path, file_path)
