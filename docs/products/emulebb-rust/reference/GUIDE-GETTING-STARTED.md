@@ -171,6 +171,12 @@ set **Minimum complete sources** to `1` under **Advanced search filters**
 before starting. This limits Automatic to eD2K servers. Clear the minimum
 to search Kad.
 
+For a Kad search with alternatives, give both choices a word or phrase
+in common. For example, `(alpha OR beta) AND "red pine"` can find
+`alpha red pine.bin` and `beta red pine.bin`. The quoted words must
+appear together in that order in one reported name. A search for
+`rain` skips `Train.bin` because Kad looks for a whole word.
+
 - If local filters excluded every candidate, relax a filter and try again.
   If no candidates arrived, check the connection and search status first.
   An interrupted search can still have useful results.

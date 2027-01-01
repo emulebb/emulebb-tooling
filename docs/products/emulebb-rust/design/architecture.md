@@ -33,6 +33,18 @@ a second copy of every hit. A later receive error can coexist with
 useful earlier results. [Search status](../api/GUIDE-API-CONSUMERS.md)
 helps distinguish a failed dispatch from a search that returned no matches.
 
+A server can send a final TCP search page after the caller has stopped
+waiting. The session drains that page or replaces the connection before
+assigning another query. A valid page starts a one-second wait for a new
+keyword query on that connection. The timer leaves callbacks and file
+publication free to run.
+
+Kad can use a required phrase to choose a lookup word for a query with
+alternatives. The daemon decodes the search expression once per lookup.
+One reported name must satisfy both the whole lookup word and the
+expression before the file counts against the distinct result limit.
+This keeps a substring match from displacing a later whole-word hit.
+
 Kad search results and their observations are persisted separately from
 the optional AICH votes used when starting a download. The vote budget
 covers at most 512 file hashes and 1 MiB of estimated evidence per search.
@@ -47,8 +59,9 @@ runtime composition → eD2k internals → Kad DHT stack → persistence.
 
 ## 1. Workspace crate dependency graph
 
-Direct `[dependencies]` edges among the 18 workspace crates, verified at Rust
-`89866fb6`. Test-only dependencies are outside the graph.
+The 18 workspace crates have 42 direct local dependencies at Rust
+[`1ef1b55b`](https://github.com/emulebb/emulebb-rust/tree/1ef1b55b7b58584b1cf6973168c27354f261c535/crates).
+The graph excludes test-only dependencies.
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 55, 'rankSpacing': 70}}}%%
@@ -100,7 +113,7 @@ graph TD
 
     upnp --> upnpsys[emulebb-miniupnpc-sys]
     pcp --> pcpsys[emulebb-pcpnatpmp-sys]
-    tools[emulebb-tools<br/>bin: nat-diagnostic] --> ed2k
+    tools[emulebb-tools<br/>bin: emulebb-nat-diagnostic] --> ed2k
 
     classDef leaf fill:#e8f0fe,stroke:#4285f4;
     class diagnostics,kadproto,settings,upnpsys,pcpsys leaf;
@@ -108,11 +121,14 @@ graph TD
 
 **Legend**
 
-- `emulebb-daemon` — the binary (`bin/emulebb-rust.rs`); wires profile bootstrap
-  settings → stores → core → axum router. See `crates/emulebb-daemon/src/lib.rs`.
+- `emulebb-daemon` provides the daemon library shared by the native and
+  Android entry points. The main binary starts in
+  `crates/emulebb-daemon/src/bin/emulebb-rust.rs`. The crate also defines
+  `emulebb-profile-init` and, with the `packet-diagnostics` feature,
+  `emulebb-rust-diagnostics`.
 - `emulebb-android` — Android JNI host for the shared daemon.
-- `emulebb-core` — orchestration brain (`EmulebbCore`); owns live session state
-  and drives the subsystems. `crates/emulebb-core/src/lib.rs`.
+- `EmulebbCore` in `crates/emulebb-core/src/lib.rs` owns live session state
+  and coordinates the subsystems.
 - `emulebb-rest` — axum router + handlers/DTOs over the core.
 - `emulebb-ed2k` — the eD2k protocol + transfer engine + NAT.
 - `emulebb-kad-*` — the Kademlia stack, split into `proto` (wire), `routing`
@@ -240,8 +256,11 @@ graph TB
   the shared download coordinator + per-file source picking + throttle, the
   upload queue (admission/score/credit), the piece store + block bitmap, AICH
   tree/recovery/trust, hashset/manifest, finished-file delivery, and the ban
-  store / IP filter. Downloads are independent per-transfer tasks (no shared
-  scheduler).
+  store. Core admits download work against shared transfer and storage
+  budgets. Per-transfer tasks drive the individual exchanges.
+- `ipfilter.rs` builds the IPv4 range index from a local file. The loader
+  reads and hashes the file incrementally. It swaps the shared index
+  only after the entire file has been read and decoded.
 - `ed2k_client_udp/` — UDP source reask: registry, source set, runtime/service,
   and buddy relay for firewalled peers.
 - NAT stack: `nat/` (MiniUPnPc first by default, route-filtered PCP/NAT-PMP fallback),
@@ -249,13 +268,25 @@ graph TB
   (UDP/TCP firewall verdict). One serialized manager task owns the initial
   mapping and renewals; status exposes the negotiated mapping protocol.
 
+### Server publication
+
+Classic HighID offers that include a literal TCP port use the port from
+the login for that session. A new mapping requires a fresh login. A late
+first valid publication policy can reduce the next packet size or extend
+the minimum wait. After negotiation falls back to the legacy schedule,
+the daemon keeps the 60-second minimum and measures any longer interval
+from the last send. A policy update alone does not queue a file.
+
 ### Source ownership and reask invariants
 
 - `download_source_registry.rs` is the peer-keyed source authority across all
   transfers. It leases one peer to its best eligible file, enforces one active
   relationship per peer, and redirects a No Needed Parts outcome to the best
-  other wanted file. This A4AF-lite policy preserves independent per-transfer
-  tasks; it deliberately does not hijack a live TCP connection between files.
+  other wanted file. At a clean file boundary, `direct_file_selector.rs`
+  can reserve a second eligible download on the same connection. The
+  socket keeps a single owner. The next file needs storage and connection
+  capacity, a current route and fresh negotiation with the peer. Each file
+  keeps its own accounting.
 - Core keeps one Kad reask deadline and one review entry per file hash.
   A first request starts a one-hour cooldown. Subsequent requests add an hour
   up to seven hours. Removing and re-adding a file cannot skip an outstanding

@@ -49,7 +49,9 @@ publicly. Review even a limited support report before sharing it.
 3. Check the server's HighID or LowID and the Kad TCP and UDP verdicts
    independently. A bound socket or a router lease alone cannot prove
    that an outside peer can connect. Allow time for fresh checks after
-   changing routes.
+   changing routes. If your router translates the TCP port, check the
+   public port too. When a HighID file offer carries a literal port,
+   the daemon uses the port from that server login.
 4. If a router has no public IPv4 address, an upstream NAT may still
    prevent incoming connections. Ask the network operator whether
    inbound forwarding is available. Do not expose the WebUI as a test.
@@ -70,6 +72,12 @@ To update a list at the same path, replace the UTF-8 file, choose
 **Reload IP filter** and compare **Loaded SHA-256** with the new file's
 SHA-256. If the read fails, the previous index stays active. If another
 reload is in progress, let it finish and check the status again.
+
+Write a new list to a separate file before replacing the active file.
+This avoids loading a partial list. The daemon reads one line at a
+time and hashes the original bytes. It keeps the old range index while
+building the replacement. Peak memory still depends on both indexes and
+the length of the longest line.
 
 Check **Ranges** even after a successful read. Lines the parser cannot
 recognize are skipped. A readable file can contain zero usable ranges.

@@ -111,6 +111,12 @@ prefers a ready eD2K server and can use Kad for compatible searches.
 Add `"minCompleteSources":1` to require at least one reported complete
 copy and limit Automatic to eD2K. Omit that field or use zero for Kad.
 
+A session can wait briefly even when a server is connected. On the same
+TCP connection, the daemon waits at least one second after a valid search
+page before starting a new keyword query. It can still request another
+page of the current query. Poll the existing session before submitting
+another search.
+
 Read session metadata with `GET /searches/{searchId}` and cursor-paged
 summaries with `GET /searches/{searchId}/results`. The default sort puts
 the results with the most sources first. All
@@ -343,7 +349,9 @@ To refresh the contents at the active path, replace the local UTF-8 file
 and send `POST /ip-filter/operations/reload`. Check `configured` and
 `loadedSha256` in the response. With no file configured, the operation
 returns the current status and does no work. Compare the digest with the
-SHA-256 of the file you intended to load. `rangeCount` counts valid ranges
+SHA-256 of the file you intended to load. Hash the original bytes,
+including line endings and any lines the parser skips. A file that
+cannot be decoded as UTF-8 fails the reload. `rangeCount` counts valid ranges
 before the configured level determines which addresses to block.
 
 If reading the file fails, the previous index stays active. If the daemon
