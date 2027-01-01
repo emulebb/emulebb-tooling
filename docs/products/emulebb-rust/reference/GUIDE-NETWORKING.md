@@ -59,6 +59,23 @@ The daemon searches indexed ranges for each address. A filter cannot
 authenticate a peer. Protocol obfuscation does not hide your public IP
 from peers or encrypt the WebUI.
 
+### Check which IP filter is active
+
+In **Settings**, check **Active file**, **Loaded SHA-256**, **Ranges** and
+**Level**. These describe the running daemon. After you enable the filter
+or change its path or level, save the settings and restart the daemon.
+The path must be readable from the daemon's host or container.
+
+To update a list at the same path, replace the UTF-8 file, choose
+**Reload IP filter** and compare **Loaded SHA-256** with the new file's
+SHA-256. If the read fails, the previous index stays active. If another
+reload is in progress, let it finish and check the status again.
+
+Check **Ranges** even after a successful read. Lines the parser cannot
+recognize are skipped. A readable file can contain zero usable ranges.
+The count includes valid ranges at every level. Only ranges below the
+configured level block addresses.
+
 ### WebUI opens but the network stays stopped
 
 With automatic connection enabled, the WebUI can start even if another

@@ -181,6 +181,11 @@ to search Kad.
 - Check size and source counts, then queue a file you have permission to
   download. For links, open **Downloads → Add eD2K links**, paste one per
   line and choose **Add links**. Review the outcome for each link.
+  If your session expires during submission, note the interrupted link number
+  and which links the WebUI skipped. Count nonempty lines starting at one.
+  Sign in and check **Downloads** before retrying the interrupted link.
+  The WebUI clears the paste when it signs you out. Paste any remaining links
+  again when you are ready.
 
 ![Desktop Search shows eD2K and Kad results in a table](../../../assets/emulebb-rust/webui-desktop-search.png)
 
