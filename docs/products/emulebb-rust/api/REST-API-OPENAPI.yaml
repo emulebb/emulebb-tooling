@@ -3768,6 +3768,10 @@ paths:
     post:
       tags: [IpFilter]
       summary: Reload the configured ipfilter.dat file.
+      description: >-
+        Read the running daemon’s local UTF-8 file. An unconfigured daemon returns
+        its unchanged status with configured and reloadable both false. A failed
+        read leaves the active filter in place. Concurrent reloads receive 503.
       operationId: reloadIpFilter
       responses:
         "200":
@@ -11981,6 +11985,13 @@ components:
         rangeCount:
           type: integer
           minimum: 0
+          description: Number of valid ranges loaded before applying the filter level.
+        loadedSha256:
+          type: string
+          minLength: 64
+          maxLength: 64
+          pattern: '^[0-9a-f]{64}$'
+          description: SHA-256 of the UTF-8 file bytes used to build the active index. Omitted when no file has been loaded.
     NatBackend:
       type: string
       enum: [pcp-natpmp, upnp]

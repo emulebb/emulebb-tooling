@@ -319,6 +319,23 @@ Use the current opaque ID with `POST /bans/{id}/operations/revoke`.
 A renewed ban has a different ID. Revoking a peer ban leaves a separate
 IPv4 ban in effect, and vice versa.
 
+### Check the active IP filter
+
+Read `GET /ip-filter` before replacing a local list. The response describes
+the running daemon. If `reloadable` is false, check the saved path and
+enable the filter. Restart to apply a changed path or enablement setting.
+
+To refresh the contents at the active path, replace the local UTF-8 file
+and send `POST /ip-filter/operations/reload`. Check `configured` and
+`loadedSha256` in the response. With no file configured, the operation
+returns the current status and does no work. Compare the digest with the
+SHA-256 of the file you intended to load. `rangeCount` counts valid ranges
+before the configured level determines which addresses to block.
+
+If reading the file fails, the previous index stays active. If the daemon
+returns 503, wait for the current reload to finish and read the status
+again before deciding whether another reload is needed.
+
 ### Manage library sharing
 
 Send `POST /library/files/sharing` with `enabled` and 1–100 distinct
