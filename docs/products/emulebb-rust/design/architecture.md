@@ -387,8 +387,17 @@ files per keyword search. A short per-target pause gives destination budgets
 time to recover between groups. Per-file refresh times and remote load
 deferrals are tracked separately. A local refusal can return work to the
 queue. A timeout can also mean that a peer accepted a packet and the
-response was lost. Check a hash and a distinct search term independently
-before concluding that other peers can find the file.
+response was lost. If a catalog update causes the sender to omit a file
+from a keyword packet, the remaining files can still receive credit.
+The omitted file needs a fresh admission, even if the update leaves the
+file available.
+
+The publisher tracks up to 131,072 file hashes in one table. One byte of
+flags per hash records source and keyword attempts, prior clocks and
+acknowledgements separately. Five-hour intervals follow the publisher’s
+monotonic clock. A late wake records a single summary and skips elapsed
+intervals without replaying work. Check a hash and a distinct search term
+independently before concluding that other peers can find the file.
 
 For inbound Buddy service, the transfer owner publishes the connection
 budget, upload limit and operator setting together. Pending offers consume

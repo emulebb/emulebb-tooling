@@ -265,6 +265,14 @@ prioritizes overdue work, reserves turns for new files and leaves room
 for interactive traffic. Many files with distinct keywords can take
 longer than a library with repeated terms.
 
+In `kadPublish.coverage`, compare `operatorMaxPacketsPerSecond` with
+`effectiveMaxPacketsPerSecond` and `publishPacketsPerSecond`. These show
+the configured limit, the current ceiling and the rate budget. If the
+ceiling is already lower than the configured limit, check `limitingFactor`
+before increasing the setting. The
+[publication counters](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
+and five-hour log summaries help distinguish first attempts from refreshes.
+
 A verified change to your Buddy’s UDP port can bring a source refresh
 forward. If local traffic limits block every lookup request or every
 store request, the daemon waits one minute before trying again. It

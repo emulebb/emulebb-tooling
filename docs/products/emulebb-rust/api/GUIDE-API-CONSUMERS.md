@@ -567,12 +567,32 @@ and a verified connection.
 
 Read `kadPublish.coverage` from `GET /api/v1/diagnostics`. Wait for
 `indexComplete` before treating the due-file counts as complete. The four
-distinct-file counters reset every five hours and on network restart. A file
-can appear in both the source and keyword counts. If `countsTruncated` is
-true, at least 131,072 distinct identities were tracked and the counters
-are lower bounds. Compare the traffic counters only within one network
-runtime. A STORE response records a remote acknowledgement. To verify
-discovery, search for the hash and a significant word from another client.
+distinct-file counters reset every five hours and when the Kad publisher
+restarts. `windowSeconds` is the age of the current interval. A file can
+appear in both the source and keyword counts. If `countsTruncated` is true,
+the tracker reached its limit of 131,072 identities. Treat the counts as
+lower bounds. Compare traffic counters only within one network runtime.
+
+With info logging enabled, look for `Kad publication window completed`
+under `emulebb_core::kad_publish_capacity` in the daemon’s JSON log.
+The event gives the full interval duration in `window_seconds` and its
+sequence number in `window_index`. A new publisher starts at one. After
+a long pause, `skipped_windows` counts additional intervals that elapsed
+before the publisher resumed. The event omits hashes, paths and peer addresses.
+
+For each of `source` and `keyword`, read the attempted and acknowledged
+file counts separately. For example, `source_refresh_attempted` counts
+files with a previous source clock at their first admission in the interval.
+Subtract it from `source_attempted` to count files without a prior clock.
+Use `source_acknowledged` and `source_refresh_acknowledged` the same way.
+For keywords, the first admitted term determines the file’s group even
+when a different term succeeds later. A previous clock records an attempt
+that may have timed out. The event’s `counts_truncated` flag has the same
+meaning as the live flag.
+
+A file counts as acknowledged here only when the publisher admits the work
+and collects a valid reply in the same interval. To check discovery, search
+for the hash and a significant word from another client.
 
 Use `completedCount` for attempts that returned a result, even if no
 contact acknowledged it. Track errors separately in `failedCount`. The three `PublishedTotal` fields count files in batches

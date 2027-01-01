@@ -73,11 +73,23 @@ at 5, 10 and 15 hours. With 256 indexes, the counts were 72,843, 80,583 and
 pacing. They cannot establish continuous public availability.
 
 A [six-hour private run](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8266910035)
-used a single real index and a limit of two packets per second. Publication
-stalled near the end of the first UDP verification period. None of twelve
-random file checks returned an answer. The control queries still worked.
+used one real index. The operator ceiling was 128 packets per second.
+The effective budget stayed at two. Publication stalled near the end of
+the first UDP verification period. In the first five hours, the highest
+sampled counts were 687 files acknowledged by source and 611 by keyword.
+These groups can overlap. The samples did not capture the exact totals
+at the reset. None of twelve random file checks returned an answer.
+The control queries still worked.
 For a similar stall, [check Kad reachability](GUIDE-NETWORKING.md#when-kad-goes-quiet)
 before changing the publication budget.
+
+For a fresh measurement, keep the same Kad publisher running for at least
+five hours. Read the
+[completed interval](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
+from the info log after the next scheduler wake. A missing event leaves
+the final count unknown. Compare the source and keyword counts separately
+with independent searches. A five-hour summary covers only part of the
+24-hour keyword refresh period.
 
 ## Smaller systems and restart recovery
 
