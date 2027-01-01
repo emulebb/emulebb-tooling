@@ -426,17 +426,24 @@ and isolate platform differences behind narrow interfaces. Track compilation,
 package creation, installation and runtime evidence separately for each
 target. Describe support only to the level verified.
 
-Each Stable release must preserve every platform, architecture, package format
-and image shipped in the preceding Stable release. Compare the candidate
-inventory with the preceding published assets and manifests, including
-previously optional packages. A missing combination blocks release.
-Qualify additions through existing builds. New combinations stay optional
-unless a required gate selects them. Once shipped, they join the minimum
-inventory for the next release.
+Each Stable release must preserve every platform, architecture, package
+format and image shipped in earlier Stable releases, including packages
+that were once optional. Compare the candidate with the previous published
+assets and manifests. Keep a separate list of earlier downloads and their
+evidence if a release missed them. Remove those entries only when the next
+baseline includes them. A missing combination blocks release. Qualify new
+combinations through the existing builds. They stay optional until a
+required gate selects them or they ship.
 
-For 0.1.2, use [Stable 0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1)
-as the baseline and prioritize a Universal2 macOS package alongside the two
-architecture-specific DMGs. Qualify the three standalone Android APKs
+For 0.1.2, keep the 175 assets from
+[Stable 0.1.1](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.1)
+and restore five files from
+[Stable 0.1.0](https://github.com/emulebb/emulebb-rust/releases/tag/rust-v0.1.0).
+Require the Universal2 macOS disk image, its manifest, the distribution
+receipt and native smoke reports from Intel and Apple Silicon Macs. Keep
+the two architecture-specific DMGs as well.
+
+Qualify the three standalone Android APKs
 alongside the universal APK. Evaluate ARMv7 GNU/Linux through the existing
 package and guest checks, followed by RISC-V64 and PPC64LE where ready.
 

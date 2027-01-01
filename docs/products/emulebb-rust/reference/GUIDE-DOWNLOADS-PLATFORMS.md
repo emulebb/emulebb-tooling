@@ -462,8 +462,11 @@ earlier build.
 
 In **Apple menu → About This Mac**, check the chip or processor.
 Choose `-macos-arm64.dmg` for an Apple chip or `-macos-x64.dmg` for Intel.
-If you need one installer for both, choose `-macos-universal2.dmg` when
-listed. Open the DMG, copy **eMuleBB Rust.app**
+For one installer that works on both, choose `-macos-universal2.dmg`.
+Version 0.1.1 offers only the two architecture-specific installers. Use the
+DMG for your processor when installing that version.
+
+Open the DMG, copy **eMuleBB Rust.app**
 to Applications, then launch the installed app. The app is unsigned
 and has no Apple notarization. Follow the standard macOS
 **Privacy & Security** approval flow.
