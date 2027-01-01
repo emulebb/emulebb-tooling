@@ -91,6 +91,25 @@ class DaemonDesignTests(unittest.TestCase):
 
 
 class ReferenceSourceTests(unittest.TestCase):
+    def test_upgrade_guides_catch_drift_between_the_two_operator_paths(self):
+        check = policy["check_upgrade_guidance"]
+        issues = []
+        check(issues, CI.parent)
+        self.assertEqual(issues, [])
+        for affected in ("GUIDE-RECOVERY", "GUIDE-GETTING-STARTED", "architecture"):
+            with self.subTest(affected=affected):
+                def stale(repo, relative):
+                    text = (repo / relative).read_text(encoding="utf-8")
+                    if affected not in relative:
+                        return text
+                    return text.replace("opens schema", "opens old schema").replace(
+                        "Profile schema", "Retired profile schema"
+                    )
+                issues = []
+                with patch.dict(check.__globals__, get_optional_text=stale):
+                    check(issues, CI.parent)
+                self.assertTrue(any(affected in issue for issue in issues))
+
     def test_protocol_guidance_covers_the_daemon_and_all_reference_roles(self):
         check = policy["check_protocol_guidance"]
         issues = []
@@ -98,7 +117,7 @@ class ReferenceSourceTests(unittest.TestCase):
         self.assertEqual(issues, [])
         for name in ("Transmission's daemon model", "Stock eMule v0.72a", "amule-org/amule",
                      "andrey23127/ed2k-server", "njMule/njMule", "untaimed18/Ember-P2P",
-                     "ModderMule/emule-qt"):
+                     "ModderMule/emule-qt", "ModderMule/eNode-go", "arvidn/libtorrent"):
             with self.subTest(name=name):
                 issues = []
                 def without_reference(repo, relative):
@@ -121,6 +140,20 @@ class ReferenceSourceTests(unittest.TestCase):
         with patch.dict(check.__globals__, get_optional_text=drifted):
             check(issues, CI.parent)
         for expected in ("Client evolution", "Server behavior", "scripts/upstream-review.py"):
+            self.assertTrue(any(expected in issue for issue in issues))
+
+    def test_network_references_stay_in_their_role_even_when_both_links_remain(self):
+        check = policy["check_protocol_guidance"]
+
+        def wrong_role(repo, relative):
+            return (repo / relative).read_text(encoding="utf-8").replace(
+                "| Network design |", "| Server behavior |"
+            )
+
+        issues = []
+        with patch.dict(check.__globals__, get_optional_text=wrong_role):
+            check(issues, CI.parent)
+        for expected in ("Server behavior", "ModderMule/eNode-go", "arvidn/libtorrent"):
             self.assertTrue(any(expected in issue for issue in issues))
 
     def test_design_references_cannot_replace_the_native_matrix(self):

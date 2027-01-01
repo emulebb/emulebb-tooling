@@ -35,6 +35,10 @@ when selecting features, adopting upstream ideas and settling tradeoffs.
 Refresh the [maintained references](../products/emulebb-rust/reference/PROTOCOL-POLICY.md#recurring-upstream-review)
 when choosing protocol work. Review the latest commits and related issues
 before committing to a design. Record material gaps in the owning issue.
+Before expanding a running release, reconcile the current PR, milestone,
+issue discussions, release tracker and registered workstreams. Preserve
+the existing owners. Separate baseline results from candidate proof and
+repeat affected qualification after integration.
 When an integration failure recurs, reproduce it at the earliest reliable
 boundary and add a regression check there. Measure the cost on constrained
 systems and preserve the evidence required for each platform.

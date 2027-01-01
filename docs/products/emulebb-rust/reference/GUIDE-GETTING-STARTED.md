@@ -318,8 +318,8 @@ destination as part of the offline operation.
 Stop gracefully using the console/API shutdown operation or the process/service's
 normal stop. Preserve the stopped profile, payloads and old binary before an
 update. Check the selected build's release notes for the supported upgrade
-baseline. Version 0.1.2 opens schema 160 directly and upgrades schemas
-147–159 automatically. Stable 0.1.1 uses schema 150. The database upgrade
+baseline. Version 0.1.2 opens schema 161 directly and upgrades schemas
+147–160 automatically. Stable 0.1.1 uses schema 150. The database upgrade
 leaves the bootstrap TOML unchanged. The Android app separately updates
 its WebUI path when the installed version changes.
 

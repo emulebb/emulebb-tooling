@@ -87,10 +87,15 @@ check uses recent storage information. It does not start a disk read.
 
 ## Upgrade to 0.1.2
 
-Stable 0.1.1 uses schema 150. The 0.1.2 daemon opens schema 160 directly
-and upgrades schemas 147–159 automatically. Stop the old version first.
+Stable 0.1.1 uses schema 150. The 0.1.2 daemon opens schema 161 directly
+and upgrades schemas 147–160 automatically. Stop the old version first.
 Keep a copy of its binary and use the same profile with the new version.
 Older unsupported schemas need a fresh profile.
+
+Saved sources survive the upgrade under the usual retention rules. The
+daemon keeps alternative TCP listeners for a known peer. Only a new
+authenticated transfer that contributes to a verified part can establish
+a preferred listener. An old address or a reported part list cannot.
 
 The upgrade backs up the database and existing bootstrap file before
 changing the database. New settings use their defaults unless the

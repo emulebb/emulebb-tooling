@@ -18,7 +18,13 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 OFFICIAL = {"amule": "amule-org/amule", "ed2k-server": "andrey23127/ed2k-server"}
-CODE_ONLY = {"njmule": "njMule/njMule", "ember": "untaimed18/Ember-P2P", "emule-qt": "ModderMule/emule-qt"}
+CODE_ONLY = {
+    "njmule": "njMule/njMule",
+    "ember": "untaimed18/Ember-P2P",
+    "emule-qt": "ModderMule/emule-qt",
+    "enode-go": "ModderMule/eNode-go",
+    "libtorrent": "arvidn/libtorrent",
+}
 SOURCES = OFFICIAL | CODE_ONLY
 READ_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.TimeoutExpired)
 SCHEMA = "emulebb.upstream-review/1"
@@ -26,7 +32,8 @@ DECISIONS = ("adopt", "investigate", "defer", "reject")
 PROTOCOL = re.compile(
     r"\b(?:ed2k|kad(?:emlia)?|interop\w*|negotiat\w*|protocol\w*|opcodes?|packets?|wire|capabilit\w*|"
     r"source exchange|sx2|hello(?:answer)?|offerfiles\w*|largefiles|obfuscat\w*|udp|tcp|utp|quic|"
-    r"ipv[46]|nat(?:t|[- ]t| traversal)?|rendezvous|buddy|callbacks?|reconnect\w*|server login)\b", re.I)
+    r"ipv[46]|nat(?:t|[- ]t| traversal)?|rendezvous|buddy|callbacks?|reconnect\w*|server login|"
+    r"upnp|igdv?2?|pcp|nat[- ]?pmp|hairpin\w*|cgnat|highid|lowid|recheckfirewall|port mappings?)\b", re.I)
 RELATED = re.compile(r"\b(?:search|sources?|servers?|peers?|transfers?|uploads?|downloads?|queue|hashing)\b", re.I)
 
 

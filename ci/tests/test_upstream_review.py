@@ -80,7 +80,10 @@ class UpstreamReviewTests(unittest.TestCase):
 
     def test_code_references_sample_current_commits_and_proposals_without_native_receipts(self):
         state = json.loads(self.refresh().read_text(encoding="utf-8"))
-        self.assertEqual(set(state["sources"]), {"amule", "ed2k-server", "njmule", "ember", "emule-qt"})
+        self.assertEqual(set(state["sources"]),
+                         {"amule", "ed2k-server", "njmule", "ember", "emule-qt", "enode-go", "libtorrent"})
+        self.assertEqual(review.CODE_ONLY["enode-go"], "ModderMule/eNode-go")
+        self.assertEqual(review.CODE_ONLY["libtorrent"], "arvidn/libtorrent")
         self.assertNotIn("private body", json.dumps(state))
         for name, source in state["sources"].items():
             page = review.triage(state, 10, source=name)
@@ -191,6 +194,19 @@ class UpstreamReviewTests(unittest.TestCase):
         self.assertEqual(items[2]["priority"], "protocol")
         self.assertEqual(next(item["priority"] for item in items if item["candidate"] == "amule:issues:1"), "other")
         self.assertEqual(review.DECISIONS, ("adopt", "investigate", "defer", "reject"))
+
+    def test_reachability_terms_rank_as_protocol_without_promoting_substrings(self):
+        state = json.loads(self.refresh().read_bytes())
+        for name, term in (("enode-go", "OP_RECHECKFIREWALL"), ("enode-go", "HighID"),
+                           ("libtorrent", "UPnP"), ("libtorrent", "port mapping"),
+                           ("libtorrent", "PCP"), ("libtorrent", "NAT-PMP"),
+                           ("libtorrent", "CGNAT"), ("libtorrent", "hairpinning")):
+            with self.subTest(term=term):
+                key = f"{name}:issues:1"
+                state["candidates"][key]["title"] = term
+                items = review.triage(state, 100, source=name)["items"]
+                self.assertEqual(next(row["priority"] for row in items if row["candidate"] == key), "protocol")
+        self.assertIsNone(review.PROTOCOL.search("international signupnp"))
 
     def test_abrupt_writer_exit_releases_guard_and_preserves_report(self):
         target = self.refresh()

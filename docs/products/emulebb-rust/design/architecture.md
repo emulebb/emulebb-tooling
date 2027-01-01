@@ -406,6 +406,14 @@ relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
 
+Profile schema 161 records when a direct listener last supplied data
+that contributed to a verified part. A partial unique index allows one
+preferred listener per download and authenticated identity. A transaction
+switches the preference only after an outbound connection proves the
+expected peer and file. Hints, incoming callbacks and old part maps
+cannot establish it. Older profiles start with no preferred listeners.
+After 30 days the preference expires independently of rediscovery.
+
 Profile schema 160 adds an optional `network.publicStun` override. The
 automatic upgrade leaves it unset so the daemon uses the platform default.
 Android disables optional public STUN probes by default. Other targets
