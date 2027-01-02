@@ -96,8 +96,8 @@ can introduce two other peers. It adds no new local peer transport.
 | --- | --- |
 | [0.2.0](https://github.com/emulebb/emulebb-rust/milestone/9) | Improve legacy TCP callbacks, source selection, extended source exchange and Buddy discovery. |
 | [0.3.0](https://github.com/emulebb/emulebb-rust/milestone/10) | Add peer transport controls, then µTP and negotiated IPv4 rendezvous. Share one eD2K session and test on small hosts. |
-| [0.4.0](https://github.com/emulebb/emulebb-rust/milestone/11) | Evaluate configurable QUIC after µTP. Measure footprint, useful connections and fallback to TCP. |
-| [0.5.0](https://github.com/emulebb/emulebb-rust/milestone/12) | Prototype IPv4 TCP simultaneous open. Interoperability requires a supporting peer. |
+| [0.4.0](https://github.com/emulebb/emulebb-rust/milestone/11) | Add configurable IPv4 QUIC after µTP using the same eD2K session. Measure footprint, useful connections and fallback to TCP. |
+| [0.5.0](https://github.com/emulebb/emulebb-rust/milestone/12) | Prototype opt-in IPv4 TCP simultaneous open. Test each experimental route with supporting peers. |
 
 Revisit [IPv6 peer TCP](https://github.com/emulebb/emulebb-rust/issues/377)
 after these four targets. IPv6 has no scheduled release. Recheck upstream
@@ -294,7 +294,7 @@ set is complete.
 | Registry ID | Disposition | Compatibility contract |
 |---|---|---|
 | `sx1-live-source-exchange` | Permanent omission | SX2 only; SX1 is unadvertised and live SX1 packets are ignored. |
-| `ipv6-ed2k-kad` | Deferred | The current data plane is IPv4-only. [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377) owns future IPv6 peer TCP. |
+| `ipv6-ed2k-kad` | Deferred | The current data plane is IPv4-only. [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377) tracks whether to pursue IPv6 peer TCP after all four IPv4 milestones. |
 | `peer-chat-messaging` | Permanent omission | No peer chat/captcha surface; captcha is unadvertised and bounded unsolicited packets are tolerated. |
 | `ed2k-preview` | Permanent omission | Preview is unadvertised; Rust neither requests nor answers peer media previews. |
 | `kad-flood-lan-exemption` | Permanent omission | LAN/loopback stays flood-exempt; public peers retain stock flood controls. |
