@@ -54,8 +54,10 @@ implementation and its headless product scope.
 ### Implementation references
 
 Use [njMule](https://github.com/njMule/njMule),
-[Ember P2P](https://github.com/untaimed18/Ember-P2P) and
-[eMule Qt](https://github.com/ModderMule/emule-qt) as implementation references.
+[Ember P2P](https://github.com/untaimed18/Ember-P2P),
+[eMule Qt](https://github.com/ModderMule/emule-qt),
+[eNode-go](https://github.com/ModderMule/eNode-go) and
+[libtorrent-rasterbar](https://github.com/arvidn/libtorrent) as implementation references.
 For example, compare how njMule recovers a busy Kad port and how Ember
 handles requests while the shared catalog is loading. Trace the equivalent
 Rust owner and reproduce the failure before choosing a fix. Record the
@@ -63,6 +65,22 @@ upstream revision when it informs a decision. Measure the result with our
 own tests, including constrained devices and headless operation. Prefer an
 existing Rust owner over a parallel subsystem. Reuse code only when license
 terms allow it and preserve required attribution.
+
+Compare both ends of a negotiated server feature against eNode-go and
+eMule Qt. Use the Rust eD2K server for controlled tests and a bounded
+protocol fixture for a capability it has yet to implement. Review libtorrent
+for gateway leases, peer selection and address observations. Apply the
+relevant standards, including [RFC 6886](https://www.rfc-editor.org/rfc/rfc6886)
+and [RFC 6887](https://www.rfc-editor.org/rfc/rfc6887), when implementations
+differ. These references add no protocol, dependency or transport requirements.
+
+Keep the local listener, gateway grant, observed public endpoint, independent
+inbound verdict and server-assigned ID separate. Preserve both address and
+port with their transport, owner and validity. Sharing an IPv4 address
+establishes neither identity nor LAN membership. For shared-exit changes,
+test available and blocked hairpin routes with an independent off-exit
+control. Record retained sources, established TCP connections, authenticated
+identities, assigned IDs and verified file data separately.
 
 For 0.1.2, the [njMule implementation reference](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/peer/buddy_link.rs#L69-L100)
 informed the adaptive Buddy service budget. The [njMule history bounds](https://github.com/njMule/njMule/blob/03ad269029e177c6cfb7b935a25e3711d21bf7df/njmule-engine/src/kad/buddy_store.rs#L4-L26)
@@ -105,7 +123,7 @@ Use the same command for a scheduled refresh.
 python -B scripts/upstream-review.py
 ```
 
-The command reads GitHub through the CLI for the five maintained projects.
+The command reads GitHub through the CLI for the maintained projects.
 It writes one local report and decision history under
 `EMULEBB_WORKSPACE_OUTPUT_ROOT/reports/upstream-review/review.json`.
 Keep that file with review evidence. Refreshes replace the current observations
@@ -121,8 +139,8 @@ aMule and the Rust server require staged build receipts.
    separately. Follow the comparison links and inspect relevant code.
 2. Read a bounded page offline with `python -B scripts/upstream-review.py --triage 12`.
    Add `--offset 12` for the next page or `--source ed2k-server` to focus on
-   one side. Use `--source njmule`, `--source ember` or `--source emule-qt`
-   for implementation references. Baselines come first, followed by likely protocol changes,
+   one side. Choose `--source njmule`, `--source ember`, `--source emule-qt`,
+   `--source enode-go` or `--source libtorrent` for implementation references. Baselines come first, followed by likely protocol changes,
    related work and other topics. Ranking uses titles and branch names.
    Check the complete `pending` and `candidates` lists for missed matches.
    The report samples 20 default-branch commits per project. For the two

@@ -33,6 +33,18 @@ a second copy of every hit. A later receive error can coexist with
 useful earlier results. [Search status](../api/GUIDE-API-CONSUMERS.md)
 helps distinguish a failed dispatch from a search that returned no matches.
 
+A server can send a final TCP search page after the caller has stopped
+waiting. The session drains that page or replaces the connection before
+assigning another query. A valid page starts a one-second wait for a new
+keyword query on that connection. The timer leaves callbacks and file
+publication free to run.
+
+Kad can use a required phrase to choose a lookup word for a query with
+alternatives. The daemon decodes the search expression once per lookup.
+One reported name must satisfy both the whole lookup word and the
+expression before the file counts against the distinct result limit.
+This keeps a substring match from displacing a later whole-word hit.
+
 Kad search results and their observations are persisted separately from
 the optional AICH votes used when starting a download. The vote budget
 covers at most 512 file hashes and 1 MiB of estimated evidence per search.
@@ -47,8 +59,9 @@ runtime composition → eD2k internals → Kad DHT stack → persistence.
 
 ## 1. Workspace crate dependency graph
 
-Direct `[dependencies]` edges among the 18 workspace crates, verified at Rust
-`89866fb6`. Test-only dependencies are outside the graph.
+The 18 workspace crates have 42 direct local dependencies at Rust
+[`1ef1b55b`](https://github.com/emulebb/emulebb-rust/tree/1ef1b55b7b58584b1cf6973168c27354f261c535/crates).
+The graph excludes test-only dependencies.
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 55, 'rankSpacing': 70}}}%%
@@ -100,7 +113,7 @@ graph TD
 
     upnp --> upnpsys[emulebb-miniupnpc-sys]
     pcp --> pcpsys[emulebb-pcpnatpmp-sys]
-    tools[emulebb-tools<br/>bin: nat-diagnostic] --> ed2k
+    tools[emulebb-tools<br/>bin: emulebb-nat-diagnostic] --> ed2k
 
     classDef leaf fill:#e8f0fe,stroke:#4285f4;
     class diagnostics,kadproto,settings,upnpsys,pcpsys leaf;
@@ -108,11 +121,14 @@ graph TD
 
 **Legend**
 
-- `emulebb-daemon` — the binary (`bin/emulebb-rust.rs`); wires profile bootstrap
-  settings → stores → core → axum router. See `crates/emulebb-daemon/src/lib.rs`.
+- `emulebb-daemon` provides the daemon library shared by the native and
+  Android entry points. The main binary starts in
+  `crates/emulebb-daemon/src/bin/emulebb-rust.rs`. The crate also defines
+  `emulebb-profile-init` and, with the `packet-diagnostics` feature,
+  `emulebb-rust-diagnostics`.
 - `emulebb-android` — Android JNI host for the shared daemon.
-- `emulebb-core` — orchestration brain (`EmulebbCore`); owns live session state
-  and drives the subsystems. `crates/emulebb-core/src/lib.rs`.
+- `EmulebbCore` in `crates/emulebb-core/src/lib.rs` owns live session state
+  and coordinates the subsystems.
 - `emulebb-rest` — axum router + handlers/DTOs over the core.
 - `emulebb-ed2k` — the eD2k protocol + transfer engine + NAT.
 - `emulebb-kad-*` — the Kademlia stack, split into `proto` (wire), `routing`
@@ -240,8 +256,11 @@ graph TB
   the shared download coordinator + per-file source picking + throttle, the
   upload queue (admission/score/credit), the piece store + block bitmap, AICH
   tree/recovery/trust, hashset/manifest, finished-file delivery, and the ban
-  store / IP filter. Downloads are independent per-transfer tasks (no shared
-  scheduler).
+  store. Core admits download work against shared transfer and storage
+  budgets. Per-transfer tasks drive the individual exchanges.
+- `ipfilter.rs` builds the IPv4 range index from a local file. The loader
+  reads and hashes the file incrementally. It swaps the shared index
+  only after the entire file has been read and decoded.
 - `ed2k_client_udp/` — UDP source reask: registry, source set, runtime/service,
   and buddy relay for firewalled peers.
 - NAT stack: `nat/` (MiniUPnPc first by default, route-filtered PCP/NAT-PMP fallback),
@@ -249,13 +268,30 @@ graph TB
   (UDP/TCP firewall verdict). One serialized manager task owns the initial
   mapping and renewals; status exposes the negotiated mapping protocol.
 
+### Server publication
+
+Classic HighID offers that include a literal TCP port use the port from
+the selected server's current callback assignment. A server that negotiated
+`OP_RECHECKFIREWALL` can check a changed port within the same session.
+The daemon waits for evidence tied to that listener before updating
+offers. A repeated HighID alone cannot confirm a changed port. A legacy
+session can reconnect when idle under the existing reconnect policy.
+
+A late first valid publication policy can reduce the next packet size or extend
+the minimum wait. After negotiation falls back to the legacy schedule,
+the daemon keeps the 60-second minimum and measures any longer interval
+from the last send. A policy update alone does not queue a file.
+
 ### Source ownership and reask invariants
 
 - `download_source_registry.rs` is the peer-keyed source authority across all
   transfers. It leases one peer to its best eligible file, enforces one active
   relationship per peer, and redirects a No Needed Parts outcome to the best
-  other wanted file. This A4AF-lite policy preserves independent per-transfer
-  tasks; it deliberately does not hijack a live TCP connection between files.
+  other wanted file. At a clean file boundary, `direct_file_selector.rs`
+  can reserve a second eligible download on the same connection. The
+  socket keeps a single owner. The next file needs storage and connection
+  capacity, a current route and fresh negotiation with the peer. Each file
+  keeps its own accounting.
 - Core keeps one Kad reask deadline and one review entry per file hash.
   A first request starts a one-hour cooldown. Subsequent requests add an hour
   up to seven hours. Removing and re-adding a file cannot skip an outstanding
@@ -356,8 +392,17 @@ files per keyword search. A short per-target pause gives destination budgets
 time to recover between groups. Per-file refresh times and remote load
 deferrals are tracked separately. A local refusal can return work to the
 queue. A timeout can also mean that a peer accepted a packet and the
-response was lost. Check a hash and a distinct search term independently
-before concluding that other peers can find the file.
+response was lost. If a catalog update causes the sender to omit a file
+from a keyword packet, the remaining files can still receive credit.
+The omitted file needs a fresh admission, even if the update leaves the
+file available.
+
+The publisher tracks up to 131,072 file hashes in one table. One byte of
+flags per hash records source and keyword attempts, prior clocks and
+acknowledgements separately. Five-hour intervals follow the publisher’s
+monotonic clock. A late wake records a single summary and skips elapsed
+intervals without replaying work. Check a hash and a distinct search term
+independently before concluding that other peers can find the file.
 
 For inbound Buddy service, the transfer owner publishes the connection
 budget, upload limit and operator setting together. Pending offers consume
@@ -365,6 +410,23 @@ the same budget as attached peers. A positive reduction lets existing
 relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
+
+Profile schema 162 keeps up to two automatic UPnP port preferences.
+Each row holds the transport, the external port, the verification time
+and a digest of the gateway, service, LAN and WAN addresses and local
+listener. Separate Kad TCP and UDP verdicts qualify the two rows.
+The SQL owner coalesces changes and clears obsolete rows in the same
+transaction as a change to relevant network settings. Entries expire
+after 24 hours. No lease, HighID or router credential survives in this
+table.
+
+Profile schema 161 records when a direct listener last supplied data
+that contributed to a verified part. A partial unique index allows one
+preferred listener per download and authenticated identity. A transaction
+switches the preference only after an outbound connection proves the
+expected peer and file. Hints, incoming callbacks and old part maps
+cannot establish it. Older profiles start with no preferred listeners.
+After 30 days the preference expires independently of rediscovery.
 
 Profile schema 160 adds an optional `network.publicStun` override. The
 automatic upgrade leaves it unset so the daemon uses the platform default.
@@ -440,11 +502,12 @@ graph TD
 **Legend**
 
 - `MetadataStore` (`crates/emulebb-metadata/src/store.rs`) wraps the rusqlite
-  connection; `schema.sql` is the exact current development schema. An
-  incompatible database fails startup and requires an entirely fresh profile;
-  product code never migrates, repairs, or resets it.
-  Schema 136 at Rust `89866fb6` uses the stable family identifier `emulebb.metadata`, a singleton
-  version marker, strict ordinary tables, and checked Rust numeric mappings.
+  connection. The runtime requires the schema defined in `schema.sql`.
+  Before opening it, the daemon [backs up and upgrades supported older profiles](../reference/GUIDE-RECOVERY.md#upgrade-to-012).
+  An unsupported or incompatible database stops startup. Keep the original
+  profile for recovery. The schema uses the stable family identifier
+  `emulebb.metadata`, a singleton version marker, strict ordinary tables and
+  checked Rust numeric mappings.
   Startup compares SQLite structural descriptors against the current schema
   before accepting a marked profile. Composite-key hash and association tables
   use `WITHOUT ROWID`; child foreign keys have supporting indexes.
@@ -469,8 +532,18 @@ graph TD
   of one hash, cursor ordering, and fingerprint/root invalidation.
 - On boot the core reads settings via `profile_state::load_core_state`,
   rebuilds the `Ed2kTransferRuntime` from the transfer store, and hydrates the
-  `KadLocalStore` from the Kad publish cache (see `EmulebbCore::new_with_network`
-  at `crates/emulebb-core/src/lib.rs:353`).
+  `KadLocalStore` from the Kad publish cache in
+  `EmulebbCore::new_with_network_catalog_mode`. A keyword row needs at
+  least one unexpired publisher. Its lifetime ends no later than the
+  last supporting vote. An older cache row without publisher evidence
+  is skipped and the next reconciliation removes it. Unnamed votes
+  can still carry AICH roots. These checks affect cached peer records
+  independently of the user's shares and download queue.
+- Incoming keyword publications count each distinct file hash once
+  per target. Different sizes for the same hash consume separate global
+  slots. A packet shares one scan of that target's hashes. A refused
+  insertion leaves live records in place and keeps the reply at load
+  100 even if another item in the packet can refresh an existing row.
 - Recursive-root consolidation belongs to the core and is shared by stock
   archive apply, native directory-list import, UI/API additions, and bulk root
   replacement. Descendants do not become separate explicit roots when their

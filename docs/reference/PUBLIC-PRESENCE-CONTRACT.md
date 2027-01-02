@@ -96,7 +96,11 @@ bundle and its matching aMuTorrent artifact belong in release history.
 
 The production website is [emulebb.org](https://emulebb.org/). GitHub Pages
 serves the root site and the Tooling documentation under `/emulebb-tooling/`.
-Topic-branch workflow runs validate the changes without deploying them.
+The website workflow validates pull requests before deployment from `main`.
+
+Follow the [delivery order](DELIVERY-POLICY.md#changes-after-stable-publication)
+for the Tooling contract and its consumers. You can prepare layout and test
+changes on a topic branch while the current release remains public.
 
 1. Once the numbered Rust release is public on GitHub, verify its exact tag
    and published assets. Advance `products[emulebb-rust].published_version`
@@ -105,13 +109,18 @@ Topic-branch workflow runs validate the changes without deploying them.
    until the new tag and its links resolve.
 2. Integrate the matching Tooling documentation and contract. Confirm the
    GitHub Pages documentation deployment succeeded. In the root site's
-   checkout, run `python tools/refresh_stable_assets.py VERSION`, using the
-   numbered version without a tag prefix. This records the assets for the
-   public Stable release in `content/stable-assets.json`. Pin the root-site
-   and organization-profile validation workflows to the integrated Tooling
-   commit, regenerate their outputs, then integrate those changes. Confirm
-   the **Deploy organization website** job succeeded on `main`.
-3. Open [Downloads](https://emulebb.org/downloads/) on the public domain.
+   checkout, use the numbered version without its tag prefix and the
+   lowercase SHA-256 of the candidate manifest verified at publication.
+   Run `python -B tools/refresh_stable_assets.py VERSION --manifest-sha256 DIGEST`
+   to record the complete inventory in `content/stable-assets.json`. Repeat
+   with `--check`. This checks every page of assets, including the Alpine keys.
+   Compare the rendered package links with the installable files in that
+   inventory. A table can contain valid links and still omit a new package.
+3. Pin both the root-site and organization-profile validation workflows to
+   the integrated Tooling commit. Regenerate their outputs, validate each
+   and integrate the changes. Confirm the **Deploy organization website**
+   job succeeded on `main`.
+4. Open [Downloads](https://emulebb.org/downloads/) on the public domain.
    Confirm its version matches the published Stable tag, a representative
    package link resolves directly to the correct asset, and the setup link
    opens the matching guide. Check the
@@ -123,18 +132,37 @@ Topic-branch workflow runs validate the changes without deploying them.
 
 ## Validation
 
-Validate the contract from `emulebb-tooling`:
+Check `workspace.optional_repos` in `workspaces/workspace/deps.json` before
+creating the downstream workstream. Existing clones alone do not register
+the profile. If the entries are missing, check the canonical repositories
+and generated instructions for local changes. Once the workspace lock is
+free, run `python -B -m emule_workspace sync --optional-only --profile public-presence`
+from Builder. This admits the site and profile without updating core sources.
+Verify both entries in the generated manifest. Use the registered Builder
+and Tooling companions for the selected workstream.
+
+Validate the contract from `emulebb-tooling`.
 
 ```powershell
-python helpers\public-presence.py validate
+python -B helpers\public-presence.py validate
 ```
 
 Render or check the organization profile from a workspace containing the
-optional `public-presence` profile:
+optional `public-presence` profile.
 
 ```powershell
-python helpers\public-presence.py render-org-profile --output ..\emulebb-org-profile\profile\README.md
-python helpers\public-presence.py check-org-profile --input ..\emulebb-org-profile\profile\README.md
+python -B helpers\public-presence.py render-org-profile --output ..\emulebb-org-profile\profile\README.md
+python -B helpers\public-presence.py check-org-profile --input ..\emulebb-org-profile\profile\README.md
+```
+
+Run `python -B -m unittest discover -s tests -v` from the site checkout.
+After committing the regenerated files, run both commands below from the
+registered Builder with clean sources. Each report under
+`reports/public-presence` in the output root records the selected revisions.
+
+```powershell
+python -B -m emule_workspace test public-presence --repo emulebb-pages
+python -B -m emule_workspace test public-presence --repo emulebb-org-profile
 ```
 
 The root site consumes the same manifest during its own build. Its CI checks

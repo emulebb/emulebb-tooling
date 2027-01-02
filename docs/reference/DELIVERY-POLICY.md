@@ -155,14 +155,24 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   or partial restore in both reports. An `uploaded` result records a
   completed transfer. A later hit confirms reuse without identifying which
   run produced the cache.
+- Check [cache visibility](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)
+  before dispatching a warm-up run. A cache on a sibling development branch
+  cannot warm a PR targeting `main`. Keep native PR caches read-only and Stable
+  builds independent of development caches. Let the trusted merge build
+  populate the default branch. Compare queue, build and test times before
+  adding runners.
+  When a superseded branch consumes needed capacity, verify its remote
+  archive and completed runs first. Retire only its disposable dependency
+  caches by exact ID. Recheck the ref, key and last access against the
+  inventory before removal. Preserve source, artifacts and evidence.
 - Before opening a Rust PR, including a draft, that changes release inputs,
   packaging, validators, the packaged WebUI, or release harness behavior, run Builder's
   `python -B -m emule_workspace check-rust-release-inputs --rust-sha <proposed-sha>`
   locally for the selected workstream. Keep the receipt with the exact Rust,
   Builder, Harness, and OpenAPI identities. Run additional local tests when
   they answer a specific risk in the change.
-- For an approved PR in a Rust release batch, including a draft or companion
-  PR, open it through Builder's `python -B -m emule_workspace create-release-pr`
+- For a Rust release proposal and every pinned companion, including drafts,
+  open the approved PR through Builder's `python -B -m emule_workspace create-release-pr`
   in the registered workstream. Pass the approved target head with
   `--approved-head`, the proposed Rust SHA with `--rust-sha`, and the original
   `--receipt`. The command verifies the release inputs and checks the pushed
@@ -210,7 +220,11 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   `scripts/gh-actions-status.py --repo emulebb/emulebb-rust --run <run-id> --candidate-pr <pr-number>`.
   Review the sealed inventory and continuity receipts. A changed head needs
   new qualification. Keep the candidate run link with the PR evidence.
-  Running or publishing Nightly is optional.
+  Running or publishing Nightly is optional. When Stable already exercises
+  the same Android guests, follow their jobs in that run. Start a separate
+  Nightly only for a distinct diagnostic or delivery need. Keep the same-run
+  package and upgrade checks. Investigate early failures while healthy
+  builds continue.
 - OpenBSD ARM64 uses GitHub hosting on a PR by default. For an approved
   full Stable rehearsal, a repository administrator may instead select a
   separate single-job runner in `rust-rehearsal-openbsd-arm64`. Restrict
@@ -221,6 +235,14 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   head, workflow input and sealed source must match. Keep the runner isolated
   from release credentials and shared build caches. Clear the variable after
   admission and confirm deregistration after the job.
+- When updating only the allowed Builder workflow, record the group's
+  repository ID and current restrictions first. Keep the group idle and
+  omit `visibility` from the [workflow pin update](https://docs.github.com/en/rest/actions/self-hosted-runner-groups#update-a-self-hosted-runner-group-for-an-organization).
+  Resending `selected` can clear the repository list. Read back the group
+  and its repositories separately. Verify the exact workflow pin and the
+  single unchanged Rust repository ID before registering a worker. If
+  the list is empty, restore only that verified selection and check again.
+  Stop on other drift. Keep repository and workflow restrictions in force.
 - Before dispatch with a dedicated runner, run
   `python scripts/gh-actions-status.py --preflight-openbsd-arm64 release --builder-sha <full-sha>`
   for `main` or use `--preflight-openbsd-arm64 rehearsal` for a PR. Supply the
@@ -265,6 +287,10 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   ready PR rehearsal above and all same-run platform qualifications. Record
   the exact source and provider revisions, artifact digests and workflow link.
   The publishing workflow and numbered tag must select the same main commit.
+  For either path, [reconcile the issue evidence](BACKLOG-PROCESS.md#validation)
+  and run `python -B scripts/github-roadmap-check.py --require-no-open-bugs`
+  immediately before creating the Stable tag. Resolve and verify any new
+  defect on main. Repeat affected qualifications when the source changes.
   - To rehearse and then publish the identical sealed bytes in one run, first
     verify that only approved maintainers can create the numbered tag. Dispatch
     Release on `main` with `publish_stable=rust-vX.Y.Z`, `await_stable_tag=true`,
@@ -349,6 +375,12 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   job queue and execution times and distinguishes actual reruns from reused
   jobs. A failed job can appear in `replayRequirements` before the attempt
   finishes. Inspect its evidence immediately and keep healthy siblings running.
+  A job can fail with a step still marked active. The monitor and Rust
+  readiness report show `hosted-runner-communication-loss` only when GitHub
+  confirms the disconnect on that job and no step records a failure.
+  Check which proofs reached artifact storage. A successful runtime step
+  alone cannot qualify the package. This diagnosis keeps the job failed
+  and leaves retry eligibility unchanged.
   After completion, recheck the source and attempt. Add
   `--ref <branch> --source-sha <full-sha>` to
   `--run <id> --attempt <n> --retry-job <job-id>` for same-repository
@@ -384,6 +416,31 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   records the attempt observed. Reused packages still require their original
   producer evidence and the applicable release checks.
 
+### Changes after Stable publication
+
+The [website and organization profile](PUBLIC-PRESENCE-CONTRACT.md#publish-a-stable-release-on-emulebborg)
+consume the published release. They have their own repositories and release
+checks. Builder's `create-release-pr` checks the Rust source and its pinned
+providers. It cannot verify a site deployment or a later provider revision
+that the published workflow never consumed.
+
+- Record the public tag, main commit, verified manifest digest and actual
+  provider pins before refreshing downstream content. Keep those inputs
+  unchanged. Apply the same distinction to separately delivered documentation
+  and supplemental test tools. Record which extra checks ran, on which binary,
+  and with which tool revisions. Keep supplemental evidence separate from
+  the checks run by the pinned release workflow.
+- Follow the same approval, archive, branch, review and merge rules for
+  those independent PRs. Run the repository's full checks. For Pages and
+  the profile retain Builder's [public validation reports](PUBLIC-PRESENCE-CONTRACT.md#validation).
+  Recheck each pushed head and base immediately before opening its PR through
+  the GitHub connector. Integrate the Tooling contract first and use its
+  merged revision in each consumer. Confirm the deployments on their public URLs.
+- If a change affects the selected Rust inputs or a required release check,
+  follow the release preflight for that proposal. A missing pin, a failed
+  check or an unmet acceptance criterion still blocks the release. Later
+  changes cannot repair published bytes or supply missing release evidence.
+
 ### Prepare Squashed Pull Requests
 
 - Freeze the clean, pushed topic head in each affected repository. Push that
@@ -395,15 +452,28 @@ The active batch repositories are `emulebb-rust`, `emulebb-build`,
   `git fetch --no-tags origin refs/archive/stale/<batch>-full-history` and
   compare `git rev-parse FETCH_HEAD` with the recorded SHA.
 - Create a fresh PR branch from current `origin/main` in a separate managed
-  delivery workstream. Use the same PR branch name across the batch. Squash
-  the archived changes into one commit per repository, regardless of topic
-  commit count. Verify the committed tree against the expected merge result
+  delivery workstream. Use the same PR branch name across the batch.
+  For batches that include Build Tests, use `feature/<topic>-delivery` for
+  the PR workstream. Keep the development branch unsuffixed. First verify
+  that the Harness workflows still skip duplicate pushes to `**-delivery`
+  and run on pull requests and `main`. Keep every local hook, release
+  receipt, PR check and merged-source check. Use a regular topic name if
+  any required check would be lost.
+- Squash the archived changes into one commit per repository, regardless of
+  topic commit count. Verify the committed tree against the expected merge result
   and explicitly review any conflict resolutions and base-driven changes.
   Skip PR creation for a repository whose changes are already on `main`.
 - Validate and push the exact proposed heads. Use the existing Rust delivery
   preflight and release-input checks where required. Keep provider-before-consumer
   delivery order and append review fixes or dependency pin changes as ordinary
-  commits.
+  commits. Push related review fixes together after testing them on the
+  combined tree. Count the proposed commits before pushing. If the update
+  would exceed the limit, preserve the previous PR head in a verified
+  remote archive. Fold that prefix into a commit on the same base, verify
+  the identical tree, then apply the new commits. Check the complete
+  proposed diff and tree. Update the existing PR with an
+  explicit lease on the archived head. Stop on remote drift and reconcile
+  new work. Refresh the input receipt and checks for the new revision.
 - Each submitted PR branch may be at most 100 commits ahead of its actual
   remote target, including review fixes and dependency pins. Fetch the target
   and count with `git rev-list --count origin/main..<proposed-head>` before

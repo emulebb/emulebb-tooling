@@ -68,6 +68,16 @@ class TestNativeCacheReport(unittest.TestCase):
             "test Compiling fake v1 ... ok", "Post job cleanup.", "Compiling after-build v1"))
         self.assertEqual(evidence, {"cargoMessages": {"Compiling": 2, "Checking": 1}})
 
+    def test_mac_cache_rows_include_only_the_known_workflow_prefix(self):
+        native = WATCHER["NATIVE_BUILD_JOB"].fullmatch
+        for name in ("build+test (macos-26)", "build+test (macos-15-intel)", "Standalone shutdown (macOS ARM64)"):
+            self.assertTrue(native(name))
+            self.assertTrue(native("extra-platforms / " + name))
+            self.assertFalse(native("other / " + name))
+            self.assertFalse(native("extra-platforms / nested / " + name))
+        for name in ("Android compile+ELF (arm64-v8a)", "build+test (windows-latest)", "Optional Platform CI"):
+            self.assertFalse(native("extra-platforms / " + name))
+
     def test_only_current_executions_download_logs_and_unavailable_is_unknown(self):
         main = WATCHER["main"]
         run = {"id": 9, "run_attempt": 2, "head_sha": "a" * 40, "path": ".github/workflows/ci.yml",
@@ -84,7 +94,9 @@ class TestNativeCacheReport(unittest.TestCase):
         jobs = [{"name": "Ad-hoc CI (full)", "conclusion": "success"},
                 {"name": "extra-platforms", "conclusion": "skipped"},
                 job, {**original, "id": 32, "run_attempt": 2, "created_at": "2026-01-01T00:02:00Z"},
-                {**job, "id": 33, "conclusion": "skipped"}, {**job, "id": 34, "conclusion": "cancelled", "steps": []},
+                {**job, "id": 33, "conclusion": "skipped"},
+                {**job, "id": 34, "name": "extra-platforms / build+test (macos-26)",
+                 "conclusion": "cancelled", "steps": []},
                 {**job, "id": 35, "steps": [{**step, "conclusion": "skipped"}]}]
         logs = Mock(side_effect=RuntimeError("private"))
         write = Mock()
@@ -102,6 +114,8 @@ class TestNativeCacheReport(unittest.TestCase):
         write.assert_called_once_with(Path("report.json"), payload)
         self.assertNotIn("private", out.getvalue())
         failed, copied, skipped, unassigned, disabled = payload["jobs"]
+        self.assertEqual(unassigned["name"], "extra-platforms / build+test (macos-26)")
+        self.assertEqual(unassigned["disposition"], "unassigned")
         self.assertEqual((failed["queueSeconds"], failed["executionSeconds"]), (5, 60))
         self.assertEqual((failed["startedAt"], failed["completedAt"]), tuple(times.values()))
         self.assertEqual(failed["steps"]["Rust build/test gate"], {"conclusion": "failure", "seconds": 60})
@@ -172,7 +186,8 @@ class TestNativeCacheComparison(unittest.TestCase):
     def test_rejects_mixed_scope_attempts_sources_and_incomplete_or_overlapping_jobs(self):
         for changes in ({"executedJobs": [self.name, "Ad-hoc CI (native)"]}, {"sourceSha": "b" * 40},
                         {"headBranch": "main"}, {"conclusion": "cancelled"}, {"attempt": 2},
-                        {"runId": 9}, {"event": "push"}, {"workflow": ".github/workflows/optional-platforms.yml"},
+                        {"runId": 9}, {"event": "push"}, {"event": "pull_request"},
+                        {"workflow": ".github/workflows/optional-platforms.yml"},
                         {"jobs": []}, {"jobs": self.second["jobs"] * 2}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.compare(self.first, {**self.second, **changes})
@@ -462,6 +477,65 @@ class TestFailedJobLog(unittest.TestCase):
               self.assertRaisesRegex(RuntimeError, "exceeds the read limit")):
             read_log("example/repo", 31)
         process.kill.assert_called_once()
+
+
+class TestSnapshotReplacement(unittest.TestCase):
+    @staticmethod
+    def windows_error(code):
+        error = PermissionError("snapshot held by a reader")
+        error.winerror = code
+        return error
+
+    def test_reader_releases_last_complete_snapshot_during_retry(self):
+        write = WATCHER["write_snapshot"]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "latest.json"
+            write(path, {"round": 1})
+            original = Path.replace
+            attempts = []
+
+            def replace(staged, target):
+                self.assertEqual(path, target)
+                self.assertEqual({"round": 1}, json.loads(path.read_bytes()))
+                self.assertEqual({"round": 2}, json.loads(staged.read_bytes()))
+                attempts.append(staged)
+                if len(attempts) <= 3:
+                    raise self.windows_error((5, 32, 33)[len(attempts) - 1])
+                return original(staged, target)
+
+            with patch.object(Path, "replace", replace), patch("time.sleep") as delay:
+                write(path, {"round": 2})
+            self.assertEqual(3, delay.call_count)
+            self.assertEqual(1, len(set(attempts)))
+            self.assertEqual({"round": 2}, json.loads(path.read_bytes()))
+            self.assertEqual([path], list(path.parent.iterdir()))
+
+    def test_persistent_windows_error_keeps_last_snapshot_and_surfaces_failure(self):
+        write = WATCHER["write_snapshot"]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "latest.json"
+            write(path, {"round": 1})
+            denied = self.windows_error(5)
+            with patch.object(Path, "replace", side_effect=denied) as replace, patch("time.sleep") as delay:
+                with self.assertRaises(PermissionError) as failure:
+                    write(path, {"round": 2})
+            self.assertIs(denied, failure.exception)
+            self.assertGreater(delay.call_count, 0)
+            self.assertEqual(delay.call_count + 1, replace.call_count)
+            self.assertLess(sum(item.args[0] for item in delay.call_args_list), 1)
+            self.assertEqual({"round": 1}, json.loads(path.read_bytes()))
+            self.assertEqual([path], list(path.parent.iterdir()))
+
+    def test_unrelated_permission_and_path_errors_do_not_retry(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.json"
+            for failure in (PermissionError("permission"), self.windows_error(3), FileNotFoundError()):
+                with self.subTest(error=failure), patch.object(Path, "replace", side_effect=failure), \
+                        patch("time.sleep") as delay:
+                    with self.assertRaises(type(failure)):
+                        WATCHER["write_snapshot"](path, {})
+                    delay.assert_not_called()
+                    self.assertEqual([], list(path.parent.iterdir()))
 
 
 class TestAttemptTiming(unittest.TestCase):
@@ -1371,6 +1445,72 @@ class TestRecovery(unittest.TestCase):
                                          steps=[{"name": step, "conclusion": conclusion}])
                 self.assertEqual(WATCHER["failure_kind"](job), expected)
 
+    def lost_upload(self, **overrides):
+        return self.cancelled_job(
+            conclusion="failure", runner_id=11,
+            check_run_url=f"https://api.github.com/repos/{self.repo}/check-runs/31",
+            steps=[{"name": "Qualify identical APK bytes", "status": "completed", "conclusion": "success"},
+                   {"name": "Retain proof", "status": "in_progress", "conclusion": None}],
+        ) | overrides
+
+    def test_hosted_loss_keeps_the_job_failed_and_waits_for_siblings(self):
+        run = {"id": 9, "run_attempt": 2, "status": "in_progress", "conclusion": None, "head_sha": "a" * 40}
+        main = WATCHER["main"]
+        message = ("The hosted runner lost communication with the server. "
+                   "Anything in your workflow that terminates the runner process, starves it for "
+                   "CPU/Memory, or blocks its network access can cause this error.")
+        read = Mock(return_value=[[{"annotation_level": "failure", "message": message}]])
+        jobs = [self.lost_upload(), self.cancelled_job(id=32, name="Compile", status="in_progress", conclusion=None)]
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display, redirect_stderr(StringIO()):
+            target = Path(directory) / "status.json"
+            argv = ["watch", "--run", "9", "--repo", self.repo, "--snapshot", str(target)]
+            with (patch("sys.argv", argv), patch.dict(main.__globals__, {
+                    "resolve_snapshot": Mock(return_value=target), "read_run": Mock(return_value=run),
+                    "read_attempt_jobs": Mock(side_effect=[jobs, jobs, RuntimeError("end of recording")]),
+                    "previous_jobs": Mock(return_value=[]), "read_api": read,
+            }), patch("time.sleep")):
+                self.assertEqual(main(), 2)
+            receipt = json.loads(target.read_bytes())
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "hosted-runner-communication-loss")
+        self.assertEqual(receipt["firstFailure"]["activeStep"], "Retain proof")
+        self.assertEqual(receipt["directFailureJobIds"], [31])
+        self.assertEqual(receipt["replayRequirements"], [{"scope": "direct", "failedJobIds": [31]}])
+        self.assertEqual(receipt["retryableJobIds"], [])
+        self.assertIn("kind=hosted-runner-communication-loss", display.getvalue())
+        self.assertNotIn(message, display.getvalue())
+        read.assert_called_once_with(f"repos/{self.repo}/check-runs/31/annotations?per_page=100", paginate=True)
+
+    def test_hosted_loss_needs_unambiguous_failure_evidence(self):
+        observe = WATCHER["observe_job_failure"]
+        exact = {"annotation_level": "failure", "message": WATCHER["HOSTED_RUNNER_COMMUNICATION_LOSS"]}
+        for rows in ([], [[exact | {"annotation_level": "notice"}]],
+                     [[exact | {"message": exact["message"] + " extra"}]],
+                     [[exact], [exact | {"message": "Assertion failed"}]], [[exact], None],
+                     [[exact, {"annotation_level": "failure"}]], RuntimeError("HTTP 403")):
+            read = Mock(side_effect=[rows])
+            with self.subTest(rows=rows), patch.dict(observe.__globals__, {"read_api": read}):
+                job = observe(self.repo, self.lost_upload(), {})
+                self.assertEqual(WATCHER["failure_kind"](job), "unknown")
+                read.assert_called_once()
+
+    def test_hosted_loss_never_masks_a_failed_step_or_uses_another_run(self):
+        observe = WATCHER["observe_job_failure"]
+        test = {"name": "Run tests", "status": "completed", "conclusion": "failure"}
+        for change, expected in (
+            ({"steps": [test, *self.lost_upload()["steps"]]}, "product-or-test"),
+            ({"runner_id": 0}, "unknown"), ({"runner_id": True}, "unknown"), ({"steps": []}, "unknown"),
+            ({"check_run_url": f"https://api.github.com/repos/{self.repo}/check-runs/32"}, "unknown"),
+            ({"check_run_url": "https://api.github.com/repos/other/repo/check-runs/31"}, "unknown"),
+            ({"created_at": "2027-01-01T13:00:00Z", "completed_at": "2027-01-01T12:54:46Z"}, "unknown"),
+            ({"status": "in_progress", "conclusion": None}, None),
+        ):
+            read = Mock()
+            with self.subTest(change=change), patch.dict(observe.__globals__, {"read_api": read}):
+                row = self.lost_upload(**change)
+                for cache in ({}, {31: "hosted_runner_communication_loss"}):
+                    self.assertEqual(WATCHER["failure_kind"](observe(self.repo, row, cache)), expected)
+                read.assert_not_called()
+
     def test_hosted_assignment_classification_requires_github_failure_annotation(self):
         observe = WATCHER["observe_cancellation"]
         message = WATCHER["HOSTED_RUNNER_ASSIGNMENT_FAILURE"]
@@ -1536,6 +1676,8 @@ class TestRecovery(unittest.TestCase):
                 self.assertEqual(WATCHER["report_attempt"](run, [job, verdict], {}, [], target), has_failure)
                 receipt = json.loads(target.read_bytes())
                 self.assertEqual(receipt["jobs"][0]["failureKind"], kind)
+                self.assertEqual(receipt["directFailureJobIds"], [31] if has_failure else [])
+                self.assertEqual(receipt["requiredVerdictFailureJobIds"], [32] if has_failure else [])
                 self.assertEqual(receipt["retryableJobIds"], [])
                 self.assertEqual(receipt["firstFailure"]["id"] if receipt["firstFailure"] else None,
                                  31 if has_failure else None)
@@ -1553,6 +1695,35 @@ class TestRecovery(unittest.TestCase):
             WATCHER["report_attempt"](run, [changed], {31: prior}, [], target)
             self.assertIn("active=Compile and run workspace tests", display.getvalue())
             self.assertEqual(json.loads(target.read_bytes())["jobs"][0]["activeStep"], "Compile and run workspace tests")
+
+    def test_hosted_assignment_failure_is_separate_from_both_ci_verdicts(self):
+        start = "2026-12-31T01:00:00Z"
+        run = {"id": 52985525806, "run_attempt": 1, "status": "completed", "conclusion": "failure",
+               "run_started_at": start, "updated_at": "2026-12-31T01:15:21Z"}
+        mac = self.cancelled_job(id=164057183457, name="extra-platforms / build+test (macos-26)",
+                                 run_attempt=1, labels=["macos-26"],
+                                 created_at=start, started_at=start, completed_at="2026-12-31T01:15:01Z",
+                                 hosted_runner_assignment_failure=True)
+        optional = {"id": 164088515736, "name": "extra-platforms / Optional Platform CI", "run_attempt": 1,
+                    "status": "completed", "conclusion": "failure", "completed_at": "2026-12-31T01:15:11Z",
+                    "steps": [{"name": "Report independent platform outcomes", "conclusion": "failure"}]}
+        required = {**optional, "id": 164088582525, "name": "Required CI", "completed_at": run["updated_at"],
+                    "steps": [{"name": "Require every CI job", "conclusion": "failure"}]}
+
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as display:
+            target = Path(directory) / "attempt.json"
+            self.assertTrue(WATCHER["report_attempt"](run, [required, optional, mac], {}, [], target))
+            receipt = json.loads(target.read_bytes())
+
+        self.assertIn("cancelled=1 failure=2 directFailures=1 requiredVerdictFailures=2",
+                      display.getvalue().splitlines()[0])
+        self.assertEqual(receipt["directFailureJobIds"], [mac["id"]])
+        self.assertEqual(receipt["requiredVerdictFailureJobIds"], [optional["id"], required["id"]])
+        self.assertEqual(receipt["retryableJobIds"], [mac["id"]])
+        self.assertEqual(receipt["firstFailure"]["id"], mac["id"])
+        self.assertEqual(receipt["firstFailure"]["failureKind"], "hosted-runner-assignment")
+        self.assertEqual(receipt["firstFailure"]["queueSeconds"], 901)
+        self.assertEqual(receipt["firstFailure"]["elapsedSeconds"], 0)
 
     def test_source_check_takes_priority_over_the_follow_up_required_verdict(self):
         started = "2026-12-11T17:00:00Z"
@@ -1601,6 +1772,9 @@ class TestRecovery(unittest.TestCase):
 
         self.assertEqual(receipt["firstFailure"]["id"], 32)
         self.assertEqual(receipt["firstFailure"]["failureKind"], "required-verdict")
+        self.assertEqual(receipt["directFailureJobIds"], [])
+        self.assertEqual(receipt["requiredVerdictFailureJobIds"], [32])
+        self.assertIn("directFailures=0 requiredVerdictFailures=1", display.getvalue())
         self.assertEqual(receipt["jobs"][0]["disposition"], "reused")
         self.assertEqual(receipt["retryableJobIds"], [32])
         self.assertIn("firstFailureAt=69s kind=required-verdict", display.getvalue())
@@ -1686,6 +1860,9 @@ class TestRecovery(unittest.TestCase):
                 self.assertTrue(WATCHER["report_attempt"](run, jobs, {}, history, target))
                 receipt = json.loads(target.read_bytes())
                 self.assertEqual(receipt["firstFailure"]["failureKind"], "hosted-runner-assignment")
+                self.assertEqual(receipt["directFailureJobIds"], [mac["id"], guest["id"]])
+                self.assertEqual(receipt["requiredVerdictFailureJobIds"], [])
+                self.assertIn("directFailures=2 requiredVerdictFailures=0", display.getvalue())
                 self.assertEqual(receipt["retryableJobIds"], [])
                 self.assertEqual(receipt["replayRequirements"], [])
                 self.assertIn("immutable", receipt["retryBlockedReason"])
@@ -2059,19 +2236,20 @@ class TestOpenBSDPreflight(unittest.TestCase):
     sha = "a" * 40
     workflow = "emulebb/emulebb-build/.github/workflows/rust-openbsd-install.yml@" + sha
 
-    def check(self, *, role="release", group=None, repository=None, comparison=None, runner=None,
+    def check(self, *, role="release", group=None, repositories=None, comparison=None, runner=None,
               capacity=None, extra=()):
         name = f"rust-{role}-openbsd-arm64"
         policy = {"name": name, "id": 5, "visibility": "selected", "allows_public_repositories": True,
                   "default": False, "inherited": False, "restricted_to_workflows": True,
                   "selected_workflows": [self.workflow]} | (group or {})
-        repo = {"id": 9, "full_name": "emulebb/emulebb-rust"} | (repository or {})
+        if repositories is None:
+            repositories = [{"id": 9, "full_name": "emulebb/emulebb-rust"}]
         worker = {"id": 42, "status": "online", "busy": False, "name": "private-host",
                   "labels": [{"name": label} for label in ("self-hosted", "Linux", "X64")]} | (runner or {})
         gh = Mock(side_effect=[
             [{"total_count": 2, "runner_groups": [{"id": 1, "name": "Default"}]},
              {"total_count": 2, "runner_groups": [policy]}],
-            [{"total_count": 1, "repositories": [repo]}],
+            [{"total_count": len(repositories), "repositories": repositories}],
             {"status": "ahead", "merge_base_commit": {"sha": self.sha}} | (comparison or {}),
             [{"total_count": 1, "runners": [worker]}] if capacity is None else capacity,
         ])
@@ -2103,7 +2281,8 @@ class TestOpenBSDPreflight(unittest.TestCase):
             {"group": {"restricted_to_workflows": False}}, {"group": {"allows_public_repositories": False}},
             {"group": {"selected_workflows": [self.workflow, "other"]}},
             {"group": {"selected_workflows": [self.workflow[:-1] + "b"]}},
-            {"repository": {"full_name": "emulebb/other"}}, {"comparison": {"status": "diverged"}},
+            {"repositories": [{"id": 9, "full_name": "emulebb/other"}]},
+            {"comparison": {"status": "diverged"}},
             {"comparison": {"merge_base_commit": {}}}, {"runner": {"busy": True}},
             {"runner": {"busy": None}}, {"runner": {"status": "offline"}},
             {"runner": {"labels": [{"name": "Linux"}]}}, {"runner": {"id": 0}},
@@ -2111,6 +2290,21 @@ class TestOpenBSDPreflight(unittest.TestCase):
             with self.subTest(change=change):
                 code, message, _ = self.check(**change)
                 self.assertEqual(code, 2, message)
+
+    def test_repository_selection_after_workflow_pin_change(self):
+        # WHY: Reapplying selected visibility can leave a correct workflow pin with no repository.
+        rust = {"id": 9, "full_name": "emulebb/emulebb-rust"}
+        other = {"id": 10, "full_name": "emulebb/other"}
+        for role in ("release", "rehearsal"):
+            for repos, reason in (([], "no selected repository"), ([rust, other], "must allow only")):
+                with self.subTest(role=role, repositories=repos):
+                    code, message, endpoints = self.check(role=role, repositories=repos)
+                    self.assertEqual(code, 2, message)
+                    self.assertIn(reason, message)
+                    self.assertIn(rust["full_name"], message)
+                    self.assertIn(f"rust-{role}-openbsd-arm64", message)
+                    self.assertEqual(len(endpoints), 2)
+                    self.assertTrue(endpoints[-1].endswith("/repositories?per_page=100"))
 
     def test_missing_capacity_or_runner_access(self):
         for capacity, reason in (([{"total_count": 0, "runners": []}], "0 registered"),

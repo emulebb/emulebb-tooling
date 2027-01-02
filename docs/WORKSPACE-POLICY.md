@@ -76,13 +76,13 @@ See [Product Direction](active/PRODUCT-DIRECTION.md) for release decisions.
 | Client evolution | [Official aMule](https://github.com/amule-org/amule) in `repos\amule` | Follow for shared extensions. Test negotiation and stock fallback. |
 | Server behavior | [Rust ed2k-server](https://github.com/andrey23127/ed2k-server) in `repos\ed2k-server` | Track server changes. Use verified builds for eD2K tests. |
 | Implementation ideas | [njMule](https://github.com/njMule/njMule) [Ember P2P](https://github.com/untaimed18/Ember-P2P) [eMule Qt](https://github.com/ModderMule/emule-qt) | Code |
+| Network design | [eNode-go](https://github.com/ModderMule/eNode-go) [libtorrent](https://github.com/arvidn/libtorrent) | Session and gateway behavior |
 
-Use the implementation references to compare designs and failure handling.
-They add no interoperability targets.
+The implementation references add no interoperability targets.
 
 Keep reference sources unmodified. Omit the server from Kad-only
 tests. If implementations disagree on a stock exchange, follow stock eMule.
-Review current commits and issues across the five maintained projects
+Review current commits and issues across the maintained projects
 before choosing or adopting upstream work.
 The [Rust protocol policy](products/emulebb-rust/reference/PROTOCOL-POLICY.md#reference-clients)
 defines the review cadence and required evidence.

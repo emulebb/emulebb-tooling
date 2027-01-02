@@ -153,8 +153,8 @@ def digest(milestone: int, source_sha: str, run_id: int, attempt: int) -> dict:
         result = state(job)
         counts[result] += 1
         if result not in {"success", "skipped", "neutral"}:
+            job = ACTIONS["observe_job_failure"](REPO, job, observed)
             if result == "cancelled":
-                job = ACTIONS["observe_cancellation"](REPO, job, observed)
                 # WHY: A copied cancellation can lack the original annotation. Only
                 # read history for these jobs and let the monitor verify provenance.
                 if current > 1 and ACTIONS["completion_predates_job"](job):

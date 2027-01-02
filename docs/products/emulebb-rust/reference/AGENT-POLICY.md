@@ -44,7 +44,7 @@ Do not load unrelated Rust annexes merely because the repository is active.
   server-side behavior and deterministic eD2K tests. The
   [Protocol Policy](PROTOCOL-POLICY.md#reference-clients) covers current
   commits and issues across those projects and the implementation references
-  njMule, Ember P2P and eMule Qt. Rust owns the internal
+  njMule, Ember P2P, eMule Qt, eNode-go and libtorrent. Rust owns the internal
   async design while preserving the required observable outcomes.
 - The bounded-monolith target is one daemon and one SQLite database with
   explicit client, indexer, and compatibility domain boundaries. The future

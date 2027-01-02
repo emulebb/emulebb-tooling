@@ -65,6 +65,43 @@ files sampled at random from the whole library appeared in either query.
 This run confirmed that the index could answer lookups. It did not
 measure five-hour coverage.
 
+In a [controlled retrieval test](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8264676806),
+an independent reader checked each hash by source and keyword. With retries
+and 4,096 simulated indexes, both queries succeeded for all 100,000 files
+at 5, 10 and 15 hours. With 256 indexes, the counts were 72,843, 80,583 and
+86,638. These checkpoints measure simulated capacity under destination
+pacing. They cannot establish continuous public availability.
+
+A [six-hour private run](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8266910035)
+used one real index. The operator ceiling was 128 packets per second.
+The effective budget stayed at two. Publication stalled near the end of
+the first UDP verification period. In the first five hours, the highest
+sampled counts were 687 files acknowledged by source and 611 by keyword.
+These groups can overlap. The samples did not capture the exact totals
+at the reset. None of twelve random file checks returned an answer.
+The control queries still worked.
+
+In a [second six-hour run](https://github.com/emulebb/emulebb-rust/issues/720#issuecomment-8286889401),
+six test peers answered UDP verification requests. With the same library,
+one index and the same packet budget, the daemon sent 1,810 STORE
+packets in the final hour. The last sample before the five-hour reset
+showed 940 files acknowledged by source and 617 by keyword. An hour
+into the next interval, the counts reached 169 and 380 respectively.
+Publication continued through two renewals, but none of the twelve
+random checks returned an answer. An index acknowledgement alone
+cannot tell you which files a search will find.
+
+If publication stalls, [check Kad reachability](GUIDE-NETWORKING.md#when-kad-goes-quiet)
+before changing the publication budget.
+
+For a fresh measurement, keep the same Kad publisher running for at least
+five hours. Read the
+[completed interval](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
+from the info log after the next scheduler wake. A missing event leaves
+the final count unknown. Compare the source and keyword counts separately
+with independent searches. A five-hour summary covers only part of the
+24-hour keyword refresh period.
+
 ## Smaller systems and restart recovery
 
 Three Linux runs lasted **30 minutes** each with one CPU, 256 MiB, no swap,

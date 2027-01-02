@@ -40,17 +40,13 @@ def resolve_repo_root(candidate: str) -> Path:
     return Path(result.stdout.decode("utf-8", errors="replace").strip()).resolve()
 
 
-def staged_paths(repo_root: Path) -> list[str]:
-    """Returns staged tracked paths that should be normalized before commit."""
+def staged_paths(repo_root: Path) -> bytes:
+    """@brief Return Git's NUL-delimited staged paths without re-encoding them."""
 
     result = run_git(repo_root, ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--"])
     if result.returncode != 0:
         raise RuntimeError(f"git diff --cached failed for '{repo_root}'.")
-    return [
-        item
-        for item in result.stdout.decode("utf-8", errors="surrogateescape").split("\0")
-        if item
-    ]
+    return result.stdout
 
 
 def resolve_workspace_root(repo_root: Path) -> Path | None:
@@ -67,20 +63,23 @@ def resolve_workspace_root(repo_root: Path) -> Path | None:
     return None
 
 
-def run_normalizer(repo_root: Path, files: list[str]) -> tuple[int, str]:
-    """Runs source-normalizer.py for staged files and returns its output."""
+def run_normalizer(repo_root: Path, files: bytes) -> tuple[int, str]:
+    """@brief Normalize the exact staged path stream and return its diagnostics."""
 
     normalizer = Path(__file__).resolve().parent / "source-normalizer.py"
     if not normalizer.is_file():
         raise RuntimeError(f"Missing source normalizer: {normalizer}")
+    # WHY: A squash can exceed the Windows command-line limit. Forward Git's
+    # original -z stream so no staged name is split or interpreted as an option.
     completed = subprocess.run(
-        [sys.executable, "-B", str(normalizer), "--root", str(repo_root), "--write", *files],
+        [sys.executable, "-B", str(normalizer), "--root", str(repo_root), "--write", "--paths-from-stdin0"],
+        input=files,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8:backslashreplace"},
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        text=True,
         check=False,
     )
-    return completed.returncode, completed.stdout
+    return completed.returncode, completed.stdout.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
 def is_localization_sensitive_path(repo_root: Path, path: str) -> bool:
@@ -145,7 +144,8 @@ def main(argv: list[str] | None = None) -> int:
         print("Edited tracked files were normalized to match .editorconfig/.gitattributes.")
         print("Review the rewritten files, re-stage them, and retry the commit.")
         return 1
-    if any(is_localization_sensitive_path(repo_root, path) for path in files):
+    paths = files.decode("utf-8", errors="surrogateescape").split("\0")
+    if any(is_localization_sensitive_path(repo_root, path) for path in paths):
         return_code, output = run_localization_preflight(repo_root)
         if output:
             print(output, end="" if output.endswith("\n") else "\n")

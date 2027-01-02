@@ -41,6 +41,10 @@ RUN_FAILURE_CONCLUSIONS = {
     "timed_out",
 }
 HOSTED_RUNNER_ASSIGNMENT_FAILURE = "The job was not acquired by Runner of type hosted even after multiple attempts"
+HOSTED_RUNNER_COMMUNICATION_LOSS = (
+    "The hosted runner lost communication with the server. Anything in your workflow that terminates "
+    "the runner process, starves it for CPU/Memory, or blocks its network access can cause this error."
+)
 JOB_EXECUTION_DEADLINE = re.compile(r"The job has exceeded the maximum execution time of (?:[0-9]+h)?[0-9]+m[0-9]+s")
 SETUP_WITH_EXECUTION = re.compile(r"\b(?:and|then)\s+(?:assemble|build|compile|exercise|package|qualify|replay|run|test)\b")
 SUPERSEDED_RUN = "Canceling since a higher priority waiting request for "
@@ -358,6 +362,50 @@ def job_transition(job: dict[str, Any]) -> tuple[str, tuple[str, ...], str | Non
     return (*job_state(job), active_step)
 
 
+def check_failure_messages(repo: str, job_id: int) -> list[str]:
+    """Read the complete set of failure annotations without printing untrusted messages."""
+    try:
+        pages = read_api(f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100", paginate=True)
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+        return []
+    if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
+        return []
+    messages = []
+    for page in pages:
+        for row in page:
+            if (not isinstance(row, dict) or row.get("annotation_level") not in ("failure", "warning", "notice")
+                    or not isinstance(row.get("message"), str)):
+                return []
+            if row["annotation_level"] == "failure":
+                messages.append(row["message"])
+    return messages
+
+
+def observe_job_failure(repo: str, job: dict[str, Any], observed: dict[int, str | None]) -> dict[str, Any]:
+    """Enrich the report without changing retry eligibility or the conclusion."""
+    if job.get("conclusion") != "failure":
+        return observe_cancellation(repo, job, observed)
+    # WHY: After a runner disconnects, GitHub can leave a step in progress
+    # on a terminal job. A failed step always takes precedence, even on a
+    # subsequent poll of a job whose annotations have already been read.
+    job_id = job["id"]
+    runner = job.get("runner_id")
+    steps = job.get("steps") or []
+    if (job.get("status") != "completed" or type(runner) is not int or runner <= 0
+            or job.get("check_run_url") != f"https://api.github.com/repos/{repo}/check-runs/{job_id}"
+            or not any(step.get("status") == "in_progress" for step in steps)
+            or any(step.get("conclusion") in RUN_FAILURE_CONCLUSIONS for step in steps)
+            or completion_predates_job(job)):
+        return job
+    if job_id not in observed:
+        messages = check_failure_messages(repo, job_id)
+        observed[job_id] = ("hosted_runner_communication_loss"
+                            if messages == [HOSTED_RUNNER_COMMUNICATION_LOSS] else None)
+    if observed[job_id] == "hosted_runner_communication_loss":
+        return {**job, "hosted_runner_communication_loss": True}
+    return job
+
+
 def observe_cancellation(repo: str, job: dict[str, Any], observed: dict[int, str | None]) -> dict[str, Any]:
     """Distinguish GitHub's deadline and supersession from an unexplained cancellation."""
     if job.get("conclusion") != "cancelled":
@@ -366,15 +414,7 @@ def observe_cancellation(repo: str, job: dict[str, Any], observed: dict[int, str
     if job_id not in observed:
         # WHY: user and concurrency cancellations can have the same job shape.
         # Require GitHub's explicit assignment-failure annotation before labeling a capacity failure.
-        endpoint = f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100"
-        try:
-            annotations = read_api(endpoint, paginate=True)
-        except (OSError, RuntimeError, subprocess.TimeoutExpired):
-            annotations = None
-        pages = annotations if isinstance(annotations, list) else []
-        messages = [row["message"] for page in pages if isinstance(page, list) for row in page
-                    if isinstance(row, dict) and row.get("annotation_level") == "failure"
-                    and isinstance(row.get("message"), str)]
+        messages = check_failure_messages(repo, job_id)
         cause = None
         if any(message.startswith(SUPERSEDED_RUN) for message in messages):
             cause = "superseded_run"
@@ -420,6 +460,8 @@ def failure_kind(job: dict[str, Any]) -> str | None:
     first = steps[0].lower() if steps else ""
     if state == "skipped":
         return "skipped"
+    if state == "failure" and not steps and job.get("hosted_runner_communication_loss") is True:
+        return "hosted-runner-communication-loss"
     if state == "cancelled" and job.get("hosted_runner_assignment_failure") is True:
         return "hosted-runner-assignment"
     if state == "cancelled" and job.get("job_execution_deadline") is True:
@@ -456,7 +498,17 @@ def write_snapshot(destination: Path, payload: dict[str, Any]) -> None:
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix="actions-status-") as temp:
         staged = Path(temp) / "snapshot.json"
         staged.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
-        staged.replace(destination)
+        # Windows can deny replacement while a reader holds the last good snapshot.
+        # Reuse this complete file. Never replay the observation or a workflow action.
+        delays = (0.025, 0.05, 0.1, 0.2, 0.4)
+        for attempt in range(len(delays) + 1):
+            try:
+                staged.replace(destination)
+                return
+            except OSError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == len(delays):
+                    raise
+                time.sleep(delays[attempt])
 
 
 def elapsed_seconds(start: str | None, end: str | None, now: datetime) -> int | None:
@@ -681,6 +733,7 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
         and actionable_job_failure(job)
     }
     primary_ids = {job_id for job_id in actionable_ids if kinds[job_id] != "required-verdict"}
+    verdict_ids = actionable_ids - primary_ids
     # A lone verdict can still identify a broken workflow decision. When there
     # are direct failures, prefer those jobs while retaining the verdict record.
     focus_ids = primary_ids or actionable_ids
@@ -698,16 +751,19 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                          if state != "reused" and execution is not None), default=None)
     phases = nightly_phases(run, jobs)
     phase_summary = "".join(f" {name}={state}" for name, state in phases.items())
+    terminal = run["status"] == "completed"
     if announce:
+        failure_summary = ""
+        if terminal and actionable_ids:
+            failure_summary = f" directFailures={len(primary_ids)} requiredVerdictFailures={len(verdict_ids)}"
         print(f"run {run['id']} attempt {run['run_attempt']}: {run.get('conclusion') or run['status']}"
-              f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}"
+              f" elapsed={elapsed if elapsed is not None else '?'}s {count_summary}{failure_summary}"
               f" rerun={disposition_counts['rerun']} reused={disposition_counts['reused']}"
               f" maxQueue={max_queue if max_queue is not None else '?'}s"
               f" maxExecution={max_execution if max_execution is not None else '?'}s{phase_summary}", flush=True)
     snapshot = []
     requirements: dict[int, dict[str, Any]] = {}
     by_id = {job["id"]: job for job in jobs}
-    terminal = run["status"] == "completed"
     retryable_job_ids = []
     retry_scope_messages = []
     retry_block = stable_retry_block(run, jobs + history)
@@ -780,6 +836,8 @@ def report_attempt(run: dict[str, Any], jobs: list[dict[str, Any]],
                    "status": run["status"], "conclusion": run.get("conclusion"), "elapsedSeconds": elapsed,
                    "observedAt": now.isoformat(), "jobs": snapshot, "url": run.get("html_url"),
                    "firstFailure": next((job for job in snapshot if job["id"] == first_failure_id), None),
+                   "directFailureJobIds": sorted(primary_ids),
+                   "requiredVerdictFailureJobIds": sorted(verdict_ids),
                    "maxQueueSeconds": max_queue, "maxExecutionSeconds": max_execution,
                    "rerunJobs": [job["name"] for job in snapshot if job["disposition"] == "rerun"],
                    "retryableJobIds": retryable_job_ids,
@@ -938,7 +996,12 @@ def download_job_log_evidence(repo: str, job_id: int) -> tuple[list[bytes], list
 RUST_CACHE_RUN = re.compile(r"Run Swatinem/rust-cache@[0-9a-f]{40}")
 CARGO_ACTIVITY = re.compile(r"(Compiling|Checking) [A-Za-z0-9_-]+ v[0-9]")
 CACHE_STEPS = {"Cache cargo dependencies", "Cache cargo build"}
-NATIVE_BUILD_JOB = re.compile(r"build\+test \((?:ubuntu|windows|macos)-[\w.-]+\)|Standalone shutdown \(macOS ARM64\)")
+# GitHub prefixes the reusable workflow's macOS jobs on pull requests.
+# Keep the full name for log attribution and scope comparisons.
+NATIVE_BUILD_JOB = re.compile(
+    r"build\+test \((?:ubuntu|windows)-[\w.-]+\)"
+    r"|(?:extra-platforms / )?(?:build\+test \(macos-[\w.-]+\)|Standalone shutdown \(macOS ARM64\))"
+)
 NATIVE_STEPS = {
     "Rust build/test gate", "Check Rust with Clippy", "Check the packet diagnostics binary",
     "Compile and run the workspace tests", "Build the debug and release workspace",
@@ -1420,6 +1483,10 @@ def preflight_openbsd_runner(role: str, builder_sha: str) -> None:
         raise RuntimeError(f"{name} must allow only {workflow}")
     endpoint = f"{root}/{group['id']}"
     repos = runner_group_items(f"{endpoint}/repositories", "repositories")
+    if not repos:
+        raise RuntimeError(
+            f"{name} has no selected repository. Check {RUST_REPO} membership after a workflow pin update."
+        )
     if len(repos) != 1 or repos[0].get("full_name") != RUST_REPO:
         raise RuntimeError(f"{name} must allow only {RUST_REPO}")
 
@@ -2093,7 +2160,7 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
     pending_inventory_attempt = None
     last_jobs: dict[int, tuple[str, tuple[str, ...], str | None]] = {}
     history: list[dict[str, Any]] = []
-    cancellation_causes: dict[int, str | None] = {}
+    job_causes: dict[int, str | None] = {}
     stable_since = time.monotonic()
     interrupted = False
 
@@ -2146,11 +2213,11 @@ def monitor_actions(repo: str, args: argparse.Namespace, destination: Path | Non
             changed = signature != last_signature
             if args.run is not None and (changed or (destination is not None and run["status"] != "completed")):
                 if run["run_attempt"] != last_attempt:
-                    history = [observe_cancellation(repo, job, cancellation_causes)
+                    history = [observe_job_failure(repo, job, job_causes)
                                for job in previous_jobs(repo, run)]
                     last_jobs = {}
-                # Unchanged job states reuse the cached cancellation observations.
-                reported_jobs = [inherit_runner_assignment(observe_cancellation(repo, job, cancellation_causes), history)
+                # Unchanged job states reuse the cached job observations.
+                reported_jobs = [inherit_runner_assignment(observe_job_failure(repo, job, job_causes), history)
                                  for job in jobs]
                 attempt_failed = report_attempt(run, reported_jobs, last_jobs, history, destination, announce=changed)
                 if changed and args.fail_fast and attempt_failed:

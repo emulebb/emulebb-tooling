@@ -111,6 +111,12 @@ prefers a ready eD2K server and can use Kad for compatible searches.
 Add `"minCompleteSources":1` to require at least one reported complete
 copy and limit Automatic to eD2K. Omit that field or use zero for Kad.
 
+A session can wait briefly even when a server is connected. On the same
+TCP connection, the daemon waits at least one second after a valid search
+page before starting a new keyword query. It can still request another
+page of the current query. Poll the existing session before submitting
+another search.
+
 Read session metadata with `GET /searches/{searchId}` and cursor-paged
 summaries with `GET /searches/{searchId}/results`. The default sort puts
 the results with the most sources first. All
@@ -162,6 +168,20 @@ Aliases on one Kad entry count together. Repeated hits count separately across
 pages and attempts, even when they merge into a single result. The counts say
 nothing about what a remote server filtered. They do not count malformed Kad
 entries or result limits as filter exclusions.
+
+For a server or global reply, the daemon checks `artist`, `album` and
+`title` separately. Each requested field must match its reported value
+or, if that field is absent, the reported filename. The check accepts
+an exact value or all the requested words, ignoring case. A conflicting
+tag rules out that reply even when the filename matches. Automatic uses
+the reply's origin. Kad keeps its own tag comparison. The codec filter
+still requires an exact match ignoring case.
+
+Read each observation's `rawName` and `media` together. For example,
+`Example Artist - Sample.flac` can match an `artist` value of `Example` while
+`media.artist` is `null` on that observation. A summary can combine
+reports from several sources. Check the individual reports if you
+require an explicit tag.
 
 Progress is ephemeral. Session detail keeps it for the latest 64 settlements
 in this process. Treat null progress or missing counters as unknown, including
@@ -308,6 +328,20 @@ completed browse within ten minutes, while the daemon still retains it.
 On HTTP 400, refresh the listing and verify the selection. For saved lists,
 use a `content` source without a browse ID.
 
+### Read a waiting upload's score
+
+Read `GET /upload-queue?limit=20` for current ranks. Request
+`GET /upload-queue/{id}` for one peer's `data.scoreBreakdown`.
+The list omits this field. The detail includes `score`, `creditRatio`
+and `filePriorityScore`. Keep the rank and score separate. A lower
+`queueRank` means a position nearer the front.
+
+A peer can move or leave between reads. Refresh the list if a detail
+request returns HTTP 404. If a cursor returns HTTP 409, start again
+at the first page. A zero score can have several causes. Avoid
+inferring a ban or a [key conflict](../reference/GUIDE-NETWORKING.md#check-a-waiting-upload)
+from that number alone.
+
 ### Inspect and revoke a ban
 
 `GET /bans` lists active peer and IPv4 bans even when the original
@@ -329,7 +363,9 @@ To refresh the contents at the active path, replace the local UTF-8 file
 and send `POST /ip-filter/operations/reload`. Check `configured` and
 `loadedSha256` in the response. With no file configured, the operation
 returns the current status and does no work. Compare the digest with the
-SHA-256 of the file you intended to load. `rangeCount` counts valid ranges
+SHA-256 of the file you intended to load. Hash the original bytes,
+including line endings and any lines the parser skips. A file that
+cannot be decoded as UTF-8 fails the reload. `rangeCount` counts valid ranges
 before the configured level determines which addresses to block.
 
 If reading the file fails, the previous index stays active. If the daemon
@@ -365,6 +401,15 @@ and `/library/ignores` for ignore rules. A changed rule schedules a scan after
 it is saved. If an error returns `PERSISTENCE_COMMITTED` with
 `error.details.committed` set to `true`, the edit was saved. Read the current
 rules or scan status before retrying.
+
+If a file is missing after a scan, read `GET /library/scan`. Under
+`data.reloadProgress`, `failedHashCount` counts failed attempts and
+`skippedFailedCount` counts files skipped because an earlier failure
+still applies. For an unchanged file, fix the access problem and allow
+60 seconds after an I/O failure or five minutes after a generic ingestion
+failure. Then use `POST /library/scan` if no scan is scheduled. These
+intervals make the file eligible for another attempt. They do not start
+a scan. A successful retry clears the failure record.
 
 ### Update settings and follow events
 
@@ -445,6 +490,37 @@ An operation can contribute to several counters. For example, rising
 commands are waiting while bulk work is slow. Counters reset when the
 owner restarts. Keep collection and alerts in the monitoring client.
 
+## Inspect a gateway lease
+
+Call authenticated `GET /api/v1/nat` to check automatic port mapping.
+Read `data.enabled` first. When mapping is enabled, look for each
+expected transport in `data.mappings`. For example, one element might
+describe a router that translates TCP port 4662 to 50123.
+
+```json
+{
+  "name": "ed2k_tcp",
+  "protocol": "tcp",
+  "localAddr": "192.0.2.10:4662",
+  "externalAddr": "203.0.113.10:50123",
+  "leaseKind": "finite",
+  "leaseExpiresInSecs": 45,
+  "backend": "pcp-natpmp"
+}
+```
+
+Check `protocol` even when TCP and UDP share a port number. For a
+`finite` lease, `leaseExpiresInSecs` rounds the remaining time up to
+the next second. Both `permanent` and `unknown` return `null`. Use
+`leaseKind` to tell them apart. Expired mappings drop out of the list.
+
+After correcting a gateway problem, use authenticated
+`POST /api/v1/nat/operations/refresh` once with peer networking active.
+Check `data.lastError` and the returned mappings even on HTTP 200.
+Let the daemon handle subsequent renewals. Check
+[peer reachability](../reference/GUIDE-NETWORKING.md#check-peer-reachability)
+separately.
+
 ## Check LowID recovery
 
 Use `GET /api/v1/network` and inspect `diagnostics.kadRecovery` when a
@@ -509,12 +585,32 @@ tuning for `off` or `unsupported`. A setup error yields `failed`, or
 
 Read `kadPublish.coverage` from `GET /api/v1/diagnostics`. Wait for
 `indexComplete` before treating the due-file counts as complete. The four
-distinct-file counters reset every five hours and on network restart. A file
-can appear in both the source and keyword counts. If `countsTruncated` is
-true, at least 131,072 distinct identities were tracked and the counters
-are lower bounds. Compare the traffic counters only within one network
-runtime. A STORE response records a remote acknowledgement. To verify
-discovery, search for the hash and a significant word from another client.
+distinct-file counters reset every five hours and when the Kad publisher
+restarts. `windowSeconds` is the age of the current interval. A file can
+appear in both the source and keyword counts. If `countsTruncated` is true,
+the tracker reached its limit of 131,072 identities. Treat the counts as
+lower bounds. Compare traffic counters only within one network runtime.
+
+With info logging enabled, look for `Kad publication window completed`
+under `emulebb_core::kad_publish_capacity` in the daemon’s JSON log.
+The event gives the full interval duration in `window_seconds` and its
+sequence number in `window_index`. A new publisher starts at one. After
+a long pause, `skipped_windows` counts additional intervals that elapsed
+before the publisher resumed. The event omits hashes, paths and peer addresses.
+
+For each of `source` and `keyword`, read the attempted and acknowledged
+file counts separately. For example, `source_refresh_attempted` counts
+files with a previous source clock at their first admission in the interval.
+Subtract it from `source_attempted` to count files without a prior clock.
+Use `source_acknowledged` and `source_refresh_acknowledged` the same way.
+For keywords, the first admitted term determines the file’s group even
+when a different term succeeds later. A previous clock records an attempt
+that may have timed out. The event’s `counts_truncated` flag has the same
+meaning as the live flag.
+
+A file counts as acknowledged here only when the publisher admits the work
+and collects a valid reply in the same interval. To check discovery, search
+for the hash and a significant word from another client.
 
 Use `completedCount` for attempts that returned a result, even if no
 contact acknowledged it. Track errors separately in `failedCount`. The three `PublishedTotal` fields count files in batches

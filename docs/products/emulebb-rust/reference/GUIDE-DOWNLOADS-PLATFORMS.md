@@ -67,14 +67,17 @@ Use the index for that same version to find its checksums and candidate manifest
 | Synology DSM | x86-64 / ARM64 | `-synology-dsm-amd64.spk` / `-synology-dsm-arm64.spk` |
 | QNAP QTS | x86-64 / ARM64 | `-qnap-qts-amd64.qpkg` / `-qnap-qts-arm64.qpkg` |
 
-After launch, open `http://127.0.0.1:20017/` on the daemon host and enter the
-packaged starter key `change_me_123change_me_123change_me_123`. The listener
-defaults to `0.0.0.0:20017`. The private `emulebb-rust-settings.toml` in the
-selected profile owns bootstrap authentication; the
-[first-launch guide](GUIDE-GETTING-STARTED.md#profile-and-control-plane-settings)
-owns the common configuration and client workflow. The APK generates its own
-key instead. Verify checksums using the [supporting-file instructions](#what-each-supporting-file-does)
-before installing or launching any package.
+[Verify the package checksum](#what-each-supporting-file-does) before installation.
+For a direct native launch, restrict TCP port 20017 with the host firewall
+before starting the daemon. The default listener accepts connections on
+every IPv4 interface. Open `http://127.0.0.1:20017/` on the daemon host.
+The [first-launch guide](GUIDE-GETTING-STARTED.md#profile-and-control-plane-settings)
+explains the native starter key and how to replace it in the private
+`emulebb-rust-settings.toml`. Replace it before allowing remote access.
+
+[Containers](#containers) and the [Android app](#android-application)
+generate a private key on first setup. Keep the key from your existing
+profile when you update.
 
 ## Android qualification
 
@@ -459,8 +462,11 @@ earlier build.
 
 In **Apple menu → About This Mac**, check the chip or processor.
 Choose `-macos-arm64.dmg` for an Apple chip or `-macos-x64.dmg` for Intel.
-If you need one installer for both, choose `-macos-universal2.dmg` when
-listed. Open the DMG, copy **eMuleBB Rust.app**
+For one installer that works on both, choose `-macos-universal2.dmg`.
+Version 0.1.1 offers only the two architecture-specific installers. Use the
+DMG for your processor when installing that version.
+
+Open the DMG, copy **eMuleBB Rust.app**
 to Applications, then launch the installed app. The app is unsigned
 and has no Apple notarization. Follow the standard macOS
 **Privacy & Security** approval flow.
@@ -539,19 +545,27 @@ version='VERSION_FROM_RELEASE'
 variant='debian'
 docker run --detach --name emulebb-rust \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
-  -p 20017:20017/tcp -p 20019:20019/tcp -p 20020:20020/udp \
+  -p 127.0.0.1:20017:20017/tcp -p 20019:20019/tcp -p 20020:20020/udp \
   -v emulebb-config:/config -v emulebb-data:/data \
   "ghcr.io/emulebb/emulebb-rust:${version}-${variant}"
 ```
 
-Open `http://127.0.0.1:20017/` on the container host and enter the starter key
-or your configured key from
-`/config/emulebb-rust/emulebb-rust-settings.toml`. Both variants run the daemon
-under s6 in the background, selecting only the profile above. First-run setup
-stores the packaged incoming and temporary paths through the canonical settings
-service; interrupted owned staging resumes automatically. Existing final
-profiles and staged custom settings are preserved. The TOML bootstrap selects
-the REST listener; SQLite settings select storage and P2P binding.
+Open `http://127.0.0.1:20017/` on the container host. Enter the private
+`[rest]` value `api_key` from the container profile. Read it in a private
+terminal and keep it out of logs and support reports.
+
+```sh
+docker exec emulebb-rust cat /config/emulebb-rust/emulebb-rust-settings.toml
+```
+
+The host publishes the WebUI on loopback only. Before opening it to your LAN,
+restrict access to trusted devices. If an older profile still uses the example
+key, stop the container and replace the key with a private value first.
+
+Both variants run the daemon under s6. Fresh setup generates a key and
+stores the incoming and temporary paths. Setup resumes after interruption
+and preserves existing profiles and custom settings. The bootstrap TOML
+selects the REST listener. SQLite settings select storage and P2P binding.
 Stop with `docker stop emulebb-rust` and restart with
 `docker start emulebb-rust`. Preserve both volumes when replacing the image.
 
@@ -568,12 +582,16 @@ routing and reachability need deliberate host/router configuration in addition
 to the port mappings.
 
 When a release includes the Gluetun bundle, use its pinned Debian OCI index
-in `EMULEBB_IMAGE`. On a fresh profile the packaged initializer sets
-`network.p2p.bindInterface` to `tun0`, `security.vpnGuard.mode` to `block`,
-and `network.hostnameLookup.dnsServers` to the configured VPN-reachable IPv4
-resolver. The example defaults to `1.1.1.1:53`. The Hide.me configuration uses
-`9.9.9.9:53`. Follow the setup guide for an existing profile and check the
-release's provider-specific qualification. [Direct and Gluetun Compose setup](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md)
+in `EMULEBB_IMAGE`. Gluetun's firewall acts as the kill switch. On a fresh
+profile, the example binds peer networking to `tun0` and leaves the daemon's
+VPN Guard **off**. To enable the additional guard, set
+`EMULEBB_GLUETUN_VPN_GUARD=block` before first startup. Existing profiles
+keep their saved settings.
+
+Choose a DNS resolver reachable through the VPN. The example defaults to
+`1.1.1.1:53`. The tested Hide.me setup uses `9.9.9.9:53`. See
+[Direct and Gluetun Compose setup](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md)
+for the steps to update an existing profile.
 
 On the December 5 Nightly, a Raspberry Pi behind Hide.me remained waiting
 to rebind after Gluetun recovered from a tunnel reset. Restarting the eMuleBB
@@ -780,10 +798,14 @@ eMuleBB does not share it until verification and durable completion succeed.
 An interrupted copy may remain as an unshared partial; the original download
 is retained and retry uses another free name.
 
-The storage repair changes this beta's database schema. An older profile fails
-with a fresh-profile instruction; no migration or automatic reset is performed.
-Preserve any required data before clearing an old APK test profile. Native
-shell users can select a new writable directory with `--profile`.
+**Updating Android.** Stop the daemon and install the newer APK with the
+same signature over the existing app. Keep app data intact. The daemon
+[backs up and upgrades supported profiles](GUIDE-RECOVERY.md#upgrade-to-012).
+The app updates the path to its bundled WebUI for the new version. If startup
+fails, preserve the profile and the error message. For a different signing
+key, review [switching stores](#choose-an-android-apk) before uninstalling.
+
+For the native shell, use `--profile` to reopen the same writable directory.
 
 ### Keep an Android phone or tablet running
 

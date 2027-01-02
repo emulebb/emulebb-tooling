@@ -104,6 +104,22 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("execution 829s", summary)
         self.assertNotIn(PRIVATE, summary)
 
+    def test_android_proof_loss_remains_a_failure_with_execution_time(self):
+        self.jobs = [self.jobs[-1] | {
+            "name": "Android application runtime (apk32)", "runner_id": 11, "status": "completed",
+            "check_run_url": f"https://api.github.com/repos/{REPO}/check-runs/44",
+            "created_at": STAMP, "started_at": STAMP, "completed_at": "2026-12-22T10:45:01Z",
+            "steps": [{"name": PRIVATE, "status": "in_progress", "conclusion": None}],
+        }]
+        self.annotations[44] = [{"annotation_level": "failure",
+                                 "message": REPORT["ACTIONS"]["HOSTED_RUNNER_COMMUNICATION_LOSS"]}]
+        report = self.report()
+        self.assertEqual(report["jobs"], {"failure": 1})
+        self.assertEqual(report["attention"][0]["kind"], "hosted-runner-communication-loss")
+        self.assertEqual(report["attention"][0]["executionSeconds"], 901)
+        self.assertIn("hosted-runner-communication-loss", REPORT["markdown"](report))
+        self.assertNotIn(PRIVATE, json.dumps(report))
+
     def test_unassigned_runner_requires_an_explicit_failure_annotation(self):
         self.jobs = [self.jobs[-1] | {"name": "macos-ARM64 package", "conclusion": "cancelled",
                                      "created_at": STAMP, "started_at": STAMP, "completed_at": "2026-12-22T10:45:01Z"}]
