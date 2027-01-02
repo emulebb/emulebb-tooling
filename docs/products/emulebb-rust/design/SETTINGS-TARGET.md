@@ -92,6 +92,15 @@ The automatic upgrade from schema 162 to 163 leaves
 `sharing.kadBuddyTcpKeepalive` unset. It resolves to `true` without changing
 the settings edit revision. Saving `false` keeps the override across restarts.
 
+The upgrade from schema 163 to 164 preserves the previous startup behavior.
+In the same transaction as the schema change, SQLite `json_insert` saves
+`true` for a missing `network.autoConnect` on every platform. On non-Android
+builds it also saves `true` for missing `network.autoSeedDiscovery` and
+`network.publicStun`. Android already defaulted those two to `false`, so
+they stay unset when absent. The migration preserves all saved values,
+including explicit `false`, and the settings edit revision. Resetting any
+of these three settings selects the new default of `false`.
+
 A custom leaf retains its saved value, even when a later release's default now
 happens to equal it. Equality classification happens only during an explicit
 set. A set equal to the current default removes the override. Any other set
@@ -347,9 +356,9 @@ JSON numbers. The settings revision uses an exact decimal string.
 | --- | --- | --- | --- | --- |
 | `network.ed2kEnabled` | `bool` | `true` | boolean | restart |
 | `network.kadEnabled` | `bool` | `true` | boolean | restart |
-| `network.autoConnect` | `bool` | `true` | boolean | restart |
-| `network.autoSeedDiscovery` | `bool` | `false` on Android, `true` elsewhere | Fetch missing initial lists for enabled networks. Independent of auto-connect | restart |
-| `network.publicStun` | `bool` | `false` on Android, `true` elsewhere | Discover the public IPv4 address over UDP after connecting | restart |
+| `network.autoConnect` | `bool` | `false` | Try to connect at daemon startup | restart |
+| `network.autoSeedDiscovery` | `bool` | `false` | Fetch missing initial lists for enabled networks. Independent of auto-connect | restart |
+| `network.publicStun` | `bool` | `false` | Discover the public IPv4 address over UDP after connecting | restart |
 | `network.rememberKadBuddies` | `bool` | `true` | Retain recently verified Buddy candidates across restarts | live |
 | `network.p2p.bindIp` | `Option<Ipv4Addr>` | `null` | unicast IPv4; nullable | restart |
 | `network.p2p.bindInterface` | `Option<String>` | `null` | nonempty UTF-8;256 bytes max; nullable | restart |

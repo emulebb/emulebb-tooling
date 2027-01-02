@@ -87,13 +87,20 @@ check uses recent storage information. It does not start a disk read.
 
 ## Upgrade to 0.1.2
 
-Stable 0.1.1 uses schema 150. The 0.1.2 daemon opens schema 162 directly
-and upgrades schemas 147–161 automatically. Stop the old version first.
+Stable 0.1.1 uses schema 150. The 0.1.2 daemon opens schema 164 directly
+and upgrades schemas 147–163 automatically. Stop the old version first.
 Keep a copy of its binary and use the same profile with the new version.
 Older unsupported schemas need a fresh profile.
 
-On first start after the upgrade the automatic port preference cache
-is empty. When you use automatic UPnP mapping, a later start may ask
+**An upgraded profile can still connect automatically.** The upgrade
+keeps saved choices, including settings you turned off. If you used
+the previous defaults, automatic connection stays on. Automatic list
+downloads and public STUN stay off on Android and on elsewhere. To use
+the new defaults, select **Use default** for each option in **Settings**,
+save and restart.
+
+If you upgrade from schema 161 or earlier, the automatic port preference
+cache starts empty. With automatic UPnP mapping, a later start may ask
 the same router for a previously verified port. The daemon still has to
 obtain a new grant and check inbound traffic. Manual forwards and ports
 assigned by your VPN provider stay under your control.

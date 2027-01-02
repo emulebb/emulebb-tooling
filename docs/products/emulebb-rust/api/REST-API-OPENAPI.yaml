@@ -610,6 +610,46 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /network/operations/lookup-hostname:
+    post:
+      tags: [Network]
+      summary: Look up the hostname of one known IPv4 endpoint.
+      operationId: lookupHostname
+      description: >-
+        Request a PTR record for an eD2K server, Kad contact or upload peer.
+        The daemon uses the configured DNS servers through the current P2P
+        binding under VPN Guard. A duplicate request can return queued or
+        a cached result. Reading endpoint status never starts a lookup.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HostnameLookupRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/HostnameLookupResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The daemon does not know this endpoint.
+        "405":
+          $ref: "#/components/responses/MethodNotAllowedResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+          description: Lookup is disabled, no DNS servers are configured or VPN Guard blocks the request.
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/ErrorResponse"
+          description: The lookup is busy or cancelled, or the P2P route is unavailable.
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /nat:
     get:
       tags: [Nat]
@@ -5098,6 +5138,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/NetworkStatusEnvelope"
+    HostnameLookupResponse:
+      description: Reverse DNS result or status of a lookup already in progress.
+      headers:
+        X-Contract-Version:
+          $ref: "#/components/headers/ContractVersionHeader"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HostnameLookupEnvelope"
     NatResponse:
       description: NAT mapping status envelope.
       headers:
@@ -12163,6 +12212,39 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/NetworkStatus"
+    HostnameLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [ip]
+      properties:
+        ip:
+          type: string
+          format: ipv4
+          description: Canonical dotted decimal IPv4 address without a port.
+    HostNameResolution:
+      type: object
+      additionalProperties: false
+      required: [hostName, hostNameStatus, hostNameResolvedAt, hostNameError]
+      properties:
+        hostName:
+          type: [string, "null"]
+        hostNameStatus:
+          type: string
+          enum: [queued, resolved, notFound, failed]
+        hostNameResolvedAt:
+          type: [integer, "null"]
+          minimum: 0
+          description: Unix time in seconds when the lookup finished, or null while queued.
+        hostNameError:
+          type: [string, "null"]
+    HostnameLookupEnvelope:
+      unevaluatedProperties: false
+      allOf:
+        - $ref: "#/components/schemas/EnvelopeBase"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/HostNameResolution"
     NatStatusEnvelope:
       unevaluatedProperties: false
       allOf:

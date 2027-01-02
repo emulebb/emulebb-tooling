@@ -46,7 +46,9 @@ schemas, or profile compatibility.
   durable profile state and remap explicit overrides, including explicit nulls,
   in the same transaction as the relevant database migration. Keep unset values
   unset so the current build can resolve them using its current defaults,
-  including computed defaults. Normal runtime requires the current schema.
+  including computed defaults. The [schema 164 migration](../design/SETTINGS-TARGET.md#default-resolution)
+  saves previously enabled network defaults to preserve startup behavior.
+  Normal runtime requires the current schema.
   The eMule importer completes any required upgrade before applying the library
   archive to the current schema, under the same lease.
 - Preserve the original backup across later Nightly upgrades. Recovery uses

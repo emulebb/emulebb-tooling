@@ -3,7 +3,7 @@
   "status": "CURRENT_CATALOG_SOURCE_REVIEWED",
   "ownerIssue": "https://github.com/emulebb/emulebb-rust/issues/297",
   "reviewSourceRevision": "cd2d606f",
-  "defaultStatus": "The compiled settings catalog has 70 leaves, including controls for list downloads, optional public STUN, Kad publication rate, Buddy capacity and Buddy TCP keepalive. The default field describes non-Android builds. Apply platformDefaults for the selected target.",
+  "defaultStatus": "The compiled settings catalog has 70 leaves, including controls for list downloads, optional public STUN, Kad publication rate, Buddy capacity and Buddy TCP keepalive. All platforms use the same defaults for automatic connections, list downloads and public STUN.",
   "naming": "TOML/Rust/SQL snake_case, JSON camelCase, URL kebab-case. Current-contract validation only; no aliases, compatibility shims, fallback keys, remapping, retired-input handling or removed-name tests.",
   "commonContract": {
     "definitionOwner": "emulebb-settings",
@@ -196,16 +196,16 @@
       "path": "network.autoConnect",
       "type": "boolean",
       "unit": "none",
-      "default": true,
+      "default": false,
       "validation": {
         "kind": "boolean"
       },
-      "runtimeOwner": "emulebb-core::server_list",
-      "acceptance": "accepted round-one target; not yet implemented or qualified",
-      "definitionSource": "crates/emulebb-settings/src/lib.rs",
-      "boundsEvidence": "source boolean type",
+      "runtimeOwner": "emulebb-daemon::automatic_startup",
+      "acceptance": "Compiled declaration",
+      "definitionSource": "crates/emulebb-settings/src/product/catalog.rs",
+      "boundsEvidence": "Declared boolean type",
       "rustType": "bool",
-      "consumerSource": "current network/coordinator owner"
+      "consumerSource": "Automatic connection attempts at daemon startup"
     },
     {
       "storage": "SQLite typed settings with explicit default/custom state",
@@ -219,8 +219,7 @@
       "path": "network.autoSeedDiscovery",
       "type": "boolean",
       "unit": "none",
-      "default": true,
-      "platformDefaults": {"android": false},
+      "default": false,
       "validation": {
         "kind": "boolean"
       },
@@ -243,8 +242,7 @@
       "path": "network.publicStun",
       "type": "boolean",
       "unit": "none",
-      "default": true,
-      "platformDefaults": {"android": false},
+      "default": false,
       "validation": {
         "kind": "boolean"
       },

@@ -110,6 +110,11 @@ automatic upgrades, backup checks and matching-binary rollback.
 
 ## Verify Unattended Operation
 
+A new profile starts disconnected, even when a service manager launches
+the daemon at boot. To resume transfers without opening the WebUI,
+[enable automatic connection](GUIDE-GETTING-STARTED.md#connect-automatically-on-startup)
+and supply a server list or Kad contacts.
+
 1. Start eMuleBB with its intended profile and writable storage. Allow room for
    the temporary payload, the delivered copy, and the free-space reserve. The
    default `0` means automatic and reserves 1% of each destination filesystem's
@@ -738,14 +743,12 @@ installation from that download source when Android asks. Open eMuleBB and:
    `0.0.0.0:20017`, and a browser on the same device can open
    `http://127.0.0.1:20017/`. The APK generates its own first-run key.
    Use the WebUI for client settings, search, sharing and transfers.
-5. On Android, automatic list downloads are off by default. Import
-   `server.met` in **Servers** or `nodes.dat` in **Kad**, enter a URL or
-   add a server. To download missing lists automatically, follow
-   [the discovery instructions](GUIDE-GETTING-STARTED.md#use-local-discovery-files)
-   and restart the service. List providers see your IP address. An upgrade
-   keeps saved choices and existing lists. The same default applies to
-   the native Android shell archive.
-6. **Use public STUN servers** is also off by default on Android. You can
+5. A new profile starts disconnected. In **Servers**, add a server or
+   import `server.met`, then choose **Connect**. For Kad, import `nodes.dat`
+   and choose **Kad → Start**. You can also enter a URL or
+   [enable automatic list downloads](GUIDE-GETTING-STARTED.md#use-local-discovery-files).
+   List providers see your IP address. An upgrade keeps your choices and lists.
+6. **Use public STUN servers** is also off by default. You can
    enable it separately in WebUI **Settings** and restart the service.
    Review [what STUN providers see](GUIDE-NETWORKING.md#public-ipv4-discovery)
    and the checks VPN Guard requires.

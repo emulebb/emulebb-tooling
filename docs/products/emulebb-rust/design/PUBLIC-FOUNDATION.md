@@ -1338,20 +1338,23 @@ qualification of automatic profile upgrades.
 
 ### Fresh-profile network discovery
 
-Shared peer TCP/UDP transports are enabled when either discovery network is
-enabled. Create a new identity once, including its protocol markers; reuse the
-stored identity on subsequent starts without rewriting it.
+Start a fresh profile without contacting public servers or peers. Keep the
+WebUI available. Wait for an explicit connection request unless the
+operator enables `network.autoConnect`. Starting either network uses the
+shared TCP and UDP transports. Automatic router mapping stays enabled
+by default and can try UPnP, then PCP/NAT-PMP, when peer networking starts.
+Create the identity once and reuse it with its protocol markers on restart.
 
-On Android, start without automatic discovery downloads. On other
-platforms enable them by default. Apply explicit `network.autoSeedDiscovery`
-choices on restart. Only enabled networks that still need initialization
-may fetch `server.met` or `nodes.dat`. Store accepted durable records in SQLite
-and discard the downloaded files. Kad bootstrap-only hints stay in memory.
+Automatic list downloads and public IPv4 discovery are separate choices.
+Both default to off on every platform. Apply all three settings on restart.
 
-Apply `network.publicStun` independently on restart. Optional UDP probes
-for the public IPv4 address are disabled by default on Android and enabled
-by default elsewhere.
-Preserve required VPN Guard checks and observations from servers and peers.
+- With `network.autoSeedDiscovery` enabled, fetch missing `server.met` or
+  `nodes.dat` lists only for enabled networks that still need initialization.
+  Store accepted records in SQLite and discard the downloaded files. Kad
+  bootstrap-only hints stay in memory.
+- With `network.publicStun` enabled, allow optional public IPv4 probes over
+  UDP after connecting. Preserve required VPN Guard checks and observations
+  from servers and peers.
 
 Use the same **8 KiB (8,192 bytes) per-document ceiling** for automatic bootstrap
 and manual server.met/nodes.dat imports. These input bounds do not limit the

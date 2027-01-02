@@ -13,9 +13,11 @@ search eD2K and Kad, manage downloads, and share your libraries.
 
 ## First Launch
 
-If you want to supply your own discovery lists from the start, set the
-[discovery preference](#use-local-discovery-files) before the first daemon
-launch. Otherwise the daemon can fetch missing lists at startup.
+On every platform, a fresh profile starts the WebUI with eD2K and Kad
+disconnected. It leaves automatic list downloads and public STUN probes
+off. You can review your folders and network settings before you
+[connect](#connect-and-check-reachability). An upgraded profile keeps
+its previous startup behavior.
 
 Use the [platform download and run guide](GUIDE-DOWNLOADS-PLATFORMS.md) to select
 and launch the matching Windows ZIP, Linux DEB/AppImage/musl archive, macOS app,
@@ -101,8 +103,10 @@ nickname is `https://emulebb.org`. Restart after changing either setting.
 
 Review **Network**, **Servers** and **Kad** in the console. Check your intended
 P2P interface and incoming/category directories before starting transfers.
-First-run listener defaults are eD2K TCP 20019, Kad UDP 20020 and REST TCP 20017.
-Router/firewall/container mappings must match your chosen settings. High ID is
+The default peer ports are TCP 20019 and UDP 20020. The WebUI uses TCP
+20017. Automatic router mapping is enabled by default. When peer networking
+starts, the daemon can request mappings for the peer ports using UPnP or
+PCP/NAT-PMP. Check your firewall and container rules too. High ID is
 not guaranteed behind every NAT, router or VPN.
 
 If route detection is ambiguous, stop the daemon and save the intended interface.
@@ -114,32 +118,35 @@ emulebb-rust --profile "PATH_TO_PROFILE" settings set network.p2p.bindInterface 
 Restart the daemon after saving. Resolve an ambiguous P2P bind before starting
 transfers. VPN use is optional and does not itself establish native leak-safety proof.
 
+Choose the network you want to start in the WebUI.
+
+- In **Servers**, add a server or [import a list](#use-local-discovery-files),
+  then choose **Connect**.
+- In **Kad**, import `nodes.dat` if you need initial contacts, then choose
+  **Start**.
+
 See [Networking](GUIDE-NETWORKING.md) to check TCP and UDP separately,
 use a forwarded VPN port or manage Kad Buddy connections.
 
-### Use local discovery files
+### Connect automatically on startup
 
-Android starts with automatic list downloads turned off. On other
-platforms the daemon downloads missing lists by default. To skip this
-on a new CLI profile, run the following command before starting the
-daemon. Use the same profile when you launch it.
+For unattended use, find **Auto connect** in **Settings → Network**.
+Clear **Use default**, turn it on, save and restart.
+
+On a headless host, stop the daemon and run the following command.
+Use the same profile when you start it again.
 
 ```text
-emulebb-rust --profile "my profile" settings set network.autoSeedDiscovery false
+emulebb-rust --profile "my profile" settings set network.autoConnect true
 ```
 
-In the WebUI, open **Settings** and find **Fetch initial discovery lists
-automatically**. Clear **Use default** and choose whether to enable it.
-Save and restart. The daemon checks only enabled networks. It requests
-lists from `upd.emule-security.org` and may also try `emuling.gitlab.io`
-and `www.gruk.org` for servers. Each provider you contact sees your IP
-address. You can instead enter a URL or import local files. Automatic
-connection attempts have a separate setting.
+Provide servers or Kad contacts first. You can enable automatic list
+downloads (`network.autoSeedDiscovery`) and
+[public STUN probes](GUIDE-NETWORKING.md#public-ipv4-discovery)
+(`network.publicStun`) separately. These settings live in the profile
+database. Leave the bootstrap TOML unchanged.
 
-To control [public IPv4 discovery](GUIDE-NETWORKING.md#public-ipv4-discovery)
-after connecting, set **Use public STUN servers** separately. On the CLI,
-use `settings set network.publicStun false` with the same profile to skip
-optional probes. Restart the daemon after changes.
+### Use local discovery files
 
 In **Servers**, choose a local `server.met` file. In **Kad**, choose
 `nodes.dat`. Select **Import local file** for each file you want to use
@@ -149,9 +156,18 @@ imports work without a network route and leave network settings unchanged.
 The daemon stores accepted records in SQLite and discards the uploaded
 document. Temporary Kad bootstrap hints expire at restart. A valid empty
 list marks discovery as initialized and preserves existing records.
-If all records were ineligible, choose a different list. With automatic
-downloads enabled, the daemon retries failed downloads after 30 seconds,
-doubling the delay up to one hour.
+If all records were ineligible, choose a different list.
+
+You can also enter a list URL or let the daemon fetch missing lists at
+startup. To enable automatic downloads, find **Fetch initial discovery
+lists automatically** in **Settings**, clear **Use default**, turn it on,
+save and restart. This can contact list providers even with **Auto connect**
+off. For enabled networks the daemon requests missing lists from
+`upd.emule-security.org` and may also try `emuling.gitlab.io` and `www.gruk.org`
+for servers. Each provider you contact sees your IP address. The daemon
+retries failed automatic downloads after 30 seconds, doubling the delay
+up to one hour.
+
 [Discovery and persistence details](../api/GUIDE-API-CONSUMERS.md#start-with-local-discovery-files)
 · [Persistence qualification](https://github.com/emulebb/emulebb-rust/issues/233)
 
@@ -318,16 +334,18 @@ destination as part of the offline operation.
 Stop gracefully using the console/API shutdown operation or the process/service's
 normal stop. Preserve the stopped profile, payloads and old binary before an
 update. Check the selected build's release notes for the supported upgrade
-baseline. Version 0.1.2 opens schema 162 directly and upgrades schemas
-147–161 automatically. Stable 0.1.1 uses schema 150. The database upgrade
+baseline. Version 0.1.2 opens schema 164 directly and upgrades schemas
+147–163 automatically. Stable 0.1.1 uses schema 150. The database upgrade
 leaves the bootstrap TOML unchanged. The Android app separately updates
 its WebUI path when the installed version changes.
 
 When a build supports the existing profile schema, its first startup backs up
 the database and any existing bootstrap TOML before applying a required
 upgrade. The backup lives in `.emulebb-upgrade-<id>/backup` under the profile.
-Saved settings carry forward. Settings without a saved override use the new
-build's defaults, including values it computes for your profile.
+Saved settings carry forward. The [schema 164 upgrade](GUIDE-RECOVERY.md#upgrade-to-012)
+also keeps the previous startup behavior for automatic connections,
+list downloads and public STUN. Other settings without a saved override
+use the new build's defaults, including values it computes for your profile.
 The Android app saves bootstrap settings when you tap **Save settings**
 or when **Start** needs to refresh the bundled WebUI location. If an upgrade is required, the app completes it and keeps the
 previous settings in the backup before saving your changes.
@@ -416,8 +434,8 @@ deciding to retry.
   finish. Leave the lock file in place.
 - For a busy REST listener, free the selected port or change the private
   bootstrap setting below. Start one instance after correcting the problem.
-- If the WebUI opens but peer networking stays offline, check the log for
-  the configured TCP or UDP port. For a conflict on a fixed port, free the
+- If peer networking stays offline after you try to connect, check the log
+  for the configured TCP or UDP port. For a conflict on a fixed port, free the
   port and choose **Servers > Connect** when you want to reconnect. Automatic
   startup can retry a lost route or unavailable gateway. A port assigned by
   a VPN provider follows the provider's renewal and replacement rules.

@@ -436,10 +436,10 @@ downloads emits one `bulk-change` reset in the current event epoch.
 For VPN forwarding, reachability checks and Kad Buddy setup, see
 [Networking](../reference/GUIDE-NETWORKING.md).
 
-Read the target daemon's defaults for `network.autoSeedDiscovery` and
-`network.publicStun`. Both booleans default to `false` on Android and
-`true` elsewhere. Set them independently. Explicit choices survive upgrades
-and changes take effect on restart. `network.publicStun` controls optional
+New profiles default to `false` for `network.autoConnect`,
+`network.autoSeedDiscovery` and `network.publicStun` on all platforms.
+Set them independently. Upgrades preserve previous behavior and changes
+take effect on restart. `network.publicStun` controls optional
 [public IPv4 discovery](../reference/GUIDE-NETWORKING.md#public-ipv4-discovery).
 VPN Guard still performs its required checks.
 
@@ -489,6 +489,30 @@ An operation can contribute to several counters. For example, rising
 `bulk.slowService` together with `operator.slowQueue` indicates that
 commands are waiting while bulk work is slow. Counters reset when the
 owner restarts. Keep collection and alerts in the monitoring client.
+
+## Look up one endpoint's hostname
+
+Choose an IPv4 address from a known eD2K server, Kad contact or upload peer.
+Enable `network.hostnameLookup.enabled` and configure
+`network.hostnameLookup.dnsServers` with a resolver reachable through the
+current P2P binding. Send an authenticated
+`POST /api/v1/network/operations/lookup-hostname` with a JSON body such as
+`{"ip":"192.0.2.1"}`. Replace the example with the endpoint's address.
+
+Only an explicit request starts a reverse DNS lookup. Enabling the setting
+and reading status leave DNS idle for this operation. VPN Guard applies and
+the daemon never falls back to the system resolver for PTR queries. Forward
+resolution of configured destinations works independently.
+
+On HTTP 200, inspect `data.hostNameStatus`. A duplicate request can return
+`queued` while the original runs. A completed lookup returns `resolved`
+with `hostName`, `notFound` for no PTR record, or `failed` with
+`hostNameError`. The daemon caches positive and negative results.
+`hostNameResolvedAt` is the completion time in Unix seconds.
+
+HTTP 404 means the endpoint is unknown. For HTTP 409, check the setting,
+resolver list and VPN Guard. For HTTP 503, check the P2P route and
+`error.message` for a busy or cancelled lookup before retrying.
 
 ## Inspect a gateway lease
 

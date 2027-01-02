@@ -93,6 +93,9 @@ configured level block addresses.
 
 ### WebUI opens but the network stays stopped
 
+A fresh profile waits for you to [start peer networking](GUIDE-GETTING-STARTED.md#connect-and-check-reachability).
+Signing in to the WebUI leaves eD2K and Kad disconnected.
+
 With automatic connection enabled, the WebUI can start even if another
 program already owns the configured Kad UDP port. Check **Network** and
 the first startup warning. For a fixed port, close the conflicting program
@@ -112,9 +115,9 @@ IPv4 address over UDP. Each provider you contact sees your source IP address and
 port. The pool includes Google, Cloudflare, Nextcloud and Twilio. Requests
 contain no file names.
 
-In **Settings**, find **Use public STUN servers**, clear **Use default**,
-choose the value, save and restart. Android disables this option by
-default. Other platforms enable it. Automatic list downloads are independent.
+Fresh profiles leave optional probes off on every platform. To enable them
+in **Settings**, find **Use public STUN servers**, clear **Use default**,
+turn it on, save and restart. Automatic list downloads are independent.
 With optional STUN off, the daemon still learns addresses from servers and peers.
 Obfuscated UDP reasks may have to wait until the public IPv4 address is known.
 

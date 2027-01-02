@@ -411,6 +411,11 @@ relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
 
+A fresh schema 164 profile leaves automatic connection attempts, list
+downloads and optional public STUN probes off on every platform.
+The [settings migration](SETTINGS-TARGET.md#default-resolution) preserves
+the previous choices for existing profiles.
+
 Profile schema 162 keeps up to two automatic UPnP port preferences.
 Each row holds the transport, the external port, the verification time
 and a digest of the gateway, service, LAN and WAN addresses and local
@@ -428,10 +433,8 @@ expected peer and file. Hints, incoming callbacks and old part maps
 cannot establish it. Older profiles start with no preferred listeners.
 After 30 days the preference expires independently of rediscovery.
 
-Profile schema 160 adds an optional `network.publicStun` override. The
-automatic upgrade leaves it unset so the daemon uses the platform default.
-Android disables optional public STUN probes by default. Other targets
-enable them. The daemon applies explicit changes on restart.
+Profile schema 160 adds an optional `network.publicStun` override.
+The 159 to 160 step leaves it unset. The daemon applies changes on restart.
 
 Profile schema 159 accepts the optional live `network.rememberKadBuddies`
 override. Existing profiles retain the default of remembering candidates.
@@ -441,12 +444,10 @@ delayed shutdown cannot restore those rows. Recovery counters belong to
 the running network and never go into the profile.
 
 Profile schema 158 permits the optional `network.autoSeedDiscovery`
-override. Upgrades preserve the original settings document and its edit
-revision. Without an explicit choice, Android keeps automatic list downloads
-off and other targets enable them for enabled networks. Local discovery
-imports keep the original
-8192-byte download limits and store accepted records in SQLite. A valid
-empty list records an operator choice. A list with no eligible records
+override. The 157 to 158 step preserves the settings document and its edit
+revision. Local discovery imports accept up to 8192 bytes per file and
+store accepted records in SQLite. A valid empty list records an operator
+choice. A list with no eligible records
 does not suppress an initial fetch on the next enabled startup.
 
 Profile schema 156 adds two optional keys to the existing settings document.
