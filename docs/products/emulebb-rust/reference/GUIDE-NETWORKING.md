@@ -42,10 +42,12 @@ publicly. Review even a limited support report before sharing it.
 1. Open **Network** and inspect the interface, local IPv4 address and
    actual TCP and UDP sockets. Select the intended interface and leave
    the IP unset to follow address changes on that interface.
-2. Choose one owner for each port mapping. If you forward manually,
-   map the peer ports to this machine and allow the matching protocols
-   in its firewall. TCP and UDP can use the same number with separate
-   rules. A router may translate them to different public numbers.
+2. Choose one owner for each mapping. For manual forwarding, set
+   **Peer port source** to **Configured listeners**. Turn off
+   `network.nat.enabled` and `network.nat.requireInitialMapping`, save
+   and restart. Point the rules at the local peer ports and allow both
+   protocols in the firewall. TCP and UDP can share a number with
+   separate rules.
 3. Check the server's HighID or LowID and the Kad TCP and UDP verdicts
    independently. A bound socket or a router lease alone cannot prove
    that an outside peer can connect. Allow time for fresh checks after
@@ -181,24 +183,26 @@ Revoking one entry leaves other matching bans active.
 
 Bind peer networking to the tunnel interface. Use the VPN firewall to
 restrict traffic if the tunnel disappears. **VPN Guard** is off by
-default. Select **Block** for enforcement and use **Probe VPN Guard**
-to inspect the verdict. When using an exit-address allowlist, review it
-after the provider changes its address pool. A blocked verdict calls for
-a route check before you retry.
+default. Set `security.vpnGuard.mode` to `block` for enforcement and use
+**Probe VPN Guard** to inspect the verdict. If you use an exit-address
+allowlist, review it after the provider changes its address pool. Check
+the route before retrying a blocked connection.
 
 | Your provider supplies | What to configure |
 |---|---|
-| A fixed forwarded port | Set matching local TCP and UDP listeners and permit them through the tunnel firewall. |
-| A translated mapping | Let the daemon request a lease from the confirmed tunnel gateway. A public port can differ from the local listener. |
+| Fixed forwarded ports | Follow the [manual forwarding steps](#check-peer-reachability). Allow the assigned TCP and UDP ports through the tunnel firewall. |
+| A PCP or NAT-PMP gateway | Let the daemon request a lease through the tunnel. The public port can differ from the local listener. |
 | A changing number to use locally | Select **Gluetun** or **External lease file** as **Peer port source**. Both listeners follow a fresh assignment. |
 
 For **daemon-managed forwarding**, first confirm the service offers a
 PCP or NAT-PMP gateway through the tunnel. A custom OpenVPN profile
-alone does not enable forwarding. Keep Gluetun forwarding off, select
-**Configured** as the peer port source, bind to `tun0`, leave the IP
-unset and select VPN Guard **Block**. Use only the PCP/NAT-PMP backend
-and allow the local TCP and UDP ports on the VPN firewall. Check the
-actual external port on each grant before testing from outside the VPN.
+alone does not enable forwarding. Keep Gluetun forwarding off. Set
+**Peer port source** to **Configured listeners**, select the tunnel
+interface (`tun0` in Gluetun) and leave the IP unset. Keep VPN Guard in
+**Block** mode and `network.nat.enabled` on. For `network.nat.backendOrder`,
+clear **Use default** and enter only `pcp-natpmp` on one line. Allow the
+local TCP and UDP ports through the VPN firewall. Save and restart.
+Check both mappings in **NAT status** before testing from outside the VPN.
 
 For an externally assigned local port, select the tunnel interface, leave
 the IP unset, use VPN Guard **Block**, disable automatic mapping and its
@@ -255,8 +259,10 @@ the daemon leaves the other device's mapping alone.
 PCP and NAT-PMP renew the active assignment while the route remains
 valid. After a restart they request a fresh mapping. A gateway IP or
 epoch alone cannot identify the same router on a different network.
-Use the configured port preference if the provider requires a specific
-port. Never run a second mapper for a provider-managed assignment.
+The daemon suggests the local listener port for a new mapping. Check
+the assigned public port for each protocol in **NAT status**. A timeout
+alone cannot tell you whether the gateway supports forwarding.
+Never run a second mapper for a provider-managed assignment.
 
 ## Understand LowID and Buddy recovery
 
@@ -265,12 +271,17 @@ the listener log before changing your router. During a server check the
 listener can leave a connection waiting for up to one second for a slot.
 A busy listener can still get LowID. Existing transfers keep their slots.
 
-A server that supports a new TCP check can promote a session to HighID
-without a disconnect. Other servers may need a new login. On a compatible
-open peer connection the daemon can announce a verified promotion on the
-same server if the listener stayed the same and the peer sees the matching
-IPv4 address. The update carries no new port. Other peers learn the
-current route during an ordinary handshake.
+A compatible server can recheck TCP reachability and grant HighID
+without a disconnect. An unchanged HighID alone cannot confirm a new
+port. Check **Advertised port** and **Kad TCP** in **Network status**.
+The daemon spaces firewall rechecks on one session at least 150 seconds
+apart. Silence alone does not trigger a retry. With a legacy server,
+automatic login recovery requires an idle session and reconnects enabled.
+
+On a compatible open peer connection the daemon can announce a verified
+promotion on the same server if the listener stayed the same and the
+peer sees the matching IPv4 address. The update carries no new port.
+Other peers learn the current route during an ordinary handshake.
 
 A peer behind a firewall can use an eligible **Buddy** to request a
 callback. A saved candidate is a hint. After restart the daemon checks
@@ -281,21 +292,24 @@ clears saved hints without disconnecting the current Buddy.
 
 A reachable daemon can help other peers. **Maximum Kad Buddy slots**
 sets a ceiling from 0 to 8. Upload capacity and connection headroom can
-reduce actual service. Set it to zero to stop serving while retaining the
-option to use a Buddy. A closed or full callback queue is distinct from a
-remote refusal. The [recovery counters](../api/GUIDE-API-CONSUMERS.md#check-lowid-recovery)
-show which stage needs attention.
+reduce actual service. Setting it to zero ends existing Buddy service.
+You can still use a Buddy yourself.
 
 The daemon can ask a LowID source for your queue position through its
 Buddy while preparing the file. The source replies directly. A rank
 near the front can wake the download. Only the uploading peer can
 grant a slot. The next queue check stays scheduled while the same
-download becomes active. If the local UDP queue is full, the source
-remains eligible for a later attempt.
+download becomes active. In **Kad recovery**, **Reask queue full** and
+**Reask queue closed** count local registration failures. The source
+remains eligible for another attempt on rediscovery. Even a successful
+[queue admission](../api/GUIDE-API-CONSUMERS.md#check-lowid-recovery)
+cannot confirm a peer reply.
 
 **IPv4 rendezvous assistance** passes signalling between compatible peers
-so they can try a direct connection. The intermediary does not forward
-file contents. Both endpoints need compatible behavior. A stale hint, a
+so they can try a direct connection. **Rendezvous forwarded** counts
+introductions written to a Buddy connection. It cannot confirm a direct
+connection or a transfer. The intermediary does not relay file contents.
+Both endpoints need compatible behavior. A stale hint, a
 port change or restrictive NAT can still prevent the direct connection.
 Your own peer sessions still use IPv4 TCP. The
 [IPv4 client roadmap](../RELEASE-SCOPE.md#ipv4-client-roadmap) covers

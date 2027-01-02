@@ -130,7 +130,7 @@ use a forwarded VPN port or manage Kad Buddy connections.
 
 ### Connect automatically on startup
 
-For unattended use, find **Auto connect** in **Settings → Network**.
+In **Settings → Network**, find **Connect automatically on startup**.
 Clear **Use default**, turn it on, save and restart.
 
 On a headless host, stop the daemon and run the following command.
@@ -161,8 +161,8 @@ If all records were ineligible, choose a different list.
 You can also enter a list URL or let the daemon fetch missing lists at
 startup. To enable automatic downloads, find **Fetch initial discovery
 lists automatically** in **Settings**, clear **Use default**, turn it on,
-save and restart. This can contact list providers even with **Auto connect**
-off. For enabled networks the daemon requests missing lists from
+save and restart. List downloads can run even when **Connect automatically
+on startup** is off. For enabled networks the daemon requests missing lists from
 `upd.emule-security.org` and may also try `emuling.gitlab.io` and `www.gruk.org`
 for servers. Each provider you contact sees your IP address. The daemon
 retries failed automatic downloads after 30 seconds, doubling the delay
