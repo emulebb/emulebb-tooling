@@ -623,11 +623,18 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
 - Build output stays outside source trees. CMake uses out-of-source output below
   the output root, staged tools use `tools\<name>`, and Rust follows the
   [Rust Product Policy](../products/emulebb-rust/reference/AGENT-POLICY.md).
-- `repos\ed2k-server` supplies the sole local deterministic eD2K server.
+- `repos\ed2k-server` supplies the primary deterministic eD2K server.
   Use `python -B -m emule_workspace build ed2k-server` to build for Linux, using
   WSL on Windows. Keep Cargo output under the workspace output root and stage
   the binary under `tools\ed2k-server\bin`. The
   [server role](../products/ed2k-server/README.md) governs release and production use.
+- For the [IPv4 firewall recheck comparison](https://github.com/emulebb/emulebb-rust/issues/730#issuecomment-8311049684)
+  Builder may also build [eNode-go](https://github.com/ModderMule/eNode-go)
+  in a unique directory under the output root's `tmp`. Use the verified
+  upstream revision and its exact enodemeta submodule. Keep the sources
+  unmodified. Record the Go toolchain, build options and binary hash, then
+  remove the temporary sources, private caches and executable after use.
+  Keep the registered Rust server and its results independent.
 - Use [andrey23127/ed2k-server](https://github.com/andrey23127/ed2k-server)
   and [amule-org/amule](https://github.com/amule-org/amule) directly as
   the respective origins in workspace setup, builds and CI. Keep both

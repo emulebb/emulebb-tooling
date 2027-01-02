@@ -34,7 +34,12 @@ live evidence.
   cross-client transfer and parity scenarios. Keep explicitly stock eMule
   scenarios with their recorded authority.
 - Use the same verified [official server build](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
-  across a campaign's eD2K scenarios.
+  across a campaign's eD2K scenarios. The [firewall recheck comparison](https://github.com/emulebb/emulebb-rust/issues/730#issuecomment-8311049684)
+  adds a separate IPv4 loopback run against eNode-go. Confine the second
+  server to the fixture, disable outside services and check the approved
+  binary before launch. Report each server's revision, settings, cooldown,
+  dial-back, advertised endpoint and verified transfer separately. Record
+  any unavailable case. A scripted result cannot qualify a server.
   Kad-only scenarios leave the server out. Packet, state-machine,
   and client-compatibility adaptation belongs in the harness or a scripted
   fixture. Stock protocol-parity evidence requires upstream server behavior.

@@ -12,10 +12,11 @@ capabilities, network identity, protocol state machines, or interoperability.
 - Rust-native optimizations may change internal scheduling, concurrency,
   buffering, batching, or observability only when supported stock interactions
   retain their required external semantics.
-- Broadband-oriented async I/O is the baseline, not a compatibility toggle.
-  The current eD2K and Kad data plane is IPv4-only. Future opt-in peer TCP
-  over IPv6 follows the aMule and eD2K-server negotiated source path.
-  [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377)
+- Keep broadband-oriented asynchronous I/O as the baseline. The current eD2K and Kad data plane
+  uses IPv4. Follow the [IPv4 client roadmap](../RELEASE-SCOPE.md#ipv4-client-roadmap)
+  for feature order. Keep 0.1.2 rendezvous assistance limited to introducing
+  other peers. Reassess the negotiated IPv6 peer TCP path after the planned
+  IPv4 work. [RUST-FEAT-149](https://github.com/emulebb/emulebb-rust/issues/377)
 - Source Exchange is intentionally SX2-only. Absent `OP_REQUESTSOURCES` and
   `OP_ANSWERSOURCES` live paths are not regressions.
 - Preserve supported variants while [the historical inventory](https://github.com/emulebb/emulebb-rust/issues/478)
@@ -67,8 +68,14 @@ existing Rust owner over a parallel subsystem. Reuse code only when license
 terms allow it and preserve required attribution.
 
 Compare both ends of a negotiated server feature against eNode-go and
-eMule Qt. Use the Rust eD2K server for controlled tests and a bounded
-protocol fixture for a capability it has yet to implement. Review libtorrent
+eMule Qt. Keep the upstream Rust ed2k-server as the primary controlled
+server. For [firewall rechecks](https://github.com/emulebb/emulebb-rust/issues/730#issuecomment-8311049684),
+also exercise eNode-go in isolation. Pin each binary and record its
+configuration, negotiated support and cooldown. Verify the dial-back and
+the port an independent legacy reader uses for a successful file transfer,
+even when the client ID stays the same. Record unavailable checks explicitly.
+Use a bounded protocol fixture for unsupported behavior and report its
+results separately from server interoperability. Review libtorrent
 for gateway leases, peer selection and address observations. Apply the
 relevant standards, including [RFC 6886](https://www.rfc-editor.org/rfc/rfc6886)
 and [RFC 6887](https://www.rfc-editor.org/rfc/rfc6887), when implementations

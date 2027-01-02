@@ -84,6 +84,26 @@ has native packages for both x64 and ARM64. The P2P data plane uses IPv4.
 [Package publication](https://github.com/emulebb/emulebb-rust/actions/runs/51157752944/job/158360894732) ·
 [0.1.1 milestone](https://github.com/emulebb/emulebb-rust/milestone/7)
 
+### IPv4 client roadmap
+
+The [transport plan](https://github.com/emulebb/emulebb-rust/issues/389)
+sets the feature order. These are goals without release dates. Patch
+releases focus on maintenance. The 0.1.2 client uses TCP for IPv4 peer
+sessions. Its [rendezvous service](https://github.com/emulebb/emulebb-rust/issues/626)
+can introduce two other peers. It adds no new local peer transport.
+
+| Target | Planned work |
+| --- | --- |
+| [0.2.0](https://github.com/emulebb/emulebb-rust/milestone/9) | Improve legacy TCP callbacks, source selection, extended source exchange and Buddy discovery. |
+| [0.3.0](https://github.com/emulebb/emulebb-rust/milestone/10) | Add peer transport controls, then µTP and negotiated IPv4 rendezvous. Share one eD2K session and test on small hosts. |
+| [0.4.0](https://github.com/emulebb/emulebb-rust/milestone/11) | Evaluate configurable QUIC after µTP. Measure footprint, useful connections and fallback to TCP. |
+| [0.5.0](https://github.com/emulebb/emulebb-rust/milestone/12) | Prototype IPv4 TCP simultaneous open. Interoperability requires a supporting peer. |
+
+Revisit [IPv6 peer TCP](https://github.com/emulebb/emulebb-rust/issues/377)
+after these four targets. IPv6 has no scheduled release. Recheck upstream
+behavior at each step. Qualify interoperability, binding, VPN Guard,
+resource limits and stock TCP fallback before enabling a new route.
+
 ## Historical Beta 3 hold and work priority (2026-11-13) { #current-operator-hold-and-work-priority-2026-11-13 }
 
 **Beta 3 promotion was on hold at this checkpoint.** The operator separately authorized the
@@ -133,11 +153,8 @@ Use this precedence instead of a general promise to reproduce another client:
 
 Stock wire behavior wins whenever authorities conflict. A new wire extension
 requires an explicit registry entry, negotiation and downgrade rules, and a
-tracked evidence disposition. [IPv6 peer TCP](https://github.com/emulebb/emulebb-rust/issues/377)
-and [LowID traversal](https://github.com/emulebb/emulebb-rust/issues/389) are future Client
-follow-ups. Compare QUIC and uTP within negotiated LowID traversal. Enable
-each route under the existing conditional rollout once its interoperability,
-binding, VPN Guard, resource bounds and stock TCP fallback are qualified.
+tracked evidence disposition. See the [IPv4 client roadmap](#ipv4-client-roadmap).
+
 The default-on `offerfiles-v1` extension is
 governed by the completed RUST-CI-005 evidence matrix; any negotiation,
 downgrade, stock-compatibility, or scale-evidence regression reopens the Client

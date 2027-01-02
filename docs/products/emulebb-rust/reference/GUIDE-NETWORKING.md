@@ -297,7 +297,9 @@ remains eligible for a later attempt.
 so they can try a direct connection. The intermediary does not forward
 file contents. Both endpoints need compatible behavior. A stale hint, a
 port change or restrictive NAT can still prevent the direct connection.
-This feature adds no local IPv6, QUIC or uTP transport.
+Your own peer sessions still use IPv4 TCP. The
+[IPv4 client roadmap](../RELEASE-SCOPE.md#ipv4-client-roadmap) covers
+future transport choices.
 
 ## When Kad goes quiet
 
