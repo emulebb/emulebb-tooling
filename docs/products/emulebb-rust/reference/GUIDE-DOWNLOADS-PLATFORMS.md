@@ -63,7 +63,7 @@ Use the index for that same version to find its checksums and candidate manifest
 | Android devices | ARMv7 / ARM64 / x86_64 | [Choose one APK](#choose-an-android-apk) for Android 9 or later |
 | Android native shell | ARM64 / x86_64 | `-android-arm64-v8a.tar.zst` / `-android-x86_64.tar.zst` |
 | Linux containers (OCI) | Linux amd64 / arm64 | Debian 13 or Alpine image from GHCR |
-| Docker Compose and generic NAS | Linux amd64 / arm64 | `-compose.zip` for a direct Debian deployment, or `-nas-compose.zip` for a generic NAS |
+| Docker Compose and generic NAS | Linux amd64 / arm64 | `-compose.zip` for direct Debian, `-nas-compose.zip` for NAS or [`-gluetun-compose.zip` for VPN recipes](#choose-a-compose-recipe) when listed |
 | Synology DSM | x86-64 / ARM64 | `-synology-dsm-amd64.spk` / `-synology-dsm-arm64.spk` |
 | QNAP QTS | x86-64 / ARM64 | `-qnap-qts-amd64.qpkg` / `-qnap-qts-arm64.qpkg` |
 
@@ -586,22 +586,44 @@ The daemon serves plain HTTP; remote TLS belongs at a reverse proxy. P2P TCP/UDP
 routing and reachability need deliberate host/router configuration in addition
 to the port mappings.
 
-When a release includes the Gluetun bundle, use its pinned Debian OCI index
-in `EMULEBB_IMAGE`. The 0.1.2 example binds peers to `tun0`, enables
-VPN Guard **Block** and selects PCP/NAT-PMP for daemon-managed leases
-on a fresh profile. Gluetun maintains the firewall. Older bundles can
-have different defaults. Check existing profiles after upgrading because
-the initializer preserves saved choices.
+### Choose a Compose recipe
 
-Keep Gluetun forwarding disabled when the daemon requests leases.
-If the provider assigns a port through Gluetun, disable automatic mapping
-in the daemon and select the matching
-[peer port source](GUIDE-NETWORKING.md#run-through-a-vpn).
+Stable 0.1.1 offers [direct Compose](https://github.com/emulebb/emulebb-rust/releases/download/rust-v0.1.1/emulebb-rust-v0.1.1-compose.zip)
+and [generic NAS Compose](https://github.com/emulebb/emulebb-rust/releases/download/rust-v0.1.1/emulebb-rust-v0.1.1-nas-compose.zip).
+Use `compose.example.yaml` from the direct ZIP for a host without a VPN.
 
-Choose a DNS resolver reachable through the VPN. The example defaults to
-`1.1.1.1:53`. The tested Hide.me setup uses `9.9.9.9:53`. See
-[Direct and Gluetun Compose setup](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md)
-for the steps to update an existing profile.
+**0.1.2 candidate.** The planned `-gluetun-compose.zip` includes all five
+recipes below and `SETUP.md`. Check the release inventory for availability
+and qualification. Keep the bundled `.env` file. Its `EMULEBB_IMAGE` pins the
+same Debian OCI index for the direct and Gluetun ZIPs. Docker selects the
+Linux amd64 or arm64 image for the host.
+
+1. **Direct connection.** Use `compose.example.yaml` with `direct.env.example`.
+2. **Custom OpenVPN with daemon forwarding.** Use `compose.gluetun.example.yaml`
+   with `hide-me.env.example`. Only eMuleBB requests PCP/NAT-PMP leases.
+   Keep Gluetun forwarding off. For [manual hide.me forwarding](https://hide.me/en/help/how-do-i-activate-dynamic-port-forwarding/),
+   use a Premium login ending in `@pf`.
+3. **Proton VPN over WireGuard.** Use `compose.gluetun.proton.example.yaml`
+   with `proton.env.example` on its own. Gluetun requests the port and
+   eMuleBB reads the assignment through the local control API. Use
+   `gluetun-auth.toml.example` to limit its key to `GET /v1/portforward`.
+4. **Fixed VPN ports.** Add `compose.gluetun.static.yaml` to the custom
+   OpenVPN base. Choose `static.env.example` for separate TCP and UDP ports
+   or `static-shared.env.example` for one number on both protocols.
+5. **Outbound only.** Add `compose.gluetun.outbound.yaml` to the custom
+   OpenVPN base with `outbound.env.example`. Leave inbound peer ports closed.
+
+For recipes 4 and 5, select one overlay and keep both automatic mappers
+off. For every VPN recipe, keep Gluetun's firewall enabled, bind peers to
+`tun0` with VPN Guard **Block** and choose a resolver reachable through the
+tunnel. Keep credentials in private, read-only files outside the bundle.
+[Check TCP and UDP reachability separately](GUIDE-NETWORKING.md#run-through-a-vpn).
+
+On a fresh 0.1.2 profile, the WebUI starts with eD2K and Kad disconnected.
+Gluetun can establish the VPN before you [start peer networking](GUIDE-GETTING-STARTED.md#connect-and-check-reachability).
+Existing profiles keep their saved settings. Before switching recipes,
+stop the daemon, back up the profile and follow the migration steps in
+[Direct and Gluetun Compose setup](https://github.com/emulebb/emulebb-rust/blob/main/packaging/docker/SETUP.md).
 
 On the December 5 Nightly, a Raspberry Pi behind Hide.me remained waiting
 to rebind after Gluetun recovered from a tunnel reset. Restarting the eMuleBB
