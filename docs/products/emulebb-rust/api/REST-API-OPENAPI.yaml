@@ -7823,6 +7823,20 @@ components:
         sharing:
           additionalProperties: false
           properties:
+            kadBuddyTcpKeepalive:
+              additionalProperties: false
+              properties:
+                mode:
+                  enum:
+                  - default
+                  - custom
+                  type: string
+                value:
+                  type: boolean
+              required:
+              - mode
+              - value
+              type: object
             kadBuddyMaxSlots:
               additionalProperties: false
               properties:
@@ -7890,6 +7904,7 @@ components:
           - kadPublishingEnabled
           - kadPublishMaxPacketsPerSecond
           - kadBuddyMaxSlots
+          - kadBuddyTcpKeepalive
           type: object
         storage:
           additionalProperties: false
@@ -8310,6 +8325,7 @@ components:
           - sharing.kadPublishingEnabled
           - sharing.kadPublishMaxPacketsPerSecond
           - sharing.kadBuddyMaxSlots
+          - sharing.kadBuddyTcpKeepalive
           - security.obfuscationEnabled
           - security.vpnGuard.mode
           - security.vpnGuard.allowedPublicIpCidrs
@@ -8394,6 +8410,7 @@ components:
       - sharing.kadPublishingEnabled
       - sharing.kadPublishMaxPacketsPerSecond
       - sharing.kadBuddyMaxSlots
+      - sharing.kadBuddyTcpKeepalive
       - security.obfuscationEnabled
       - security.vpnGuard.mode
       - security.vpnGuard.allowedPublicIpCidrs
@@ -8477,6 +8494,7 @@ components:
                 - sharing.kadPublishingEnabled
                 - sharing.kadPublishMaxPacketsPerSecond
                 - sharing.kadBuddyMaxSlots
+                - sharing.kadBuddyTcpKeepalive
                 - security.obfuscationEnabled
                 - security.vpnGuard.mode
                 - security.vpnGuard.allowedPublicIpCidrs
@@ -8565,6 +8583,7 @@ components:
             - sharing.kadPublishingEnabled
             - sharing.kadPublishMaxPacketsPerSecond
             - sharing.kadBuddyMaxSlots
+            - sharing.kadBuddyTcpKeepalive
             - security.obfuscationEnabled
             - security.vpnGuard.mode
             - security.vpnGuard.allowedPublicIpCidrs
@@ -8838,6 +8857,8 @@ components:
         sharing:
           additionalProperties: false
           properties:
+            kadBuddyTcpKeepalive:
+              type: boolean
             kadBuddyMaxSlots:
               maximum: 8
               minimum: 0
@@ -9033,6 +9054,7 @@ components:
             - sharing.kadPublishingEnabled
             - sharing.kadPublishMaxPacketsPerSecond
             - sharing.kadBuddyMaxSlots
+            - sharing.kadBuddyTcpKeepalive
             - security.obfuscationEnabled
             - security.vpnGuard.mode
             - security.vpnGuard.allowedPublicIpCidrs
@@ -9302,6 +9324,8 @@ components:
             sharing:
               additionalProperties: false
               properties:
+                kadBuddyTcpKeepalive:
+                  type: boolean
                 kadBuddyMaxSlots:
                   maximum: 8
                   minimum: 0
@@ -9504,6 +9528,7 @@ components:
                     - sharing.kadPublishingEnabled
                     - sharing.kadPublishMaxPacketsPerSecond
                     - sharing.kadBuddyMaxSlots
+                    - sharing.kadBuddyTcpKeepalive
                     - security.obfuscationEnabled
                     - security.vpnGuard.mode
                     - security.vpnGuard.allowedPublicIpCidrs
@@ -9592,6 +9617,7 @@ components:
                 - sharing.kadPublishingEnabled
                 - sharing.kadPublishMaxPacketsPerSecond
                 - sharing.kadBuddyMaxSlots
+                - sharing.kadBuddyTcpKeepalive
                 - security.obfuscationEnabled
                 - security.vpnGuard.mode
                 - security.vpnGuard.allowedPublicIpCidrs
@@ -9932,6 +9958,8 @@ components:
             sharing:
               additionalProperties: false
               properties:
+                kadBuddyTcpKeepalive:
+                  type: boolean
                 kadBuddyMaxSlots:
                   maximum: 8
                   minimum: 0
@@ -9951,6 +9979,7 @@ components:
               - kadPublishingEnabled
               - kadPublishMaxPacketsPerSecond
               - kadBuddyMaxSlots
+              - kadBuddyTcpKeepalive
               type: object
             storage:
               additionalProperties: false
@@ -10972,6 +11001,20 @@ components:
             sharing:
               additionalProperties: false
               properties:
+                kadBuddyTcpKeepalive:
+                  additionalProperties: false
+                  properties:
+                    mode:
+                      enum:
+                      - default
+                      - custom
+                      type: string
+                    value:
+                      type: boolean
+                  required:
+                  - mode
+                  - value
+                  type: object
                 kadBuddyMaxSlots:
                   additionalProperties: false
                   properties:
@@ -11039,6 +11082,7 @@ components:
               - kadPublishingEnabled
               - kadPublishMaxPacketsPerSecond
               - kadBuddyMaxSlots
+              - kadBuddyTcpKeepalive
               type: object
             storage:
               additionalProperties: false
@@ -11468,6 +11512,7 @@ components:
           - sharing.kadPublishingEnabled
           - sharing.kadPublishMaxPacketsPerSecond
           - sharing.kadBuddyMaxSlots
+          - sharing.kadBuddyTcpKeepalive
           - security.obfuscationEnabled
           - security.vpnGuard.mode
           - security.vpnGuard.allowedPublicIpCidrs
@@ -11815,6 +11860,8 @@ components:
         sharing:
           additionalProperties: false
           properties:
+            kadBuddyTcpKeepalive:
+              type: boolean
             kadBuddyMaxSlots:
               maximum: 8
               minimum: 0
@@ -11834,6 +11881,7 @@ components:
           - kadPublishingEnabled
           - kadPublishMaxPacketsPerSecond
           - kadBuddyMaxSlots
+          - kadBuddyTcpKeepalive
           type: object
         storage:
           additionalProperties: false

@@ -155,7 +155,7 @@ SQLite exclusively owns mutable application settings, organized by purpose:
 network, transfers, storage, sharing and security. Curate supported controls;
 remove duplicate controls and unsupported implementation tuning. Every supported
 key needs one typed definition of its units, bounds, cross-field constraints,
-default, owner, platform applicability and application mode. The current 63-leaf
+default, owner, platform applicability and application mode. The current 70-leaf
 catalog is described by [SETTINGS-TARGET](SETTINGS-TARGET.md) and
 [SETTINGS-INVENTORY](SETTINGS-INVENTORY.json). Derive consumers, metadata and
 OpenAPI JSON Schemas from the compiled product declaration instead of maintaining

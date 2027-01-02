@@ -489,6 +489,24 @@ verified peers may get an earlier turn when current routing and policy
 allow it. The daemon advertises a relay only after a fresh response
 and a verified connection.
 
+To probe idle Buddy connections, leave `sharing.kadBuddyTcpKeepalive` at
+its default of `true`. Set it to `false` to skip tuning, including after a
+restart. Changes apply when the daemon next acquires a Buddy or accepts a
+client to serve. Existing Buddy sockets keep their settings.
+
+Where the daemon can verify the socket settings, probes start after 120 idle
+seconds. Unanswered probes repeat every 30 seconds, up to 15 times in total.
+Unsupported platforms keep the previous socket policy. TCP acknowledgements
+leave the 600-second Buddy ping interval and 1,500-second receive timeout
+unchanged. Probes cannot guarantee that an idle connection stays open.
+
+In diagnostic logs, look for the `kad_event` entry `buddy_socket` with
+milestone `buddy_tcp_keepalive`. Check `role` (`acquired` or `served`),
+`enabled` and `outcome`. Only `applied` reports verified values in
+`effective` (`idleSeconds`, `intervalSeconds` and `probes`). The daemon skips
+tuning for `off` or `unsupported`. A setup error yields `failed`, or
+`restore_failed` if the daemon could not verify restoration of the prior policy.
+
 Read `kadPublish.coverage` from `GET /api/v1/diagnostics`. Wait for
 `indexComplete` before treating the due-file counts as complete. The four
 distinct-file counters reset every five hours and on network restart. A file

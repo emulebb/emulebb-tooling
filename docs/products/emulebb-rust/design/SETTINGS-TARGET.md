@@ -1,7 +1,7 @@
 # Configuration and settings target
 
 The initial 59-leaf settings contract landed in [Rust PR #349](https://github.com/emulebb/emulebb-rust/pull/349).
-The current compiled catalog exposes 69 leaves. The
+The current compiled catalog exposes 70 leaves. The
 [Public Foundation](PUBLIC-FOUNDATION.md) defines the shared behavior, and
 [SETTINGS-INVENTORY.json](SETTINGS-INVENTORY.json) records the accepted leaf catalog.
 The typed Rust definitions own the current field metadata.
@@ -87,6 +87,10 @@ the typed custom values and validate the whole candidate. The REST saved view
 returns each leaf as `{mode, value}`. Default resolution alone does not write
 the row or advance its revision. A newly added leaf uses its compiled default
 without rewriting the profile.
+
+The automatic upgrade from schema 162 to 163 leaves
+`sharing.kadBuddyTcpKeepalive` unset. It resolves to `true` without changing
+the settings edit revision. Saving `false` keeps the override across restarts.
 
 A custom leaf retains its saved value, even when a later release's default now
 happens to equal it. Equality classification happens only during an explicit
@@ -401,6 +405,7 @@ JSON numbers. The settings revision uses an exact decimal string.
 | `sharing.kadPublishingEnabled` | `bool` | `true` | boolean | restart |
 | `sharing.kadPublishMaxPacketsPerSecond` | `u32` | `128` | 2..128, shared by publication lookups and stores | live |
 | `sharing.kadBuddyMaxSlots` | `u8` | `8` | 0..8, zero revokes served peers | live |
+| `sharing.kadBuddyTcpKeepalive` | `bool` | `true` | Request TCP probes only when a new acquired or served Buddy role starts | live |
 | `security.obfuscationEnabled` | `bool` | `true` | boolean | restart |
 | `security.vpnGuard.mode` | `closed enum` | `"off"` | off / block | restart |
 | `security.vpnGuard.allowedPublicIpCidrs` | `Vec<Ipv4Net>` | `[]` | bounded typed array;256 max | restart |
