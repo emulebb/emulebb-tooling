@@ -13310,10 +13310,10 @@ components:
         ed2kServerVerdict:
           type: string
           enum: [unknown, high_id, low_id]
-          description: ID assigned by the connected server. A port change can leave this ID in effect until the next login.
+          description: ID assigned by the connected server. Check ed2kCallbackRefreshPending after a TCP port change.
         ed2kCallbackRefreshPending:
           type: boolean
-          description: The connected server last tested a previous TCP assignment. The daemon is waiting to refresh its login.
+          description: The server ID still applies to a previous TCP port assignment. A successful recheck on the current connection or a new login can update the assignment.
         kadTcpVerdict:
           $ref: "#/components/schemas/FirewallState"
           description: Independent Kad TCP helper verdict for the current address and listener assignment. A server ID or gateway grant alone leaves it unknown.
