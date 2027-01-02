@@ -264,6 +264,72 @@ operator goal. Use Europe/Berlin local time, including daylight saving time.
   held work. Update Project #3 when execution is accepted rather than treating
   a proposal as an already-running assignment.
 
+## Upstream-inspired engineering and storage I/O optimization
+
+For this release and subsequent development, start substantial design and
+optimization decisions with a relevant maintained implementation. Inspect
+the current source, historical fixes, issues and documented limitations.
+Compare the assumptions with our headless daemon, including constrained
+targets. Record the revision, evidence and decision in the owning issue.
+Check provenance, license compatibility and attribution before reusing code.
+Choose the simplest change that demonstrates a benefit. Prefer the standard
+library, existing dependencies and small platform adapters. Preserve explicit
+ownership, independent schedules, backpressure and graceful fallback. Justify
+additional threads, settings, dependencies and abstractions with evidence.
+
+Choose references by the problem being solved.
+
+- Study Transmission for resource management, verification and filesystem
+  operations. Check libtorrent and qBittorrent for scheduling, buffers,
+  hashing, socket efficiency and traversal, and aria2 for portable transfers.
+- Check Syncthing and rclone for integrity, replacement and recovery. Review
+  GNU coreutils for sparse files, independent clones and copy fallback.
+- Follow the [protocol authorities](../products/emulebb-rust/reference/PROTOCOL-POLICY.md).
+  Stock eMule 0.72a and official aMule retain their roles. Use eMule Qt,
+  njMule, Ember and eMuleAI for implementation ideas. Check upstream MiniUPnP,
+  libpcpnatpmp, libnatpmp and applicable RFCs for gateway behavior.
+- Consult other mature projects when relevant. Use pinned references and
+  existing managed workflows. Keep reference trees and experiments out of
+  the product and avoid duplicate issues or progress documents.
+
+### Storage and delivery
+
+Use [#254](https://github.com/emulebb/emulebb-rust/issues/254) for delivery
+costs and preserve [#125](https://github.com/emulebb/emulebb-rust/issues/125)
+isolation. Review [sparse reservations](https://github.com/emulebb/emulebb-rust/issues/91),
+[upload costs](https://github.com/emulebb/emulebb-rust/issues/95) and
+[storage domains](https://github.com/emulebb/emulebb-rust/issues/97) together when the same change affects them.
+
+- Distinguish independent copy-on-write clones from kernel-assisted copies.
+  Check Linux `FICLONE`, macOS APFS cloning, aligned Windows block cloning and
+  available BSD and Android facilities at runtime. Evaluate `copy_file_range`,
+  `sendfile` and native equivalents against the standard library. Handle short
+  copies, unsupported operations and cross-volume limits. Retain a bounded
+  reusable buffered path. Never create writable hard links to the piece store.
+- Preserve final MD4 and AICH verification, mutation checks, independent
+  ownership, durable no-clobber publication and crash recovery. Combine
+  passes only when these guarantees hold. Account for deferred allocation,
+  holes, quotas, ENOSPC and reservation reconciliation.
+- Evaluate positioned I/O, sequential hints, selective read-ahead, cache
+  pressure, adjacent requests, bounded batches and buffer reuse. Use borrowed
+  slices, Rust `Cow` or shared buffers when measured costs justify it. Schedule by storage domain
+  with bounded concurrency. Check simultaneous downloading, uploading,
+  hashing and delivery. Direct socket transfer must preserve framing,
+  encryption and integrity on every enabled platform.
+
+### Evidence for optimization
+
+Measure the current head and changed candidate under equivalent conditions.
+Report logical and physical I/O, CPU, allocations, peak RSS, throughput,
+delivery and queue latency and synchronization cost as applicable. Cover
+warm and cold caches, large files, HDD and SSD, same and cross-volume paths,
+unsupported filesystems, constrained memory, concurrent work, interruption
+and recovery. Use registered qualification on Linux, Windows and Android.
+Preserve macOS, BSD, 32-bit, big-endian and other supported targets. Identify
+untested combinations and distinguish estimates from measurements. Ship
+correctness fixes and proven low-risk improvements first. Leave broader
+or unqualified experiments tracked in their existing issues.
+
 ## Inspection And Refactoring Rounds
 
 Inspect nontrivial changes for correctness, contracts, failure recovery,
