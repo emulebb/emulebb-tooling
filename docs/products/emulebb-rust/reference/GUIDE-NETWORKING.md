@@ -192,6 +192,14 @@ a route check before you retry.
 | A translated mapping | Let the daemon request a lease from the confirmed tunnel gateway. A public port can differ from the local listener. |
 | A changing number to use locally | Select **Gluetun** or **External lease file** as **Peer port source**. Both listeners follow a fresh assignment. |
 
+For **daemon-managed forwarding**, first confirm the service offers a
+PCP or NAT-PMP gateway through the tunnel. A custom OpenVPN profile
+alone does not enable forwarding. Keep Gluetun forwarding off, select
+**Configured** as the peer port source, bind to `tun0`, leave the IP
+unset and select VPN Guard **Block**. Use only the PCP/NAT-PMP backend
+and allow the local TCP and UDP ports on the VPN firewall. Check the
+actual external port on each grant before testing from outside the VPN.
+
 For an externally assigned local port, select the tunnel interface, leave
 the IP unset, use VPN Guard **Block**, disable automatic mapping and its
 initial requirement, and clear the external IP override. Save together
@@ -243,6 +251,12 @@ retain their requested ports. On a direct route, a fresh mapping can
 request a port verified in the last 24 hours if the router identity,
 addresses and listener still match. If another device took that port,
 the daemon leaves the other device's mapping alone.
+
+PCP and NAT-PMP renew the active assignment while the route remains
+valid. After a restart they request a fresh mapping. A gateway IP or
+epoch alone cannot identify the same router on a different network.
+Use the configured port preference if the provider requires a specific
+port. Never run a second mapper for a provider-managed assignment.
 
 ## Understand LowID and Buddy recovery
 

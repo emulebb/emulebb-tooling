@@ -587,11 +587,16 @@ routing and reachability need deliberate host/router configuration in addition
 to the port mappings.
 
 When a release includes the Gluetun bundle, use its pinned Debian OCI index
-in `EMULEBB_IMAGE`. Gluetun's firewall acts as the kill switch. On a fresh
-profile, the example binds peer networking to `tun0` and leaves the daemon's
-VPN Guard **off**. To enable the additional guard, set
-`EMULEBB_GLUETUN_VPN_GUARD=block` before first startup. Existing profiles
-keep their saved settings.
+in `EMULEBB_IMAGE`. The 0.1.2 example binds peers to `tun0`, enables
+VPN Guard **Block** and selects PCP/NAT-PMP for daemon-managed leases
+on a fresh profile. Gluetun maintains the firewall. Older bundles can
+have different defaults. Check existing profiles after upgrading because
+the initializer preserves saved choices.
+
+Keep Gluetun forwarding disabled when the daemon requests leases.
+If the provider assigns a port through Gluetun, disable automatic mapping
+in the daemon and select the matching
+[peer port source](GUIDE-NETWORKING.md#run-through-a-vpn).
 
 Choose a DNS resolver reachable through the VPN. The example defaults to
 `1.1.1.1:53`. The tested Hide.me setup uses `9.9.9.9:53`. See

@@ -12096,7 +12096,7 @@ components:
     NatStatus:
       type: object
       additionalProperties: false
-      required: [enabled, gatewayDiscovered, backend, protocol, bindIp, pcpServerIp, igdIp, minissdpdSocket, ssdpLocalPort, externalIpOverride, gateway, mappings, observedExternalAddresses, lastRefreshUnixSecs, lastError]
+      required: [enabled, gatewayDiscovered, backend, protocol, bindIp, pcpServerIp, igdIp, minissdpdSocket, ssdpLocalPort, externalIpOverride, gateway, mappings, observedExternalAddresses, lastRefreshUnixSecs, lastError, reconciliation]
       properties:
         enabled:
           type: boolean
@@ -12145,6 +12145,45 @@ components:
           minimum: 0
         lastError:
           type: [string, "null"]
+        reconciliation:
+          description: Last completed provider cycle for this manager. Null while pending or retired.
+          anyOf:
+            - type: "null"
+            - $ref: "#/components/schemas/NatReconciliation"
+    NatReconciliation:
+      type: object
+      additionalProperties: false
+      required: [routeId, configured, attempts]
+      properties:
+        routeId:
+          type: string
+          format: uuid
+          description: Random instance identifier. Replaced when the mapping manager restarts.
+        configured:
+          type: array
+          maxItems: 2
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/NatBackend"
+        attempts:
+          type: array
+          maxItems: 3
+          description: Ordered provider decisions including skips and at most one preferred-only follow-up.
+          items:
+            type: object
+            additionalProperties: false
+            required: [backend, outcome, exchange]
+            properties:
+              backend:
+                $ref: "#/components/schemas/NatBackend"
+              outcome:
+                type: string
+                enum: [granted, partial, unsupported, failed, deferred, unavailable, blocked, busy]
+                description: Outcome for the requested subset of mappings in this attempt.
+              exchange:
+                type: string
+                enum: [none, request_sent, gateway_reply]
+                description: Strongest confirmed transport evidence. None means insufficient evidence.
     NatGateway:
       type: object
       additionalProperties: false
@@ -12175,7 +12214,7 @@ components:
         properties:
           leaseExpiresInSecs:
             type: "null"
-      required: [name, protocol, localAddr, externalAddr, leaseKind, leaseExpiresInSecs, backend]
+      required: [name, protocol, localAddr, externalAddr, leaseKind, leaseExpiresInSecs, backend, mappingMethod]
       properties:
         name:
           type: string
@@ -12196,6 +12235,10 @@ components:
           description: Remaining whole seconds for a finite grant. Permanent and unknown lifetimes use null.
         backend:
           $ref: "#/components/schemas/NatBackend"
+        mappingMethod:
+          type: string
+          enum: [pcp_v2, pcp_v1, nat_pmp_v0_native, nat_pmp_v0_direct, upnp_igd]
+          description: Protocol and exchange that granted this mapping. A grant does not verify inbound connectivity.
     StatusEnvelope:
       unevaluatedProperties: false
       allOf:

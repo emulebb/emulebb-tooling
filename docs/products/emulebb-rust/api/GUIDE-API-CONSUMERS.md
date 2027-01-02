@@ -529,14 +529,37 @@ describe a router that translates TCP port 4662 to 50123.
   "externalAddr": "203.0.113.10:50123",
   "leaseKind": "finite",
   "leaseExpiresInSecs": 45,
+  "mappingMethod": "pcp_v2",
   "backend": "pcp-natpmp"
 }
 ```
+
+Use `mappingMethod` on each grant to tell PCP v2 (`pcp_v2`), PCP v1
+(`pcp_v1`), negotiated NAT-PMP (`nat_pmp_v0_native`), direct NAT-PMP
+fallback (`nat_pmp_v0_direct`) and UPnP IGD (`upnp_igd`) apart. Both
+NAT-PMP paths use wire version zero. The provider name alone cannot
+distinguish them. Verify inbound connectivity separately.
 
 Check `protocol` even when TCP and UDP share a port number. For a
 `finite` lease, `leaseExpiresInSecs` rounds the remaining time up to
 the next second. Both `permanent` and `unknown` return `null`. Use
 `leaseKind` to tell them apart. Expired mappings drop out of the list.
+
+Read `reconciliation.configured` for the selected provider order and
+`reconciliation.attempts` for what happened in the last completed cycle.
+A provider may be deferred, absent, busy or blocked by the route policy.
+The order of attempts can change on renewal to preserve the current owner.
+A grant can cover just one requested renewal. Check the live TCP and UDP rows
+separately before reporting both mappings.
+
+`exchange` distinguishes a confirmed request submission (`request_sent`)
+from a gateway response (`gateway_reply`). A value of `none` means the
+exchange was not established by the available evidence. Require `unsupported`
+and `gateway_reply` from each configured provider before treating a mapping
+operation as unsupported. Conflicts, resource exhaustion, timeouts and
+policy denials cannot establish this. Compare
+`routeId` only within one manager lifetime and discard observations when
+it changes. A null reconciliation cannot establish a provider attempt.
 
 After correcting a gateway problem, use authenticated
 `POST /api/v1/nat/operations/refresh` once with peer networking active.
