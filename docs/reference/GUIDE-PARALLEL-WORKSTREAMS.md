@@ -133,7 +133,7 @@ The sys build scripts resolve each native source root in this order:
 
 | Native source | Inherited override | Workspace default |
 | --- | --- | --- |
-| MiniUPnP | `MINIUPNP_ROOT` | `repos/third_party/emulebb-miniupnp` |
+| MiniUPnP | `MINIUPNP_ROOT` | `repos/third_party/miniupnp` |
 | libpcpnatpmp | `PCPNATPMP_ROOT` | `repos/third_party/emulebb-libpcpnatpmp` |
 
 An inherited override takes precedence. Otherwise, `EMULEBB_WORKSPACE_ROOT`

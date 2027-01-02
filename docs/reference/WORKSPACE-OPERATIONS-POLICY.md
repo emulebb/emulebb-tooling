@@ -613,6 +613,12 @@ See [Parallel Workstreams](GUIDE-PARALLEL-WORKSTREAMS.md) for the operator flow.
   forks, workspace support repos, official aMule, the frozen stock eMule 0.72a
   reference, and the official eD2K server. MFC remains buildable for its
   diagnostics and parity roles.
+- Rust uses [official MiniUPnP](https://github.com/miniupnp/miniupnp) in
+  `repos\third_party\miniupnp` in both core and Rust-only setups. Keep HEAD
+  detached at the MiniUPnPc tag pinned by Builder. The tag commit and HEAD
+  must match Builder's revision and the `emulebb-miniupnp` input in Rust's
+  `tools/ci-toolchain.json`. Keep `repos\third_party\emulebb-miniupnp` on its
+  fork branch for MFC, standalone upnpc packages and replay of fork revisions.
 - Public-presence repositories use an explicit optional profile. Historical
   analysis repositories are not workspace profiles and must not be
   materialized by setup or synchronization. Normal operations must not pull

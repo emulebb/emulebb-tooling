@@ -60,6 +60,7 @@ WORKSPACE_CLEAN_REPO_PATHS = (
     "repos/third_party/emulebb-nlohmann-json",
     "repos/third_party/emulebb-resizablelib",
     "repos/third_party/emulebb-zlib",
+    "repos/third_party/miniupnp",
     "workspaces/workspace/app/emulebb-main",
     "workspaces/workspace/app/emulebb-community-baseline",
 )

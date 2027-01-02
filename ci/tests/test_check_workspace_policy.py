@@ -14,6 +14,40 @@ with patch.object(sys, "path", [str(CI), *sys.path]):
     check_contract = policy["assert_rest_contract_defers_to_openapi"]
 
 
+class MiniupnpPolicyTests(unittest.TestCase):
+    def test_rust_requires_official_detached_tag_and_matching_pins(self):
+        audit = policy["audit_miniupnp"]
+        root = CI.parent
+        path = r"repos\third_party\miniupnp"
+        sha = "a" * 40
+        origin = "https://github.com/miniupnp/miniupnp.git"
+        pin = dict(mode="tag", branch="miniupnpc_2_3_5", url=origin, revision=sha)
+        tag = "refs/tags/miniupnpc_2_3_5^{commit}"
+
+        def check(*, url=origin, branch_status=1, head=sha, tagged=sha, rust=sha, topology=pin):
+            def git(repo, args, **kwargs):
+                self.assertEqual(repo, (root / path).resolve())
+                return policy["GitResult"](*{
+                    ("remote", "get-url", "origin"): (0, (url,)),
+                    ("symbolic-ref", "--quiet", "HEAD"): (branch_status, ()),
+                    ("rev-parse", tag): (0, (tagged,)),
+                    ("rev-parse", "HEAD"): (0, (head,)),
+                }[tuple(args)])
+
+            data = '{"inputs":{"emulebb-miniupnp":"' + rust + '"}}'
+            with patch.dict(audit.__globals__, run_git=git, read_text=lambda _: data):
+                audit(root, {path: topology})
+
+        check()
+        other = "b" * 40
+        for drift in (dict(url="https://example.invalid/fork"), dict(branch_status=0),
+                      dict(branch_status=128), dict(head=other), dict(tagged=other), dict(rust=other),
+                      dict(topology=pin | dict(revision=other)), dict(topology=pin | dict(mode="branch")),
+                      dict(topology={})):
+            with self.subTest(drift=drift), self.assertRaises(RuntimeError):
+                check(**drift)
+
+
 class WorkstreamPolicyTests(unittest.TestCase):
     def test_localization_helper_and_its_children_cannot_write_source_bytecode(self):
         audit = policy["audit_localization_policy"]

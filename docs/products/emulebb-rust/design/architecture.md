@@ -411,10 +411,16 @@ relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
 
-A fresh schema 164 profile leaves automatic connection attempts, list
+Profile schema 164 starts fresh profiles with automatic connection, list
 downloads and optional public STUN probes off on every platform.
 The [settings migration](SETTINGS-TARGET.md#default-resolution) preserves
-the previous choices for existing profiles.
+explicit choices. For unset keys the upgrade records the old automatic
+connection default on every platform and the old list and STUN defaults
+on non-Android systems. The settings edit revision stays unchanged.
+
+Profile schema 163 accepts an optional `sharing.kadBuddyTcpKeepalive`
+override. The upgrade leaves the key unset. The default requests TCP
+keepalives when a new Buddy relationship starts.
 
 Profile schema 162 keeps up to two automatic UPnP port preferences.
 Each row holds the transport, the external port, the verification time

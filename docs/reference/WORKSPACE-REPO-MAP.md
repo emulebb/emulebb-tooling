@@ -87,7 +87,12 @@ products require explicit work and are not materialized by the core profile.
 Historical documentation does not make retired product-family checkouts part
 of normal materialization or validation.
 
-## Third-Party Forks
+## Third-Party Sources
+
+Rust builds MiniUPnPc from `repos/third_party/miniupnp` at the
+[managed upstream pin](WORKSPACE-OPERATIONS-POLICY.md#managed-repositories).
+
+### Third-Party Forks
 
 The workspace owns these dependency forks because eMuleBB needs repeatable
 Windows builds and pinned update policy. They are not application feature repos.
@@ -98,7 +103,7 @@ Windows builds and pinned update policy. They are not application feature repos.
 | `repos/third_party/emulebb-id3lib` | ID3 library fork with eMule-compatible patch state |
 | `repos/third_party/emulebb-libpcpnatpmp` | libpcpnatpmp fork used by MiniUPnP-related NAT traversal work |
 | `repos/third_party/emulebb-mbedtls` | Mbed TLS fork and submodules for HTTPS/TLS dependencies |
-| `repos/third_party/emulebb-miniupnp` | MiniUPnP fork used by eMuleBB and standalone upnpc packages |
+| `repos/third_party/emulebb-miniupnp` | MiniUPnP fork for MFC, standalone upnpc packages and historical fork revisions |
 | `repos/third_party/emulebb-nlohmann-json` | Header-only JSON dependency fork |
 | `repos/third_party/emulebb-resizablelib` | Native UI layout helper fork |
 | `repos/third_party/emulebb-zlib` | zlib fork for native compression dependencies |

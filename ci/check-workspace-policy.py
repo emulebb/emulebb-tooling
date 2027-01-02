@@ -492,14 +492,48 @@ def audit_branch_policy(root: Path) -> None:
     print("Branch policy audit passed.")
 
 
+def dependency_topology(build_repo: Path) -> dict[str, dict]:
+    """Read pins from the selected Builder even when registration loaded canonical modules."""
+
+    # WHY: importing topology here can reuse the canonical emule_workspace package.
+    script = (
+        "import json, os, sys\n"
+        "sys.path.insert(0, os.getcwd())\n"
+        "from emule_workspace.topology import canonical_topology\n"
+        "print(json.dumps({r.relative_path: dict(branch=r.branch, url=r.url, "
+        "mode=r.checkout_mode, revision=r.expected_revision) "
+        "for r in canonical_topology().third_party_repos}))"
+    )
+    return json.loads(subprocess.check_output([sys.executable, "-B", "-I", "-c", script], cwd=build_repo))
+
+
+def audit_miniupnp(root: Path, topology: dict[str, dict]) -> None:
+    """Verify Rust's official MiniUPnPc checkout separately from the MFC fork."""
+
+    path = r"repos\third_party\miniupnp"
+    repo = resolve_workspace_path(root, path)
+    pin = topology.get(path, {})
+    origin = "https://github.com/miniupnp/miniupnp.git"
+    if pin.get("mode") != "tag" or pin.get("url") != origin:
+        raise RuntimeError("Builder must pin official MiniUPnP by tag.")
+    if run_git(repo, ["remote", "get-url", "origin"]).text != origin:
+        raise RuntimeError("Unexpected MiniUPnP origin.")
+    if run_git(repo, ["symbolic-ref", "--quiet", "HEAD"], allow_failure=True).returncode != 1:
+        raise RuntimeError("MiniUPnP must have a detached HEAD.")
+    tag = f"refs/tags/{pin['branch']}^{{commit}}"
+    toolchain = resolve_workspace_path(root, r"repos\emulebb-rust\tools\ci-toolchain.json")
+    revision = json.loads(read_text(toolchain))["inputs"]["emulebb-miniupnp"]
+    if not pin["revision"] == revision == head_commit(repo, tag) == head_commit(repo):
+        raise RuntimeError(f"MiniUPnP tag {pin['branch']}, HEAD and Builder must match Rust pin {revision}.")
+
+
 def audit_dependency_pins(root: Path) -> None:
     """Runs third-party dependency pin checks."""
 
     build_repo = resolve_workspace_path(root, r"repos\emulebb-build")
-    sys.path.insert(0, str(build_repo))
-    from emule_workspace.topology import canonical_topology  # pylint: disable=import-outside-toplevel
-
-    topology_by_path = {repo.relative_path: repo.branch for repo in canonical_topology().third_party_repos}
+    topology = dependency_topology(build_repo)
+    audit_miniupnp(root, topology)
+    topology_by_path = {path: pin["branch"] for path, pin in topology.items()}
     for relative_path in (
         r"repos\third_party\emulebb-cryptopp",
         r"repos\third_party\emulebb-id3lib",

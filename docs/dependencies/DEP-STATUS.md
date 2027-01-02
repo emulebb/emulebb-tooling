@@ -8,6 +8,12 @@ RC1 workspace.
 It supersedes older dependency-removal notes that were written against other
 branch lines or earlier release experiments.
 
+## Rust MiniUPnPc
+
+Rust uses the [official MiniUPnP checkout](../reference/WORKSPACE-OPERATIONS-POLICY.md#managed-repositories)
+at tag `miniupnpc_2_3_5`, commit `e1db7c47295d38b2b416c892779dae9afa434016`.
+The fork decisions below apply to the 0.7.3 RC1 workspace.
+
 ## Release Policy
 
 No third-party dependency upgrades or removals are planned for 0.7.3 RC1.
