@@ -182,8 +182,9 @@ parent coordinate dependent PRs, merge and safe cleanup. A branch or successful
 compile alone is not delivered work.
 
 Use [private security reporting](https://github.com/emulebb/emulebb-rust/security/advisories/new)
-for suspected vulnerabilities; ordinary issues must contain synthetic or
-sanitized evidence. The project is [GPL-2.0-only](https://github.com/emulebb/emulebb-rust/blob/main/LICENSE);
-[third-party notices](https://github.com/emulebb/emulebb-rust/blob/main/THIRD-PARTY-LICENSES.md)
-retain their own licenses. See the [active backlog](https://github.com/orgs/emulebb/projects/3) and
+for suspected vulnerabilities. Use synthetic or sanitized evidence in ordinary issues.
+The original project source is [GPL-2.0-or-later](https://github.com/emulebb/emulebb-rust/blob/main/LICENSE).
+Combined packages use [GPL version 3](https://github.com/emulebb/emulebb-rust/blob/main/COPYING3).
+Keep the [third-party notices](https://github.com/emulebb/emulebb-rust/blob/main/THIRD-PARTY-LICENSES.md)
+with the software. See the [active backlog](https://github.com/orgs/emulebb/projects/3) and
 [release scope](../RELEASE-SCOPE.md) before proposing product expansion.
