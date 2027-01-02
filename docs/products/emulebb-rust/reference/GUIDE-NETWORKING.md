@@ -51,10 +51,17 @@ publicly. Review even a limited support report before sharing it.
    that an outside peer can connect. Allow time for fresh checks after
    changing routes. If your router translates the TCP port, check the
    public port too. When a HighID file offer carries a literal port,
-   the daemon uses the port from that server login.
+   the daemon uses the most recent port verified for that session.
 4. If a router has no public IPv4 address, an upstream NAT may still
    prevent incoming connections. Ask the network operator whether
    inbound forwarding is available. Do not expose the WebUI as a test.
+
+Kad traffic and peer UDP replies use the same local IPv4 address and
+port. After an interface change, check both listeners again. A shared
+public address is common behind a VPN or carrier NAT. Two peers on
+that address can have distinct TCP ports or callback identities.
+Reaching one of them through your own public address may require
+router support for NAT loopback.
 
 An IPv4 filter can exclude selected addresses. It is disabled by default.
 The daemon searches indexed ranges for each address. A filter cannot
@@ -220,7 +227,33 @@ to renew. In that case, check the gateway's TCP forwarding policy and
 firewall rules. Keep the working UDP mapping in place. The daemon
 spaces out retries for the refused transport.
 
+A gateway restart can invalidate both PCP or NAT-PMP mappings even
+when the host keeps its IP address. The daemon checks the gateway's
+clock and recreates missing leases at a controlled pace. Compare the
+gateway's reported public address with independent observations. A
+private address or a disagreement can indicate another NAT upstream.
+
+With automatic UPnP mapping, the daemon can try a different external
+port when the requested one is occupied. It checks the mapping before
+using it. Shared TCP and UDP numbers, guarded routes and fixed assignments
+retain their requested ports. On a direct route, a fresh mapping can
+request a port verified in the last 24 hours if the router identity,
+addresses and listener still match. If another device took that port,
+the daemon leaves the other device's mapping alone.
+
 ## Understand LowID and Buddy recovery
+
+If LowID coincides with a full listener, check the connection limit and
+the listener log before changing your router. During a server check the
+listener can leave a connection waiting for up to one second for a slot.
+A busy listener can still get LowID. Existing transfers keep their slots.
+
+A server that supports a new TCP check can promote a session to HighID
+without a disconnect. Other servers may need a new login. On a compatible
+open peer connection the daemon can announce a verified promotion on the
+same server if the listener stayed the same and the peer sees the matching
+IPv4 address. The update carries no new port. Other peers learn the
+current route during an ordinary handshake.
 
 A peer behind a firewall can use an eligible **Buddy** to request a
 callback. A saved candidate is a hint. After restart the daemon checks

@@ -271,8 +271,13 @@ graph TB
 ### Server publication
 
 Classic HighID offers that include a literal TCP port use the port from
-the login for that session. A new mapping requires a fresh login. A late
-first valid publication policy can reduce the next packet size or extend
+the selected server's current callback assignment. A server that negotiated
+`OP_RECHECKFIREWALL` can check a changed port within the same session.
+The daemon waits for evidence tied to that listener before updating
+offers. A repeated HighID alone cannot confirm a changed port. A legacy
+session can reconnect when idle under the existing reconnect policy.
+
+A late first valid publication policy can reduce the next packet size or extend
 the minimum wait. After negotiation falls back to the legacy schedule,
 the daemon keeps the 60-second minimum and measures any longer interval
 from the last send. A policy update alone does not queue a file.
@@ -405,6 +410,15 @@ the same budget as attached peers. A positive reduction lets existing
 relationships drain. Disabling service revokes their generation. The
 daemon can still acquire an outbound Buddy of its own.
 [Operator controls](../api/GUIDE-API-CONSUMERS.md#check-kad-publication-and-buddy-service)
+
+Profile schema 162 keeps up to two automatic UPnP port preferences.
+Each row holds the transport, the external port, the verification time
+and a digest of the gateway, service, LAN and WAN addresses and local
+listener. Separate Kad TCP and UDP verdicts qualify the two rows.
+The SQL owner coalesces changes and clears obsolete rows in the same
+transaction as a change to relevant network settings. Entries expire
+after 24 hours. No lease, HighID or router credential survives in this
+table.
 
 Profile schema 161 records when a direct listener last supplied data
 that contributed to a verified part. A partial unique index allows one
