@@ -54,6 +54,17 @@ class DocsPublishTests(unittest.TestCase):
                 self.assertFalse(sites[-1].parent.exists())
         self.assertEqual(len(set(sites)), 2)
 
+    def test_guidance_failure_prevents_build_and_feed(self):
+        def reject_guidance(args, *, cwd, env):
+            self.assertEqual(args[1:], [
+                "-B", "-m", "unittest", "discover", "-s", "ci/tests", "-p", "test_check_workspace_policy.py",
+            ])
+            return subprocess.CompletedProcess(args, 3)
+
+        with patch.object(publish.subprocess, "run", side_effect=reject_guidance) as run:
+            self.assertEqual(publish.main(), 3)
+        run.assert_called_once()
+
     def test_redirected_tmp_is_rejected_before_a_run_is_created(self):
         original = Path.resolve
 

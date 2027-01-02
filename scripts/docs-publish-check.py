@@ -65,6 +65,13 @@ def run_checks(scratch: Path) -> int:
     child_env = os.environ.copy()
     child_env.update(PYTHONDONTWRITEBYTECODE="1", TEMP=str(scratch), TMP=str(scratch), TMPDIR=str(scratch))
     steps = [
+        # A valid HTML build can still describe inconsistent upgrade paths.
+        (
+            "workspace and product guidance",
+            [sys.executable, "-B", "-m", "unittest", "discover", "-s", "ci/tests",
+             "-p", "test_check_workspace_policy.py"],
+            child_env,
+        ),
         ("item taxonomy", [sys.executable, "scripts/docs-item-taxonomy-check.py"], child_env),
         ("eD2K inventory", [sys.executable, "scripts/ed2k-inventory-check.py"], child_env),
         (
